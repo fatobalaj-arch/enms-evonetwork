@@ -277,7 +277,7 @@ function formWorker(){
   if(error||!data.session){alert("Sesioni ka skaduar. Hyr përsëri.");return}
   const response=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify({action:"create",full_name:f.get("full_name").trim(),password:f.get("password")})});
   let result={};try{result=await response.json()}catch(_){}
-  if(!response.ok){alert(result.error||"Llogaria nuk u krijua.");return}
+  if(!response.ok){const diagnostic=result.diagnostic_code||result.diagnostic_message?("\n\nKodi: "+(result.diagnostic_code||"—")+"\nDetaji: "+(result.diagnostic_message||"—")):"";alert((result.error||"Llogaria nuk u krijua.")+diagnostic);return}
   alert("Llogaria u krijua. Punëtori mund të hyjë me emrin dhe fjalëkalimin e vendosur.");
   e.target.reset();await refresh();
  };
