@@ -147,8 +147,9 @@ function render(){
    (admin()?'<div id="positionform"></div>':"")+'<div class="card tablewrap">'+positionTable()+'</div>';
  }else if(page==="workers"){
   if(!admin()){v.innerHTML=msg("Nuk keni leje për këtë faqe.","error");return}
-  v.innerHTML=shell("Punëtorët","Regjistro punëtorë me ftesë të sigurt dhe menaxho llogaritë.",'<button class="primary" onclick="formWorker()">+ Regjistro punëtor</button>')+
+  v.innerHTML=shell("Punëtorët","Regjistro punëtorë me ftesë të sigurt dhe menaxho llogaritë.",'<button type="button" class="primary" id="workerRegisterBtn">+ Regjistro punëtor</button>')+
    '<div id="workerform"></div><div class="card tablewrap">'+workerTable()+'</div>';
+  $("workerRegisterBtn").addEventListener("click",()=>formWorker());
  }else if(page==="vehicles"){
   if(!admin()){v.innerHTML=msg("Nuk keni leje për këtë faqe.","error");return}
   v.innerHTML=shell("Pikapët","Regjistri i automjeteve dhe caktimi te punëtorët.",'<button class="primary" onclick="formVehicle()">+ Shto pikap</button>')+
