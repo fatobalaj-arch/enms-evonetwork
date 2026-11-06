@@ -6,10 +6,13 @@
 </style></head><body>
 <div id="auth" class="auth"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div class="logo">E</div><div><b>EvoNetwork</b><small>MANAGEMENT SYSTEM</small></div></div><h1>Hyr në ENMS</h1><p class="muted">Menaxhimi i projekteve, ekipeve dhe raporteve të punës.</p><div id="authmsg"></div><form id="loginform"><div class="field"><label>Email</label><input id="email" type="email" required autocomplete="username"></div><div class="field"><label>Fjalëkalimi</label><input id="password" type="password" required autocomplete="current-password"></div><button class="primary" style="width:100%">Hyr në sistem</button></form><p class="loginhint">Llogaria e parë e regjistruar bëhet administrator. Punëtorët mund të regjistrohen vetëm me email që administratori e ka shtuar paraprakisht në listën e punëtorëve.</p><button id="showSignup" style="width:100%">Regjistro llogari</button><form id="signupform" class="hidden"><div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div><div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div><button class="primary" style="width:100%">Krijo llogarinë</button><button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button></form></div></div>
 <div id="app" class="app hidden"><aside id="sidebar" class="side"><div class="brand"><div class="logo">E</div><div><b>EvoNetwork</b><small>MANAGEMENT SYSTEM</small></div></div><div class="navlabel">PUNA</div><nav class="nav" id="nav"><button data-page="dashboard" class="active">▦ <span>Paneli kryesor</span></button><button data-page="reports">▤ <span>Raportet e punës</span></button><button data-page="projects">⌂ <span>Projektet</span></button><button data-page="positions">▣ <span>Katalogu i pozicioneve</span></button><div id="adminnav"><button data-page="teams">◉ <span>Ekipet</span></button><div class="navlabel">ADMINISTRIMI</div><button data-page="workers">♙ <span>Punëtorët</span></button><button data-page="vehicles">▰ <span>Pikapët</span></button></div></nav><div class="sidefoot"><div id="who" class="small muted"></div><button id="logout" style="width:100%;margin-top:12px">Dil nga llogaria</button></div></aside><main class="main"><header class="top"><div class="row"><button class="mobilemenu" id="menuBtn">☰</button><b id="topTitle">Paneli kryesor</b></div><div class="row"><span id="rolepill" class="pill"></span><span id="topUser" class="small muted"></span></div></header><section class="content" id="view"></section></main></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
 <script>
 document.addEventListener("DOMContentLoaded",()=>{
-if(!window.supabase){const box=document.getElementById("authmsg");if(box)box.innerHTML="<div class=\"notice error\">Lidhja me shërbimin e hyrjes nuk u ngarkua. Rifresko faqen pas pak.</div>";return;}
+ const loader=document.createElement("script");
+ loader.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+ loader.async=true;
+ loader.onload=()=>{
+ if(!window.supabase){const box=document.getElementById("authmsg");if(box)box.innerHTML="<div class=\"notice error\">Shërbimi i hyrjes nuk u ngarkua. Kontrollo lidhjen dhe provo përsëri.</div>";return;}
 const SUPABASE_URL="https://nuuwdhqifawprtdcghkz.supabase.co";
 const SUPABASE_KEY="sb_publishable_-pYlC7eWmxmMNS1EBWa5DQ_2lWqHt8O";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -277,5 +280,8 @@ async function start(s){
 }
 db.auth.onAuthStateChange((_event,s)=>{if(s&&!profile)setTimeout(()=>start(s),0);if(!s){profile=null;session=null;start(null)}});
 db.auth.getSession().then(({data})=>start(data.session));
+ };
+ loader.onerror=()=>{const box=document.getElementById("authmsg");if(box)box.innerHTML="<div class=\"notice error\">Nuk u lidh shërbimi i hyrjes. Provo përsëri pas pak.</div>";};
+ document.head.appendChild(loader);
 });
 </script></body></html>
