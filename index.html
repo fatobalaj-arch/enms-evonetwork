@@ -101,10 +101,10 @@ function projectTable(){
 }
 function positionTable(){
  if(!cache.positions.length)return empty("Katalogu është bosh.");
- return '<table><thead><tr><th>Kodi</th><th>Pozicioni</th><th>Kategoria</th><th>Njësia</th>'+(admin()?"<th>Çmimi</th>":"")+'<th>Statusi</th></tr></thead><tbody>'+
+ return '<table><thead><tr><th>Kodi</th><th>Pozicioni</th><th>Kategoria</th><th>Njësia</th>'+(admin()?"<th>Çmimi</th>":"")+'<th>Statusi</th>'+(admin()?"<th>Veprime</th>":"")+'</tr></thead><tbody>'+
  cache.positions.map(x=>'<tr><td>'+esc(x.code||"—")+'</td><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.category||"—")+'</td><td>'+esc(x.unit||"—")+'</td>'+
  (admin()?"<td>"+(priceFor(x.id)==null?"—":priceFor(x.id).toFixed(2)+" €")+"</td>":"")+
- '<td>'+pill(x.is_active!==false)+'</td></tr>').join("")+'</tbody></table>';
+ '<td>'+pill(x.is_active!==false)+'</td>'+(admin()?'<td><button onclick="editPositionPrice(\''+x.id+'\')">Ndrysho çmimin</button></td>':"")+'</tr>').join("")+'</tbody></table>';
 }
 function workerTable(){
  const workers=cache.profiles.filter(x=>x.role==="worker");
@@ -145,8 +145,11 @@ function formProject(){
  $("fproject").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const {error}=await db.from("projects").insert({name:f.get("name").trim(),client_name:f.get("client_name"),location:f.get("location"),status:f.get("status"),description:f.get("description")});if(error)alert("Projekti nuk u ruajt: "+error.message);else{await refresh();go("projects")}};
 }
 function formPosition(){
- $("positionform").innerHTML='<div class="card"><h3>Pozicion i ri në katalog</h3><form id="fpos" class="formgrid"><div class="field"><label>Kodi</label><input name="code" placeholder="p.sh. GPON-001"></div><div class="field"><label>Emri i pozicionit *</label><input name="name" required></div><div class="field"><label>Kategoria</label><input name="category"></div><div class="field"><label>Njësia</label><input name="unit" placeholder="m, copë, fibër, instalim"></div><div class="field full"><label>Përshkrimi</label><textarea name="description"></textarea></div><div class="field"><button class="primary">Ruaj pozicionin</button></div></form></div>';
- $("fpos").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const payload={name:f.get("name").trim(),code:f.get("code").trim()||null,category:f.get("category"),unit:f.get("unit"),description:f.get("description"),is_active:true};const {error}=await db.from("work_positions").insert(payload);if(error)alert(error.message.includes("duplicate")?"Ky pozicion ose kod ekziston në katalog.":error.message);else{await refresh();go("positions")}};
+ $("positionform").innerHTML='<div class="card"><h3>Pozicion i ri në katalog</h3><form id="fpos" class="formgrid"><div class="field"><label>Kodi</label><input name="code" placeholder="p.sh. GPON-001"></div><div class="field"><label>Emri i pozicionit *</label><input name="name" required></div><div class="field"><label>Kategoria</label><input name="category"></div><div class="field"><label>Njësia</label><input name="unit" placeholder="m, copë, fibër, instalim"></div><div class="field"><label>Çmimi për njësi (€)</label><input name="price" type="number" min="0" step="0.01" placeholder="Lëre bosh nëse nuk caktohet ende"></div><div class="field full"><label>Përshkrimi</label><textarea name="description"></textarea></div><div class="field"><button class="primary">Ruaj pozicionin</button></div></form></div>';
+ $("fpos").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const payload={name:f.get("name").trim(),code:f.get("code").trim()||null,category:f.get("category"),unit:f.get("unit"),description:f.get("description"),is_active:true};const {data,error}=await db.from("work_positions").insert(payload).select("id").single();if(error){alert(error.message.includes("duplicate")?"Ky pozicion ose kod ekziston në katalog.":error.message);return}const priceText=String(f.get("price")||"").trim();if(priceText!==""){const price=Number(priceText);if(!Number.isFinite(price)||price<0){alert("Pozicioni u ruajt, por çmimi nuk është i vlefshëm.");await refresh();go("positions");return}const saved=await db.from("work_position_prices").insert({position_id:data.id,price});if(saved.error){alert("Pozicioni u ruajt, por çmimi nuk u ruajt: "+saved.error.message);await refresh();go("positions");return}}await refresh();go("positions")};
+}
+async function editPositionPrice(id){
+ const current=priceFor(id);const answer=prompt("Çmimi i ri për njësi në euro:",current==null?"":String(current));if(answer===null)return;const value=Number(answer.trim());if(answer.trim()===""||!Number.isFinite(value)||value<0){alert("Shkruaj një çmim të vlefshëm, zero ose më të madh.");return}const existing=cache.prices.find(p=>p.position_id===id);const result=existing?await db.from("work_position_prices").update({price:value}).eq("id",existing.id):await db.from("work_position_prices").insert({position_id:id,price:value});if(result.error){alert("Çmimi nuk u ruajt: "+result.error.message);return}await refresh();go("positions");
 }
 function formVehicle(){
  if(cache.vehicles.length>=10){$("vehicleform").innerHTML=msg("Është arritur kufiri fillestar prej 10 pikapësh. Për të shtuar më shumë, duhet rishikuar kapaciteti i sistemit.","error");return}
