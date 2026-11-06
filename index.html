@@ -65,7 +65,7 @@ function isDropPosition(p){
  return /\bdrop\b|ftth.?drop|instalim klient|instalime klient/.test(s);
 }
 let selectedFinanceMonth=new Date().toISOString().slice(0,7);
-function setFinanceMonth(value){if(/^\\d{4}-\\d{2}$/.test(value)){selectedFinanceMonth=value;render()}}
+function setFinanceMonth(value){if(/^\d{4}-\d{2}$/.test(value)){selectedFinanceMonth=value;render()}}
 function financeSummary(){
  const approved=cache.reports.filter(r=>r.status==="approved"&&(r.report_date||"").startsWith(selectedFinanceMonth));
  const ids=new Set(approved.map(r=>r.id));
