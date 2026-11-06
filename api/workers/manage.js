@@ -43,7 +43,19 @@ module.exports = async function handler(req, res) {
       const email="worker-"+randomUUID()+"@enms.evonetwork.local";
       const {data,error}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{full_name:name,role:"worker"}});
       if(error) return res.status(400).json({error:error.message});
-      return res.status(200).json({ok:true,user_id:data.user.id});
+      const createdUser=data.user;
+      const {error:profileInsertError}=await admin.from("profiles").upsert({
+        id:createdUser.id,
+        email,
+        full_name:name,
+        role:"worker",
+        is_active:true
+      },{onConflict:"id"});
+      if(profileInsertError){
+        await admin.auth.admin.deleteUser(createdUser.id);
+        return res.status(500).json({error:"Llogaria u krijua, por profili i punëtorit nuk u ruajt. Nuk u mbajt llogari e paplotë. Kontrollo kolonat dhe trigger-in e tabelës profiles."});
+      }
+      return res.status(200).json({ok:true,user_id:createdUser.id});
     }
     if(body.action==="toggle_worker") {
       const id=String(body.user_id||""),is_active=body.is_active===true;
