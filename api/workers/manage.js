@@ -31,7 +31,7 @@ module.exports = async function handler(req, res) {
       const name=String(body.full_name||"").trim(), password=String(body.password||"");
       if(name.length<2||password.length<8) return res.status(400).json({error:"Emri është i detyrueshëm dhe fjalëkalimi duhet të ketë së paku 8 karaktere."});
       const {data:existing,error:findError}=await admin.from("profiles").select("id").ilike("full_name",name).limit(1);
-      if(findError) return res.status(500).json({error:"Nuk u verifikua emri."});
+      if(findError) { console.error("[ENMS worker-create name-check]", { code: findError.code, message: findError.message, details: findError.details, hint: findError.hint }); return res.status(500).json({error:"Verifikimi i emrit dështoi në databazë.", diagnostic_code:findError.code||"UNKNOWN", diagnostic_message:findError.message||"Pa detaje nga Supabase."}); }
       if(existing&&existing.length) return res.status(409).json({error:"Ekziston tashmë një llogari me këtë emër. Përdor një emër dallues."});
       const {count:workerCount,error:countError}=await admin
         .from("profiles")
