@@ -33,6 +33,13 @@ module.exports = async function handler(req, res) {
       const {data:existing,error:findError}=await admin.from("profiles").select("id").ilike("full_name",name).limit(1);
       if(findError) return res.status(500).json({error:"Nuk u verifikua emri."});
       if(existing&&existing.length) return res.status(409).json({error:"Ekziston tashmë një llogari me këtë emër. Përdor një emër dallues."});
+      const {count:workerCount,error:countError}=await admin
+        .from("profiles")
+        .select("id",{count:"exact",head:true})
+        .eq("role","worker");
+      if(countError) return res.status(500).json({error:"Nuk mund të verifikohet kufiri i llogarive të punëtorëve."});
+      if((workerCount||0)>=20) return res.status(409).json({error:"Është arritur kufiri fillestar prej 20 llogarive të punëtorëve."});
+
       const email="worker-"+randomUUID()+"@enms.evonetwork.local";
       const {data,error}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{full_name:name,role:"worker"}});
       if(error) return res.status(400).json({error:error.message});
