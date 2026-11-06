@@ -59,6 +59,38 @@ function stat(label,value,sub=""){return '<div class="card"><div class="statlabe
 function empty(s){return '<div class="empty">'+s+'</div>'}
 function pill(s){const c=s==="approved"||s===true?"green":s==="rejected"||s===false?"red":"amber";return '<span class="pill '+c+'">'+esc(s===true?"Aktiv":s===false?"Joaktiv":({pending:"Në pritje",approved:"Miratuar",rejected:"Refuzuar",active:"Aktiv",inactive:"Joaktiv"}[s]||s||"—"))+'</span>'}
 function priceFor(id){const x=cache.prices.find(p=>p.position_id===id);return x&&x.price!=null?Number(x.price):null}
+
+function isDropPosition(p){
+ const s=((p?.name||"")+" "+(p?.category||"")+" "+(p?.code||"")).toLowerCase();
+ return /\\bdrop\\b|ftth.?drop|instalim klient|instalime klient/.test(s);
+}
+function financeSummary(){
+ const approved=cache.reports.filter(r=>r.status==="approved");
+ const ids=new Set(approved.map(r=>r.id));
+ const dates=[...new Set(approved.map(r=>r.report_date).filter(Boolean))].sort();
+ let primary=0,drop=0,unpriced=0;
+ for(const item of cache.items.filter(i=>ids.has(i.report_id))){
+  const p=cache.positions.find(x=>x.id===item.position_id);
+  const price=priceFor(item.position_id);
+  if(price===null){unpriced++;continue}
+  const amount=Number(item.quantity||0)*price;
+  if(isDropPosition(p))drop+=amount;else primary+=amount;
+ }
+ const gross=primary+drop,vat=gross*18/118,net=gross-vat,deduction=net*.20,after=net-deduction,expenses=dates.length*500,balance=after-expenses;
+ const euro=n=>n.toLocaleString("sq-AL",{style:"currency",currency:"EUR"});
+ return '<div class="card"><h3>Përmbledhja financiare</h3><p class="small muted">Vetëm raportet e miratuara nga drejtori. Shpenzimi operativ llogaritet një herë për çdo datë pune me raporte të miratuara.</p>'+
+ '<div class="grid">'+stat("Zgjerimi i rrjetit",euro(primary),"Pa instalimet Drop të klientëve")+
+ stat("Instalimet Drop",euro(drop),"Të ndara nga rrjeti primar")+
+ stat("Bruto gjithsej",euro(gross),"Vlera me TVSH")+
+ stat("TVSH (18/118)",euro(vat),"Pjesa e TVSH-së")+
+ stat("Pa TVSH",euro(net),"Bruto minus TVSH")+
+ stat("Zbritja e marrëveshjes (20%)",euro(deduction),"Mbi vlerën pa TVSH")+
+ stat("Pas zbritjes",euro(after),"Të hyrat pas marrëveshjes")+
+ stat("Shpenzimet operative",euro(expenses),dates.length+" ditë pune × 500 €")+
+ stat("Bilanci operativ",euro(balance),"Pas zbritjes dhe shpenzimeve")+'</div>'+
+ (unpriced?'<div class="notice">Kujdes: '+unpriced+' pozicione të miratuara nuk kanë çmim të caktuar dhe nuk janë përfshirë në të hyra.</div>':"")+
+ '<div class="small muted">Ditë pune të llogaritura: '+(dates.join(", ")||"asnjë")+'</div></div>';
+}
 function render(){
  if(!profile)return;const v=$("view");
  if(page==="dashboard"){
@@ -70,6 +102,7 @@ function render(){
    stat(admin()?"Punëtorë":"Raportet e mia",admin()?cache.profiles.filter(x=>x.role==="worker").length:mine.length,admin()?"Llogari punëtorësh":"Raportet e dërguara")+
    stat("Raporte në pritje",pending,"Kërkojnë shqyrtim")+'</div>'+
    '<div class="card"><h3>Mirë se erdhe, '+esc(profile.full_name||session.user.email)+'</h3><p class="muted">'+(admin()?"Menaxho projektet, ekipet, pikapët, katalogun dhe miratimin e raporteve.":"Zgjidh projektin, ekipin dhe pozicionet e realizuara për raportin ditor.")+'</p><button class="primary" onclick="go(\'reports\')">Hap raportet e punës</button></div>'+
+    (admin()?financeSummary():"")+
    '<div class="card"><h3>Raportet e fundit</h3>'+reportTable(mine.slice(0,6))+'</div>';
  }else if(page==="projects"){
   v.innerHTML=shell("Projektet","Projektet ku regjistrohen realizimet ditore.",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
