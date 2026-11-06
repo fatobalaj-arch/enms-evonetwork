@@ -45,6 +45,26 @@ module.exports = async function handler(req, res) {
       if(error) return res.status(400).json({error:error.message});
       return res.status(200).json({ok:true,user_id:data.user.id});
     }
+    if(body.action==="toggle_worker") {
+      const id=String(body.user_id||""),is_active=body.is_active===true;
+      if(!id) return res.status(400).json({error:"Punëtori nuk u identifikua."});
+      const {data:target,error:targetError}=await admin.from("profiles").select("id,role").eq("id",id).maybeSingle();
+      if(targetError||!target||target.role!=="worker") return res.status(404).json({error:"Punëtori nuk u gjet."});
+      const {error}=await admin.from("profiles").update({is_active}).eq("id",id);
+      if(error) return res.status(400).json({error:"Statusi nuk u ndryshua."});
+      return res.status(200).json({ok:true});
+    }
+    if(body.action==="review_report") {
+      const id=String(body.report_id||""),status=String(body.status||""),note=String(body.note||"").slice(0,2000);
+      if(!id||!["approved","rejected"].includes(status)) return res.status(400).json({error:"Të dhënat e miratimit nuk janë të vlefshme."});
+      if(status==="rejected"&&!note.trim()) return res.status(400).json({error:"Shkruaj arsyen e refuzimit."});
+      const {data:report,error:reportError}=await admin.from("work_reports").select("id,status").eq("id",id).maybeSingle();
+      if(reportError||!report) return res.status(404).json({error:"Raporti nuk u gjet."});
+      if(report.status!=="pending") return res.status(409).json({error:"Ky raport është shqyrtuar më parë."});
+      const {error}=await admin.from("work_reports").update({status,review_note:note,reviewed_by:userData.user.id,reviewed_at:new Date().toISOString()}).eq("id",id).eq("status","pending");
+      if(error) return res.status(400).json({error:"Miratimi i raportit dështoi."});
+      return res.status(200).json({ok:true});
+    }
     if(body.action==="reset") {
       const id=String(body.user_id||""),password=String(body.password||"");
       if(!id||password.length<8) return res.status(400).json({error:"Fjalëkalimi duhet të ketë së paku 8 karaktere."});
