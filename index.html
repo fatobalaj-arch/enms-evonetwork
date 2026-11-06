@@ -62,7 +62,7 @@ function priceFor(id){const x=cache.prices.find(p=>p.position_id===id);return x&
 
 function isDropPosition(p){
  const s=((p?.name||"")+" "+(p?.category||"")+" "+(p?.code||"")).toLowerCase();
- return /\\bdrop\\b|ftth.?drop|instalim klient|instalime klient/.test(s);
+ return /\bdrop\b|ftth.?drop|instalim klient|instalime klient/.test(s);
 }
 function financeSummary(){
  const approved=cache.reports.filter(r=>r.status==="approved");
