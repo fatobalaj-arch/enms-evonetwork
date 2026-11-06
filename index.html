@@ -149,9 +149,10 @@ function formPosition(){
  $("fpos").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const payload={name:f.get("name").trim(),code:f.get("code").trim()||null,category:f.get("category"),unit:f.get("unit"),description:f.get("description"),is_active:true};const {error}=await db.from("work_positions").insert(payload);if(error)alert(error.message.includes("duplicate")?"Ky pozicion ose kod ekziston në katalog.":error.message);else{await refresh();go("positions")}};
 }
 function formVehicle(){
+ if(cache.vehicles.length>=10){$("vehicleform").innerHTML=msg("Është arritur kufiri fillestar prej 10 pikapësh. Për të shtuar më shumë, duhet rishikuar kapaciteti i sistemit.","error");return}
  const opts=cache.profiles.filter(p=>p.role==="worker"&&p.is_active!==false).map(p=>'<option value="'+p.id+'">'+esc(p.full_name||p.email)+'</option>').join("");
  $("vehicleform").innerHTML='<div class="card"><h3>Pikap i ri</h3><form id="fv" class="formgrid"><div class="field"><label>Targa *</label><input name="registration" required></div><div class="field"><label>Marka</label><input name="brand"></div><div class="field"><label>Modeli</label><input name="model"></div><div class="field"><label>Viti</label><input name="year" type="number" min="1990" max="2100"></div><div class="field full"><label>Punëtori i caktuar</label><select name="assigned_worker"><option value="">Pa caktim</option>'+opts+'</select></div><div class="field"><button class="primary">Ruaj pikapin</button></div></form></div>';
- $("fv").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const {error}=await db.from("vehicles").insert({registration:f.get("registration").trim().toUpperCase(),brand:f.get("brand"),model:f.get("model"),year:f.get("year")?Number(f.get("year")):null,assigned_worker:f.get("assigned_worker")||null,is_active:true});if(error)alert(error.message);else{await refresh();go("vehicles")}};
+ $("fv").onsubmit=async e=>{e.preventDefault();if(cache.vehicles.length>=10){alert("Është arritur kufiri prej 10 pikapësh.");return}const f=new FormData(e.target);const {error}=await db.from("vehicles").insert({registration:f.get("registration").trim().toUpperCase(),brand:f.get("brand"),model:f.get("model"),year:f.get("year")?Number(f.get("year")):null,assigned_worker:f.get("assigned_worker")||null,is_active:true});if(error)alert(error.message);else{await refresh();go("vehicles")}};
 }
 function formTeam(){
  const workerOpts=cache.profiles.filter(p=>p.role==="worker"&&p.is_active!==false).map(p=>'<option value="'+p.id+'">'+esc(p.full_name||p.email)+'</option>').join("");
@@ -164,9 +165,10 @@ function formTeam(){
 function formReport(){
  const projects=cache.projects.filter(p=>p.status!=="inactive");
  if(!projects.length){$("reportform").innerHTML=msg("Nuk ka projekte aktive. Administratori duhet të regjistrojë projektin e parë.","error");return}
- const today=new Date().toISOString().slice(0,10);
- const teams=cache.teams.filter(t=>t.is_active!==false);
- const vehicles=cache.vehicles.filter(v=>v.is_active!==false);
+ const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+ const myTeamIds=new Set(cache.teamMembers.map(m=>m.team_id));
+ const teams=cache.teams.filter(t=>t.is_active!==false&&(admin()||myTeamIds.has(t.id)));
+ const vehicles=cache.vehicles.filter(v=>v.is_active!==false&&(admin()||v.assigned_worker===session.user.id||teams.some(t=>t.vehicle_id===v.id)));
  const pos=cache.positions.filter(p=>p.is_active!==false);
  const projectOpts=projects.map(p=>'<option value="'+p.id+'">'+esc(p.name)+(p.location?" — "+esc(p.location):"")+'</option>').join("");
  const teamOpts=teams.map(t=>'<option value="'+t.id+'">'+esc(t.name)+'</option>').join("");
@@ -179,7 +181,10 @@ function formReport(){
   e.preventDefault();const f=new FormData(e.target);
   const itemRows=[...document.querySelectorAll(".reportitem")].map(row=>({position_id:row.querySelector(".ri-position").value,quantity:Number(row.querySelector(".ri-quantity").value),unit:row.querySelector(".ri-unit").value,description:""}));
   if(!itemRows.length||itemRows.some(i=>!i.position_id||!Number.isFinite(i.quantity)||i.quantity<=0||!i.unit)){alert("Plotëso së paku një pozicion me sasi dhe njësi.");return}
-  const payload={worker_id:session.user.id,project_id:f.get("project_id"),team_id:f.get("team_id")||null,vehicle_id:f.get("vehicle_id")||null,report_date:f.get("report_date"),description:f.get("description"),status:"pending"};
+  const selectedTeam=f.get("team_id")||null,selectedVehicle=f.get("vehicle_id")||null;
+  if(!admin()&&selectedTeam&&!myTeamIds.has(selectedTeam)){alert("Mund të raportosh vetëm për ekipin ku je anëtar.");return}
+  if(!admin()&&selectedVehicle&&!vehicles.some(v=>v.id===selectedVehicle)){alert("Mund të zgjedhësh vetëm pikapin të caktuar për ty ose ekipin tënd.");return}
+  const payload={worker_id:session.user.id,project_id:f.get("project_id"),team_id:selectedTeam,vehicle_id:selectedVehicle,report_date:f.get("report_date"),description:f.get("description"),status:"pending"};
   const {data,error}=await db.from("work_reports").insert(payload).select("id").single();
   if(error){alert("Raporti nuk u ruajt: "+error.message);return}
   const items=itemRows.map(i=>({...i,report_id:data.id}));
