@@ -316,6 +316,11 @@ async function reviewReport(id,statusValue){
  if(statusValue==="rejected"&&!note.trim()){alert("Arsyeja e refuzimit është e detyrueshme.");return}
  await adminAction({action:"review_report",report_id:id,status:statusValue,note});
 }
+// Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
+Object.assign(window,{
+ go,changeMyPassword,formProject,formPosition,formVehicle,formTeam,formReport,
+ editPositionPrice,resetWorkerPassword,toggleWorker,reviewReport,setFinanceMonth
+});
 async function start(s){
  session=s;if(!s){profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
  const {data,error}=await db.from("profiles").select("*").eq("id",s.user.id).single();
