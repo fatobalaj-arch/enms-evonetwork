@@ -61,8 +61,11 @@ module.exports = async function handler(req, res) {
       const {data:report,error:reportError}=await admin.from("work_reports").select("id,status").eq("id",id).maybeSingle();
       if(reportError||!report) return res.status(404).json({error:"Raporti nuk u gjet."});
       if(report.status!=="pending") return res.status(409).json({error:"Ky raport është shqyrtuar më parë."});
-      const {error}=await admin.from("work_reports").update({status,review_note:note,reviewed_by:userData.user.id,reviewed_at:new Date().toISOString()}).eq("id",id).eq("status","pending");
+      const {data:updated,error}=await admin.from("work_reports")
+        .update({status,review_note:note,reviewed_by:userData.user.id,reviewed_at:new Date().toISOString()})
+        .eq("id",id).eq("status","pending").select("id").maybeSingle();
       if(error) return res.status(400).json({error:"Miratimi i raportit dështoi."});
+      if(!updated) return res.status(409).json({error:"Raporti është shqyrtuar nga një administrator tjetër. Rifresko listën."});
       return res.status(200).json({ok:true});
     }
     if(body.action==="reset") {
