@@ -75,6 +75,19 @@ module.exports = async function handler(req, res) {
       }
     });
 
+    const { count: workerCount, error: countError } = await adminClient
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("role", "worker");
+
+    if (countError) {
+      return res.status(500).json({ error: "Nuk mund të verifikohet kufiri i llogarive të punëtorëve." });
+    }
+
+    if ((workerCount || 0) >= 20) {
+      return res.status(409).json({ error: "Është arritur kufiri fillestar prej 20 llogarive të punëtorëve." });
+    }
+
     const { data: invitedUser, error: inviteError } =
       await adminClient.auth.admin.inviteUserByEmail(email, {
         data: { full_name: fullName, phone }
