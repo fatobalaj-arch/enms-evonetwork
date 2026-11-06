@@ -237,14 +237,18 @@ function formReport(){
   const selectedTeam=f.get("team_id")||null,selectedVehicle=f.get("vehicle_id")||null;
   if(!admin()&&selectedTeam&&!myTeamIds.has(selectedTeam)){alert("Mund të raportosh vetëm për ekipin ku je anëtar.");return}
   if(!admin()&&selectedVehicle&&!vehicles.some(v=>v.id===selectedVehicle)){alert("Mund të zgjedhësh vetëm pikapin të caktuar për ty ose ekipin tënd.");return}
-  const payload={worker_id:session.user.id,project_id:f.get("project_id"),team_id:selectedTeam,vehicle_id:selectedVehicle,report_date:f.get("report_date"),description:f.get("description"),status:"pending"};
-  const {data,error}=await db.from("work_reports").insert(payload).select("id").single();
-  if(error){alert("Raporti nuk u ruajt: "+error.message);return}
-  const items=itemRows.map(i=>({...i,report_id:data.id}));
-  const result=await db.from("work_report_items").insert(items);
-  if(result.error){alert("Raporti u krijua, por pozicionet nuk u ruajtën: "+result.error.message);return}
-  alert("Raporti ditor u dërgua për miratim.");
-  await refresh();go("reports");
+  const {data:authData,error:authError}=await db.auth.getSession();
+  if(authError||!authData.session){alert("Sesioni ka skaduar. Hyr përsëri.");return}
+  const submitButton=e.target.querySelector('button[type="submit"],button.primary');
+  if(submitButton){submitButton.disabled=true;submitButton.textContent="Duke ruajtur..."}
+  try{
+   const response=await fetch("/api/reports/submit",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authData.session.access_token},body:JSON.stringify({project_id:f.get("project_id"),team_id:selectedTeam,vehicle_id:selectedVehicle,report_date:f.get("report_date"),description:f.get("description"),items:itemRows})});
+   let result={};try{result=await response.json()}catch(_){}
+   if(!response.ok){alert(result.error||"Raporti nuk u ruajt.");return}
+   alert("Raporti ditor u dërgua për miratim.");
+   await refresh();go("reports");
+  }catch(error){alert("Nuk u arrit lidhja me serverin. Raporti nuk u konfirmua si i ruajtur.");}
+  finally{if(submitButton){submitButton.disabled=false;submitButton.textContent="Dërgo raportin për miratim"}}
  };
 }
 function formWorker(){
