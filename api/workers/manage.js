@@ -1,0 +1,51 @@
+const { createClient } = require("@supabase/supabase-js");
+const { randomUUID } = require("crypto");
+
+module.exports = async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  const url=process.env.VITE_SUPABASE_URL;
+  const key=process.env.VITE_SUPABASE_ANON_KEY;
+  const secret=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if(!url||!key||!secret) return res.status(503).json({error:"Konfigurimi i Supabase në Vercel nuk është i plotë."});
+  const admin=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+  const body=req.body||{};
+  try {
+    if(req.method==="POST" && body.action==="lookup") {
+      const name=String(body.name||"").trim();
+      if(!name) return res.status(400).json({error:"Shkruaj emrin."});
+      const {data,error}=await admin.from("profiles").select("id,email,full_name,is_active,role").ilike("full_name",name).eq("role","worker").limit(2);
+      if(error) return res.status(500).json({error:"Nuk u verifikua llogaria."});
+      if(!data||data.length!==1||data[0].is_active===false) return res.status(401).json({error:"Emri nuk u gjet ose nuk është unik/aktiv. Kontakto administratorin."});
+      return res.status(200).json({email:data[0].email});
+    }
+    const token=(req.headers.authorization||"").replace(/^Bearer /,"");
+    if(!token) return res.status(401).json({error:"Duhet të jeni të kyçur."});
+    const userClient=createClient(url,key,{global:{headers:{Authorization:"Bearer "+token}},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+    const {data:userData,error:userError}=await userClient.auth.getUser(token);
+    if(userError||!userData.user) return res.status(401).json({error:"Sesioni nuk është i vlefshëm."});
+    const {data:profile,error:profileError}=await userClient.from("profiles").select("role,is_active").eq("id",userData.user.id).maybeSingle();
+    if(profileError||!profile||profile.role!=="admin"||profile.is_active===false) return res.status(403).json({error:"Vetëm administratori aktiv mund ta kryejë këtë veprim."});
+    if(req.method!=="POST") {res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed"});}
+    if(body.action==="create") {
+      const name=String(body.full_name||"").trim(), password=String(body.password||"");
+      if(name.length<2||password.length<8) return res.status(400).json({error:"Emri është i detyrueshëm dhe fjalëkalimi duhet të ketë së paku 8 karaktere."});
+      const {data:existing,error:findError}=await admin.from("profiles").select("id").ilike("full_name",name).limit(1);
+      if(findError) return res.status(500).json({error:"Nuk u verifikua emri."});
+      if(existing&&existing.length) return res.status(409).json({error:"Ekziston tashmë një llogari me këtë emër. Përdor një emër dallues."});
+      const email="worker-"+randomUUID()+"@enms.evonetwork.local";
+      const {data,error}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{full_name:name,role:"worker"}});
+      if(error) return res.status(400).json({error:error.message});
+      return res.status(200).json({ok:true,user_id:data.user.id});
+    }
+    if(body.action==="reset") {
+      const id=String(body.user_id||""),password=String(body.password||"");
+      if(!id||password.length<8) return res.status(400).json({error:"Fjalëkalimi duhet të ketë së paku 8 karaktere."});
+      const {data:target,error:targetError}=await admin.from("profiles").select("id,role").eq("id",id).maybeSingle();
+      if(targetError||!target||target.role!=="worker") return res.status(404).json({error:"Punëtori nuk u gjet."});
+      const {error}=await admin.auth.admin.updateUserById(id,{password});
+      if(error) return res.status(400).json({error:error.message});
+      return res.status(200).json({ok:true});
+    }
+    return res.status(400).json({error:"Veprim i panjohur."});
+  } catch(e) { return res.status(500).json({error:"Gabim i brendshëm."}); }
+};
