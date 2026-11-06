@@ -276,14 +276,22 @@ async function changeMyPassword(){
  const {error}=await db.auth.updateUser({password});
  if(error)alert("Fjalëkalimi nuk u ndryshua: "+error.message);else alert("Fjalëkalimi u ndryshua me sukses.");
 }
+async function adminAction(payload){
+ const {data,error}=await db.auth.getSession();
+ if(error||!data.session){alert("Sesioni ka skaduar. Hyr përsëri.");return false}
+ const response=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify(payload)});
+ let result={};try{result=await response.json()}catch(_){}
+ if(!response.ok){alert(result.error||"Veprimi nuk u krye.");return false}
+ await refresh();return true;
+}
 async function toggleWorker(id,active){
- const {error}=await db.from("profiles").update({is_active:active==="true"}).eq("id",id);
- if(error)alert(error.message);else refresh();
+ await adminAction({action:"toggle_worker",user_id:id,is_active:active==="true"});
 }
 async function reviewReport(id,statusValue){
- const note=prompt(statusValue==="approved"?"Shënim për miratimin (opsional):":"Arsyeja e refuzimit:")||"";
- const {error}=await db.from("work_reports").update({status:statusValue,review_note:note,reviewed_by:session.user.id,reviewed_at:new Date().toISOString()}).eq("id",id);
- if(error)alert(error.message);else refresh();
+ const note=prompt(statusValue==="approved"?"Shënim për miratimin (opsional):":"Arsyeja e refuzimit:");
+ if(note===null)return;
+ if(statusValue==="rejected"&&!note.trim()){alert("Arsyeja e refuzimit është e detyrueshme.");return}
+ await adminAction({action:"review_report",report_id:id,status:statusValue,note});
 }
 async function start(s){
  session=s;if(!s){profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
