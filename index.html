@@ -9,9 +9,26 @@
 <script>
 document.addEventListener("DOMContentLoaded",()=>{
  const loader=document.createElement("script");
- loader.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
  loader.async=true;
- loader.onload=()=>{
+ let supabaseSource=0;
+ const supabaseSources=[
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js",
+  "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"
+ ];
+ const showLibraryError=()=>{
+  const box=document.getElementById("authmsg");
+  if(box)box.innerHTML="<div class=\"notice error\">Nuk u ngarkua biblioteka e hyrjes. Kontrollo lidhjen dhe rifresko faqen.</div>";
+ };
+ const loadSupabaseLibrary=()=>{
+  if(supabaseSource>=supabaseSources.length){showLibraryError();return;}
+  loader.src=supabaseSources[supabaseSource++];
+  loader.onerror=()=>loadSupabaseLibrary();
+  loader.onload=()=>{
+   if(!window.supabase){loadSupabaseLibrary();return;}
+   startEnms();
+  };
+ };
+ const startEnms=()=>{
  if(!window.supabase){const box=document.getElementById("authmsg");if(box)box.innerHTML="<div class=\"notice error\">Shërbimi i hyrjes nuk u ngarkua. Kontrollo lidhjen dhe provo përsëri.</div>";return;}
 const SUPABASE_URL="https://nuuwdhqifawprtdcghkz.supabase.co";
 const SUPABASE_KEY="sb_publishable_-pYlC7eWmxmMNS1EBWa5DQ_2lWqHt8O";
@@ -310,7 +327,7 @@ async function start(s){
 db.auth.onAuthStateChange((_event,s)=>{if(s&&!profile)setTimeout(()=>start(s),0);if(!s){profile=null;session=null;start(null)}});
 db.auth.getSession().then(({data})=>start(data.session));
  };
- loader.onerror=()=>{const box=document.getElementById("authmsg");if(box)box.innerHTML="<div class=\"notice error\">Nuk u lidh shërbimi i hyrjes. Provo përsëri pas pak.</div>";};
  document.head.appendChild(loader);
+ loadSupabaseLibrary();
 });
 </script></body></html>
