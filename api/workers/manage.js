@@ -54,14 +54,16 @@ module.exports = async function handler(req, res) {
       // Existing worker accounts may have been created before the role field
       // was normalized. Read profiles once, then exclude administrator accounts
       // and normalize the remaining staff profiles for the worker-management UI.
-      const {data:profiles,error}=await admin.from("profiles")
+      const {data:workers,error}=await admin.from("profiles")
         .select("id,email,full_name,role,is_active,created_at")
+        .eq("role","worker")
         .order("full_name",{ascending:true});
-      if(error) return res.status(500).json({error:"Lista e punëtorëve nuk u lexua nga databaza: "+error.message});
-      const workers=(profiles||[])
-        .filter(p=>p.id!==userData.user.id && p.role!=="admin")
-        .map(p=>({...p,role:"worker"}));
-      return res.status(200).json({workers});
+      if(error) {
+        console.error("[ENMS list_workers]",{code:error.code,message:error.message,details:error.details,hint:error.hint});
+        return res.status(500).json({error:"Lista e punëtorëve nuk u lexua nga databaza: "+error.message});
+      }
+      console.log("[ENMS list_workers] returned",workers?.length||0,"worker profiles");
+      return res.status(200).json({workers:workers||[],worker_count:(workers||[]).length});
     }
     if(body.action==="create") {
       const name=String(body.full_name||"").trim(), password=String(body.password||"");
