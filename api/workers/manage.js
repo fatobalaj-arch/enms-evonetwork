@@ -69,14 +69,19 @@ module.exports = async function handler(req, res) {
       const profileRows=profiles||[];
       const byId=new Map(profileRows.map(p=>[p.id,p]));
       const authUsers=authData?.users||[];
-      const recovered=[];
+      // Profiles are the source of truth for the worker directory. Include
+      // every worker profile first, then merge/recover Auth-only worker users.
+      const workerMap=new Map(
+        profileRows
+          .filter(p=>String(p.role||"").trim().toLowerCase()==="worker")
+          .map(p=>[p.id,{...p,role:"worker"}])
+      );
       for(const u of authUsers) {
         if(u.id===userData.user.id) continue;
         const p=byId.get(u.id);
         const authRole=String(u.app_metadata?.role||u.user_metadata?.role||"").trim().toLowerCase();
         const profileRole=String(p?.role||"").trim().toLowerCase();
-        const isWorker=profileRole==="worker"||authRole==="worker";
-        if(!isWorker) continue;
+        if(profileRole!=="worker"&&authRole!=="worker") continue;
         let row=p||{
           id:u.id,email:u.email||"",full_name:u.user_metadata?.full_name||u.user_metadata?.name||"",
           role:"worker",is_active:true,created_at:u.created_at
@@ -90,9 +95,9 @@ module.exports = async function handler(req, res) {
             row={...row,...repaired};
           }
         }
-        recovered.push({...row,role:"worker"});
+        workerMap.set(u.id,{...row,role:"worker"});
       }
-      const workers=recovered.sort((a,b)=>String(a.full_name||"").localeCompare(String(b.full_name||""),"sq"));
+      const workers=[...workerMap.values()].sort((a,b)=>String(a.full_name||"").localeCompare(String(b.full_name||""),"sq"));
       const roleCounts=profileRows.reduce((acc,p)=>{const role=String(p.role||"").trim().toLowerCase()||"(bosh)";acc[role]=(acc[role]||0)+1;return acc;},{});
       const authWorkerCount=authUsers.filter(u=>String(u.app_metadata?.role||u.user_metadata?.role||"").trim().toLowerCase()==="worker").length;
       console.log("[ENMS list_workers diagnostic]",{profile_count:profileRows.length,auth_user_count:authUsers.length,auth_worker_count:authWorkerCount,worker_count:workers.length,role_counts:roleCounts});
