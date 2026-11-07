@@ -35,7 +35,7 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const token = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+    const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
     if (!token) return res.status(401).json({ error: "Duhet të jeni të kyçur." });
 
     const userClient = createClient(url, anonKey, {
