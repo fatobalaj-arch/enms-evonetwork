@@ -51,12 +51,17 @@ module.exports = async function handler(req, res) {
     if(profileError||!profile||profile.role!=="admin"||profile.is_active===false) return res.status(403).json({error:"Autorizimi i administratorit dështoi: "+(profileError?.message||"Profili nuk është administrator aktiv.")});
     if(req.method!=="POST") {res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed"});}
     if(body.action==="list_workers") {
-      const {data:workers,error}=await admin.from("profiles")
+      // Existing worker accounts may have been created before the role field
+      // was normalized. Read profiles once, then exclude administrator accounts
+      // and normalize the remaining staff profiles for the worker-management UI.
+      const {data:profiles,error}=await admin.from("profiles")
         .select("id,email,full_name,role,is_active,created_at")
-        .eq("role","worker")
         .order("full_name",{ascending:true});
       if(error) return res.status(500).json({error:"Lista e punëtorëve nuk u lexua nga databaza: "+error.message});
-      return res.status(200).json({workers:workers||[]});
+      const workers=(profiles||[])
+        .filter(p=>p.id!==userData.user.id && p.role!=="admin")
+        .map(p=>({...p,role:"worker"}));
+      return res.status(200).json({workers});
     }
     if(body.action==="create") {
       const name=String(body.full_name||"").trim(), password=String(body.password||"");
