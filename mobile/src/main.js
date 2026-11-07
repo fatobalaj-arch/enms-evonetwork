@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { BackgroundGeolocation } from "@capgo/background-geolocation";
 import "./style.css";
 
-const API_BASE = import.meta.env.VITE_EVO_API_BASE || "https://enms-evonetwork.vercel.app";
+const API_BASE = (import.meta.env.VITE_EVO_API_BASE || "https://enms-evonetwork-git-feature-evo-gps-foundation-evonetwork.vercel.app").replace(/\\/$/, "");
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "https://nuuwdhqifawprtdcghkz.supabase.co";
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_-pYlC7eWmxmMNS1EBWa5DQ_2lWqHt8O";
 const db = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -18,7 +18,7 @@ app.innerHTML = `
       <h1>Hyr në EVO</h1>
       <p>Ky aplikacion ndan lokacionin vetëm pas pëlqimit tënd të qartë.</p>
       <form id="loginForm">
-        <label>Emri ose emaili<input id="identity" autocomplete="username" required></label>
+        <label>Emri i punëtorit ose emaili<input id="identity" autocomplete="username" required></label>
         <label>Fjalëkalimi<input id="password" type="password" autocomplete="current-password" required></label>
         <button class="primary" type="submit">Hyr</button>
       </form>
@@ -52,7 +52,7 @@ function inWorkHours() {
   return m >= 480 && m < 1020;
 }
 async function api(path, body, token = accessToken) {
-  const response = await fetch(API_BASE + path, {
+  let response;\n  try { response = await fetch(API_BASE + path, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
