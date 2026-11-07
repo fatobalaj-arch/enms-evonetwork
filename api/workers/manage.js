@@ -51,19 +51,21 @@ module.exports = async function handler(req, res) {
     if(profileError||!profile||profile.role!=="admin"||profile.is_active===false) return res.status(403).json({error:"Autorizimi i administratorit dështoi: "+(profileError?.message||"Profili nuk është administrator aktiv.")});
     if(req.method!=="POST") {res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed"});}
     if(body.action==="list_workers") {
-      // Existing worker accounts may have been created before the role field
-      // was normalized. Read profiles once, then exclude administrator accounts
-      // and normalize the remaining staff profiles for the worker-management UI.
-      const {data:workers,error}=await admin.from("profiles")
+      // Read the complete profiles table using the server key, then normalize
+      // role values in JavaScript so legacy casing/whitespace cannot hide staff.
+      const {data:profiles,error}=await admin.from("profiles")
         .select("id,email,full_name,role,is_active,created_at")
-        .eq("role","worker")
         .order("full_name",{ascending:true});
       if(error) {
         console.error("[ENMS list_workers]",{code:error.code,message:error.message,details:error.details,hint:error.hint});
-        return res.status(500).json({error:"Lista e punëtorëve nuk u lexua nga databaza: "+error.message});
+        return res.status(500).json({error:"Lista e punëtorëve nuk u lexua nga databaza: "+error.message,diagnostic_code:error.code||"UNKNOWN"});
       }
-      console.log("[ENMS list_workers] returned",workers?.length||0,"worker profiles");
-      return res.status(200).json({workers:workers||[],worker_count:(workers||[]).length});
+      const normalized=(profiles||[]).map(p=>({...p,normalized_role:String(p.role||"").trim().toLowerCase()}));
+      const workers=normalized.filter(p=>p.id!==userData.user.id && p.normalized_role==="worker")
+        .map(({normalized_role,...p})=>({...p,role:"worker"}));
+      const roleCounts=normalized.reduce((acc,p)=>{const role=p.normalized_role||"(bosh)";acc[role]=(acc[role]||0)+1;return acc;},{});
+      console.log("[ENMS list_workers diagnostic]",{profile_count:normalized.length,worker_count:workers.length,role_counts:roleCounts});
+      return res.status(200).json({workers,worker_count:workers.length,profile_count:normalized.length,role_counts:roleCounts});
     }
     if(body.action==="create") {
       const name=String(body.full_name||"").trim(), password=String(body.password||"");
