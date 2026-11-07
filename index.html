@@ -272,7 +272,7 @@ function reportTable(list){
   const worker=cache.profiles.find(p=>p.id===r.worker_id);
   const team=cache.teams.find(t=>t.id===r.team_id);
   const vehicle=cache.vehicles.find(v=>v.id===r.vehicle_id);
-  const detail=items.map(i=>{const p=cache.positions.find(x=>x.id===i.position_id);return (p?.name||"Pozicion")+": "+i.quantity+" "+(i.unit||p?.unit||"");}).join("; ");
+  const detail=items.map(i=>{const p=cache.positions.find(x=>x.id===i.position_id);const rawName=p?.name||"Pozicion";const shortName=rawName.toLocaleLowerCase("sq").includes("fijeve në xhunta")?"Spajsime":rawName;return shortName+": "+i.quantity+" "+(i.unit||p?.unit||"");}).join("; ");
   return '<tr><td>'+esc(r.report_date||"—")+'</td><td>'+esc(worker?.full_name||worker?.email||"—")+'</td><td>'+esc(project?.name||"—")+'</td><td>'+esc(team?.name||"—")+'</td><td>'+esc(vehicle?.registration||"—")+'</td><td>'+esc(detail||r.description||"—")+'</td><td>'+pill(r.status||"pending")+'</td><td><div class="actions">'+(admin()&&r.status==="pending"?'<button onclick="reviewReport(\''+r.id+'\',\'approved\')">Mirato</button><button class="danger" onclick="reviewReport(\''+r.id+'\',\'rejected\')">Refuzo</button>':"")+'</div></td></tr>';
  }).join("")+'</tbody></table>';
 }
