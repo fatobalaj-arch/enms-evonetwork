@@ -188,7 +188,8 @@ module.exports = async function handler(req, res) {
       const id=String(body.user_id||"");
       if(!id) return res.status(400).json({error:"Punëtori nuk u identifikua."});
       const {data:target,error:targetError}=await admin.from("profiles").select("id,role,full_name").eq("id",id).maybeSingle();
-      if(targetError||!target||target.role!=="worker") return res.status(404).json({error:"Punëtori nuk u gjet ose nuk është llogari punëtori."});
+      if(targetError) return res.status(500).json({error:"Gabim gjatë leximit të profilit: "+targetError.message,diagnostic_code:targetError.code||null});
+      if(!target||target.role!=="worker") return res.status(404).json({error:"Punëtori nuk u gjet ose nuk është llogari punëtori."});
       const checks=await Promise.all([
         admin.from("work_reports").select("id",{count:"exact",head:true}).eq("worker_id",id),
         admin.from("work_reports").select("id",{count:"exact",head:true}).eq("reviewed_by",id),
@@ -196,8 +197,17 @@ module.exports = async function handler(req, res) {
         admin.from("teams").select("id",{count:"exact",head:true}).eq("leader_id",id),
         admin.from("vehicles").select("id",{count:"exact",head:true}).eq("assigned_worker",id)
       ]);
-      const failed=checks.find(x=>x.error);
-      if(failed) return res.status(500).json({error:"Nuk mund të verifikohen lidhjet e punëtorit; asgjë nuk u fshi."});
+      const labels=["work_reports.worker_id","work_reports.reviewed_by","team_members.worker_id","teams.leader_id","vehicles.assigned_worker"];
+      const failedIndex=checks.findIndex(x=>x.error);
+      if(failedIndex>=0) {
+        const failure=checks[failedIndex].error;
+        return res.status(500).json({
+          error:"Kontrolli i lidhjes dështoi te "+labels[failedIndex]+": "+(failure.message||"Gabim databaze"),
+          diagnostic_code:failure.code||null,
+          diagnostic_details:failure.details||null,
+          diagnostic_hint:failure.hint||null
+        });
+      }
       const labels=["raporte pune","raporte të shqyrtuara","anëtarësi ekipesh","ekipe të udhëhequra","pikapë të caktuar"];
       const linked=checks.map((x,i)=>({label:labels[i],count:x.count||0})).filter(x=>x.count>0);
       if(linked.length) return res.status(409).json({error:"Punëtori ka ende të dhëna të lidhura ("+linked.map(x=>x.count+" "+x.label).join(", ")+"). Për të ruajtur historikun, hiqi caktimet ose lidhjet para fshirjes."});
