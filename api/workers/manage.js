@@ -92,8 +92,24 @@ module.exports = async function handler(req, res) {
         is_active:true
       },{onConflict:"id"});
       if(profileInsertError){
-        await admin.auth.admin.deleteUser(createdUser.id);
-        return res.status(500).json({error:"Llogaria u krijua, por profili i punëtorit nuk u ruajt. Nuk u mbajt llogari e paplotë. Kontrollo kolonat dhe trigger-in e tabelës profiles."});
+        console.error("[ENMS worker-create profile upsert failed]",{
+          code:profileInsertError.code||"UNKNOWN",
+          message:profileInsertError.message||"No database message",
+          details:profileInsertError.details||null,
+          hint:profileInsertError.hint||null,
+          userId:createdUser.id
+        });
+        const rollback=await admin.auth.admin.deleteUser(createdUser.id);
+        if(rollback.error) console.error("[ENMS worker-create rollback failed]",{
+          message:rollback.error.message,
+          userId:createdUser.id
+        });
+        return res.status(500).json({
+          error:"Llogaria nuk u ruajt në profilin e punëtorit: "+(profileInsertError.message||"Gabim i panjohur nga databaza."),
+          diagnostic_code:profileInsertError.code||"UNKNOWN",
+          diagnostic_message:profileInsertError.details||profileInsertError.hint||"",
+          rollback_ok:!rollback.error
+        });
       }
       return res.status(200).json({ok:true,user_id:createdUser.id});
     }
