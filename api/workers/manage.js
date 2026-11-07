@@ -184,6 +184,33 @@ module.exports = async function handler(req, res) {
       if(!updated) return res.status(409).json({error:"Raporti është shqyrtuar nga një administrator tjetër. Rifresko listën."});
       return res.status(200).json({ok:true});
     }
+    if(body.action==="delete_worker") {
+      const id=String(body.user_id||"");
+      if(!id) return res.status(400).json({error:"Punëtori nuk u identifikua."});
+      const {data:target,error:targetError}=await admin.from("profiles").select("id,role,full_name").eq("id",id).maybeSingle();
+      if(targetError||!target||target.role!=="worker") return res.status(404).json({error:"Punëtori nuk u gjet ose nuk është llogari punëtori."});
+      const checks=await Promise.all([
+        admin.from("work_reports").select("id",{count:"exact",head:true}).eq("worker_id",id),
+        admin.from("work_reports").select("id",{count:"exact",head:true}).eq("reviewed_by",id),
+        admin.from("team_members").select("team_id",{count:"exact",head:true}).eq("worker_id",id),
+        admin.from("teams").select("id",{count:"exact",head:true}).eq("leader_id",id),
+        admin.from("vehicles").select("id",{count:"exact",head:true}).eq("assigned_worker",id)
+      ]);
+      const failed=checks.find(x=>x.error);
+      if(failed) return res.status(500).json({error:"Nuk mund të verifikohen lidhjet e punëtorit; asgjë nuk u fshi."});
+      const labels=["raporte pune","raporte të shqyrtuara","anëtarësi ekipesh","ekipe të udhëhequra","pikapë të caktuar"];
+      const linked=checks.map((x,i)=>({label:labels[i],count:x.count||0})).filter(x=>x.count>0);
+      if(linked.length) return res.status(409).json({error:"Punëtori ka ende të dhëna të lidhura ("+linked.map(x=>x.count+" "+x.label).join(", ")+"). Për të ruajtur historikun, hiqi caktimet ose lidhjet para fshirjes."});
+      const {error:deleteError}=await admin.auth.admin.deleteUser(id);
+      if(deleteError) return res.status(500).json({error:"Llogaria Auth nuk u fshi: "+deleteError.message});
+      const {data:remaining,error:checkError}=await admin.from("profiles").select("id").eq("id",id).maybeSingle();
+      if(checkError) return res.status(500).json({error:"Llogaria u fshi nga Auth, por nuk u verifikua fshirja e profilit. Kontrollo profiles."});
+      if(remaining) {
+        const {error:profileDeleteError}=await admin.from("profiles").delete().eq("id",id);
+        if(profileDeleteError) return res.status(500).json({error:"Llogaria Auth u fshi, por profili mbeti: "+profileDeleteError.message});
+      }
+      return res.status(200).json({ok:true,deleted_user_id:id});
+    }
     if(body.action==="reset") {
       const id=String(body.user_id||""),password=String(body.password||"");
       if(!id||password.length<8) return res.status(400).json({error:"Fjalëkalimi duhet të ketë së paku 8 karaktere."});
