@@ -34,8 +34,9 @@ document.addEventListener("DOMContentLoaded",()=>{
    try{startEnms();}catch(error){showLibraryError();console.error("[ENMS startup]",error);}
   };
   libraryTimer=setTimeout(()=>{
+   // Keep the script element attached. Removing it here made the fallback
+   // CDN request run on a detached element and prevented the library loading.
    loader.onload=null;loader.onerror=null;
-   loader.remove();
    loadSupabaseLibrary();
   },loadTimeoutMs);
  };
@@ -84,7 +85,7 @@ async function refresh(){
    // Team membership is loaded only by the team-management workflow.
    const members=cache.teamMembers||[];
    const {data:authSession}=await db.auth.getSession();
-   const workerResponse=await fetch("/api/workers/list",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authSession.session.access_token},body:JSON.stringify({})});
+   const workerResponse=await fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authSession.session.access_token},body:JSON.stringify({action:"list_workers"})});
    let workerResult={};try{workerResult=await workerResponse.json()}catch(_){}
    if(!workerResponse.ok)throw new Error(workerResult.error||"Lista e punëtorëve nuk u lexua.");
    cache.profiles=[profile,...(workerResult.workers||[]).map(p=>({...p,role:"worker"}))];cache.workerDiagnostic={worker_count:workerResult.worker_count??(workerResult.workers||[]).length,profile_count:workerResult.profile_count??null,role_counts:workerResult.role_counts||null};cache.prices=prices;cache.vehicles=vehicles;cache.teams=teams;cache.teamMembers=members;
