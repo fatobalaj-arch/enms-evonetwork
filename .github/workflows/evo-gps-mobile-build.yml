@@ -1,0 +1,63 @@
+name: EVO GPS mobile build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/evo-gps-mobile-build.yml"
+    branches:
+      - "feature/evo-gps-foundation"
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install and build web assets
+        working-directory: mobile
+        run: npm install && npm run build
+      - name: Generate Android project and sync plugins
+        working-directory: mobile
+        run: npx cap add android && npx cap sync android && node scripts/patch-native-config.mjs
+      - name: Build debug APK
+        working-directory: mobile/android
+        run: ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evo-gps-android-debug
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  ios-simulator:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package.json
+      - name: Install and build web assets
+        working-directory: mobile
+        run: npm install && npm run build
+      - name: Generate iOS project and sync plugins
+        working-directory: mobile
+        run: npx cap add ios && npx cap sync ios && node scripts/patch-native-config.mjs
+      - name: Build iOS simulator app
+        working-directory: mobile/ios/App
+        run: xcodebuild -workspace App.xcworkspace -scheme App -sdk iphonesimulator -configuration Debug -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evo-gps-ios-simulator
+          path: mobile/ios/App/build/Build/Products/Debug-iphonesimulator/App.app
+          if-no-files-found: error
