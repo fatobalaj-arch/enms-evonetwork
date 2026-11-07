@@ -402,8 +402,13 @@ async function start(s){
  session=s;if(!s){profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
  try{
   const response=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+s.access_token},body:JSON.stringify({action:"get_my_profile"})});
-  let result={};try{result=await response.json()}catch(_){}
-  if(!response.ok||!result.profile){authMessage(result.error||"Profili nuk u verifikua. Kontakto administratorin.",true);await db.auth.signOut();return}
+  let result={};let rawResponse="";
+  try{rawResponse=await response.clone().text();result=JSON.parse(rawResponse)}catch(_){}
+  if(!response.ok||!result.profile){
+   const detail=result.error||rawResponse.slice(0,500)||"Përgjigjja e serverit ishte bosh.";
+   authMessage("Verifikimi dështoi (HTTP "+response.status+"): "+detail,true);
+   await db.auth.signOut();return
+  }
   const data=result.profile;
   if(data.is_active===false){authMessage("Kjo llogari është çaktivizuar. Kontakto administratorin.",true);await db.auth.signOut();return}
   if(!["admin","worker"].includes(data.role)){authMessage("Roli i llogarisë nuk është i vlefshëm.",true);await db.auth.signOut();return}
