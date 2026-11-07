@@ -174,7 +174,7 @@ function projectTable(){
  const sorted=[...cache.projects].sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"sq"));
  const active=sorted.filter(x=>x.status!=="inactive");
  const inactive=sorted.filter(x=>x.status==="inactive");
- const card=x=>'<div class="card" style="margin:0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="margin:0 0 8px">'+esc(x.name||"Projekt pa emër")+'</h3><div class="small muted">'+esc(x.client_name||"Pa klient të caktuar")+'</div></div>'+pill(x.status||"active")+'</div><div class="row" style="margin-top:12px;gap:18px"><div><div class="small muted">Lokacioni</div><b>'+esc(x.location||"—")+'</b></div><div><div class="small muted">Krijuar</div><b>'+esc(x.created_at?new Date(x.created_at).toLocaleDateString("sq-AL"):"—")+'</b></div></div>'+(x.description?'<p class="small muted" style="margin:12px 0 0">'+esc(x.description)+'</p>':"")+(admin()?'<div class="row" style="margin-top:14px;flex-wrap:wrap"><button onclick="formProject(\''+x.id+'\')">Ndrysho</button><button onclick="toggleProject(\''+x.id+'\','+(x.status==="inactive"?"true":"false")+')">'+(x.status==="inactive"?"Aktivizo":"Çaktivizo")+'</button></div>':"")+'</div>';
+ const card=x=>'<div class="card" style="margin:0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="margin:0 0 8px">'+esc(x.name||"Projekt pa emër")+'</h3><div class="small muted">'+esc(x.client_name||"Pa klient të caktuar")+'</div></div>'+pill(x.status||"active")+'</div><div class="row" style="margin-top:12px;gap:18px"><div><div class="small muted">Lokacioni</div><b>'+esc(x.location||"—")+'</b></div><div><div class="small muted">Krijuar</div><b>'+esc(x.created_at?new Date(x.created_at).toLocaleDateString("sq-AL"):"—")+'</b></div></div>'+(x.description?'<p class="small muted" style="margin:12px 0 0">'+esc(x.description)+'</p>':"")+(admin()?'<div class="row" style="margin-top:14px;flex-wrap:wrap"><button onclick="formProject(\''+x.id+'\')">Ndrysho</button><button onclick="toggleProject(\''+x.id+'\','+(x.status==="inactive"?"true":"false")+')">'+(x.status==="inactive"?"Aktivizo":"Çaktivizo")+'</button><button onclick="deleteProject(\\''+x.id+'\\')">Fshij</button></div>':"")+'</div>';
  return '<div class="row" style="margin-bottom:14px"><span class="pill green">Aktive: '+active.length+'</span><span class="pill">Joaktive: '+inactive.length+'</span><span class="small muted">Gjithsej: '+sorted.length+'</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px">'+active.map(card).join("")+'</div>'+(inactive.length?'<h3 style="margin-top:22px">Projektet joaktive</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px">'+inactive.map(card).join("")+'</div>':"");
 }
 function positionTable(){
@@ -229,6 +229,16 @@ function formProject(projectId=null){
 async function toggleProject(id,active){
  const {error}=await db.from("projects").update({status:active?"active":"inactive"}).eq("id",id);
  if(error){alert("Statusi i projektit nuk u ndryshua: "+error.message);return}
+ await refresh();go("projects");
+}
+async function deleteProject(id){
+ const project=cache.projects.find(p=>p.id===id);if(!project)return;
+ if(!confirm("A dëshiron ta fshish projektin '"+(project.name||"")+"'?"))return;
+ const {count,error:countError}=await db.from("work_reports").select("id",{count:"exact",head:true}).eq("project_id",id);
+ if(countError){alert("Nuk u verifikua historiku i projektit. Për siguri nuk u fshi.");return}
+ if((count||0)>0){alert("Ky projekt ka "+count+" raport(e) pune. Nuk mund të fshihet pa humbur historikun. Çaktivizoje në vend të fshirjes.");return}
+ const {error}=await db.from("projects").delete().eq("id",id);
+ if(error){alert("Projekti nuk u fshi: "+error.message);return}
  await refresh();go("projects");
 }
 function formPosition(){
@@ -345,7 +355,7 @@ async function reviewReport(id,statusValue){
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
  go,changeMyPassword,formProject,formPosition,formVehicle,formTeam,formReport,
- editPositionPrice,editWorker,resetWorkerPassword,toggleWorker,toggleProject,reviewReport,setFinanceMonth
+ editPositionPrice,editWorker,resetWorkerPassword,toggleWorker,toggleProject,deleteProject,reviewReport,setFinanceMonth
 });
 async function start(s){
  session=s;if(!s){profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
