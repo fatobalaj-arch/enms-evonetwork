@@ -25,7 +25,7 @@ create table if not exists public.evo_worker_locations (
   constraint evo_location_latitude_valid check (latitude between -90 and 90),
   constraint evo_location_longitude_valid check (longitude between -180 and 180),
   constraint evo_location_accuracy_valid check (accuracy_m is null or accuracy_m between 0 and 10000),
-  constraint evo_location_source_valid check (source in ('android', 'ios', 'mobile'))
+  constraint evo_location_source_valid check (source in ('android', 'ios', 'mobile', 'native'))
 );
 
 create index if not exists evo_worker_locations_worker_recorded_idx
