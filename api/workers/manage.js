@@ -5,7 +5,7 @@ module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   const url=process.env.VITE_SUPABASE_URL;
   const key=process.env.VITE_SUPABASE_ANON_KEY;
-  const secret=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const secret=process.env.SUPABASE_SERVICE_ROLE_KEY||process.env.SUPABASE_SECRET_KEY;
   if(!url||!key) return res.status(503).json({error:"Konfigurimi publik i Supabase në Vercel nuk është i plotë."});
   const body=req.body||{};
   try {
