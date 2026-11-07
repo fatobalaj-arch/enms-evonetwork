@@ -331,7 +331,7 @@ async function reviewReport(id,statusValue){
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
  go,changeMyPassword,formProject,formPosition,formVehicle,formTeam,formReport,
- editPositionPrice,resetWorkerPassword,toggleWorker,reviewReport,setFinanceMonth
+ editPositionPrice,editWorker,resetWorkerPassword,toggleWorker,reviewReport,setFinanceMonth
 });
 async function start(s){
  session=s;if(!s){profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
