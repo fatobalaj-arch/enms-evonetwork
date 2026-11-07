@@ -76,9 +76,20 @@ async function refresh(){
   ]);
   cache.projects=projects;cache.positions=positions;cache.reports=reports;cache.items=items;
   if(admin()){
-   const [prices,vehicles,teams,members]=await Promise.all([
-    rows("work_position_prices",null),rows("vehicles"),rows("teams","name"),rows("team_members",null)
+   const [prices,vehicles,teams]=await Promise.all([
+    rows("work_position_prices",null),rows("vehicles"),rows("teams","name")
    ]);
+   // Team membership is optional for loading the worker directory. Some
+   // deployments have RLS enabled without an admin SELECT policy on this
+   // table; never let that block profiles/workers and the rest of the app.
+   let members=[];
+   try {
+    const {data:memberRows,error:memberError}=await db.from("team_members").select("*");
+    if(memberError) throw memberError;
+    members=memberRows||[];
+   } catch(memberError) {
+    console.warn("[ENMS team_members read skipped]",memberError?.message||memberError);
+   }
    const {data:authSession}=await db.auth.getSession();
    const workerResponse=await fetch("/api/workers/list",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authSession.session.access_token},body:JSON.stringify({})});
    let workerResult={};try{workerResult=await workerResponse.json()}catch(_){}
