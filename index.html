@@ -212,7 +212,7 @@ function workerTable(){
  const inactive=workers.length-active;
  if(!workers.length){const d=cache.workerDiagnostic||{};if(d.error)return empty("Gabim gjatë leximit të listës së punëtorëve: "+esc(d.error)+". Asnjë llogari nuk është fshirë. Ky është mesazhi real i serverit.");const detail=d.profile_count!==null&&d.profile_count!==undefined?" API lexoi "+d.profile_count+" profile dhe "+(d.worker_count??0)+" punëtorë. Rolet: "+JSON.stringify(d.role_counts||{}):" API nuk dha numër diagnostik.";return empty("Nuk ka punëtorë në listën e marrë nga API."+detail+" Kjo na tregon nëse problemi është te leximi nga databaza apo te shfaqja.");}
  return '<div class="row" style="justify-content:space-between;margin:4px 0 14px"><span class="muted">Gjithsej: <b>'+workers.length+'</b> · Aktivë: <b>'+active+'</b> · Joaktivë: <b>'+inactive+'</b></span><span class="small muted">Llogaritë ruhen edhe kur çaktivizohen.</span></div><table><thead><tr><th>Emri dhe mbiemri</th><th>Statusi</th><th>Veprime</th></tr></thead><tbody>'+
- workers.map(x=>'<tr><td><b>'+esc(x.full_name||"—")+'</b></td><td>'+pill(x.is_active!==false)+'</td><td><div class="actions"><button onclick="editWorker(\''+x.id+'\')">Ndrysho emrin</button><button onclick="resetWorkerPassword(\''+x.id+'\')">Ndrysho fjalëkalimin</button><button onclick="toggleWorker(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Rikthe në listë":"Hiq nga lista")+'</button></div></td></tr>').join("")+'</tbody></table>';
+ workers.map(x=>'<tr><td><b>'+esc(x.full_name||"—")+'</b></td><td>'+pill(x.is_active!==false)+'</td><td><div class="actions"><button onclick="editWorker(\''+x.id+'\')">Ndrysho emrin</button><button onclick="resetWorkerPassword(\''+x.id+'\')">Ndrysho fjalëkalimin</button><button onclick="toggleWorker(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Rikthe në listë":"Hiq nga lista")+'</button><button class="danger" onclick="deleteWorker(\''+x.id+'\',\''+esc(x.full_name||"Punëtori")+'\')">Fshij përgjithmonë</button></div></td></tr>').join("")+'</tbody></table>';
 }
 function vehicleTable(){
  if(!cache.vehicles.length)return empty("Nuk ka pikapë të regjistruar.");
@@ -383,6 +383,10 @@ async function adminAction(payload){
 async function toggleWorker(id,active){
  await adminAction({action:"toggle_worker",user_id:id,is_active:active==="true"});
 }
+async function deleteWorker(id,name){
+ if(!confirm("A dëshiron ta fshish përgjithmonë llogarinë e punëtorit "+name+"? Raportet dhe projektet nuk fshihen. Nëse ka të dhëna të lidhura, fshirja ndalet."))return;
+ await adminAction({action:"delete_worker",user_id:id});
+}
 async function reviewReport(id,statusValue){
  const note=prompt(statusValue==="approved"?"Shënim për miratimin (opsional):":"Arsyeja e refuzimit:");
  if(note===null)return;
@@ -392,7 +396,7 @@ async function reviewReport(id,statusValue){
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
  go,changeMyPassword,formProject,formPosition,formVehicle,formTeam,formReport,
- editPositionPrice,editWorker,resetWorkerPassword,toggleWorker,toggleProject,deleteProject,reviewReport,setFinanceMonth
+ editPositionPrice,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,setFinanceMonth
 });
 async function start(s){
  session=s;if(!s){profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
