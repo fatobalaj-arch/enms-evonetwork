@@ -1,7 +1,28 @@
 const { createClient } = require("@supabase/supabase-js");
 const { randomUUID } = require("crypto");
 
+function applyMobileCors(req, res) {
+  const allowedOrigins = new Set([
+    "https://localhost",
+    "capacitor://localhost",
+    "http://localhost",
+    "http://localhost:5173"
+  ]);
+  const origin = req.headers.origin;
+  res.setHeader("Vary", "Origin");
+  if (origin && !allowedOrigins.has(origin)) {
+    return false;
+  }
+  if (origin) res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, apikey, x-client-info");
+  res.setHeader("Access-Control-Max-Age", "86400");
+  return true;
+}
+
 module.exports = async function handler(req, res) {
+  if (!applyMobileCors(req, res)) return res.status(403).json({ error: "Origin not allowed." });
+  if (req.method === "OPTIONS") return res.status(204).end();
   res.setHeader("Cache-Control", "no-store");
   const url=process.env.VITE_SUPABASE_URL;
   const key=process.env.VITE_SUPABASE_ANON_KEY;
