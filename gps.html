@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="sq">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08090d"><title>EVO GPS</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{color-scheme:dark;--bg:#08090d;--panel:#15161c;--line:#343640;--red:#e21c2b;--text:#f5f5f7;--muted:#b8bac4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,Arial,sans-serif}
+header{padding:16px 20px;background:#101116;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+main{max-width:1100px;margin:24px auto;padding:0 16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+h1{font-size:21px;margin:0}h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted);line-height:1.55}
+button,select,input{font:inherit;border-radius:9px;border:1px solid var(--line);padding:10px 12px;background:#20212a;color:var(--text)}
+button{cursor:pointer;font-weight:650}button.primary{background:#8e111d;border-color:#e21c2b}button:disabled{opacity:.55;cursor:not-allowed}
+.notice{padding:12px;border:1px solid var(--line);border-radius:9px;margin:12px 0;background:#20212a}.good{border-color:#26734e}.bad{border-color:#9b3540}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.hidden{display:none!important}
+#map{height:480px;border-radius:10px;background:#222}.field{display:grid;gap:6px;min-width:180px}label{font-size:13px;color:var(--muted)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);font-size:13px}
+@media(max-width:650px){#map{height:380px}.card{padding:14px}main{margin:14px auto}}
+</style>
+</head>
+<body>
+<header><div><h1>EVO · GPS i punës</h1><div class="muted">Lokacioni gjatë orarit 08:00–17:00</div></div><div class="row"><span id="who" class="muted"></span><a href="/" style="color:#ff6874">Kthehu në EVO</a></div></header>
+<main>
+<div id="message" class="notice">Duke kontrolluar sesionin…</div>
+<section id="worker" class="hidden">
+ <div class="card"><h2>Leja e lokacionit</h2>
+  <p class="muted">GPS aktivizohet vetëm pasi ta pranosh shprehimisht. Kur e aktivizon, telefoni shfaq treguesin e përdorimit të lokacionit. Dërgimi bëhet vetëm nga kjo faqe kur është e hapur, nga ora 08:00 deri në 17:00. Nëse e mbyll faqen ose telefoni e ndal, dërgimi ndërpritet. Nuk ka gjurmim të fshehtë.</p>
+  <div id="consentState" class="notice">Duke lexuar statusin…</div>
+  <div class="row"><button id="grant" class="primary">Pranoj dhe aktivizo GPS-in</button><button id="revoke">Ndalo / tërhiq pëlqimin</button><button id="start" class="hidden">Fillo dërgimin e lokacionit</button></div>
+  <p id="trackingState" class="muted"></p>
+ </div>
+</section>
+<section id="admin" class="hidden">
+ <div class="card"><h2>Lokacionet e ekipeve</h2><p class="muted">Shfaqen vetëm lokacionet që punëtorët kanë pranuar t’i ndajnë me EVO-n.</p>
+ <div class="row"><div class="field"><label for="workerSelect">Punëtori</label><select id="workerSelect"><option value="">Të gjithë punëtorët</option></select></div><div class="field"><label for="dateFrom">Nga data</label><input id="dateFrom" type="date"></div><div class="field"><label for="dateTo">Deri më</label><input id="dateTo" type="date"></div><button id="refresh" class="primary">Shfaq lokacionet</button></div></div>
+ <div class="card"><div id="map"></div></div>
+ <div class="card"><h2>Historiku</h2><div style="overflow:auto"><table><thead><tr><th>Punëtori</th><th>Koha</th><th>Koordinatat</th><th>Saktësia</th></tr></thead><tbody id="history"><tr><td colspan="4">Zgjidh filtrat dhe kliko Shfaq lokacionet.</td></tr></tbody></table></div></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(()=>{
+"use strict";
+const URL="https://nuuwdhqifawprtdcghkz.supabase.co";
+const KEY="sb_publishable_-pYlC7eWmxmMNS1EBWa5DQ_2lWqHt8O";
+const REF="nuuwdhqifawprtdcghkz";
+const db=window.supabase.createClient(URL,KEY,{auth:{storageKey:"sb-"+REF+"-auth-token",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const $=id=>document.getElementById(id);
+let session=null,profile=null,watchId=null,lastSent=0,map=null,markers=null,workers=[];
+const say=(t,bad=false)=>{$("message").textContent=t;$("message").className="notice "+(bad?"bad":"good")};
+async function api(path,body){
+ const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify(body),cache:"no-store"});
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(j.error||"Gabim në shërbim.");
+ return j;
+}
+async function init(){
+ try{
+  const {data,error}=await db.auth.getSession();if(error)throw error;
+  session=data.session;if(!session){say("Nuk je i kyçur. Hyr në EVO dhe pastaj hape përsëri faqen GPS.",true);return;}
+  const p=await api("/api/workers/manage",{action:"get_my_profile"});profile=p.profile;
+  $("who").textContent=profile.full_name||"Llogaria EVO";
+  if(profile.role==="worker"){ $("worker").classList.remove("hidden");await loadConsent(); }
+  else if(profile.role==="admin"){ $("admin").classList.remove("hidden");await loadWorkers();initMap();await loadHistory(); }
+  else say("Kjo llogari nuk ka qasje në GPS.",true);
+  if(profile.role==="worker")say("Sesioni u verifikua. Kontrollo lejen e lokacionit më poshtë.");
+  else if(profile.role==="admin")say("Paneli GPS i administratorit është gati.");
+ }catch(e){say(e.message,true);}
+}
+async function loadConsent(){
+ try{const r=await api("/api/location",{action:"status"});const c=r.consent||{};
+ $("consentState").textContent=c.consent_granted?"Pëlqimi yt është aktiv. GPS nuk dërgon të dhëna derisa ta nisësh nga ky telefon.":"Nuk ke dhënë pëlqim për ndarjen e lokacionit.";
+ $("grant").disabled=!!c.consent_granted;$("start").classList.toggle("hidden",!c.consent_granted);
+ }catch(e){$("consentState").textContent=e.message;}
+}
+$("grant").addEventListener("click",async()=>{
+ if(!confirm("A pranon që EVO të marrë lokacionin tënd gjatë orarit 08:00–17:00, vetëm kur kjo faqe është e hapur?"))return;
+ try{await api("/api/location",{action:"consent",granted:true});await loadConsent();$("trackingState").textContent="Pëlqimi u ruajt. Shtyp Fillo dërgimin kur je gati.";say("Pëlqimi u regjistrua.");}catch(e){say(e.message,true);}
+});
+$("revoke").addEventListener("click",async()=>{
+ stopTracking();
+ try{await api("/api/location",{action:"consent",granted:false});await loadConsent();$("trackingState").textContent="Dërgimi është ndalur dhe pëlqimi është tërhequr.";say("GPS u ndal dhe pëlqimi u tërhoq.");}catch(e){say(e.message,true);}
+});
+$("start").addEventListener("click",()=>{
+ if(!navigator.geolocation){say("Ky telefon/shfletues nuk e mbështet GPS-in.",true);return;}
+ if(!confirm("Nis ndarjen e lokacionit tani? Treguesi i GPS-it do të jetë i dukshëm në telefon."))return;
+ navigator.geolocation.getCurrentPosition(pos=>{sendPosition(pos);watchId=navigator.geolocation.watchPosition(sendPosition,e=>{$("trackingState").textContent="GPS: "+e.message;},{enableHighAccuracy:true,maximumAge:15000,timeout:20000});$("trackingState").textContent="GPS aktiv në këtë faqe. Mbaje faqen të hapur për dërgim.";},e=>say("Leja e GPS-it mungon ose lokacioni nuk është i disponueshëm: "+e.message,true),{enableHighAccuracy:true,timeout:20000});
+});
+function stopTracking(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;}$("trackingState").textContent="Dërgimi i lokacionit është ndalur.";}
+async function sendPosition(pos){
+ const now=Date.now();if(now-lastSent<60000)return;lastSent=now;
+ try{await api("/api/location",{action:"record",latitude:pos.coords.latitude,longitude:pos.coords.longitude,accuracy_m:pos.coords.accuracy,recorded_at:new Date(pos.timestamp).toISOString(),source:/iPhone|iPad|iPod/i.test(navigator.userAgent)?"ios":"android"});$("trackingState").textContent="Lokacioni i fundit u dërgua: "+new Date().toLocaleTimeString("sq-AL")+" · saktësia ±"+Math.round(pos.coords.accuracy)+" m";}
+ catch(e){$("trackingState").textContent=e.message;if(e.message.includes("08:00"))stopTracking();}
+}
+async function loadWorkers(){
+ const r=await api("/api/workers/manage",{action:"list_workers"});
+ workers=(r.workers||r.profiles||[]).filter(w=>w.role==="worker");
+ $("workerSelect").innerHTML='<option value="">Të gjithë punëtorët</option>'+workers.map(w=>'<option value="'+escapeHtml(w.id)+'">'+escapeHtml(w.full_name||w.email||w.id)+'</option>').join("");
+}
+function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function initMap(){if(!window.L){say("Harta nuk u ngarkua. Kontrollo internetin.",true);return;}map=L.map("map").setView([42.370,21.155],11);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);markers=L.layerGroup().addTo(map);}
+async function loadHistory(){
+ try{
+  const body={action:"history",worker_id:$("workerSelect").value,limit:2000};
+  if($("dateFrom").value)body.from=new Date($("dateFrom").value+"T00:00:00+01:00").toISOString();
+  if($("dateTo").value)body.to=new Date($("dateTo").value+"T23:59:59+01:00").toISOString();
+  const r=await api("/api/location",body);const rows=r.locations||[];
+  const names=new Map(workers.map(w=>[w.id,w.full_name||w.email||w.id]));
+  $("history").innerHTML=rows.length?rows.map(x=>'<tr><td>'+escapeHtml(names.get(x.worker_id)||x.worker_id)+'</td><td>'+escapeHtml(new Date(x.recorded_at).toLocaleString("sq-AL"))+'</td><td>'+Number(x.latitude).toFixed(6)+', '+Number(x.longitude).toFixed(6)+'</td><td>'+(x.accuracy_m==null?"—":Math.round(x.accuracy_m)+" m")+'</td></tr>').join(""):'<tr><td colspan="4">Nuk ka lokacione për filtrin e zgjedhur.</td></tr>';
+  if(markers){markers.clearLayers();rows.forEach(x=>{const name=names.get(x.worker_id)||"Punëtor";L.marker([x.latitude,x.longitude]).bindPopup("<b>"+escapeHtml(name)+"</b><br>"+new Date(x.recorded_at).toLocaleString("sq-AL")).addTo(markers);});if(rows.length)map.fitBounds(markers.getBounds().pad(.15));}
+ }catch(e){say(e.message,true);}
+}
+$("refresh").addEventListener("click",loadHistory);
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&watchId!==null){/* tracking remains browser-managed; OS may pause it */}});
+window.addEventListener("pagehide",stopTracking);
+init();
+})();
+</script>
+</body></html>
