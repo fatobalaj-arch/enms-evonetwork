@@ -160,7 +160,7 @@ function render(){
   const pending=admin()?cache.reports.filter(r=>r.status==="pending").length:mine.filter(r=>r.status==="pending").length;
   v.innerHTML=shell("Përmbledhje","Gjendja aktuale e ENMS")+
    '<div class="grid">'+stat("Projekte aktive",cache.projects.filter(x=>x.status!=="inactive").length,"Projektet e regjistruara")+
-   stat("Pozicione në katalog",cache.positions.filter(x=>x.is_active!==false).length,"Katalogu qendror")+
+   (admin()?stat("Pozicione në katalog",cache.positions.filter(x=>x.is_active!==false).length,"Katalogu qendror"):"")+
    stat(admin()?"Punëtorë":"Raportet e mia",admin()?cache.profiles.filter(x=>x.role==="worker").length:mine.length,admin()?"Llogari punëtorësh":"Raportet e dërguara")+
    stat("Raporte në pritje",pending,"Kërkojnë shqyrtim")+'</div>'+
    '<div class="card"><h3>Mirë se erdhe, '+esc(profile.full_name||session.user.email)+'</h3><p class="muted">'+(admin()?"Menaxho projektet, ekipet, pikapët, katalogun dhe miratimin e raporteve.":"Zgjidh projektin, ekipin dhe pozicionet e realizuara për raportin ditor.")+'</p><button class="primary" onclick="go(\'reports\')">Hap raportet e punës</button></div>'+
