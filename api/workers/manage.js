@@ -29,7 +29,7 @@ module.exports = async function handler(req, res) {
     if(req.method!=="POST") {res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed"});}
     if(body.action==="list_workers") {
       const {data:workers,error}=await admin.from("profiles")
-        .select("id,email,full_name,is_active,created_at")
+        .select("id,email,full_name,role,is_active,created_at")
         .eq("role","worker")
         .order("full_name",{ascending:true});
       if(error) return res.status(500).json({error:"Lista e punëtorëve nuk u lexua nga databaza: "+error.message});
