@@ -18,7 +18,10 @@ module.exports=async function handler(req,res){
    db.from("push_subscriptions").select("id,user_id,endpoint,subscription")
   ]);
   if(we||re||se)throw we||re||se;
-  const {error:runError}=await db.from("push_reminder_runs").insert({reminder_date:today});\n  if(runError&&runError.code==="23505")return res.status(200).json({ok:true,alreadySent:true,date:today});\n  if(runError)throw runError;\n  const sentWorkers=new Set((reports||[]).map(x=>x.worker_id));
+  const {error:runError}=await db.from("push_reminder_runs").insert({reminder_date:today});
+  if(runError&&runError.code==="23505")return res.status(200).json({ok:true,alreadySent:true,date:today});
+  if(runError)throw runError;
+  const sentWorkers=new Set((reports||[]).map(x=>x.worker_id));
   const pending=new Set((workers||[]).filter(w=>!sentWorkers.has(w.id)).map(w=>w.id));
   const targets=(subs||[]).filter(s=>pending.has(s.user_id));
   const payload=JSON.stringify({title:"EvoNetwork – Rikujtim",body:"Dërgo raportin e punës së sotme në ENMS.",url:"/"});let sent=0,removed=0,failed=0;
