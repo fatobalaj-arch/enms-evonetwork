@@ -26,7 +26,7 @@ module.exports = async function handler(req, res) {
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
   if (!url || !secret) return res.status(503).json({ error: "GPS server is not configured." });
 
-  const token = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "").trim();
+  const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
   if (!/^[a-f0-9]{64}$/i.test(token)) return res.status(401).json({ error: "GPS credential is invalid." });
 
   try {
