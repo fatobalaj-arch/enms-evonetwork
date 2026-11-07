@@ -32,10 +32,12 @@ module.exports = async function handler(req, res) {
     const {data:userData,error:userError}=await userClient.auth.getUser(token);
     if(userError||!userData.user) return res.status(401).json({error:"Sesioni nuk është i vlefshëm."});
     if(body.action==="get_my_profile") {
-      // Read only the caller's own profile with their JWT and the existing
-      // profiles_select policy (id = auth.uid()). Login must not depend on
-      // the service-role secret configured for administrator-only actions.
-      const {data:profile,error:profileError}=await userClient.from("profiles").select("*").eq("id",userData.user.id).maybeSingle();
+      // The JWT is verified above with Supabase Auth. Use the server-side
+      // service-role client for the profile lookup so login is not blocked by
+      // client-role table grants or RLS policy configuration.
+      if(!secret) return res.status(503).json({error:"Mungon SUPABASE_SERVICE_ROLE_KEY në Vercel."});
+      const profileClient=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+      const {data:profile,error:profileError}=await profileClient.from("profiles").select("*").eq("id",userData.user.id).maybeSingle();
       if(profileError) {
         console.error("[ENMS get_my_profile]",{code:profileError.code,message:profileError.message,details:profileError.details,hint:profileError.hint});
         return res.status(500).json({error:"Profili nuk u lexua: "+profileError.message,diagnostic_code:profileError.code||"UNKNOWN"});
