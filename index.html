@@ -11,7 +11,9 @@ body::after{content:"🇦🇱";position:fixed;left:50%;top:50%;transform:transla
 document.addEventListener("DOMContentLoaded",()=>{
  const loader=document.createElement("script");
  loader.async=true;
- let supabaseSource=0;
+ let supabaseSource=0, libraryTimer=null;
+ const clearLibraryTimer=()=>{if(libraryTimer){clearTimeout(libraryTimer);libraryTimer=null;}};
+ const loadTimeoutMs=9000;
  const supabaseSources=[
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js",
   "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"
@@ -22,12 +24,20 @@ document.addEventListener("DOMContentLoaded",()=>{
  };
  const loadSupabaseLibrary=()=>{
   if(supabaseSource>=supabaseSources.length){showLibraryError();return;}
+  clearLibraryTimer();
+  loader.onload=null;loader.onerror=null;
   loader.src=supabaseSources[supabaseSource++];
-  loader.onerror=()=>loadSupabaseLibrary();
+  loader.onerror=()=>{clearLibraryTimer();loadSupabaseLibrary();};
   loader.onload=()=>{
+   clearLibraryTimer();
    if(!window.supabase){loadSupabaseLibrary();return;}
-   startEnms();
+   try{startEnms();}catch(error){showLibraryError();console.error("[ENMS startup]",error);}
   };
+  libraryTimer=setTimeout(()=>{
+   loader.onload=null;loader.onerror=null;
+   loader.remove();
+   loadSupabaseLibrary();
+  },loadTimeoutMs);
  };
  const startEnms=()=>{
  if(!window.supabase){const box=document.getElementById("authmsg");if(box)box.innerHTML="<div class=\"notice error\">Shërbimi i hyrjes nuk u ngarkua. Kontrollo lidhjen dhe provo përsëri.</div>";return;}
