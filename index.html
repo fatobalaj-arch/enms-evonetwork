@@ -6,7 +6,7 @@ body::after{content:"🇦🇱";position:fixed;left:50%;top:50%;transform:transla
 @media(max-width:850px){.app{grid-template-columns:1fr}.side{display:none;position:fixed;z-index:5;inset:0 auto 0 0;width:270px}.side.open{display:flex}.mobilemenu{display:inline-block}.top{padding:0 15px}.content{padding:18px 14px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.pagehead{align-items:flex-start;flex-direction:column}.stat{font-size:25px}}
 </style></head><body>
 <div id="auth" class="auth"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div class="logo">E</div><div><b>EvoNetwork</b><small>MANAGEMENT SYSTEM</small></div></div><h1>Hyr në ENMS</h1><p class="muted">Menaxhimi i projekteve, ekipeve dhe raporteve të punës.</p><div id="authmsg"></div><form id="loginform"><div class="field"><label>Emaili ose emri dhe mbiemri</label><input id="email" type="text" required autocomplete="username" placeholder="p.sh. fatobalaj@gmail.com"></div><div class="field"><label>Fjalëkalimi</label><input id="password" type="password" required autocomplete="current-password"></div><button class="primary" style="width:100%">Hyr në sistem</button></form><p class="loginhint">Hyr me emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p><button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button><form id="signupform" class="hidden"><div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div><div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div><button class="primary" style="width:100%">Krijo llogarinë</button><button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button></form></div></div>
-<div id="app" class="app hidden"><aside id="sidebar" class="side"><div class="brand"><div class="logo">E</div><div><b>EvoNetwork</b><small>MANAGEMENT SYSTEM</small></div></div><div class="navlabel">PUNA</div><nav class="nav" id="nav"><button data-page="dashboard" class="active">▦ <span>Paneli kryesor</span></button><button data-page="reports">▤ <span>Raportet e punës</span></button><button data-page="projects">⌂ <span>Projektet</span></button><button data-page="positions">▣ <span>Katalogu i pozicioneve</span></button><div id="adminnav"><button data-page="teams">◉ <span>Ekipet</span></button><div class="navlabel">ADMINISTRIMI</div><button data-page="workers">♙ <span>Punëtorët</span></button><button data-page="vehicles">▰ <span>Pikapët</span></button></div></nav><div class="sidefoot"><div id="who" class="small muted"></div><button id="logout" style="width:100%;margin-top:12px">Dil nga llogaria</button></div></aside><main class="main"><header class="top"><div class="row"><button class="mobilemenu" id="menuBtn">☰</button><b id="topTitle">Paneli kryesor</b></div><div class="row"><span id="rolepill" class="pill"></span><span id="topUser" class="small muted"></span></div></header><section class="content" id="view"></section></main></div>
+<div id="app" class="app hidden"><aside id="sidebar" class="side"><div class="brand"><div class="logo">E</div><div><b>EvoNetwork</b><small>MANAGEMENT SYSTEM</small></div></div><div class="navlabel">PUNA</div><nav class="nav" id="nav"><button data-page="dashboard" class="active">▦ <span>Paneli kryesor</span></button><button data-page="reports">▤ <span>Raportet e punës</span></button><button data-page="projects">⌂ <span>Projektet</span></button><button data-page="positions">▣ <span>Katalogu i pozicioneve</span></button><div id="adminnav"><button data-page="teams">◉ <span>Ekipet</span></button><div class="navlabel">ADMINISTRIMI</div><button data-page="workers">♙ <span>Punëtorët</span></button><button data-page="vehicles">▰ <span>Pikapët</span></button></div></nav><div class="sidefoot"><div id="who" class="small muted"></div><button id="logout" style="width:100%;margin-top:12px">Dil nga llogaria</button></div></aside><main class="main"><header class="top"><div class="row"><button class="mobilemenu" id="menuBtn">☰</button><b id="topTitle">Paneli kryesor</b></div><div class="row"><span id="rolepill" class="pill"></span><span id="topUser" class="small muted"></span><button id="enablePushBtn" type="button" class="hidden" style="padding:8px 10px" onclick="enablePushNotifications()">🔔 Aktivizo njoftimet</button></div></header><section class="content" id="view"></section></main></div>
 <script>
 document.addEventListener("DOMContentLoaded",()=>{
  const loader=document.createElement("script");
@@ -395,9 +395,29 @@ async function reviewReport(id,statusValue){
 }
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
- go,changeMyPassword,formProject,formPosition,formVehicle,formTeam,formReport,
+ enablePushNotifications,go,changeMyPassword,formProject,formPosition,formVehicle,formTeam,formReport,
  editPositionPrice,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,setFinanceMonth
 });
+async function enablePushNotifications(){
+ const button=$("enablePushBtn");
+ if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){alert("Ky shfletues nuk i mbështet njoftimet Push. Hape Chrome dhe provo përsëri.");return}
+ if(!session?.access_token){alert("Sesioni ka skaduar. Hyr përsëri.");return}
+ if(button){button.disabled=true;button.textContent="Duke aktivizuar..."}
+ try{
+  const permission=await Notification.requestPermission();
+  if(permission!=="granted")throw new Error("Lejo njoftimet për ENMS në cilësimet e telefonit.");
+  const keyResponse=await fetch("/api/push/subscribe",{cache:"no-store"});const keyData=await keyResponse.json();
+  if(!keyResponse.ok||!keyData.publicKey)throw new Error(keyData.error||"Çelësi publik i njoftimeve nuk është konfiguruar.");
+  await navigator.serviceWorker.register("/public-sw.js",{scope:"/"});const ready=await navigator.serviceWorker.ready;
+  const decode=value=>{const padding="=".repeat((4-value.length%4)%4);const raw=atob((value+padding).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(raw,c=>c.charCodeAt(0))};
+  let subscription=await ready.pushManager.getSubscription();
+  if(!subscription)subscription=await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decode(keyData.publicKey)});
+  const response=await fetch("/api/push/subscribe",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify({subscription:subscription.toJSON()})});
+  const result=await response.json();if(!response.ok)throw new Error(result.error||"Abonimi nuk u ruajt.");
+  if(button){button.textContent="✓ Njoftimet aktive";button.disabled=true}
+  alert("Njoftimet u aktivizuan. Rikujtimi ditor dërgohet në ora 18:00.");
+ }catch(error){alert(error?.message||"Nuk u aktivizuan njoftimet.");if(button){button.disabled=false;button.textContent="🔔 Aktivizo njoftimet"}}
+}
 async function start(s){
  session=s;if(!s){profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
  try{
@@ -414,7 +434,7 @@ async function start(s){
   if(!["admin","worker"].includes(data.role)){authMessage("Roli i llogarisë nuk është i vlefshëm.",true);await db.auth.signOut();return}
   profile=data;$("auth").classList.add("hidden");$("app").classList.remove("hidden");
   $("who").textContent=s.user.email;$("topUser").textContent=data.full_name||s.user.email;
-  $("rolepill").textContent=data.role==="admin"?"ADMINISTRATOR":"PUNËTOR";
+  $("rolepill").textContent=data.role==="admin"?"ADMINISTRATOR":"PUNËTOR";$("enablePushBtn").classList.toggle("hidden",data.role!=="worker");
   $("adminnav").classList.toggle("hidden",!admin());
   await refresh();go("dashboard");
  }catch(err){authMessage("Gabim gjatë verifikimit të profilit. Rifresko faqen dhe provo përsëri.",true);}
