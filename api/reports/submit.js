@@ -10,7 +10,7 @@ module.exports = async function handler(req, res) {
 
   const url = process.env.VITE_SUPABASE_URL;
   const anonKey = process.env.VITE_SUPABASE_ANON_KEY;
-  const serviceKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
   if (!url || !anonKey || !serviceKey) {
     return res.status(503).json({ error: "Konfigurimi i Supabase në Vercel nuk është i plotë." });
   }
@@ -72,9 +72,16 @@ module.exports = async function handler(req, res) {
     }
 
     const { data: project, error: projectError } = await admin
-      .from("projects").select("id,status").eq("id", projectId).maybeSingle();
-    if (projectError || !project || project.status === "inactive") {
-      return res.status(400).json({ error: "Projekti nuk ekziston ose nuk është aktiv." });
+      .from("projects").select("id,name,status").eq("id", projectId).maybeSingle();
+    if (projectError) {
+      console.error("[ENMS report project lookup]", { code: projectError.code, message: projectError.message, details: projectError.details, hint: projectError.hint });
+      return res.status(500).json({ error: "Nuk u verifikua projekti në databazë: " + projectError.message, diagnostic_code: projectError.code || "UNKNOWN" });
+    }
+    if (!project) {
+      return res.status(400).json({ error: "Projekti i zgjedhur nuk u gjet në databazë. Rifresko listën e projekteve dhe zgjidhe përsëri." });
+    }
+    if (project.status === "inactive") {
+      return res.status(400).json({ error: "Projekti '" + (project.name || "") + "' është joaktiv. Administratori duhet ta aktivizojë." });
     }
 
     const positionIds = [...new Set(cleanItems.map(item => item.position_id))];
