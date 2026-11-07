@@ -85,6 +85,15 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: "Një ose më shumë pozicione nuk ekzistojnë ose janë joaktive." });
     }
 
+    const { data: positionPrices, error: pricesError } = await admin
+      .from("work_position_prices")
+      .select("position_id,price")
+      .in("position_id", positionIds);
+    if (pricesError) {
+      return res.status(500).json({ error: "Çmimet e pozicioneve nuk mund të lexohen; raporti nuk u ruajt." });
+    }
+    const priceByPosition = new Map((positionPrices || []).map(row => [row.position_id, Number(row.price)]));
+
     if (teamId) {
       const { data: team, error: teamError } = await admin
         .from("teams").select("id,is_active,vehicle_id").eq("id", teamId).maybeSingle();
@@ -131,7 +140,11 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: "Raporti nuk u ruajt. Kontrollo projektin, ekipin dhe të dhënat." });
     }
 
-    const rows = cleanItems.map(item => ({ ...item, report_id: report.id }));
+    const rows = cleanItems.map(item => ({
+      ...item,
+      report_id: report.id,
+      unit_price: priceByPosition.has(item.position_id) ? priceByPosition.get(item.position_id) : null
+    }));
     const { error: itemsError } = await admin.from("work_report_items").insert(rows);
     if (itemsError) {
       const { error: rollbackError } = await admin.from("work_reports").delete().eq("id", report.id);
