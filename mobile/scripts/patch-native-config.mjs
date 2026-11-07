@@ -15,7 +15,7 @@ if (existsSync(androidManifest)) {
   ];
   for (const permission of permissions) {
     const tag = `<uses-permission android:name="${permission}" />`;
-    if (!xml.includes(permission)) xml = xml.replace("</manifest>", `  ${tag}\\n</manifest>`);
+    if (!xml.includes(permission)) xml = xml.replace("</manifest>", `  ${tag}\n</manifest>`);
   }
 
   const receiverName = "com.capgo.capacitor_background_geolocation.EvoGpsStopReceiver";
@@ -25,7 +25,7 @@ if (existsSync(androidManifest)) {
     xml = xml.replace(receiver, `  <application`);
     const close = xml.indexOf("</application>");
     if (close < 0) throw new Error("Could not find Android application closing tag");
-    xml = xml.slice(0, close) + `    <receiver android:name="com.capgo.capacitor_background_geolocation.EvoGpsStopReceiver" android:enabled="true" android:exported="false" />\\n` + xml.slice(close);
+    xml = xml.slice(0, close) + `    <receiver android:name="com.capgo.capacitor_background_geolocation.EvoGpsStopReceiver" android:enabled="true" android:exported="false" />\n` + xml.slice(close);
   }
   writeFileSync(androidManifest, xml);
 }
@@ -39,13 +39,13 @@ if (existsSync(servicePath) && existsSync(storePath)) {
   let service = readFileSync(servicePath, "utf8");
   const startMarker = "EVO_GPS_17H_STOP_SCHEDULED";
   if (!service.includes(startMarker)) {
-    const anchor = "        nativePostUrl = LocationStore.getUrl(context);\\n        promoteToForeground";
+    const anchor = "        nativePostUrl = LocationStore.getUrl(context);\n        promoteToForeground";
     if (!service.includes(anchor)) {
       throw new Error("Unsupported @capgo/background-geolocation Android service source; EVO 17:00 stop patch was not applied");
     }
     service = service.replace(
       anchor,
-      `        // ${startMarker}: arm an OS alarm so stopping does not depend on WebView timers.\\n        if (!EvoGpsStopScheduler.schedule(context)) {\\n            LocationStore.clear(context);\\n            stopSelf();\\n            return START_NOT_STICKY;\\n        }\\n` + anchor
+      `        // ${startMarker}: arm an OS alarm so stopping does not depend on WebView timers.\n        if (!EvoGpsStopScheduler.schedule(context)) {\n            LocationStore.clear(context);\n            stopSelf();\n            return START_NOT_STICKY;\n        }\n` + anchor
     );
     writeFileSync(servicePath, service);
   }
@@ -142,19 +142,19 @@ if (existsSync(plist)) {
   ];
   const missingPrivacy = privacyKeys.filter(([key]) => !xml.includes(`<key>${key}</key>`));
   if (missingPrivacy.length) {
-    const insert = missingPrivacy.map(([key, value]) => `  <key>${key}</key>\\n  <string>${value}</string>`).join("\\n") + "\\n";
+    const insert = missingPrivacy.map(([key, value]) => `  <key>${key}</key>\n  <string>${value}</string>`).join("\n") + "\n";
     const rootClose = xml.lastIndexOf("</dict>");
     if (rootClose < 0) throw new Error("Could not find root Info.plist dictionary closing tag");
     xml = xml.slice(0, rootClose) + insert + xml.slice(rootClose);
   }
 
-  const modesMatch = xml.match(/<key>UIBackgroundModes<\\/key>\\s*<array>([\\s\\S]*?)<\\/array>/);
+  const modesMatch = xml.match(/<key>UIBackgroundModes<\/key>\\s*<array>([\\s\\S]*?)<\/array>/);
   if (!modesMatch) {
     const rootClose = xml.lastIndexOf("</dict>");
     if (rootClose < 0) throw new Error("Could not find root Info.plist dictionary closing tag");
-    xml = xml.slice(0, rootClose) + "  <key>UIBackgroundModes</key>\\n  <array>\\n    <string>location</string>\\n  </array>\\n" + xml.slice(rootClose);
+    xml = xml.slice(0, rootClose) + "  <key>UIBackgroundModes</key>\n  <array>\n    <string>location</string>\n  </array>\n" + xml.slice(rootClose);
   } else if (!modesMatch[1].includes("<string>location</string>")) {
-    const replacement = modesMatch[0].replace("</array>", "    <string>location</string>\\n  </array>");
+    const replacement = modesMatch[0].replace("</array>", "    <string>location</string>\n  </array>");
     xml = xml.replace(modesMatch[0], replacement);
   }
   writeFileSync(plist, xml);
