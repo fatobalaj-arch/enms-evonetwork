@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { BackgroundGeolocation } from "@capgo/background-geolocation";
 import "./style.css";
 
-const API_BASE = (import.meta.env.VITE_EVO_API_BASE || "https://enms-evonetwork-git-feature-evo-gps-foundation-evonetwork.vercel.app").replace(/\\/$/, "");
+const API_BASE = import.meta.env.VITE_EVO_API_BASE || "https://enms-evonetwork-git-feature-evo-gps-foundation-evonetwork.vercel.app";
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "https://nuuwdhqifawprtdcghkz.supabase.co";
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_-pYlC7eWmxmMNS1EBWa5DQ_2lWqHt8O";
 const db = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -52,19 +52,25 @@ function inWorkHours() {
   return m >= 480 && m < 1020;
 }
 async function api(path, body, token = accessToken) {
-  let response;\n  try { response = await fetch(API_BASE + path, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: "Bearer " + token } : {})
-    },
-    body: JSON.stringify(body),
-    cache: "no-store"
-  });
+  let response;
+  try {
+    response = await fetch(API_BASE + path, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: "Bearer " + token } : {})
+      },
+      body: JSON.stringify(body),
+      cache: "no-store"
+    });
+  } catch (networkError) {
+    throw new Error("Nuk u lidh me serverin e testimit EVO. Kontrollo internetin ose provo pas rifreskimit.");
+  }
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.error || "Gabim në shërbimin EVO.");
   return result;
 }
+
 $("loginForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = event.submitter;
