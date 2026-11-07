@@ -5,7 +5,7 @@ module.exports=async function handler(req,res){
  if(req.method!=="GET"&&req.method!=="POST"){res.setHeader("Allow","GET, POST");return res.status(405).end();}
  if(!process.env.CRON_SECRET||req.headers.authorization!=="Bearer "+process.env.CRON_SECRET)return res.status(401).json({error:"Unauthorized"});
  const local=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Belgrade",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date());
- if(local!=="18:00")return res.status(200).json({skipped:true,localTime:local});
+ if(!local.startsWith("18"))return res.status(200).json({skipped:true,localTime:local});
  const url=process.env.VITE_SUPABASE_URL,secret=process.env.SUPABASE_SERVICE_ROLE_KEY||process.env.SUPABASE_SECRET_KEY;
  if(!url||!secret||!process.env.VAPID_PUBLIC_KEY||!process.env.VAPID_PRIVATE_KEY||!process.env.VAPID_SUBJECT)return res.status(503).json({error:"Push configuration incomplete"});
  try{
@@ -18,7 +18,7 @@ module.exports=async function handler(req,res){
    db.from("push_subscriptions").select("id,user_id,endpoint,subscription")
   ]);
   if(we||re||se)throw we||re||se;
-  const sentWorkers=new Set((reports||[]).map(x=>x.worker_id));
+  const {error:runError}=await db.from("push_reminder_runs").insert({reminder_date:today});\n  if(runError&&runError.code==="23505")return res.status(200).json({ok:true,alreadySent:true,date:today});\n  if(runError)throw runError;\n  const sentWorkers=new Set((reports||[]).map(x=>x.worker_id));
   const pending=new Set((workers||[]).filter(w=>!sentWorkers.has(w.id)).map(w=>w.id));
   const targets=(subs||[]).filter(s=>pending.has(s.user_id));
   const payload=JSON.stringify({title:"EvoNetwork – Rikujtim",body:"Dërgo raportin e punës së sotme në ENMS.",url:"/"});let sent=0,removed=0,failed=0;
