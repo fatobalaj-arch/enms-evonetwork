@@ -34,7 +34,7 @@ if (existsSync(plist)) {
     xml = xml.slice(0, rootClose) + insert + xml.slice(rootClose);
   }
 
-  const modesMatch = xml.match(/<key>UIBackgroundModes</key>\s*<array>([\s\S]*?)<\/array>/);
+  const modesMatch = xml.match(/<key>UIBackgroundModes<\/key>\s*<array>([\s\S]*?)<\/array>/);
   if (!modesMatch) {
     const rootClose = xml.lastIndexOf("</dict>");
     if (rootClose < 0) throw new Error("Could not find root Info.plist dictionary closing tag");
