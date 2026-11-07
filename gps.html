@@ -105,6 +105,10 @@ async function loadWorkers(){
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function initMap(){if(!window.L){say("Harta nuk u ngarkua. Kontrollo internetin.",true);return;}map=L.map("map").setView([42.370,21.155],11);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);markers=L.layerGroup().addTo(map);}
 async function loadHistory(){
+ const refreshButton=$("refresh");
+ const originalButtonText=refreshButton?.textContent||"Shfaq lokacionet";
+ if(refreshButton){refreshButton.disabled=true;refreshButton.textContent="Duke ngarkuar...";}
+ say("Duke kërkuar lokacionet në databazë…");
  try{
   const body={action:"history",worker_id:$("workerSelect").value,limit:2000};
   if($("dateFrom").value)body.from=new Date($("dateFrom").value+"T00:00:00+01:00").toISOString();
@@ -112,8 +116,10 @@ async function loadHistory(){
   const r=await api("/api/location",body);const rows=r.locations||[];
   const names=new Map(workers.map(w=>[w.id,w.full_name||w.email||w.id]));
   $("history").innerHTML=rows.length?rows.map(x=>'<tr><td>'+escapeHtml(names.get(x.worker_id)||x.worker_id)+'</td><td>'+escapeHtml(new Date(x.recorded_at).toLocaleString("sq-AL"))+'</td><td>'+Number(x.latitude).toFixed(6)+', '+Number(x.longitude).toFixed(6)+'</td><td>'+(x.accuracy_m==null?"—":Math.round(x.accuracy_m)+" m")+'</td></tr>').join(""):'<tr><td colspan="4">Nuk ka lokacione për filtrin e zgjedhur.</td></tr>';
-  if(markers){markers.clearLayers();rows.forEach(x=>{const name=names.get(x.worker_id)||"Punëtor";L.marker([x.latitude,x.longitude]).bindPopup("<b>"+escapeHtml(name)+"</b><br>"+new Date(x.recorded_at).toLocaleString("sq-AL")).addTo(markers);});if(rows.length)map.fitBounds(markers.getBounds().pad(.15));}
- }catch(e){say(e.message,true);}
+  if(markers){markers.clearLayers();rows.forEach(x=>{const name=names.get(x.worker_id)||"Punëtor";L.marker([x.latitude,x.longitude]).bindPopup("<b>"+escapeHtml(name)+"</b><br>"+new Date(x.recorded_at).toLocaleString("sq-AL")).addTo(markers);});if(rows.length){map.fitBounds(markers.getBounds().pad(.15));setTimeout(()=>map.invalidateSize(),100);}}
+  say(rows.length?"U gjetën "+rows.length+" regjistrime lokacioni. Harta dhe historiku u përditësuan.":"Nuk ka lokacione për punëtorin dhe datat e zgjedhura. Provo një interval tjetër ose verifiko që punëtori ka dhënë pëlqimin dhe ka dërguar GPS-in.",!rows.length);
+ }catch(e){say("Gabim gjatë ngarkimit të lokacioneve: "+e.message,true);$("history").innerHTML='<tr><td colspan="4">Gabim: '+escapeHtml(e.message)+'</td></tr>';}
+ finally{if(refreshButton){refreshButton.disabled=false;refreshButton.textContent=originalButtonText;}}
 }
 $("refresh").addEventListener("click",loadHistory);
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&watchId!==null){/* tracking remains browser-managed; OS may pause it */}});
