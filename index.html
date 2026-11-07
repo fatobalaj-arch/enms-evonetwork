@@ -324,7 +324,9 @@ Object.assign(window,{
 async function start(s){
  session=s;if(!s){profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
  const {data,error}=await db.from("profiles").select("*").eq("id",s.user.id).single();
- if(error){authMessage("Profili nuk u gjet: "+error.message,true);await db.auth.signOut();return}
+ if(error||!data){authMessage("Profili nuk u verifikua. Kontakto administratorin.",true);await db.auth.signOut();return}
+ if(data.is_active===false){authMessage("Kjo llogari është çaktivizuar. Kontakto administratorin.",true);await db.auth.signOut();return}
+ if(!["admin","worker"].includes(data.role)){authMessage("Roli i llogarisë nuk është i vlefshëm.",true);await db.auth.signOut();return}
  profile=data;$("auth").classList.add("hidden");$("app").classList.remove("hidden");
  $("who").textContent=s.user.email;$("topUser").textContent=data.full_name||s.user.email;
  $("rolepill").textContent=data.role==="admin"?"ADMINISTRATOR":"PUNËTOR";
