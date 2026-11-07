@@ -148,9 +148,10 @@ function render(){
    (admin()?'<div id="positionform"></div>':"")+'<div class="card tablewrap">'+positionTable()+'</div>';
  }else if(page==="workers"){
   if(!admin()){v.innerHTML=msg("Nuk keni leje për këtë faqe.","error");return}
-  v.innerHTML=shell("Punëtorët","Regjistro punëtorë me ftesë të sigurt dhe menaxho llogaritë.",'<button type="button" class="primary" id="workerRegisterBtn">+ Regjistro punëtor</button>')+
+  v.innerHTML=shell("Punëtorët","Lista e plotë e punëtorëve aktivë dhe joaktivë. Mund t’i shtosh, ndryshosh ose çaktivizosh.",'<div class="row"><button type="button" id="workerRefreshBtn">↻ Rifresko listën</button><button type="button" class="primary" id="workerRegisterBtn">+ Regjistro punëtor</button></div>')+
    '<div id="workerform"></div><div class="card tablewrap">'+workerTable()+'</div>';
   $("workerRegisterBtn").addEventListener("click",()=>formWorker());
+  $("workerRefreshBtn").addEventListener("click",async()=>{await refresh();go("workers")});
  }else if(page==="vehicles"){
   if(!admin()){v.innerHTML=msg("Nuk keni leje për këtë faqe.","error");return}
   v.innerHTML=shell("Pikapët","Regjistri i automjeteve dhe caktimi te punëtorët.",'<button class="primary" onclick="formVehicle()">+ Shto pikap</button>')+
@@ -177,10 +178,12 @@ function positionTable(){
  '<td>'+pill(x.is_active!==false)+'</td>'+(admin()?'<td><button onclick="editPositionPrice(\''+x.id+'\')">Ndrysho çmimin</button></td>':"")+'</tr>').join("")+'</tbody></table>';
 }
 function workerTable(){
- const workers=cache.profiles.filter(x=>x.role==="worker");
- if(!workers.length)return empty("Nuk ka ende llogari punëtorësh të regjistruara.");
- return '<table><thead><tr><th>Emri</th><th>Statusi</th><th>Veprime</th></tr></thead><tbody>'+
- workers.map(x=>'<tr><td><b>'+esc(x.full_name||"—")+'</b></td><td>'+pill(x.is_active!==false)+'</td><td><div class="actions"><button onclick="resetWorkerPassword(\''+x.id+'\')">Rivendos fjalëkalimin</button><button onclick="toggleWorker(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Aktivizo":"Çaktivizo")+'</button></div></td></tr>').join("")+'</tbody></table>';
+ const workers=cache.profiles.filter(x=>x.role==="worker").sort((a,b)=>String(a.full_name||"").localeCompare(String(b.full_name||""),"sq"));
+ const active=workers.filter(x=>x.is_active!==false).length;
+ const inactive=workers.length-active;
+ if(!workers.length)return empty("Nuk ka ende llogari punëtorësh. Pasi të regjistrosh punëtorin e parë, ai do të shfaqet këtu.");
+ return '<div class="row" style="justify-content:space-between;margin:4px 0 14px"><span class="muted">Gjithsej: <b>'+workers.length+'</b> · Aktivë: <b>'+active+'</b> · Joaktivë: <b>'+inactive+'</b></span><span class="small muted">Llogaritë ruhen edhe kur çaktivizohen.</span></div><table><thead><tr><th>Emri dhe mbiemri</th><th>Statusi</th><th>Veprime</th></tr></thead><tbody>'+
+ workers.map(x=>'<tr><td><b>'+esc(x.full_name||"—")+'</b></td><td>'+pill(x.is_active!==false)+'</td><td><div class="actions"><button onclick="editWorker(\''+x.id+'\')">Ndrysho emrin</button><button onclick="resetWorkerPassword(\''+x.id+'\')">Ndrysho fjalëkalimin</button><button onclick="toggleWorker(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Rikthe në listë":"Hiq nga lista")+'</button></div></td></tr>').join("")+'</tbody></table>';
 }
 function vehicleTable(){
  if(!cache.vehicles.length)return empty("Nuk ka pikapë të regjistruar.");
@@ -282,6 +285,14 @@ function formWorker(){
   alert("Llogaria u krijua. Punëtori mund të hyjë me emrin dhe fjalëkalimin e vendosur.");
   e.target.reset();await refresh();
  };
+}
+async function editWorker(id){
+ const worker=cache.profiles.find(p=>p.id===id&&p.role==="worker");
+ if(!worker)return;
+ const name=prompt("Emri dhe mbiemri i punëtorit:",worker.full_name||"");
+ if(name===null)return;
+ if(name.trim().length<2){alert("Emri duhet të ketë së paku 2 karaktere.");return}
+ await adminAction({action:"update_worker",user_id:id,full_name:name.trim()});
 }
 async function resetWorkerPassword(id){
  const password=prompt("Shkruaj fjalëkalimin e ri (minimum 8 karaktere):");
