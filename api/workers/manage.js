@@ -27,10 +27,18 @@ module.exports = async function handler(req, res) {
     const {data:profile,error:profileError}=await userClient.from("profiles").select("role,is_active").eq("id",userData.user.id).maybeSingle();
     if(profileError||!profile||profile.role!=="admin"||profile.is_active===false) return res.status(403).json({error:"Vetëm administratori aktiv mund ta kryejë këtë veprim."});
     if(req.method!=="POST") {res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed"});}
+    if(body.action==="list_workers") {
+      const {data:workers,error}=await admin.from("profiles")
+        .select("id,email,full_name,is_active,created_at")
+        .eq("role","worker")
+        .order("full_name",{ascending:true});
+      if(error) return res.status(500).json({error:"Lista e punëtorëve nuk u lexua nga databaza: "+error.message});
+      return res.status(200).json({workers:workers||[]});
+    }
     if(body.action==="create") {
       const name=String(body.full_name||"").trim(), password=String(body.password||"");
       if(name.length<2||password.length<8) return res.status(400).json({error:"Emri është i detyrueshëm dhe fjalëkalimi duhet të ketë së paku 8 karaktere."});
-      const {data:existing,error:findError}=await admin.from("profiles").select("id").ilike("full_name",name).limit(1);
+      const {data:existing,error:findError}=await admin.from("profiles").select("id").ilike("full_name",name).eq("role","worker").limit(1);
       if(findError) { console.error("[ENMS worker-create name-check]", { code: findError.code, message: findError.message, details: findError.details, hint: findError.hint }); return res.status(500).json({error:"Verifikimi i emrit dështoi në databazë.", diagnostic_code:findError.code||"UNKNOWN", diagnostic_message:findError.message||"Pa detaje nga Supabase."}); }
       if(existing&&existing.length) return res.status(409).json({error:"Ekziston tashmë një llogari me këtë emër. Përdor një emër dallues."});
       const {count:workerCount,error:countError}=await admin
