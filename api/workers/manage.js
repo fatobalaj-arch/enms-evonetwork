@@ -24,7 +24,14 @@ module.exports = async function handler(req, res) {
     const userClient=createClient(url,key,{global:{headers:{Authorization:"Bearer "+token}},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
     const {data:userData,error:userError}=await userClient.auth.getUser(token);
     if(userError||!userData.user) return res.status(401).json({error:"Sesioni nuk është i vlefshëm."});
-    const {data:profile,error:profileError}=await admin.from("profiles").select("role,is_active").eq("id",userData.user.id).maybeSingle();
+    const {data:profile,error:profileError}=await admin.from("profiles").select("*").eq("id",userData.user.id).maybeSingle();
+    if(body.action==="get_my_profile") {
+      if(profileError) return res.status(500).json({error:"Profili nuk u lexua: "+profileError.message});
+      if(!profile) return res.status(404).json({error:"Nuk ekziston profili për këtë llogari."});
+      if(profile.is_active===false) return res.status(403).json({error:"Kjo llogari është çaktivizuar."});
+      if(!["admin","worker"].includes(profile.role)) return res.status(403).json({error:"Roli i llogarisë nuk është i vlefshëm."});
+      return res.status(200).json({profile});
+    }
     if(profileError||!profile||profile.role!=="admin"||profile.is_active===false) return res.status(403).json({error:"Autorizimi i administratorit dështoi: "+(profileError?.message||"Profili nuk është administrator aktiv.")});
     if(req.method!=="POST") {res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed"});}
     if(body.action==="list_workers") {
