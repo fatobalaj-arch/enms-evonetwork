@@ -23,11 +23,13 @@ On a Mac, repeat with `ios` instead of `android`.
 - iOS uses Core Location background mode. iOS stops background location when the user force-quits the app; this cannot be bypassed.
 - The operating system's location-use indicators and Android foreground notification remain visible.
 - The native uploader requests a two-hour minimum interval. The server independently enforces the same interval and accepts records only between 08:00 and 17:00 Kosovo local time.
+- On Android, the build patch schedules a native OS alarm for 17:00 in the Europe/Belgrade time zone. When it fires, it clears the persisted native tracking configuration and stops the foreground service, preventing a sticky service restart.
+- Android 12+ uses an exact idle-allowed alarm only when the OS grants exact-alarm access; otherwise it falls back to an idle-allowed inexact alarm, which the OS may deliver late. The server still rejects all records outside working hours.
 - Workers must explicitly opt in and can stop tracking / revoke consent.
 
 ## Not production-ready yet
 
-The native tracking service still needs a tested device-side end-of-shift stop at 17:00. The server refuses to store records outside the work window, but that alone does not stop the phone from collecting location. Do not distribute this build to workers until automatic stopping at 17:00 and real-device testing are completed.
+The Android source patch is committed but has not yet been built or verified on a physical phone. Verify both exact-alarm and fallback behavior on supported Android versions, including reboot/process recreation and the 17:00 stop. Do not distribute this build to workers until build validation and real-device testing are completed.
 
 ## Build workflow
 
