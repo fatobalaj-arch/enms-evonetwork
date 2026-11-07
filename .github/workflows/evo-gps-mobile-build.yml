@@ -55,7 +55,7 @@ jobs:
         run: npx cap add ios && npx cap sync ios && node scripts/patch-native-config.mjs
       - name: Build iOS simulator app
         working-directory: mobile/ios/App
-        run: xcodebuild -workspace App.xcworkspace -scheme App -sdk iphonesimulator -configuration Debug -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+        run: xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -derivedDataPath build CODE_SIGNING_ALLOWED=NO
       - uses: actions/upload-artifact@v4
         with:
           name: evo-gps-ios-simulator
