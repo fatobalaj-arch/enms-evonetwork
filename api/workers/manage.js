@@ -51,21 +51,52 @@ module.exports = async function handler(req, res) {
     if(profileError||!profile||profile.role!=="admin"||profile.is_active===false) return res.status(403).json({error:"Autorizimi i administratorit dështoi: "+(profileError?.message||"Profili nuk është administrator aktiv.")});
     if(req.method!=="POST") {res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed"});}
     if(body.action==="list_workers") {
-      // Read the complete profiles table using the server key, then normalize
-      // role values in JavaScript so legacy casing/whitespace cannot hide staff.
-      const {data:profiles,error}=await admin.from("profiles")
-        .select("id,email,full_name,role,is_active,created_at")
-        .order("full_name",{ascending:true});
-      if(error) {
-        console.error("[ENMS list_workers]",{code:error.code,message:error.message,details:error.details,hint:error.hint});
-        return res.status(500).json({error:"Lista e punëtorëve nuk u lexua nga databaza: "+error.message,diagnostic_code:error.code||"UNKNOWN"});
+      // Read profiles and Auth users together. Older registrations may exist in
+      // Auth without a correctly synchronized worker profile; recover only
+      // accounts explicitly marked as workers in their Auth metadata.
+      const [{data:profiles,error:profileListError},{data:authData,error:authListError}]=await Promise.all([
+        admin.from("profiles").select("id,email,full_name,role,is_active,created_at").order("full_name",{ascending:true}),
+        admin.auth.admin.listUsers({page:1,perPage:1000})
+      ]);
+      if(profileListError) {
+        console.error("[ENMS list_workers profiles]",{code:profileListError.code,message:profileListError.message});
+        return res.status(500).json({error:"Lista e profileve nuk u lexua: "+profileListError.message,diagnostic_code:profileListError.code||"UNKNOWN"});
       }
-      const normalized=(profiles||[]).map(p=>({...p,normalized_role:String(p.role||"").trim().toLowerCase()}));
-      const workers=normalized.filter(p=>p.id!==userData.user.id && p.normalized_role==="worker")
-        .map(({normalized_role,...p})=>({...p,role:"worker"}));
-      const roleCounts=normalized.reduce((acc,p)=>{const role=p.normalized_role||"(bosh)";acc[role]=(acc[role]||0)+1;return acc;},{});
-      console.log("[ENMS list_workers diagnostic]",{profile_count:normalized.length,worker_count:workers.length,role_counts:roleCounts});
-      return res.status(200).json({workers,worker_count:workers.length,profile_count:normalized.length,role_counts:roleCounts});
+      if(authListError) {
+        console.error("[ENMS list_workers auth]",{message:authListError.message});
+        return res.status(500).json({error:"Llogaritë Auth nuk u lexuan: "+authListError.message});
+      }
+      const profileRows=profiles||[];
+      const byId=new Map(profileRows.map(p=>[p.id,p]));
+      const authUsers=authData?.users||[];
+      const recovered=[];
+      for(const u of authUsers) {
+        if(u.id===userData.user.id) continue;
+        const p=byId.get(u.id);
+        const authRole=String(u.app_metadata?.role||u.user_metadata?.role||"").trim().toLowerCase();
+        const profileRole=String(p?.role||"").trim().toLowerCase();
+        const isWorker=profileRole==="worker"||authRole==="worker";
+        if(!isWorker) continue;
+        let row=p||{
+          id:u.id,email:u.email||"",full_name:u.user_metadata?.full_name||u.user_metadata?.name||"",
+          role:"worker",is_active:true,created_at:u.created_at
+        };
+        if(authRole==="worker"&&(!p||profileRole!=="worker")) {
+          const repaired={id:u.id,email:u.email||p?.email||"",full_name:p?.full_name||u.user_metadata?.full_name||u.user_metadata?.name||"",role:"worker",is_active:p?.is_active!==false};
+          const {error:repairError}=await admin.from("profiles").upsert(repaired,{onConflict:"id"});
+          if(repairError) {
+            console.error("[ENMS list_workers profile repair]",{userId:u.id,code:repairError.code,message:repairError.message});
+          } else {
+            row={...row,...repaired};
+          }
+        }
+        recovered.push({...row,role:"worker"});
+      }
+      const workers=recovered.sort((a,b)=>String(a.full_name||"").localeCompare(String(b.full_name||""),"sq"));
+      const roleCounts=profileRows.reduce((acc,p)=>{const role=String(p.role||"").trim().toLowerCase()||"(bosh)";acc[role]=(acc[role]||0)+1;return acc;},{});
+      const authWorkerCount=authUsers.filter(u=>String(u.app_metadata?.role||u.user_metadata?.role||"").trim().toLowerCase()==="worker").length;
+      console.log("[ENMS list_workers diagnostic]",{profile_count:profileRows.length,auth_user_count:authUsers.length,auth_worker_count:authWorkerCount,worker_count:workers.length,role_counts:roleCounts});
+      return res.status(200).json({workers,worker_count:workers.length,profile_count:profileRows.length,auth_user_count:authUsers.length,auth_worker_count:authWorkerCount,role_counts:roleCounts});
     }
     if(body.action==="create") {
       const name=String(body.full_name||"").trim(), password=String(body.password||"");
