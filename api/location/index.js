@@ -1,4 +1,5 @@
 const { createClient } = require("@supabase/supabase-js");
+const { randomBytes, createHash } = require("crypto");
 
 const TIME_ZONE = "Europe/Belgrade";
 const START_MINUTES = 8 * 60;
@@ -68,18 +69,21 @@ module.exports = async function handler(req, res) {
       if (profile.role !== "worker") return res.status(403).json({ error: "Pëlqimi regjistrohet nga llogaria e punëtorit." });
       if (body.granted !== true && body.granted !== false) return res.status(400).json({ error: "Zgjedhja e pëlqimit mungon." });
       const now = new Date().toISOString();
+      const nativeToken = body.granted ? randomBytes(32).toString("hex") : null;
+      const tokenHash = nativeToken ? createHash("sha256").update(nativeToken).digest("hex") : null;
       const { error } = await admin.from("evo_worker_location_consents").upsert({
         worker_id: profile.id,
         consent_granted: body.granted,
         consent_granted_at: body.granted ? now : undefined,
         consent_revoked_at: body.granted ? null : now,
+        gps_token_hash: tokenHash,
         schedule_start: "08:00",
         schedule_end: "17:00",
         timezone: TIME_ZONE,
         updated_at: now
       }, { onConflict: "worker_id" });
       if (error) return res.status(500).json({ error: "Pëlqimi nuk u ruajt: " + error.message });
-      return res.status(200).json({ ok: true, consent_granted: body.granted });
+      return res.status(200).json({ ok: true, consent_granted: body.granted, native_token: nativeToken });
     }
 
     if (action === "record") {
