@@ -80,7 +80,7 @@ async function refresh(){
     rows("work_position_prices",null),rows("vehicles"),rows("teams","name"),rows("team_members")
    ]);
    const {data:authSession}=await db.auth.getSession();
-   const workerResponse=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authSession.session.access_token},body:JSON.stringify({action:"list_workers"})});
+   const workerResponse=await fetch("/api/workers/list",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authSession.session.access_token},body:JSON.stringify({})});
    let workerResult={};try{workerResult=await workerResponse.json()}catch(_){}
    if(!workerResponse.ok)throw new Error(workerResult.error||"Lista e punëtorëve nuk u lexua.");
    cache.profiles=[profile,...(workerResult.workers||[]).map(p=>({...p,role:"worker"}))];cache.workerDiagnostic={worker_count:workerResult.worker_count??(workerResult.workers||[]).length,profile_count:workerResult.profile_count??null,role_counts:workerResult.role_counts||null};cache.prices=prices;cache.vehicles=vehicles;cache.teams=teams;cache.teamMembers=members;
