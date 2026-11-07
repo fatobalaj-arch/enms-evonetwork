@@ -103,8 +103,8 @@ $("startBtn").addEventListener("click", async () => {
   if (!confirm("A pranon që EVO të marrë lokacionin tënd çdo 2 orë gjatë orarit të punës, edhe kur aplikacioni është në prapavijë?")) return;
   $("startBtn").disabled = true;
   try {
-    const permissions = await BackgroundGeolocation.requestPermissions();
-    if (permissions.location !== "granted" || permissions.backgroundLocation === "denied") {
+    const permissions = await BackgroundGeolocation.requestPermissions({ permissions: ["location", "backgroundLocation", "notification"] });
+    if (permissions.location !== "granted" || !["granted", "always"].includes(permissions.backgroundLocation)) {
       throw new Error("Leja për lokacion në prapavijë nuk është dhënë. Kontrollo cilësimet e telefonit.");
     }
     const consent = await api("/api/location", { action: "consent", granted: true });
