@@ -1,7 +1,16 @@
 const { createClient } = require("@supabase/supabase-js");
 const { randomUUID } = require("crypto");
 
+function applyMobileCors(res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type, apikey, x-client-info");
+  res.setHeader("Access-Control-Max-Age", "86400");
+}
+
 module.exports = async function handler(req, res) {
+  applyMobileCors(res);
+  if (req.method === "OPTIONS") return res.status(204).end();
   res.setHeader("Cache-Control", "no-store");
   const url=process.env.VITE_SUPABASE_URL;
   const key=process.env.VITE_SUPABASE_ANON_KEY;
