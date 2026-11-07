@@ -263,6 +263,28 @@ function teamTable(){
   return '<tr><td><b>'+esc(t.name)+'</b><div class="small muted">'+esc(t.description||"")+'</div></td><td>'+esc(leader?.full_name||"—")+'</td><td>'+esc(vehicle?.registration||"—")+'</td><td>'+members.length+'</td><td>'+pill(t.is_active!==false)+'</td></tr>';
  }).join("")+'</tbody></table>';
 }
+function shortWorkerPositionName(name){
+ let s=String(name||"Pozicion").trim();
+ const rules=[
+  [/spllasjimi|splajsimi|spajsimi|splicimi/gi,"Spajs."],
+  [/instalimi|instalime/gi,"Inst."],
+  [/montimi|montime/gi,"Mont."],
+  [/shtrirja|shtrirje/gi,"Shtr."],
+  [/kabllove|kabllot|kabllo/gi,"K."],
+  [/përforcuese|perforcuese/gi,"Përf."],
+  [/shpërndarëse|shperndarese/gi,"Shp."],
+  [/degëzuese|degezuese/gi,"Deg."],
+  [/identifikimin/gi,"Ident."],
+  [/vendosja/gi,"Vend."],
+  [/përfundimtare|perfundimtare/gi,"Përf."],
+  [/fibër optike|fiber optike/gi,"fibër opt."],
+  [/fijeve në xhunta/gi,"fije në xhuntë"]
+ ];
+ for(const [re,rep] of rules)s=s.replace(re,rep);
+ s=s.replace(/\s+/g," ").trim();
+ if(s.length>46)s=s.slice(0,43).replace(/[\s,;:.\-]+$/,"")+"…";
+ return s;
+}
 function reportTable(list){
  if(!list.length)return empty("Nuk ka raporte ende.");
  return '<table><thead><tr><th>Data</th><th>Punëtori</th><th>Projekti</th><th>Ekipi</th><th>Pikapi</th><th>Përshkrimi / pozicionet</th><th>Statusi</th><th>Veprime</th></tr></thead><tbody>'+
@@ -272,7 +294,7 @@ function reportTable(list){
   const worker=cache.profiles.find(p=>p.id===r.worker_id);
   const team=cache.teams.find(t=>t.id===r.team_id);
   const vehicle=cache.vehicles.find(v=>v.id===r.vehicle_id);
-  const detail=items.map(i=>{const p=cache.positions.find(x=>x.id===i.position_id);const rawName=p?.name||"Pozicion";const shortName=rawName.toLocaleLowerCase("sq").includes("fijeve në xhunta")?"Spajsime":rawName;return shortName+": "+i.quantity+" "+(i.unit||p?.unit||"");}).join("; ");
+  const detail=items.map(i=>{const p=cache.positions.find(x=>x.id===i.position_id);const rawName=p?.name||"Pozicion";const shownName=admin()?rawName:shortWorkerPositionName(rawName);return shownName+": "+i.quantity+" "+(i.unit||p?.unit||"");}).join("; ");
   return '<tr><td>'+esc(r.report_date||"—")+'</td><td>'+esc(worker?.full_name||worker?.email||"—")+'</td><td>'+esc(project?.name||"—")+'</td><td>'+esc(team?.name||"—")+'</td><td>'+esc(vehicle?.registration||"—")+'</td><td>'+esc(detail||r.description||"—")+'</td><td>'+pill(r.status||"pending")+'</td><td><div class="actions">'+(admin()&&r.status==="pending"?'<button onclick="reviewReport(\''+r.id+'\',\'approved\')">Mirato</button><button class="danger" onclick="reviewReport(\''+r.id+'\',\'rejected\')">Refuzo</button>':"")+'</div></td></tr>';
  }).join("")+'</tbody></table>';
 }
@@ -329,7 +351,7 @@ function formReport(){
  const projectOpts=projects.map(p=>'<option value="'+p.id+'">'+esc(p.name)+(p.location?" — "+esc(p.location):"")+'</option>').join("");
  const teamOpts=teams.map(t=>'<option value="'+t.id+'">'+esc(t.name)+'</option>').join("");
  const vehicleOpts=vehicles.map(v=>'<option value="'+v.id+'">'+esc(v.registration)+'</option>').join("");
- const positionOpts=pos.map(p=>'<option value="'+p.id+'" data-unit="'+esc(p.unit||"")+'">'+esc(p.code?p.code+" — ":"")+esc(p.name)+'</option>').join("");
+ const positionOpts=pos.map(p=>'<option value="'+p.id+'" data-unit="'+esc(p.unit||"")+'">'+esc(p.code?p.code+" — ":"")+esc(admin()?p.name:shortWorkerPositionName(p.name))+'</option>').join("");
  $("reportform").innerHTML='<div class="card"><h3>Raport ditor i punës</h3><form id="fr" class="formgrid"><div class="field full"><label>Projekti *</label><select name="project_id" required><option value="">Zgjidh projektin</option>'+projectOpts+'</select></div><div class="field"><label>Data e punës *</label><input type="date" name="report_date" value="'+today+'" required></div><div class="field"><label>Ekipi</label><select name="team_id"><option value="">Pa ekip</option>'+teamOpts+'</select></div><div class="field"><label>Pikapi</label><select name="vehicle_id"><option value="">Pa pikap</option>'+vehicleOpts+'</select></div><div class="field full"><label>Përshkrimi i përgjithshëm</label><textarea name="description" placeholder="Shënime për realizimin e ditës..."></textarea></div><div class="field full"><label>Pozicionet e realizuara</label><div id="reportitems"><div class="row reportitem" style="align-items:end;margin-bottom:10px"><div class="field" style="flex:3"><label>Pozicioni</label><select class="ri-position" required><option value="">Zgjidh pozicionin</option>'+positionOpts+'</select></div><div class="field" style="flex:1;min-width:90px"><label>Sasia</label><input class="ri-quantity" type="number" min="0.001" step="0.001" required></div><div class="field" style="flex:1;min-width:90px"><label>Njësia</label><input class="ri-unit" required></div><button type="button" onclick="this.closest(\'.reportitem\').remove()">Hiq</button></div></div><button type="button" id="addReportItem">+ Shto pozicion tjetër</button></div><div class="field"><button class="primary">Dërgo raportin për miratim</button></div></form></div>';
  $("addReportItem").onclick=()=>{const row=document.createElement("div");row.className="row reportitem";row.style.cssText="align-items:end;margin-bottom:10px";row.innerHTML='<div class="field" style="flex:3"><label>Pozicioni</label><select class="ri-position" required><option value="">Zgjidh pozicionin</option>'+positionOpts+'</select></div><div class="field" style="flex:1;min-width:90px"><label>Sasia</label><input class="ri-quantity" type="number" min="0.001" step="0.001" required></div><div class="field" style="flex:1;min-width:90px"><label>Njësia</label><input class="ri-unit" required></div><button type="button" onclick="this.closest(\'.reportitem\').remove()">Hiq</button>'; $("reportitems").appendChild(row)};
  $("reportitems").addEventListener("change",e=>{if(e.target.classList.contains("ri-position")){const opt=e.target.selectedOptions[0];const unit=opt?.dataset.unit||"";const input=e.target.closest(".reportitem").querySelector(".ri-unit");if(unit&&!input.value)input.value=unit}});
