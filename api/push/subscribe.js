@@ -6,7 +6,7 @@ module.exports = async function handler(req,res){
  if(req.method!=="POST"){res.setHeader("Allow","GET, POST");return res.status(405).json({error:"Method not allowed"});}
  if(!url||!anon||!secret||!process.env.VAPID_PUBLIC_KEY)return res.status(503).json({error:"Konfigurimi i njoftimeve nuk është përfunduar."});
  try{
-  const token=(req.headers.authorization||"").replace(/^Bearer\\s+/i,"");if(!token)return res.status(401).json({error:"Duhet të jeni të kyçur."});
+  const token=(req.headers.authorization||"").replace(/^Bearer\s+/i,"");if(!token)return res.status(401).json({error:"Duhet të jeni të kyçur."});
   const user=createClient(url,anon,{global:{headers:{Authorization:"Bearer "+token}},auth:{autoRefreshToken:false,persistSession:false}});
   const {data,error}=await user.auth.getUser(token);if(error||!data.user)return res.status(401).json({error:"Sesioni nuk është i vlefshëm."});
   const admin=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false}});
