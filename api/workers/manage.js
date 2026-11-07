@@ -9,8 +9,10 @@ function applyMobileCors(req, res) {
     "http://localhost:5173"
   ]);
   const origin = req.headers.origin;
+  const isEvoVercelOrigin = typeof origin === "string" &&
+    /^https:\/\/(?:[a-z0-9-]+-)?evonetwork\.vercel\.app$/i.test(origin);
   res.setHeader("Vary", "Origin");
-  if (origin && !allowedOrigins.has(origin)) {
+  if (origin && !allowedOrigins.has(origin) && !isEvoVercelOrigin) {
     return false;
   }
   if (origin) res.setHeader("Access-Control-Allow-Origin", origin);
