@@ -192,7 +192,7 @@ function render(){
  if(page==="dashboard"){
   const mine=cache.reports.filter(r=>admin()||r.worker_id===session.user.id);
   const pending=admin()?cache.reports.filter(r=>r.status==="pending").length:mine.filter(r=>r.status==="pending").length;
-  v.innerHTML=shell("Përmbledhje","Gjendja aktuale e EVO")+
+  v.innerHTML=shell("Përmbledhje","Gjendja aktuale e EVO",admin()?'<button id="evoResetReportsBtn" class="danger" onclick="resetWorkReports()">Mbyll muajin & Reset punimet</button>':"")+
    '<div class="grid">'+stat("Projekte aktive",cache.projects.filter(x=>x.status!=="inactive").length,"Projektet e regjistruara")+
    (admin()?stat("Pozicione në katalog",cache.positions.filter(x=>x.is_active!==false).length,"Katalogu qendror"):"")+
    stat(admin()?"Punëtorë":"Raportet e mia",admin()?cache.profiles.filter(x=>x.role==="worker").length:mine.length,admin()?"Llogari punëtorësh":"Raportet e dërguara")+
@@ -221,7 +221,7 @@ function render(){
   v.innerHTML=shell("Ekipet","Krijo ekipet, cakto përgjegjësin, pikapin dhe anëtarët.",'<button class="primary" onclick="formTeam()">+ Ekip i ri</button>')+
    '<div id="teamform"></div><div class="card tablewrap">'+teamTable()+'</div>';
  }else if(page==="reports"){
-  v.innerHTML=shell("Raportet e punës",admin()?"Shqyrto dhe mirato raportet e ekipeve.":"Regjistro realizimet ditore sipas projektit dhe pozicioneve.",'<button class="primary" onclick="formReport()">+ Raport i ri</button>')+
+  v.innerHTML=shell("Raportet e punës",admin()?"Shqyrto dhe mirato raportet e ekipeve.":"Regjistro realizimet ditore sipas projektit dhe pozicioneve.",admin()?'<div class="row"><button class="primary" onclick="formReport()">+ Raport i ri</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':'<button class="primary" onclick="formReport()">+ Raport i ri</button>')+
    '<div id="reportform"></div><div class="card tablewrap">'+reportTable(cache.reports.filter(r=>admin()||r.worker_id===session.user.id))+'</div>';
  }
 }
@@ -443,6 +443,28 @@ async function deleteWorker(id,name){
  if(!confirm("A dëshiron ta fshish përgjithmonë llogarinë e punëtorit "+name+"? Raportet dhe projektet nuk fshihen. Nëse ka të dhëna të lidhura, fshirja ndalet."))return;
  await adminAction({action:"delete_worker",user_id:id});
 }
+async function resetWorkReports(){
+ if(!admin()){alert("Ky veprim lejohet vetëm për administratorin.");return}
+ const now=new Date();
+ const defaultPeriod=now.toLocaleDateString("sq-AL",{month:"long",year:"numeric"});
+ const period=prompt("Shëno muajin që po mbyllim:",defaultPeriod);
+ if(period===null)return;
+ if(!period.trim()){alert("Shëno emrin e muajit.");return}
+ if(!confirm("Do të arkivohen dhe pastrohen TË GJITHA raportet e punës të të gjithë punëtorëve, edhe raportet e miratuara. Llogaritë, ekipet, pikapët, projektet dhe çmimet nuk preken. Vazhdon?"))return;
+ const second=prompt("Për konfirmimin përfundimtar shkruaj saktësisht: RESET EVO");
+ if(second!=="RESET EVO"){alert("Reset-i u anulua. Asnjë raport nuk u ndryshua.");return}
+ const button=document.getElementById("evoResetReportsBtn");
+ if(button){button.disabled=true;button.textContent="Duke arkivuar…"}
+ try{
+  const {data,error}=await db.rpc("evo_reset_work_reports",{p_period_label:period.trim()});
+  if(error)throw error;
+  await refresh();go("dashboard");
+  alert("Arkivimi u krye me sukses. U arkivuan "+(data?.report_count||0)+" raporte dhe "+(data?.item_count||0)+" pozicione. Paneli i punimeve tani është zero.");
+ }catch(error){
+  alert("Reset-i nuk u krye. Detajet: "+(error?.message||"Gabim i panjohur")+". Kontrollo nëse është ekzekutuar migrimi në Supabase.");
+  if(button){button.disabled=false;button.textContent="Mbyll muajin & Reset punimet"}
+ }
+}
 async function reviewReport(id,statusValue){
  const note=prompt(statusValue==="approved"?"Shënim për miratimin (opsional):":"Arsyeja e refuzimit:");
  if(note===null)return;
@@ -452,7 +474,7 @@ async function reviewReport(id,statusValue){
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
  syncWorkerPush,enablePushNotifications,go,changeMyPassword,formProject,formPosition,formVehicle,formTeam,formReport,
- editPositionPrice,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,setFinanceMonth
+ editPositionPrice,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resetWorkReports,setFinanceMonth
 });
 async function syncWorkerPush(){
  if(!profile||profile.role!=="worker"||!("serviceWorker" in navigator)||!("PushManager" in window)||Notification.permission!=="granted")return;
