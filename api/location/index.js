@@ -1,0 +1,134 @@
+const { createClient } = require("@supabase/supabase-js");
+
+const TIME_ZONE = "Europe/Belgrade";
+const START_MINUTES = 8 * 60;
+const END_MINUTES = 17 * 60;
+
+function localMinutes(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).formatToParts(date);
+  const hour = Number(parts.find(p => p.type === "hour")?.value);
+  const minute = Number(parts.find(p => p.type === "minute")?.value);
+  return hour * 60 + minute;
+}
+
+function validDate(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+module.exports = async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const url = process.env.VITE_SUPABASE_URL;
+  const anonKey = process.env.VITE_SUPABASE_ANON_KEY;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+  if (!url || !anonKey || !serviceKey) {
+    return res.status(503).json({ error: "Konfigurimi server-side i Supabase nuk është i plotë." });
+  }
+
+  try {
+    const token = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+    if (!token) return res.status(401).json({ error: "Duhet të jeni të kyçur." });
+
+    const userClient = createClient(url, anonKey, {
+      global: { headers: { Authorization: "Bearer " + token } },
+      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false }
+    });
+    const { data: authData, error: authError } = await userClient.auth.getUser(token);
+    if (authError || !authData.user) return res.status(401).json({ error: "Sesioni nuk është i vlefshëm." });
+
+    const admin = createClient(url, serviceKey, {
+      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false }
+    });
+    const { data: profile, error: profileError } = await admin
+      .from("profiles").select("id,role,is_active").eq("id", authData.user.id).maybeSingle();
+    if (profileError || !profile || profile.is_active === false || !["admin", "worker"].includes(profile.role)) {
+      return res.status(403).json({ error: "Llogaria nuk është aktive ose nuk ka leje." });
+    }
+
+    const body = req.body || {};
+    const action = String(body.action || "");
+
+    if (action === "consent") {
+      if (profile.role !== "worker") return res.status(403).json({ error: "Pëlqimi regjistrohet nga llogaria e punëtorit." });
+      if (body.granted !== true && body.granted !== false) return res.status(400).json({ error: "Zgjedhja e pëlqimit mungon." });
+      const now = new Date().toISOString();
+      const { error } = await admin.from("evo_worker_location_consents").upsert({
+        worker_id: profile.id,
+        consent_granted: body.granted,
+        consent_granted_at: body.granted ? now : undefined,
+        consent_revoked_at: body.granted ? null : now,
+        schedule_start: "08:00",
+        schedule_end: "17:00",
+        timezone: TIME_ZONE,
+        updated_at: now
+      }, { onConflict: "worker_id" });
+      if (error) return res.status(500).json({ error: "Pëlqimi nuk u ruajt: " + error.message });
+      return res.status(200).json({ ok: true, consent_granted: body.granted });
+    }
+
+    if (action === "record") {
+      if (profile.role !== "worker") return res.status(403).json({ error: "Vetëm punëtori mund të dërgojë lokacionin e vet." });
+      const { data: consent, error: consentError } = await admin
+        .from("evo_worker_location_consents").select("consent_granted")
+        .eq("worker_id", profile.id).maybeSingle();
+      if (consentError) return res.status(500).json({ error: "Statusi i pëlqimit nuk u lexua." });
+      if (!consent?.consent_granted) return res.status(403).json({ error: "GPS nuk është aktivizuar me pëlqimin tënd." });
+      const now = new Date();
+      const minutes = localMinutes(now);
+      if (minutes < START_MINUTES || minutes >= END_MINUTES) {
+        return res.status(403).json({ error: "Regjistrimi i lokacionit lejohet vetëm nga ora 08:00 deri në 17:00." });
+      }
+      const latitude = Number(body.latitude);
+      const longitude = Number(body.longitude);
+      const accuracy = body.accuracy_m == null ? null : Number(body.accuracy_m);
+      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+          !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||
+          (accuracy !== null && (!Number.isFinite(accuracy) || accuracy < 0 || accuracy > 10000))) {
+        return res.status(400).json({ error: "Koordinatat ose saktësia nuk janë të vlefshme." });
+      }
+      const recordedAt = validDate(body.recorded_at) || now.toISOString();
+      if (Math.abs(now.getTime() - new Date(recordedAt).getTime()) > 10 * 60 * 1000) {
+        return res.status(400).json({ error: "Koha e lokacionit është jashtë intervalit të lejuar." });
+      }
+      const source = ["android", "ios", "mobile"].includes(body.source) ? body.source : "mobile";
+      const { error } = await admin.from("evo_worker_locations").insert({
+        worker_id: profile.id, latitude, longitude, accuracy_m: accuracy,
+        recorded_at: recordedAt, source
+      });
+      if (error) return res.status(500).json({ error: "Lokacioni nuk u ruajt: " + error.message });
+      return res.status(200).json({ ok: true });
+    }
+
+    if (action === "history" || action === "latest") {
+      if (profile.role !== "admin") return res.status(403).json({ error: "Historiku i GPS-it është vetëm për administratorin." });
+      const workerId = String(body.worker_id || "");
+      const limit = Math.min(Math.max(Number(body.limit) || 500, 1), 2000);
+      let query = admin.from("evo_worker_locations")
+        .select("id,worker_id,latitude,longitude,accuracy_m,recorded_at,received_at,source")
+        .order("recorded_at", { ascending: action !== "latest" })
+        .limit(action === "latest" ? 1 : limit);
+      if (workerId) query = query.eq("worker_id", workerId);
+      const from = validDate(body.from);
+      const to = validDate(body.to);
+      if (from) query = query.gte("recorded_at", from);
+      if (to) query = query.lte("recorded_at", to);
+      const { data, error } = await query;
+      if (error) return res.status(500).json({ error: "Historiku nuk u lexua: " + error.message });
+      return res.status(200).json({ locations: data || [] });
+    }
+
+    return res.status(400).json({ error: "Veprimi GPS nuk njihet." });
+  } catch (error) {
+    console.error("[EVO GPS]", error);
+    return res.status(500).json({ error: "Gabim i brendshëm në shërbimin GPS." });
+  }
+};
