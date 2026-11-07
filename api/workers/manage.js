@@ -24,8 +24,8 @@ module.exports = async function handler(req, res) {
     const userClient=createClient(url,key,{global:{headers:{Authorization:"Bearer "+token}},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
     const {data:userData,error:userError}=await userClient.auth.getUser(token);
     if(userError||!userData.user) return res.status(401).json({error:"Sesioni nuk është i vlefshëm."});
-    const {data:profile,error:profileError}=await userClient.from("profiles").select("role,is_active").eq("id",userData.user.id).maybeSingle();
-    if(profileError||!profile||profile.role!=="admin"||profile.is_active===false) return res.status(403).json({error:"Vetëm administratori aktiv mund ta kryejë këtë veprim."});
+    const {data:profile,error:profileError}=await admin.from("profiles").select("role,is_active").eq("id",userData.user.id).maybeSingle();
+    if(profileError||!profile||profile.role!=="admin"||profile.is_active===false) return res.status(403).json({error:"Autorizimi i administratorit dështoi: "+(profileError?.message||"Profili nuk është administrator aktiv.")});
     if(req.method!=="POST") {res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed"});}
     if(body.action==="list_workers") {
       const {data:workers,error}=await admin.from("profiles")
