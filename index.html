@@ -551,7 +551,7 @@ async function start(s){
   if(data.is_active===false){authMessage("Kjo llogari është çaktivizuar. Kontakto administratorin.",true);await db.auth.signOut();return}
   if(!["admin","worker"].includes(data.role)){authMessage("Roli i llogarisë nuk është i vlefshëm.",true);await db.auth.signOut();return}
   profile=data;if(data.role==="worker"){try{await ensureWorkerLocation(s.access_token)}catch(locationError){$("locationGate").classList.add("hidden");authMessage(locationError.message||"Qasja në lokacion kërkohet për hyrje.",true);await db.auth.signOut();return}}$("locationGate").classList.add("hidden");$("auth").classList.add("hidden");$("app").classList.remove("hidden");
-  $("who").textContent=s.user.email;$("topUser").textContent=data.full_name||s.user.email;
+  $("who").textContent=admin()?s.user.email:"";$("topUser").textContent=data.full_name||(admin()?s.user.email:"");
   $("rolepill").textContent=data.role==="admin"?"ADMINISTRATOR":"PUNËTOR";$("enablePushBtn").classList.toggle("hidden",data.role!=="worker");
   $("adminnav").classList.toggle("hidden",!admin());$("positionsNav").classList.toggle("hidden",!admin());
   await refresh();go("dashboard");if(data.role==="worker")await syncWorkerPush();
