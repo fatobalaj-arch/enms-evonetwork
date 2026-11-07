@@ -77,7 +77,7 @@ async function refresh(){
   cache.projects=projects;cache.positions=positions;cache.reports=reports;cache.items=items;
   if(admin()){
    const [prices,vehicles,teams,members]=await Promise.all([
-    rows("work_position_prices",null),rows("vehicles"),rows("teams","name"),rows("team_members")
+    rows("work_position_prices",null),rows("vehicles"),rows("teams","name"),rows("team_members",null)
    ]);
    const {data:authSession}=await db.auth.getSession();
    const workerResponse=await fetch("/api/workers/list",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authSession.session.access_token},body:JSON.stringify({})});
