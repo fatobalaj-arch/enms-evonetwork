@@ -169,7 +169,7 @@ function render(){
  if(page==="dashboard"){
   const mine=cache.reports.filter(r=>admin()||r.worker_id===session.user.id);
   const pending=admin()?cache.reports.filter(r=>r.status==="pending").length:mine.filter(r=>r.status==="pending").length;
-  v.innerHTML=shell("Përmbledhje","Gjendja aktuale e ENMS")+
+  v.innerHTML=shell("Përmbledhje",admin()?"Gjendja aktuale e ENMS":"Gjendja aktuale e EVO")+
    '<div class="grid">'+stat("Projekte aktive",cache.projects.filter(x=>x.status!=="inactive").length,"Projektet e regjistruara")+
    (admin()?stat("Pozicione në katalog",cache.positions.filter(x=>x.is_active!==false).length,"Katalogu qendror"):"")+
    stat(admin()?"Punëtorë":"Raportet e mia",admin()?cache.profiles.filter(x=>x.role==="worker").length:mine.length,admin()?"Llogari punëtorësh":"Raportet e dërguara")+
