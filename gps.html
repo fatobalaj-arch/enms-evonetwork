@@ -62,7 +62,7 @@ async function init(){
   session=data.session;if(!session){say("Nuk je i kyçur. Hyr në EVO dhe pastaj hape përsëri faqen GPS.",true);return;}
   const p=await api("/api/workers/manage",{action:"get_my_profile"});profile=p.profile;
   $("who").textContent=profile.full_name||"Llogaria EVO";
-  if(profile.role==="worker"){ $("worker").classList.remove("hidden");await loadConsent(); }
+  if(profile.role==="worker"){ say("GPS-i menaxhohet automatikisht nga hyrja në EVO. Kjo faqe është vetëm për administratorin.",true);return; }
   else if(profile.role==="admin"){ $("admin").classList.remove("hidden");await loadWorkers();initMap();await loadHistory(); }
   else say("Kjo llogari nuk ka qasje në GPS.",true);
   if(profile.role==="worker")say("Sesioni u verifikua. Kontrollo lejen e lokacionit më poshtë.");
