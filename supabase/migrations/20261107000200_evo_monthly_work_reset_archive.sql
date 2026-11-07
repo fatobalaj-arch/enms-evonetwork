@@ -48,7 +48,7 @@ begin
       jsonb_build_object(
         'report', to_jsonb(r),
         'items', coalesce((
-          select jsonb_agg(to_jsonb(i) order by i.created_at nulls last)
+          select jsonb_agg(to_jsonb(i))
           from public.work_report_items i where i.report_id = r.id
         ), '[]'::jsonb)
       ) order by r.report_date, r.created_at
