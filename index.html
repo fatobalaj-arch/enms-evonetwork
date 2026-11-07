@@ -73,7 +73,7 @@ async function refresh(){
    const workerResponse=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authSession.session.access_token},body:JSON.stringify({action:"list_workers"})});
    let workerResult={};try{workerResult=await workerResponse.json()}catch(_){}
    if(!workerResponse.ok)throw new Error(workerResult.error||"Lista e punëtorëve nuk u lexua.");
-   cache.profiles=[profile,...(workerResult.workers||[])];cache.prices=prices;cache.vehicles=vehicles;cache.teams=teams;cache.teamMembers=members;
+   cache.profiles=[profile,...(workerResult.workers||[]).map(p=>({...p,role:"worker"}))];cache.workerDiagnostic={worker_count:workerResult.worker_count??(workerResult.workers||[]).length,profile_count:workerResult.profile_count??null,role_counts:workerResult.role_counts||null};cache.prices=prices;cache.vehicles=vehicles;cache.teams=teams;cache.teamMembers=members;
   }else{
    cache.profiles=profile?[profile]:[];cache.prices=[];cache.vehicles=await rows("vehicles");cache.teams=await rows("teams","name");
    const {data,error}=await db.from("team_members").select("*").eq("worker_id",session.user.id);
@@ -188,7 +188,7 @@ function workerTable(){
  const workers=cache.profiles.filter(x=>x.role==="worker").sort((a,b)=>String(a.full_name||"").localeCompare(String(b.full_name||""),"sq"));
  const active=workers.filter(x=>x.is_active!==false).length;
  const inactive=workers.length-active;
- if(!workers.length)return empty("Nuk ka ende llogari punëtorësh. Pasi të regjistrosh punëtorin e parë, ai do të shfaqet këtu.");
+ if(!workers.length){const d=cache.workerDiagnostic||{};const detail=d.profile_count!==null&&d.profile_count!==undefined?" API lexoi "+d.profile_count+" profile dhe "+(d.worker_count??0)+" punëtorë. Rolet: "+JSON.stringify(d.role_counts||{}):" API nuk dha numër diagnostik.";return empty("Nuk ka punëtorë në listën e marrë nga API."+detail+" Kjo na tregon nëse problemi është te leximi nga databaza apo te shfaqja.");}
  return '<div class="row" style="justify-content:space-between;margin:4px 0 14px"><span class="muted">Gjithsej: <b>'+workers.length+'</b> · Aktivë: <b>'+active+'</b> · Joaktivë: <b>'+inactive+'</b></span><span class="small muted">Llogaritë ruhen edhe kur çaktivizohen.</span></div><table><thead><tr><th>Emri dhe mbiemri</th><th>Statusi</th><th>Veprime</th></tr></thead><tbody>'+
  workers.map(x=>'<tr><td><b>'+esc(x.full_name||"—")+'</b></td><td>'+pill(x.is_active!==false)+'</td><td><div class="actions"><button onclick="editWorker(\''+x.id+'\')">Ndrysho emrin</button><button onclick="resetWorkerPassword(\''+x.id+'\')">Ndrysho fjalëkalimin</button><button onclick="toggleWorker(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Rikthe në listë":"Hiq nga lista")+'</button></div></td></tr>').join("")+'</tbody></table>';
 }
