@@ -48,7 +48,7 @@ const KEY="sb_publishable_-pYlC7eWmxmMNS1EBWa5DQ_2lWqHt8O";
 const REF="nuuwdhqifawprtdcghkz";
 const db=window.supabase.createClient(URL,KEY,{auth:{storageKey:"sb-"+REF+"-auth-token",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
-let session=null,profile=null,watchId=null,lastSent=0,map=null,markers=null,workers=[];
+let session=null,profile=null,watchId=null,sendTimer=null,lastSent=0,map=null,markers=null,workers=[];
 const say=(t,bad=false)=>{$("message").textContent=t;$("message").className="notice "+(bad?"bad":"good")};
 async function api(path,body){
  const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify(body),cache:"no-store"});
@@ -86,11 +86,14 @@ $("revoke").addEventListener("click",async()=>{
 $("start").addEventListener("click",()=>{
  if(!navigator.geolocation){say("Ky telefon/shfletues nuk e mbështet GPS-in.",true);return;}
  if(!confirm("Nis ndarjen e lokacionit tani? Treguesi i GPS-it do të jetë i dukshëm në telefon."))return;
- navigator.geolocation.getCurrentPosition(pos=>{sendPosition(pos);watchId=navigator.geolocation.watchPosition(sendPosition,e=>{$("trackingState").textContent="GPS: "+e.message;},{enableHighAccuracy:true,maximumAge:15000,timeout:20000});$("trackingState").textContent="GPS aktiv në këtë faqe. Mbaje faqen të hapur për dërgim.";},e=>say("Leja e GPS-it mungon ose lokacioni nuk është i disponueshëm: "+e.message,true),{enableHighAccuracy:true,timeout:20000});
+ const captureAndSend=()=>navigator.geolocation.getCurrentPosition(sendPosition,e=>{$("trackingState").textContent="GPS: "+e.message;},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+ captureAndSend();
+ sendTimer=setInterval(captureAndSend,2*60*60*1000);
+ $("trackingState").textContent="GPS aktiv: dërgimi bëhet tani dhe pastaj çdo 2 orë. Mbaje këtë faqe të hapur.";
 });
-function stopTracking(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;}$("trackingState").textContent="Dërgimi i lokacionit është ndalur.";}
+function stopTracking(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;}if(sendTimer!==null){clearInterval(sendTimer);sendTimer=null;}$("trackingState").textContent="Dërgimi i lokacionit është ndalur.";}
 async function sendPosition(pos){
- const now=Date.now();if(now-lastSent<60000)return;lastSent=now;
+ const now=Date.now();if(now-lastSent<2*60*60*1000)return;lastSent=now;
  try{await api("/api/location",{action:"record",latitude:pos.coords.latitude,longitude:pos.coords.longitude,accuracy_m:pos.coords.accuracy,recorded_at:new Date(pos.timestamp).toISOString(),source:/iPhone|iPad|iPod/i.test(navigator.userAgent)?"ios":"android"});$("trackingState").textContent="Lokacioni i fundit u dërgua: "+new Date().toLocaleTimeString("sq-AL")+" · saktësia ±"+Math.round(pos.coords.accuracy)+" m";}
  catch(e){$("trackingState").textContent=e.message;if(e.message.includes("08:00"))stopTracking();}
 }
