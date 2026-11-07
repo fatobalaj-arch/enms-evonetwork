@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { BackgroundGeolocation } from "@capgo/background-geolocation";
 import "./style.css";
 
-const API_BASE = import.meta.env.VITE_EVO_API_BASE || "https://enms-evonetwork-git-feature-evo-gps-foundation-evonetwork.vercel.app";
+const API_BASE = import.meta.env.VITE_EVO_API_BASE || "https://enms-evonetwork-fozink1q4-evonetwork.vercel.app";
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "https://nuuwdhqifawprtdcghkz.supabase.co";
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_publishable_-pYlC7eWmxmMNS1EBWa5DQ_2lWqHt8O";
 const db = createClient(SUPABASE_URL, SUPABASE_KEY);
