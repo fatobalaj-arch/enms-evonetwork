@@ -395,9 +395,23 @@ async function reviewReport(id,statusValue){
 }
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
- enablePushNotifications,go,changeMyPassword,formProject,formPosition,formVehicle,formTeam,formReport,
+ syncWorkerPush,enablePushNotifications,go,changeMyPassword,formProject,formPosition,formVehicle,formTeam,formReport,
  editPositionPrice,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,setFinanceMonth
 });
+async function syncWorkerPush(){
+ if(!profile||profile.role!=="worker"||!("serviceWorker" in navigator)||!("PushManager" in window)||Notification.permission!=="granted")return;
+ try{
+  const keyResponse=await fetch("/api/push/subscribe",{cache:"no-store"});const keyData=await keyResponse.json();
+  if(!keyResponse.ok||!keyData.publicKey)return;
+  await navigator.serviceWorker.register("/public-sw.js",{scope:"/"});const ready=await navigator.serviceWorker.ready;
+  const decode=value=>{const padding="=".repeat((4-value.length%4)%4);const raw=atob((value+padding).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(raw,ch=>ch.charCodeAt(0))};
+  let subscription=await ready.pushManager.getSubscription();
+  if(!subscription)subscription=await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decode(keyData.publicKey)});
+  const response=await fetch("/api/push/subscribe",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify({subscription:subscription.toJSON()})});
+  if(!response.ok)throw new Error("Regjistrimi i njoftimeve dështoi.");
+  const button=$("enablePushBtn");if(button){button.textContent="✓ Njoftimet aktive";button.disabled=true;button.classList.remove("hidden")}
+ }catch(e){console.error("[ENMS push]",e)}
+}
 async function enablePushNotifications(){
  const button=$("enablePushBtn");
  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){alert("Ky shfletues nuk i mbështet njoftimet Push. Hape Chrome dhe provo përsëri.");return}
@@ -436,7 +450,7 @@ async function start(s){
   $("who").textContent=s.user.email;$("topUser").textContent=data.full_name||s.user.email;
   $("rolepill").textContent=data.role==="admin"?"ADMINISTRATOR":"PUNËTOR";$("enablePushBtn").classList.toggle("hidden",data.role!=="worker");
   $("adminnav").classList.toggle("hidden",!admin());
-  await refresh();go("dashboard");
+  await refresh();go("dashboard");if(data.role==="worker")await syncWorkerPush();
  }catch(err){authMessage("Gabim gjatë verifikimit të profilit. Rifresko faqen dhe provo përsëri.",true);}
 }
 db.auth.onAuthStateChange((_event,s)=>{if(s&&!profile)setTimeout(()=>start(s),0);if(!s){profile=null;session=null;start(null)}});
