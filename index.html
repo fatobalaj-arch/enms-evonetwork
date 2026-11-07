@@ -43,7 +43,7 @@ const msg=(s,type="success")=>'<div class="notice '+(type==="error"?"error":"suc
 function authMessage(s,err=false){$("authmsg").innerHTML=s?msg(s,err?"error":"success"):""}
 $("showSignup").onclick=()=>{$("loginform").classList.add("hidden");$("showSignup").classList.add("hidden");$("signupform").classList.remove("hidden")};
 $("backLogin").onclick=()=>{$("signupform").classList.add("hidden");$("loginform").classList.remove("hidden");$("showSignup").classList.remove("hidden");authMessage("")};
-$("loginform").onsubmit=async e=>{e.preventDefault();const identity=$("email").value.trim();let loginEmail=identity;if(!identity.includes("@")){const lookup=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"lookup",name:identity})});let found={};try{found=await lookup.json()}catch(_){}if(!lookup.ok){authMessage(found.error||"Llogaria nuk u gjet.",true);return}loginEmail=found.email}const {error}=await db.auth.signInWithPassword({email:loginEmail,password:$("password").value});if(error)authMessage("Emri ose fjalëkalimi është gabim.",true)};
+$("loginform").onsubmit=async e=>{e.preventDefault();const btn=$("loginform").querySelector("button[type=submit],button:not([type])");const identity=$("email").value.trim();const password=$("password").value;authMessage("");if(btn){btn.disabled=true;btn.textContent="Duke verifikuar..."}try{let loginEmail=identity;if(!identity.includes("@")){const lookup=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"lookup",name:identity})});let found={};try{found=await lookup.json()}catch(_){}if(!lookup.ok)throw new Error(found.error||"Llogaria nuk u gjet.");loginEmail=found.email}const {error}=await db.auth.signInWithPassword({email:loginEmail,password});if(error)throw new Error(error.message==="Invalid login credentials"?"Emri ose fjalëkalimi është gabim.":error.message)}catch(err){authMessage(err.message||"Hyrja dështoi. Provo përsëri.",true);$("email").value=identity;$("password").value=password}finally{if(btn){btn.disabled=false;btn.textContent="Hyr në sistem"}}};
 $("signupform").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signUp({email:$("newemail").value.trim().toLowerCase(),password:$("newpass").value});if(error)authMessage(error.message,true);else authMessage("Regjistrimi u krye. Nëse kërkohet, konfirmo emailin dhe pastaj hyr në sistem.")};
 $("logout").onclick=()=>db.auth.signOut();
 $("menuBtn").onclick=()=>$("sidebar").classList.toggle("open");
@@ -359,15 +359,19 @@ Object.assign(window,{
 });
 async function start(s){
  session=s;if(!s){profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
- const {data,error}=await db.from("profiles").select("*").eq("id",s.user.id).single();
- if(error||!data){authMessage("Profili nuk u verifikua. Kontakto administratorin.",true);await db.auth.signOut();return}
- if(data.is_active===false){authMessage("Kjo llogari është çaktivizuar. Kontakto administratorin.",true);await db.auth.signOut();return}
- if(!["admin","worker"].includes(data.role)){authMessage("Roli i llogarisë nuk është i vlefshëm.",true);await db.auth.signOut();return}
- profile=data;$("auth").classList.add("hidden");$("app").classList.remove("hidden");
- $("who").textContent=s.user.email;$("topUser").textContent=data.full_name||s.user.email;
- $("rolepill").textContent=data.role==="admin"?"ADMINISTRATOR":"PUNËTOR";
- $("adminnav").classList.toggle("hidden",!admin());
- await refresh();go("dashboard");
+ try{
+  const response=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+s.access_token},body:JSON.stringify({action:"get_my_profile"})});
+  let result={};try{result=await response.json()}catch(_){}
+  if(!response.ok||!result.profile){authMessage(result.error||"Profili nuk u verifikua. Kontakto administratorin.",true);await db.auth.signOut();return}
+  const data=result.profile;
+  if(data.is_active===false){authMessage("Kjo llogari është çaktivizuar. Kontakto administratorin.",true);await db.auth.signOut();return}
+  if(!["admin","worker"].includes(data.role)){authMessage("Roli i llogarisë nuk është i vlefshëm.",true);await db.auth.signOut();return}
+  profile=data;$("auth").classList.add("hidden");$("app").classList.remove("hidden");
+  $("who").textContent=s.user.email;$("topUser").textContent=data.full_name||s.user.email;
+  $("rolepill").textContent=data.role==="admin"?"ADMINISTRATOR":"PUNËTOR";
+  $("adminnav").classList.toggle("hidden",!admin());
+  await refresh();go("dashboard");
+ }catch(err){authMessage("Gabim gjatë verifikimit të profilit. Rifresko faqen dhe provo përsëri.",true);}
 }
 db.auth.onAuthStateChange((_event,s)=>{if(s&&!profile)setTimeout(()=>start(s),0);if(!s){profile=null;session=null;start(null)}});
 db.auth.getSession().then(({data})=>start(data.session));
