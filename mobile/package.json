@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "cap:sync": "cap sync",
+    "cap:sync": "cap sync && node scripts/patch-native-config.mjs",
     "cap:android": "cap add android",
     "cap:ios": "cap add ios"
   },
