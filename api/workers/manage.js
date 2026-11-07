@@ -9,16 +9,22 @@ module.exports = async function handler(req, res) {
   if(!url||!key) return res.status(503).json({error:"Konfigurimi publik i Supabase në Vercel nuk është i plotë."});
   const body=req.body||{};
   try {
-    if(req.method==="POST" && body.action==="lookup") {
-      if(!secret) return res.status(503).json({error:"Mungon çelësi server-side i Supabase në Vercel."});
-      const admin=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
-      const name=String(body.name||"").trim();
-      if(!name) return res.status(400).json({error:"Shkruaj emrin."});
-      const lookupQuery=name.includes("@")?admin.from("profiles").select("id,email,full_name,is_active,role").ilike("email",name).limit(2):admin.from("profiles").select("id,email,full_name,is_active,role").ilike("full_name",name).in("role",["admin","worker"]).limit(2);
-      const {data,error}=await lookupQuery;
-      if(error) return res.status(500).json({error:"Nuk u verifikua llogaria."});
-      if(!data||data.length!==1||data[0].is_active===false) return res.status(401).json({error:"Emri nuk u gjet ose nuk është unik/aktiv. Kontakto administratorin."});
-      return res.status(200).json({email:data[0].email});
+    if(req.method==="POST" && body.action==="login") {
+      if(!secret) return res.status(503).json({error:"Shërbimi i hyrjes nuk është konfiguruar."});
+      const identity=String(body.identity||"").trim();
+      const password=String(body.password||"");
+      if(!identity||!password) return res.status(400).json({error:"Plotëso emrin/emailin dhe fjalëkalimin."});
+      let email=identity;
+      if(!identity.includes("@")) {
+        const adminClient=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+        const {data,error}=await adminClient.from("profiles").select("email,is_active,role").ilike("full_name",identity).in("role",["admin","worker"]).limit(2);
+        if(error||!data||data.length!==1||data[0].is_active===false) return res.status(401).json({error:"Emri ose fjalëkalimi nuk përputhet me llogarinë."});
+        email=data[0].email;
+      }
+      const loginClient=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+      const {data,error}=await loginClient.auth.signInWithPassword({email,password});
+      if(error||!data.session) return res.status(401).json({error:"Emri/emaili ose fjalëkalimi nuk përputhet me llogarinë."});
+      return res.status(200).json({session:data.session});
     }
     const token=(req.headers.authorization||"").replace(/^Bearer /,"");
     if(!token) return res.status(401).json({error:"Duhet të jeni të kyçur."});
