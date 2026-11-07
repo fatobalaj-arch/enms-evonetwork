@@ -9,6 +9,7 @@ create table if not exists public.evo_worker_location_consents (
   schedule_start time not null default time '08:00',
   schedule_end time not null default time '17:00',
   timezone text not null default 'Europe/Belgrade',
+  gps_token_hash text,
   updated_at timestamptz not null default now(),
   constraint evo_location_schedule_valid check (schedule_start < schedule_end)
 );
@@ -38,3 +39,15 @@ alter table public.evo_worker_locations enable row level security;
 
 -- No client-facing policies are created. Access is mediated by authenticated
 -- server endpoints using the Supabase service-role key after role checks.
+
+-- Safe additive upgrade for databases where the initial GPS table was already created.
+alter table public.evo_worker_location_consents
+  add column if not exists gps_token_hash text;
+
+-- The server uses the service role after checking the authenticated user and role.
+-- These grants restore the minimum table access required by the existing server APIs.
+grant select, insert, update, delete on public.profiles to service_role;
+grant select on public.projects to service_role;
+grant select, insert, update on public.evo_worker_location_consents to service_role;
+grant select, insert on public.evo_worker_locations to service_role;
+grant usage, select on sequence public.evo_worker_locations_id_seq to service_role;
