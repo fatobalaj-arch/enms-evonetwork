@@ -13,7 +13,7 @@ module.exports = async function handler(req, res) {
     if(req.method==="POST" && body.action==="lookup") {
       const name=String(body.name||"").trim();
       if(!name) return res.status(400).json({error:"Shkruaj emrin."});
-      const lookupQuery=name.includes("@")?admin.from("profiles").select("id,email,full_name,is_active,role").ilike("email",name).limit(2):admin.from("profiles").select("id,email,full_name,is_active,role").ilike("full_name",name).eq("role","worker").limit(2);
+      const lookupQuery=name.includes("@")?admin.from("profiles").select("id,email,full_name,is_active,role").ilike("email",name).limit(2):admin.from("profiles").select("id,email,full_name,is_active,role").ilike("full_name",name).in("role",["admin","worker"]).limit(2);
       const {data,error}=await lookupQuery;
       if(error) return res.status(500).json({error:"Nuk u verifikua llogaria."});
       if(!data||data.length!==1||data[0].is_active===false) return res.status(401).json({error:"Emri nuk u gjet ose nuk është unik/aktiv. Kontakto administratorin."});
