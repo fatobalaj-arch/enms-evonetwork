@@ -210,8 +210,8 @@ module.exports = async function handler(req, res) {
           diagnostic_hint:failure.hint||null
         });
       }
-      const labels=["raporte pune","raporte të shqyrtuara","anëtarësi ekipesh","ekipe të udhëhequra","pikapë të caktuar"];
-      const linked=checks.map((x,i)=>({label:labels[i],count:x.count||0})).filter(x=>x.count>0);
+      const linkedLabels=["raporte pune","raporte të shqyrtuara","anëtarësi ekipesh","ekipe të udhëhequra","pikapë të caktuar"];
+      const linked=checks.map((x,i)=>({label:linkedLabels[i],count:x.count||0})).filter(x=>x.count>0);
       if(linked.length) return res.status(409).json({error:"Punëtori ka ende të dhëna të lidhura ("+linked.map(x=>x.count+" "+x.label).join(", ")+"). Për të ruajtur historikun, hiqi caktimet ose lidhjet para fshirjes."});
       const {error:deleteError}=await admin.auth.admin.deleteUser(id);
       if(deleteError) return res.status(500).json({error:"Llogaria Auth nuk u fshi: "+deleteError.message});
