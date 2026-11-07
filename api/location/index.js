@@ -94,6 +94,18 @@ module.exports = async function handler(req, res) {
       if (minutes < START_MINUTES || minutes >= END_MINUTES) {
         return res.status(403).json({ error: "Regjistrimi i lokacionit lejohet vetëm nga ora 08:00 deri në 17:00." });
       }
+      const { data: latestRows, error: latestError } = await admin
+        .from("evo_worker_locations").select("recorded_at")
+        .eq("worker_id", profile.id).order("recorded_at", { ascending: false }).limit(1);
+      if (latestError) return res.status(500).json({ error: "Intervali i GPS-it nuk u verifikua." });
+      if (latestRows?.length) {
+        const elapsed = now.getTime() - new Date(latestRows[0].recorded_at).getTime();
+        const minimumInterval = 2 * 60 * 60 * 1000;
+        if (elapsed < minimumInterval) {
+          const remainingMinutes = Math.ceil((minimumInterval - elapsed) / 60000);
+          return res.status(429).json({ error: "Lokacioni dërgohet çdo 2 orë. Provo përsëri pas rreth " + remainingMinutes + " minutash." });
+        }
+      }
       const latitude = Number(body.latitude);
       const longitude = Number(body.longitude);
       const accuracy = body.accuracy_m == null ? null : Number(body.accuracy_m);
