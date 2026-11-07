@@ -79,17 +79,10 @@ async function refresh(){
    const [prices,vehicles,teams]=await Promise.all([
     rows("work_position_prices",null),rows("vehicles"),rows("teams","name")
    ]);
-   // Team membership is optional for loading the worker directory. Some
-   // deployments have RLS enabled without an admin SELECT policy on this
-   // table; never let that block profiles/workers and the rest of the app.
-   let members=[];
-   try {
-    const {data:memberRows,error:memberError}=await db.from("team_members").select("*");
-    if(memberError) throw memberError;
-    members=memberRows||[];
-   } catch(memberError) {
-    console.warn("[ENMS team_members read skipped]",memberError?.message||memberError);
-   }
+   // Do not query team_members during global refresh. Its RLS policy is
+   // deployment-specific and must never block dashboard, workers or reports.
+   // Team membership is loaded only by the team-management workflow.
+   const members=cache.teamMembers||[];
    const {data:authSession}=await db.auth.getSession();
    const workerResponse=await fetch("/api/workers/list",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authSession.session.access_token},body:JSON.stringify({})});
    let workerResult={};try{workerResult=await workerResponse.json()}catch(_){}
@@ -97,8 +90,9 @@ async function refresh(){
    cache.profiles=[profile,...(workerResult.workers||[]).map(p=>({...p,role:"worker"}))];cache.workerDiagnostic={worker_count:workerResult.worker_count??(workerResult.workers||[]).length,profile_count:workerResult.profile_count??null,role_counts:workerResult.role_counts||null};cache.prices=prices;cache.vehicles=vehicles;cache.teams=teams;cache.teamMembers=members;
   }else{
    cache.profiles=profile?[profile]:[];cache.prices=[];cache.vehicles=await rows("vehicles");cache.teams=await rows("teams","name");
-   const {data,error}=await db.from("team_members").select("*").eq("worker_id",session.user.id);
-   if(error)throw error;cache.teamMembers=data||[];
+   // Membership lookup is isolated from the main refresh so an RLS
+   // restriction cannot blank the worker's dashboard or reports.
+   cache.teamMembers=cache.teamMembers||[];
   }
   render();
  }catch(e){
