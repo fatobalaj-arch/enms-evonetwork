@@ -57,6 +57,18 @@ module.exports = async function handler(req, res) {
       }
       return res.status(200).json({ok:true,user_id:createdUser.id});
     }
+    if(body.action==="update_worker") {
+      const id=String(body.user_id||""),name=String(body.full_name||"").trim();
+      if(!id||name.length<2) return res.status(400).json({error:"Emri duhet të ketë së paku 2 karaktere."});
+      const {data:target,error:targetError}=await admin.from("profiles").select("id,role").eq("id",id).maybeSingle();
+      if(targetError||!target||target.role!=="worker") return res.status(404).json({error:"Punëtori nuk u gjet."});
+      const {data:duplicates,error:duplicateError}=await admin.from("profiles").select("id").ilike("full_name",name).neq("id",id).limit(1);
+      if(duplicateError) return res.status(500).json({error:"Nuk u verifikua emri i ri."});
+      if(duplicates&&duplicates.length) return res.status(409).json({error:"Ekziston tashmë një punëtor me këtë emër."});
+      const {error}=await admin.from("profiles").update({full_name:name}).eq("id",id);
+      if(error) return res.status(400).json({error:"Emri nuk u ndryshua: "+error.message});
+      return res.status(200).json({ok:true});
+    }
     if(body.action==="toggle_worker") {
       const id=String(body.user_id||""),is_active=body.is_active===true;
       if(!id) return res.status(400).json({error:"Punëtori nuk u identifikua."});
