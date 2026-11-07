@@ -6,11 +6,12 @@ module.exports = async function handler(req, res) {
   const url=process.env.VITE_SUPABASE_URL;
   const key=process.env.VITE_SUPABASE_ANON_KEY;
   const secret=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if(!url||!key||!secret) return res.status(503).json({error:"Konfigurimi i Supabase në Vercel nuk është i plotë."});
-  const admin=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+  if(!url||!key) return res.status(503).json({error:"Konfigurimi publik i Supabase në Vercel nuk është i plotë."});
   const body=req.body||{};
   try {
     if(req.method==="POST" && body.action==="lookup") {
+      if(!secret) return res.status(503).json({error:"Mungon çelësi server-side i Supabase në Vercel."});
+      const admin=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
       const name=String(body.name||"").trim();
       if(!name) return res.status(400).json({error:"Shkruaj emrin."});
       const lookupQuery=name.includes("@")?admin.from("profiles").select("id,email,full_name,is_active,role").ilike("email",name).limit(2):admin.from("profiles").select("id,email,full_name,is_active,role").ilike("full_name",name).in("role",["admin","worker"]).limit(2);
@@ -24,14 +25,23 @@ module.exports = async function handler(req, res) {
     const userClient=createClient(url,key,{global:{headers:{Authorization:"Bearer "+token}},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
     const {data:userData,error:userError}=await userClient.auth.getUser(token);
     if(userError||!userData.user) return res.status(401).json({error:"Sesioni nuk është i vlefshëm."});
-    const {data:profile,error:profileError}=await admin.from("profiles").select("*").eq("id",userData.user.id).maybeSingle();
     if(body.action==="get_my_profile") {
-      if(profileError) return res.status(500).json({error:"Profili nuk u lexua: "+profileError.message});
+      // Read only the caller's own profile with their JWT and the existing
+      // profiles_select policy (id = auth.uid()). Login must not depend on
+      // the service-role secret configured for administrator-only actions.
+      const {data:profile,error:profileError}=await userClient.from("profiles").select("*").eq("id",userData.user.id).maybeSingle();
+      if(profileError) {
+        console.error("[ENMS get_my_profile]",{code:profileError.code,message:profileError.message,details:profileError.details,hint:profileError.hint});
+        return res.status(500).json({error:"Profili nuk u lexua: "+profileError.message,diagnostic_code:profileError.code||"UNKNOWN"});
+      }
       if(!profile) return res.status(404).json({error:"Nuk ekziston profili për këtë llogari."});
       if(profile.is_active===false) return res.status(403).json({error:"Kjo llogari është çaktivizuar."});
       if(!["admin","worker"].includes(profile.role)) return res.status(403).json({error:"Roli i llogarisë nuk është i vlefshëm."});
       return res.status(200).json({profile});
     }
+    if(!secret) return res.status(503).json({error:"Mungon çelësi server-side i Supabase në Vercel."});
+    const admin=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+    const {data:profile,error:profileError}=await admin.from("profiles").select("*").eq("id",userData.user.id).maybeSingle();
     if(profileError||!profile||profile.role!=="admin"||profile.is_active===false) return res.status(403).json({error:"Autorizimi i administratorit dështoi: "+(profileError?.message||"Profili nuk është administrator aktiv.")});
     if(req.method!=="POST") {res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed"});}
     if(body.action==="list_workers") {
