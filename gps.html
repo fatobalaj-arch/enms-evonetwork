@@ -146,6 +146,7 @@ $("diagnose").addEventListener("click",async()=>{
 $("refresh").addEventListener("click",loadHistory);
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&watchId!==null){/* tracking remains browser-managed; OS may pause it */}});
 window.addEventListener("pagehide",stopTracking);
+setInterval(()=>{if(!document.hidden&&profile?.role==="admin")loadHistory();},30000);
 init();
 })();
 </script>
