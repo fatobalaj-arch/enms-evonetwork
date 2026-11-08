@@ -252,7 +252,7 @@ function render(){
   v.innerHTML=shell("Ekipet","Krijo ekipet, cakto përgjegjësin, pikapin dhe anëtarët.",'<button class="primary" onclick="formTeam()">+ Ekip i ri</button>')+
    '<div id="teamform"></div><div class="card tablewrap">'+teamTable()+'</div>';
  }else if(page==="reports"){
-  v.innerHTML=shell("Raportet e punës",admin()?"Shqyrto dhe mirato raportet e ekipeve.":"Regjistro realizimet ditore sipas projektit dhe pozicioneve.",admin()?'<div class="row"><button class="primary" onclick="formReport()">+ Raport i ri</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':'<button class="primary" onclick="formReport()">+ Raport i ri</button>')+
+  v.innerHTML=shell("Raportet e punës",admin()?"Shqyrto raportet e ekipeve dhe publiko udhëzimet ditore.":"Regjistro realizimet dhe lexo udhëzimet e drejtorit.",admin()?'<div class="row"><a class="button primary" href="/daily-report.html" style="text-decoration:none;padding:10px 14px;border-radius:9px">Raportet e drejtorit</a><button class="primary" onclick="formReport()">+ Raport pune</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':'<div class="row"><a class="button primary" href="/daily-report.html" style="text-decoration:none;padding:10px 14px;border-radius:9px">Raportet e drejtorit</a><button class="primary" onclick="formReport()">+ Raport pune</button></div>')+
    '<div id="reportform"></div><div class="card tablewrap">'+reportTable(cache.reports.filter(r=>admin()||r.worker_id===session.user.id))+'</div>';
  }
 }
@@ -561,7 +561,7 @@ async function start(s){
   const data=result.profile;
   if(data.is_active===false){authMessage("Kjo llogari është çaktivizuar. Kontakto administratorin.",true);await db.auth.signOut();return}
   if(!["admin","worker"].includes(data.role)){authMessage("Roli i llogarisë nuk është i vlefshëm.",true);await db.auth.signOut();return}
-  profile=data;if(data.role==="worker"){try{await ensureWorkerLocation(s.access_token)}catch(locationError){$("locationGate").classList.add("hidden");authMessage(locationError.message||"Qasja në lokacion kërkohet për hyrje.",true);await db.auth.signOut();return}}$("locationGate").classList.add("hidden");$("auth").classList.add("hidden");$("app").classList.remove("hidden");
+  profile=data;$("locationGate").classList.add("hidden");$("auth").classList.add("hidden");$("app").classList.remove("hidden");
   $("who").textContent=admin()?s.user.email:"";$("topUser").textContent=data.full_name||(admin()?s.user.email:"");
   $("rolepill").textContent=data.role==="admin"?"ADMINISTRATOR":"PUNËTOR";$("enablePushBtn").classList.toggle("hidden",data.role!=="worker");
   $("adminnav").classList.toggle("hidden",!admin());$("positionsNav").classList.toggle("hidden",!admin());
