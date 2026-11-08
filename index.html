@@ -133,16 +133,21 @@ async function startEvoLocation(token,firstPosition){evoGpsActive=true;if(evoGps
 function stopEvoLocation(){evoGpsActive=false;if(evoGpsTimer){clearInterval(evoGpsTimer);evoGpsTimer=null}if(evoGpsStopTimer){clearTimeout(evoGpsStopTimer);evoGpsStopTimer=null}}
 async function ensureWorkerLocation(token){
  const gate=$("locationGate"),button=$("allowLocationBtn"),deny=$("denyLocationBtn"),box=$("locationGateMsg");
- const status=await locationApi(token,{action:"status"});let firstPosition=null;
- if(status.consent?.consent_granted){
-  try{firstPosition=await getBrowserPosition()}catch(e){$("auth").classList.add("hidden");gate.classList.remove("hidden");box.innerHTML=msg(e.message,true);button.textContent="Provo përsëri";return new Promise((resolve,reject)=>{button.onclick=async()=>{button.disabled=true;try{const p=await getBrowserPosition();resolve(p)}catch(err){box.innerHTML=msg(err.message,true);button.disabled=false} };deny.onclick=()=>reject(new Error("Hyrja u anulua."))})}
-  if(localWorkMinutes()>=480&&localWorkMinutes()<1020)await startEvoLocation(token,firstPosition);
-  return;
- }
  $("auth").classList.add("hidden");gate.classList.remove("hidden");
- box.innerHTML=msg("Për të vazhduar, jep pëlqimin dhe lejo qasjen e lokacionit.",false);
- firstPosition=await new Promise((resolve,reject)=>{
-  button.onclick=async()=>{button.disabled=true;button.textContent="Duke kërkuar lejen...";try{const p=await getBrowserPosition();await locationApi(token,{action:"consent",granted:true});resolve(p)}catch(e){box.innerHTML=msg(e.message,true);button.disabled=false;button.textContent="Provo përsëri"}};
+ button.textContent="Po, pranoj dhe vazhdo";
+ box.innerHTML=msg("Për të hyrë në EVO, duhet ta pranosh shprehimisht ndarjen e lokacionit dhe të lejosh GPS-in në telefon. Pas pranimit, lokacioni i parë dërgohet menjëherë te administratori gjatë orarit 08:00–17:00.",false);
+ const firstPosition=await new Promise((resolve,reject)=>{
+  button.onclick=async()=>{
+   button.disabled=true;button.textContent="Duke kërkuar lejen e GPS-it...";
+   try{
+    const position=await getBrowserPosition();
+    await locationApi(token,{action:"consent",granted:true});
+    resolve(position);
+   }catch(error){
+    box.innerHTML=msg(error.message||"Nuk u mor leja e lokacionit.",true);
+    button.disabled=false;button.textContent="Provo përsëri";
+   }
+  };
   deny.onclick=()=>reject(new Error("Nuk u dha pëlqimi për lokacionin. U çkyçe nga EVO."));
  });
  gate.classList.add("hidden");
