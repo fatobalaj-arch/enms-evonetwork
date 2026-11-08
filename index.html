@@ -32,6 +32,10 @@ button.primary:hover{background:#08b848}
 th,td{border-bottom-color:rgba(226,28,43,.6)}
 .nav button .navicon{background:#d7192d;color:#050505}
 @media(max-width:850px){
+ /* Keep the mobile drawer above the page instead of letting it push the page down. */
+ #app>.side{position:fixed;inset:0 auto 0 0;width:min(82vw,290px);height:100dvh;max-height:100dvh;overflow-y:auto;z-index:20}
+ #app>.side:not(.open){display:none}
+ #app>.side.open{display:flex}
  body::before{background-position:center;background-attachment:fixed}
  body::after{background-size:280px 156px}
  .app::before{top:34vh;height:42vh;background-size:145% auto;background-position:center}
