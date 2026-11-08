@@ -221,8 +221,8 @@ function render(){
   v.innerHTML=shell("Ekipet","Krijo ekipet, cakto përgjegjësin, pikapin dhe anëtarët.",'<button class="primary" onclick="formTeam()">+ Ekip i ri</button>')+
    '<div id="teamform"></div><div class="card tablewrap">'+teamTable()+'</div>';
  }else if(page==="reports"){
-  v.innerHTML=shell("Raportet e punës",admin()?"Shqyrto dhe mirato raportet e ekipeve.":"Regjistro realizimet ditore sipas projektit dhe pozicioneve.",admin()?'<div class="row"><button class="primary" onclick="formReport()">+ Raport i ri</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':'<button class="primary" onclick="formReport()">+ Raport i ri</button>')+
-   '<div id="reportform"></div><div class="card tablewrap">'+reportTable(cache.reports.filter(r=>admin()||r.worker_id===session.user.id))+'</div>';
+  v.innerHTML=shell("Raportet e punës",admin()?"Shqyrto dhe mirato raportet e ekipeve.":"Regjistro realizimet ditore. Pas dërgimit, raporti kalon te administratori dhe nuk shfaqet më në profilin tënd.",admin()?'<div class="row"><button class="primary" onclick="formReport()">+ Raport i ri</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':'<button class="primary" onclick="formReport()">+ Raport i ri</button>')+
+   '<div id="reportform"></div>'+(admin()?'<div class="card tablewrap">'+reportTable(cache.reports)+'</div>':'<div class="card"><h3>Raportet e dërguara</h3><p class="muted">Raportet e konfirmuara dërgohen drejtpërdrejt te administratori. Pas dërgimit hiqen nga kjo rubrikë dhe nuk mund të ndryshohen nga punëtori. Për historikun dhe miratimin, kontakto administratorin.</p></div>');
  }
 }
 function projectTable(){
@@ -370,7 +370,7 @@ function formReport(){
    const response=await fetch("/api/reports/submit",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authData.session.access_token},body:JSON.stringify({project_id:f.get("project_id"),team_id:selectedTeam,vehicle_id:selectedVehicle,report_date:f.get("report_date"),description:f.get("description"),items:itemRows})});
    let result={};try{result=await response.json()}catch(_){}
    if(!response.ok){alert(result.error||"Raporti nuk u ruajt.");return}
-   alert("Raporti ditor u dërgua për miratim.");
+   alert(admin()?"Raporti u ruajt.":"Raporti u dërgua me sukses te administratori. Ai nuk shfaqet më në profilin tënd dhe nuk mund të ndryshohet.");
    await refresh();go("reports");
   }catch(error){alert("Nuk u arrit lidhja me serverin. Raporti nuk u konfirmua si i ruajtur.");}
   finally{if(submitButton){submitButton.disabled=false;submitButton.textContent="Dërgo raportin për miratim"}}
