@@ -154,6 +154,28 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
 
+    if (action === "diagnostics") {
+      if (profile.role !== "admin") return res.status(403).json({ error: "Diagnostika është vetëm për administratorin." });
+      const workerId = String(body.worker_id || "");
+      if (!workerId) return res.status(400).json({ error: "Zgjidh një punëtor për diagnostikim." });
+      const [{ data: worker, error: workerError }, { data: consent, error: consentError }, { data: latest, error: latestError }] = await Promise.all([
+        admin.from("profiles").select("id,full_name,is_active,role").eq("id", workerId).maybeSingle(),
+        admin.from("evo_worker_location_consents").select("consent_granted,consent_granted_at,consent_revoked_at,schedule_start,schedule_end,timezone,updated_at").eq("worker_id", workerId).maybeSingle(),
+        admin.from("evo_worker_locations").select("id,latitude,longitude,accuracy_m,recorded_at,received_at,source").eq("worker_id", workerId).order("recorded_at", { ascending: false }).limit(1).maybeSingle()
+      ]);
+      if (workerError || consentError || latestError) return res.status(500).json({
+        error: "Diagnostika nuk u lexua.",
+        details: [workerError, consentError, latestError].filter(Boolean).map(e => e.message)
+      });
+      return res.status(200).json({ worker, consent: consent || null, latest: latest || null,
+        diagnosis: !worker ? "Punëtori nuk u gjet." :
+          worker.is_active === false ? "Llogaria e punëtorit është joaktive." :
+          !consent ? "Nuk ekziston regjistrim i pëlqimit GPS." :
+          !consent.consent_granted ? "Punëtori nuk e ka pëlqimin GPS aktiv." :
+          !latest ? "Pëlqimi është aktiv, por nuk ka asnjë lokacion të ruajtur." :
+          "Lokacioni i fundit është ruajtur me sukses." });
+    }
+
     if (action === "history" || action === "latest") {
       if (profile.role !== "admin") return res.status(403).json({ error: "Historiku i GPS-it është vetëm për administratorin." });
       const workerId = String(body.worker_id || "");
