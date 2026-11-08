@@ -115,18 +115,21 @@ async function refresh(){
   ]);
   cache.projects=projects;cache.positions=positions;cache.reports=reports;cache.items=items;
   if(admin()){
-   const [prices,vehicles,teams]=await Promise.all([
-    rows("work_position_prices",null),rows("vehicles"),rows("teams","name")
-   ]);
-   // Do not query team_members during global refresh. Its RLS policy is
-   // deployment-specific and must never block dashboard, workers or reports.
-   // Team membership is loaded only by the team-management workflow.
+   // Load all admin datasets concurrently; worker directory no longer waits
+   // for unrelated price/vehicle/team queries.
    const members=cache.teamMembers||[];
    const {data:authSession}=await db.auth.getSession();
-   const workerResponse=await fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authSession.session.access_token},body:JSON.stringify({action:"list_workers"})});
+   if(!authSession?.session?.access_token)throw new Error("Sesioni i administratorit skadoi. Hyr përsëri.");
+   const headers={"Content-Type":"application/json","Authorization":"Bearer "+authSession.session.access_token};
+   const [prices,vehicles,teams,workerResponse]=await Promise.all([
+    rows("work_position_prices",null),rows("vehicles"),rows("teams","name"),
+    fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers,body:JSON.stringify({action:"list_workers"})})
+   ]);
    let workerResult={};try{workerResult=await workerResponse.json()}catch(_){}
    if(!workerResponse.ok)throw new Error(workerResult.error||"Lista e punëtorëve nuk u lexua.");
-   cache.profiles=[profile,...(workerResult.workers||[]).map(p=>({...p,role:"worker"}))];cache.workerDiagnostic={worker_count:workerResult.worker_count??(workerResult.workers||[]).length,profile_count:workerResult.profile_count??null,role_counts:workerResult.role_counts||null};cache.prices=prices;cache.vehicles=vehicles;cache.teams=teams;cache.teamMembers=members;
+   cache.profiles=[profile,...(workerResult.workers||[]).map(p=>({...p,role:"worker"}))];
+   cache.workerDiagnostic={worker_count:workerResult.worker_count??(workerResult.workers||[]).length,profile_count:workerResult.profile_count??null,source:workerResult.source||null};
+   cache.prices=prices;cache.vehicles=vehicles;cache.teams=teams;cache.teamMembers=members;
   }else{
    cache.profiles=profile?[profile]:[];cache.prices=[];cache.vehicles=await rows("vehicles");cache.teams=await rows("teams","name");
    // Membership lookup is isolated from the main refresh so an RLS
