@@ -113,7 +113,8 @@ document.addEventListener("DOMContentLoaded",()=>{
 const SUPABASE_URL="https://nuuwdhqifawprtdcghkz.supabase.co";
 const SUPABASE_KEY="sb_publishable_-pYlC7eWmxmMNS1EBWa5DQ_2lWqHt8O";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-window.__EVO_LOGIN_READY=true;\nconst loginButtonReady=document.querySelector("#loginform button");
+window.__EVO_LOGIN_READY=true;
+const loginButtonReady=document.querySelector("#loginform button");
 if(loginButtonReady)loginButtonReady.disabled=false;
 if(authBox)authBox.innerHTML="";
 let session=null,profile=null,page="dashboard";
