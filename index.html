@@ -56,7 +56,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     event.preventDefault();
     event.stopImmediatePropagation();
     const box=document.getElementById("authmsg");
-    if(box)box.innerHTML="<div class=\\"notice error\\">Hyrja ende nuk është gati. Prit pak sekonda dhe provo përsëri; të dhënat nuk do të fshihen.</div>";
+    if(box)box.innerHTML="<div class=\"notice error\">Hyrja ende nuk është gati. Prit pak sekonda dhe provo përsëri; të dhënat nuk do të fshihen.</div>";
    }
   },true);
  }
@@ -64,10 +64,10 @@ document.addEventListener("DOMContentLoaded",()=>{
  const loginButton=document.querySelector("#loginform button");
  if(loginButton)loginButton.disabled=true;
  const authBox=document.getElementById("authmsg");
- if(authBox)authBox.innerHTML="<div class=\\"notice\\">Duke përgatitur shërbimin e hyrjes…</div>";
+ if(authBox)authBox.innerHTML="<div class=\"notice\">Duke përgatitur shërbimin e hyrjes…</div>";
  let started=false;
  const showLibraryError=()=>{
-  if(authBox)authBox.innerHTML="<div class=\\"notice error\\">Shërbimi i hyrjes nuk u ngarkua. Rifresko faqen ose provo një lidhje tjetër interneti.</div>";
+  if(authBox)authBox.innerHTML="<div class=\"notice error\">Shërbimi i hyrjes nuk u ngarkua. Rifresko faqen ose provo një lidhje tjetër interneti.</div>";
  };
  const startWithLibrary=api=>{
   if(started)return;
