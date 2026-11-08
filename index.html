@@ -604,7 +604,6 @@ async function start(s){
 db.auth.onAuthStateChange((event,s)=>{if(event==="SIGNED_OUT"){profile=null;session=null;start(null)}});
 db.auth.getSession().then(({data})=>start(data.session));
  };
- document.head.appendChild(loader);
  loadSupabaseLibrary();
 });
 </script></body></html>
