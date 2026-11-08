@@ -553,10 +553,14 @@ async function continueWithGps(){
  message.textContent="Duke kërkuar lokacionin GPS. Mbaje lokacionin e telefonit aktiv.";
  navigator.geolocation.getCurrentPosition(async position=>{
   currentGps={latitude:position.coords.latitude,longitude:position.coords.longitude,accuracy:position.coords.accuracy,captured_at:new Date().toISOString()};
-  $("gpsgate").classList.add("hidden");$("app").classList.remove("hidden");
-  gpsStarting=false;button.disabled=false;button.textContent="Lejo GPS dhe vazhdo";
-  try{await refresh();go("dashboard");if(profile?.role==="worker")await syncWorkerPush();}
-  catch(error){$("app").classList.add("hidden");$("gpsgate").classList.remove("hidden");message.textContent="Lokacioni u mor, por EVO nuk u ngarkua. Provo përsëri.";}
+  try{
+   const consentResponse=await fetch("/api/location",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify({action:"consent",granted:true})});
+   const consentResult=await consentResponse.json().catch(()=>({}));
+   if(!consentResponse.ok)throw new Error(consentResult.error||"Pëlqimi GPS nuk u regjistrua në server.");
+   $("gpsgate").classList.add("hidden");$("app").classList.remove("hidden");
+   gpsStarting=false;button.disabled=false;button.textContent="Lejo GPS dhe vazhdo";
+   await refresh();go("dashboard");if(profile?.role==="worker")await syncWorkerPush();
+  }catch(error){$("app").classList.add("hidden");$("gpsgate").classList.remove("hidden");gpsStarting=false;button.disabled=false;button.textContent="Provo përsëri";message.textContent=error.message||"Pëlqimi GPS nuk u regjistrua. Provo përsëri.";}
  },error=>{
   gpsStarting=false;button.disabled=false;button.textContent="Provo përsëri";
   const messages={1:"Qasja në GPS u refuzua. Pa lejen e lokacionit nuk mund të hysh në EVO. Aktivizo lejen te cilësimet e shfletuesit.",2:"Lokacioni nuk mund të përcaktohet. Aktivizo GPS në telefon dhe provo përsëri.",3:"Kërkimi i GPS zgjati shumë. Provo përsëri në një vend me sinjal më të mirë."};
