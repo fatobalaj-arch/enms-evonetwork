@@ -36,7 +36,7 @@ module.exports = async function handler(req, res) {
     const [projects, workers, reports, items, positions, teams] = await Promise.all([
       admin.from("projects").select("id,name,status,location").limit(100),
       admin.from("profiles").select("id,full_name,is_active").eq("role", "worker").limit(100),
-      admin.from("work_reports").select("id,worker_id,project_id,team_id,report_date,status,description,created_at").order("report_date", { ascending: false }).limit(250),
+      admin.from("work_reports").select("id,worker_id,project_id,report_date,status,description,created_at").order("report_date", { ascending: false }).limit(250),
       admin.from("work_report_items").select("report_id,position_id,quantity,unit,unit_price").limit(1500),
       admin.from("work_positions").select("id,name,code,category,unit,description,is_active").limit(1000)
     ]);
