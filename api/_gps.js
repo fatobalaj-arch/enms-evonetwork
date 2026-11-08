@@ -4,6 +4,19 @@ async function requireGpsConsent({ url, serviceKey, userId }) {
   const admin = createClient(url, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false }
   });
+  const { data: profile, error: profileError } = await admin
+    .from("profiles")
+    .select("role,is_active")
+    .eq("id", userId)
+    .maybeSingle();
+  if (profileError || !profile || profile.is_active === false) {
+    return { ok: false, status: 403, error: "Llogaria nuk është aktive." };
+  }
+  // Administratorët nuk kanë nevojë për GPS; pëlqimi kërkohet vetëm nga punëtorët.
+  if (profile.role === "admin") return { ok: true };
+  if (profile.role !== "worker") {
+    return { ok: false, status: 403, error: "Roli i llogarisë nuk lejohet." };
+  }
   const { data, error } = await admin
     .from("evo_worker_location_consents")
     .select("consent_granted,consent_revoked_at")
