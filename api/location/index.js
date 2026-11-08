@@ -68,14 +68,14 @@ module.exports = async function handler(req, res) {
     const action = String(body.action || "");
 
     if (action === "status") {
-      if (profile.role !== "worker") return res.status(403).json({ error: "Ky veprim është vetëm për punëtorin." });
+      if (!["worker","admin"].includes(profile.role)) return res.status(403).json({ error: "Llogaria nuk lejohet." });
       const { data, error } = await admin.from("evo_worker_location_consents").select("consent_granted,consent_granted_at,consent_revoked_at,schedule_start,schedule_end,timezone").eq("worker_id", profile.id).maybeSingle();
       if (error) return res.status(500).json({ error: "Statusi i GPS-it nuk u lexua." });
       return res.status(200).json({ consent: data || { consent_granted: false } });
     }
 
     if (action === "consent") {
-      if (profile.role !== "worker") return res.status(403).json({ error: "Pëlqimi regjistrohet nga llogaria e punëtorit." });
+      if (!["worker","admin"].includes(profile.role)) return res.status(403).json({ error: "Vetëm llogaritë aktive mund të japin pëlqimin GPS." });
       if (body.granted !== true && body.granted !== false) return res.status(400).json({ error: "Zgjedhja e pëlqimit mungon." });
       const now = new Date().toISOString();
       const nativeToken = body.granted ? randomBytes(32).toString("hex") : null;
