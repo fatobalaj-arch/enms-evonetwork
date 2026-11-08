@@ -624,8 +624,14 @@ async function start(s){
    go("dashboard");
    refresh().catch(error=>console.error("[EVO admin refresh]",error));
   } else {
-   $("app").classList.add("hidden");$("gpsgate").classList.remove("hidden");
-   $("gpsmsg").textContent="Për të vazhduar, duhet të japësh leje për lokacionin GPS të pajisjes.";
+   // GPS is optional: workers can always enter EVO without enabling location.
+   // Location sharing, when offered, must be an explicit opt-in and never blocks access.
+   currentGps=null;
+   $("gpsgate").classList.add("hidden");
+   $("app").classList.remove("hidden");
+   go("dashboard");
+   refresh().catch(error=>console.error("[EVO worker refresh]",error));
+   syncWorkerPush().catch(error=>console.error("[EVO push]",error));
   }
  }catch(err){authMessage("Gabim gjatë verifikimit të profilit. Rifresko faqen dhe provo përsëri.",true);}
 }
