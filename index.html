@@ -565,7 +565,7 @@ async function continueWithGps(){
   gpsStarting=false;button.disabled=false;button.textContent="Provo përsëri";
   const messages={1:"Qasja në GPS u refuzua. Pa lejen e lokacionit nuk mund të hysh në EVO. Aktivizo lejen te cilësimet e shfletuesit.",2:"Lokacioni nuk mund të përcaktohet. Aktivizo GPS në telefon dhe provo përsëri.",3:"Kërkimi i GPS zgjati shumë. Provo përsëri në një vend me sinjal më të mirë."};
   message.textContent=messages[error.code]||"GPS nuk u verifikua. Pa lejen e lokacionit nuk mund të hysh në EVO.";
- },{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+ },{enableHighAccuracy:true,maximumAge:60000,timeout:10000});
 }
 async function logoutForGps(){currentGps=null;profile=null;session=null;await db.auth.signOut();$("gpsgate").classList.add("hidden");$("app").classList.add("hidden");$("auth").classList.remove("hidden");}
 $("gpsAllowBtn").addEventListener("click",continueWithGps);
