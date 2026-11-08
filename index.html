@@ -38,6 +38,9 @@ th,td{border-bottom-color:rgba(226,28,43,.6)}
  .card{background:rgba(5,5,9,.84);border-color:#e21c30}
  .top{padding:0 14px}
 }
+
+.evo-signature{margin:28px 2px 4px;padding:14px 4px 4px;text-align:right;color:#a7a7ad;font-size:11px;font-weight:500;letter-spacing:1.8px;text-transform:lowercase;opacity:.78;border-top:1px solid rgba(226,28,43,.22)}
+#positionSearch{max-width:480px}
 </style></head><body>
 <div id="auth" class="auth"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div class="logo">E</div><div><b>EvoNetwork</b><small>MANAGEMENT SYSTEM</small></div></div><h1>Hyr në ENMS</h1><p class="muted">Menaxhimi i projekteve, ekipeve dhe raporteve të punës.</p><div id="authmsg"></div><form id="loginform"><div class="field"><label>Emaili ose emri dhe mbiemri</label><input id="email" type="text" required autocomplete="username" placeholder="p.sh. fatobalaj@gmail.com"></div><div class="field"><label>Fjalëkalimi</label><input id="password" type="password" required autocomplete="current-password"></div><button class="primary" style="width:100%">Hyr në sistem</button></form><p class="loginhint">Hyr me emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p><button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button><form id="signupform" class="hidden"><div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div><div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div><button class="primary" style="width:100%">Krijo llogarinë</button><button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button></form></div></div>
 <div id="app" class="app hidden"><aside id="sidebar" class="side"><div class="brand"><div class="logo">E</div><div><b>EvoNetwork</b><small>MANAGEMENT SYSTEM</small></div></div><div class="navlabel">PUNA</div><nav class="nav" id="nav"><button data-page="dashboard" class="active"><i class="navicon">▦</i><span>Paneli kryesor</span></button><button data-page="reports"><i class="navicon">▤</i><span>Raportet e punës</span></button><button data-page="projects"><i class="navicon">⌂</i><span>Projektet</span></button><button id="positionsNav" data-page="positions"><i class="navicon">▣</i><span>Katalogu i pozicioneve</span></button><div id="adminnav"><button data-page="teams"><i class="navicon">◉</i><span>Ekipet</span></button><div class="navlabel">ADMINISTRIMI</div><button data-page="workers"><i class="navicon">♙</i><span>Punëtorët</span></button><button data-page="vehicles"><i class="navicon">▰</i><span>Pikapët</span></button></div></nav><div class="sidefoot"><div id="who" class="small muted"></div><button type="button" id="changePasswordNav" style="width:100%;margin-top:12px" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button><button id="logout" style="width:100%;margin-top:8px">Dil nga llogaria</button></div></aside><main class="main"><header class="top"><div class="row"><button class="mobilemenu" id="menuBtn">☰</button><b id="topTitle">Paneli kryesor</b></div><div class="row"><span id="rolepill" class="pill"></span><span id="topUser" class="small muted"></span><button id="enablePushBtn" type="button" class="hidden" style="padding:8px 10px" onclick="enablePushNotifications()">🔔 Aktivizo njoftimet</button></div></header><section class="content" id="view"></section></main></div>
@@ -205,7 +208,7 @@ function render(){
    (admin()?'<div id="projectform"></div>':"")+'<div class="card tablewrap">'+projectTable()+'</div>';
  }else if(page==="positions"){
   v.innerHTML=shell("Katalogu i pozicioneve","Katalog qendror me kode, njësi dhe çmime të administruara nga drejtori.",admin()?'<button class="primary" onclick="formPosition()">+ Shto pozicion</button>':"")+
-   (admin()?'<div id="positionform"></div>':"")+'<div class="card tablewrap">'+positionTable()+'</div>';
+   (admin()?'<div id="positionform"></div>':"")+'<div class="card"><div class="field" style="max-width:480px;margin-bottom:14px"><label for="positionSearch">Kërko pozicionin</label><input id="positionSearch" type="search" placeholder="Shkruaj shkronjën e parë ose emrin..." oninput="filterPositions(this.value)" autocomplete="off"></div><div class="tablewrap">'+positionTable()+'</div></div>';
  }else if(page==="workers"){
   if(!admin()){v.innerHTML=msg("Nuk keni leje për këtë faqe.","error");return}
   v.innerHTML=shell("Punëtorët","Lista e plotë e punëtorëve aktivë dhe joaktivë. Mund t’i shtosh, ndryshosh ose çaktivizosh.",'<div class="row"><button type="button" id="workerRefreshBtn">↻ Rifresko listën</button><button type="button" class="primary" id="workerRegisterBtn">+ Regjistro punëtor</button></div>')+
@@ -224,6 +227,7 @@ function render(){
   v.innerHTML=shell("Raportet e punës",admin()?"Shqyrto dhe mirato raportet e ekipeve.":"Regjistro realizimet ditore. Pas dërgimit, raporti kalon te administratori dhe nuk shfaqet më në profilin tënd.",admin()?'<div class="row"><button class="primary" onclick="formReport()">+ Raport i ri</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':'<button class="primary" onclick="formReport()">+ Raport i ri</button>')+
    '<div id="reportform"></div>'+(admin()?'<div class="card tablewrap">'+reportTable(cache.reports)+'</div>':'<div class="card"><h3>Raportet e dërguara</h3><p class="muted">Raportet e konfirmuara dërgohen drejtpërdrejt te administratori. Pas dërgimit hiqen nga kjo rubrikë dhe nuk mund të ndryshohen nga punëtori. Për historikun dhe miratimin, kontakto administratorin.</p></div>');
  }
+ v.insertAdjacentHTML("beforeend",'<div class="evo-signature">by: fatos balaj</div>');
 }
 function projectTable(){
  if(!cache.projects.length)return empty("Nuk ka projekte të regjistruara.");
@@ -232,6 +236,14 @@ function projectTable(){
  const inactive=sorted.filter(x=>x.status==="inactive");
  const card=x=>'<div class="card" style="margin:0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="margin:0 0 8px">'+esc(x.name||"Projekt pa emër")+'</h3><div class="small muted">'+esc(x.client_name||"Pa klient të caktuar")+'</div></div>'+pill(x.status||"active")+'</div><div class="row" style="margin-top:12px;gap:18px"><div><div class="small muted">Lokacioni</div><b>'+esc(x.location||"—")+'</b></div><div><div class="small muted">Krijuar</div><b>'+esc(x.created_at?new Date(x.created_at).toLocaleDateString("sq-AL"):"—")+'</b></div></div>'+(x.description?'<p class="small muted" style="margin:12px 0 0">'+esc(x.description)+'</p>':"")+(admin()?'<div class="row" style="margin-top:14px;flex-wrap:wrap"><button onclick="formProject(\''+x.id+'\')">Ndrysho</button><button onclick="toggleProject(\''+x.id+'\','+(x.status==="inactive"?"true":"false")+')">'+(x.status==="inactive"?"Aktivizo":"Çaktivizo")+'</button><button onclick="deleteProject(\''+x.id+'\')">Fshij</button></div>':"")+'</div>';
  return '<div class="row" style="margin-bottom:14px"><span class="pill green">Aktive: '+active.length+'</span><span class="pill">Joaktive: '+inactive.length+'</span><span class="small muted">Gjithsej: '+sorted.length+'</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px">'+active.map(card).join("")+'</div>'+(inactive.length?'<h3 style="margin-top:22px">Projektet joaktive</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px">'+inactive.map(card).join("")+'</div>':"");
+}
+function filterPositions(value){
+ const query=String(value||"").trim().toLocaleLowerCase("sq");
+ const rows=document.querySelectorAll("#view .tablewrap tbody tr");
+ let visible=0;
+ rows.forEach(row=>{const match=!query||row.textContent.toLocaleLowerCase("sq").includes(query);row.style.display=match?"":"none";if(match)visible++;});
+ let emptyRow=document.getElementById("positionSearchEmpty");
+ if(!visible&&rows.length){if(!emptyRow){emptyRow=document.createElement("div");emptyRow.id="positionSearchEmpty";emptyRow.className="empty";const wrap=document.querySelector("#view .tablewrap");if(wrap)wrap.appendChild(emptyRow);}emptyRow.textContent="Nuk u gjet asnjë pozicion me këtë kërkim.";}else if(emptyRow)emptyRow.remove();
 }
 function positionTable(){
  if(!cache.positions.length)return empty("Katalogu është bosh.");
@@ -473,7 +485,7 @@ async function reviewReport(id,statusValue){
 }
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
- syncWorkerPush,enablePushNotifications,go,changeMyPassword,formProject,formPosition,formVehicle,formTeam,formReport,
+ syncWorkerPush,enablePushNotifications,go,changeMyPassword,formProject,formPosition,formVehicle,formTeam,formReport,filterPositions,
  editPositionPrice,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resetWorkReports,setFinanceMonth
 });
 async function syncWorkerPush(){
