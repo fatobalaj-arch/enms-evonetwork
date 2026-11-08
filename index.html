@@ -43,6 +43,7 @@ th,td{border-bottom-color:rgba(226,28,43,.6)}
 #positionSearch{max-width:480px}
 </style></head><body>
 <div id="auth" class="auth"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div class="logo">E</div><div><b>EvoNetwork</b><small>MANAGEMENT SYSTEM</small></div></div><h1>Hyr në ENMS</h1><p class="muted">Menaxhimi i projekteve, ekipeve dhe raporteve të punës.</p><div id="authmsg"></div><form id="loginform"><div class="field"><label>Emaili ose emri dhe mbiemri</label><input id="email" type="text" required autocomplete="username" placeholder="p.sh. fatobalaj@gmail.com"></div><div class="field"><label>Fjalëkalimi</label><input id="password" type="password" required autocomplete="current-password"></div><button class="primary" style="width:100%">Hyr në sistem</button></form><p class="loginhint">Hyr me emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p><button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button><form id="signupform" class="hidden"><div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div><div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div><button class="primary" style="width:100%">Krijo llogarinë</button><button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button></form></div></div>
+<div id="gpsgate" class="auth hidden"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div class="logo">E</div><div><b>EvoNetwork</b><small>VERIFIKIMI I LOKACIONIT</small></div></div><h1>Lejo qasjen në GPS</h1><p class="muted">Për të hyrë në EVO, çdo llogari duhet ta lejojë lokacionin GPS të pajisjes. Kjo vlen për administratorët, punëtorët dhe llogaritë e reja.</p><div id="gpsmsg" class="notice">Shtyp butonin më poshtë dhe zgjidh “Lejo” kur telefoni kërkon qasje në lokacion.</div><button id="gpsAllowBtn" class="primary" type="button" style="width:100%;margin-top:14px" onclick="continueWithGps()">Lejo GPS dhe vazhdo</button><button type="button" style="width:100%;margin-top:8px" onclick="logoutForGps()">Dil nga llogaria</button></div></div>
 <div id="app" class="app hidden"><aside id="sidebar" class="side"><div class="brand"><div class="logo">E</div><div><b>EvoNetwork</b><small>MANAGEMENT SYSTEM</small></div></div><div class="navlabel">PUNA</div><nav class="nav" id="nav"><button data-page="dashboard" class="active"><i class="navicon">▦</i><span>Paneli kryesor</span></button><button data-page="reports"><i class="navicon">▤</i><span>Raportet e punës</span></button><button data-page="projects"><i class="navicon">⌂</i><span>Projektet</span></button><button id="positionsNav" data-page="positions"><i class="navicon">▣</i><span>Katalogu i pozicioneve</span></button><div id="adminnav"><button data-page="teams"><i class="navicon">◉</i><span>Ekipet</span></button><div class="navlabel">ADMINISTRIMI</div><button data-page="workers"><i class="navicon">♙</i><span>Punëtorët</span></button><button data-page="vehicles"><i class="navicon">▰</i><span>Pikapët</span></button></div></nav><div class="sidefoot"><div id="who" class="small muted"></div><button type="button" id="changePasswordNav" style="width:100%;margin-top:12px" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button><button id="logout" style="width:100%;margin-top:8px">Dil nga llogaria</button></div></aside><main class="main"><header class="top"><div class="row"><button class="mobilemenu" id="menuBtn">☰</button><b id="topTitle">Paneli kryesor</b></div><div class="row"><span id="rolepill" class="pill"></span><span id="topUser" class="small muted"></span><span class="evo-top-signature">by: fatos balaj</span><button id="enablePushBtn" type="button" class="hidden" style="padding:8px 10px" onclick="enablePushNotifications()">🔔 Aktivizo njoftimet</button></div></header><section class="content" id="view"></section></main></div>
 <script>
 document.addEventListener("DOMContentLoaded",()=>{
@@ -543,6 +544,26 @@ async function enablePushNotifications(){
   alert("Njoftimet u aktivizuan. Rikujtimi ditor dërgohet në ora 18:00.");
  }catch(error){alert(error?.message||"Nuk u aktivizuan njoftimet.");if(button){button.disabled=false;button.textContent="🔔 Aktivizo njoftimet"}}
 }
+let currentGps=null,gpsStarting=false;
+async function continueWithGps(){
+ if(gpsStarting)return;
+ const message=$("gpsmsg"),button=$("gpsAllowBtn");
+ if(!navigator.geolocation){message.textContent="Kjo pajisje ose shfletues nuk e mbështet GPS. Lejo lokacionin në një shfletues të përditësuar.";return}
+ gpsStarting=true;button.disabled=true;button.textContent="Duke verifikuar GPS...";
+ message.textContent="Duke kërkuar lokacionin GPS. Mbaje lokacionin e telefonit aktiv.";
+ navigator.geolocation.getCurrentPosition(async position=>{
+  currentGps={latitude:position.coords.latitude,longitude:position.coords.longitude,accuracy:position.coords.accuracy,captured_at:new Date().toISOString()};
+  $("gpsgate").classList.add("hidden");$("app").classList.remove("hidden");
+  gpsStarting=false;button.disabled=false;button.textContent="Lejo GPS dhe vazhdo";
+  try{await refresh();go("dashboard");if(profile?.role==="worker")await syncWorkerPush();}
+  catch(error){$("app").classList.add("hidden");$("gpsgate").classList.remove("hidden");message.textContent="Lokacioni u mor, por EVO nuk u ngarkua. Provo përsëri.";}
+ },error=>{
+  gpsStarting=false;button.disabled=false;button.textContent="Provo përsëri";
+  const messages={1:"Qasja në GPS u refuzua. Pa lejen e lokacionit nuk mund të hysh në EVO. Aktivizo lejen te cilësimet e shfletuesit.",2:"Lokacioni nuk mund të përcaktohet. Aktivizo GPS në telefon dhe provo përsëri.",3:"Kërkimi i GPS zgjati shumë. Provo përsëri në një vend me sinjal më të mirë."};
+  message.textContent=messages[error.code]||"GPS nuk u verifikua. Pa lejen e lokacionit nuk mund të hysh në EVO.";
+ },{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+}
+async function logoutForGps(){currentGps=null;profile=null;session=null;await db.auth.signOut();$("gpsgate").classList.add("hidden");$("app").classList.add("hidden");$("auth").classList.remove("hidden");}
 async function start(s){
  session=s;if(!s){profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
  try{
@@ -557,14 +578,14 @@ async function start(s){
   const data=result.profile;
   if(data.is_active===false){authMessage("Kjo llogari është çaktivizuar. Kontakto administratorin.",true);await db.auth.signOut();return}
   if(!["admin","worker"].includes(data.role)){authMessage("Roli i llogarisë nuk është i vlefshëm.",true);await db.auth.signOut();return}
-  profile=data;$("auth").classList.add("hidden");$("app").classList.remove("hidden");
+  profile=data;$("auth").classList.add("hidden");$("app").classList.add("hidden");$("gpsgate").classList.remove("hidden");
+  $("gpsmsg").textContent="Për të vazhduar, duhet të japësh leje për lokacionin GPS të pajisjes.";
   $("who").textContent=admin()?s.user.email:""; $("topUser").textContent=data.full_name||(admin()?s.user.email:"");
   $("rolepill").textContent=data.role==="admin"?"ADMINISTRATOR":"PUNËTOR";$("enablePushBtn").classList.toggle("hidden",data.role!=="worker");
   $("adminnav").classList.toggle("hidden",!admin());$("positionsNav").classList.toggle("hidden",!admin());
-  await refresh();go("dashboard");if(data.role==="worker")await syncWorkerPush();
  }catch(err){authMessage("Gabim gjatë verifikimit të profilit. Rifresko faqen dhe provo përsëri.",true);}
 }
-db.auth.onAuthStateChange((_event,s)=>{if(s&&!profile)setTimeout(()=>start(s),0);if(!s){profile=null;session=null;start(null)}});
+db.auth.onAuthStateChange((_event,s)=>{if(s&&!profile)setTimeout(()=>start(s),0);if(!s){profile=null;session=null;currentGps=null;$("gpsgate").classList.add("hidden");start(null)}});
 db.auth.getSession().then(({data})=>start(data.session));
  };
  document.head.appendChild(loader);
