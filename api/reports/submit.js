@@ -42,15 +42,13 @@ module.exports = async function handler(req, res) {
 
     const body = req.body || {};
     const projectId = String(body.project_id || "");
-    const teamId = body.team_id ? String(body.team_id) : null;
-    const vehicleId = body.vehicle_id ? String(body.vehicle_id) : null;
     const reportDate = String(body.report_date || "");
     const description = String(body.description || "").slice(0, 5000);
     const items = body.items;
 
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-    if (!uuid.test(projectId) || (teamId && !uuid.test(teamId)) || (vehicleId && !uuid.test(vehicleId))) {
-      return res.status(400).json({ error: "Projekti, ekipi ose pikapi nuk është i vlefshëm." });
+    if (!uuid.test(projectId)) {
+      return res.status(400).json({ error: "Projekti nuk është i vlefshëm." });
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(reportDate) || !Number.isFinite(Date.parse(reportDate + "T00:00:00Z"))) {
       return res.status(400).json({ error: "Data e raportit nuk është e vlefshme." });
@@ -105,50 +103,18 @@ module.exports = async function handler(req, res) {
     }
     const priceByPosition = new Map((positionPrices || []).map(row => [row.position_id, Number(row.price)]));
 
-    if (teamId) {
-      const { data: team, error: teamError } = await admin
-        .from("teams").select("id,is_active,vehicle_id").eq("id", teamId).maybeSingle();
-      if (teamError || !team || team.is_active === false) {
-        return res.status(400).json({ error: "Ekipi nuk ekziston ose nuk është aktiv." });
-      }
-      if (profile.role !== "admin") {
-        const { data: membership, error: memberError } = await admin
-          .from("team_members").select("team_id").eq("team_id", teamId).eq("worker_id", authData.user.id).maybeSingle();
-        if (memberError || !membership) return res.status(403).json({ error: "Mund të raportosh vetëm për ekipin ku je anëtar." });
-      }
-      if (vehicleId && team.vehicle_id !== vehicleId && profile.role !== "admin") {
-        return res.status(403).json({ error: "Pikapi nuk i përket ekipit të zgjedhur." });
-      }
-    } else if (teamId === null && profile.role !== "admin" && vehicleId) {
-      const { data: vehicle, error: vehicleError } = await admin
-        .from("vehicles").select("id,assigned_worker,is_active").eq("id", vehicleId).maybeSingle();
-      if (vehicleError || !vehicle || vehicle.is_active === false || vehicle.assigned_worker !== authData.user.id) {
-        return res.status(403).json({ error: "Pikapi nuk është i caktuar për ty." });
-      }
-    }
-
-    if (vehicleId) {
-      const { data: vehicle, error: vehicleError } = await admin
-        .from("vehicles").select("id,is_active").eq("id", vehicleId).maybeSingle();
-      if (vehicleError || !vehicle || vehicle.is_active === false) {
-        return res.status(400).json({ error: "Pikapi nuk ekziston ose nuk është aktiv." });
-      }
-    }
-
     const { data: report, error: reportError } = await admin
       .from("work_reports")
       .insert({
         worker_id: authData.user.id,
         project_id: projectId,
-        team_id: teamId,
-        vehicle_id: vehicleId,
         report_date: reportDate,
         description,
         status: "pending"
       })
       .select("id").single();
     if (reportError || !report) {
-      return res.status(400).json({ error: "Raporti nuk u ruajt. Kontrollo projektin, ekipin dhe të dhënat." });
+      return res.status(400).json({ error: "Raporti nuk u ruajt. Kontrollo projektin dhe të dhënat." });
     }
 
     const rows = cleanItems.map(item => ({
