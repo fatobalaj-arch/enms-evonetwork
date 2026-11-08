@@ -7,7 +7,7 @@ module.exports=async function handler(req,res){
  const url=process.env.VITE_SUPABASE_URL,anon=process.env.VITE_SUPABASE_ANON_KEY,secret=process.env.SUPABASE_SERVICE_ROLE_KEY||process.env.SUPABASE_SECRET_KEY;
  if(!url||!anon||!secret)return res.status(503).json({error:"Konfigurimi i Supabase në Vercel nuk është i plotë."});
  try{
-  const token=(req.headers.authorization||"").replace(/^Bearer\\s+/i,"").trim();
+  const token=(req.headers.authorization||"").replace(/^Bearer\s+/i,"").trim();
   if(!token)return res.status(401).json({error:"Duhet të jeni të kyçur."});
   const user=createClient(url,anon,{global:{headers:{Authorization:"Bearer "+token}},auth:{autoRefreshToken:false,persistSession:false}});
   const {data:auth,error:authError}=await user.auth.getUser(token);
