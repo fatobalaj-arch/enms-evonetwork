@@ -195,23 +195,15 @@ module.exports = async function handler(req, res) {
       if(!target||target.role!=="worker") return res.status(404).json({error:"Punëtori nuk u gjet ose nuk është llogari punëtori."});
       const checks=await Promise.all([
         admin.from("work_reports").select("id",{count:"exact",head:true}).eq("worker_id",id),
-        admin.from("work_reports").select("id",{count:"exact",head:true}).eq("reviewed_by",id),
-        admin.from("team_members").select("team_id",{count:"exact",head:true}).eq("worker_id",id),
-        admin.from("teams").select("id",{count:"exact",head:true}).eq("leader_id",id),
-        admin.from("vehicles").select("id",{count:"exact",head:true}).eq("assigned_worker",id)
+        admin.from("work_reports").select("id",{count:"exact",head:true}).eq("reviewed_by",id)
       ]);
-      const labels=["work_reports.worker_id","work_reports.reviewed_by","team_members.worker_id","teams.leader_id","vehicles.assigned_worker"];
+      const labels=["work_reports.worker_id","work_reports.reviewed_by"];
       const failedIndex=checks.findIndex(x=>x.error);
       if(failedIndex>=0) {
         const failure=checks[failedIndex].error;
-        return res.status(500).json({
-          error:"Kontrolli i lidhjes dështoi te "+labels[failedIndex]+": "+(failure.message||"Gabim databaze"),
-          diagnostic_code:failure.code||null,
-          diagnostic_details:failure.details||null,
-          diagnostic_hint:failure.hint||null
-        });
+        return res.status(500).json({error:"Kontrolli i lidhjes dështoi te "+labels[failedIndex]+": "+(failure.message||"Gabim databaze"),diagnostic_code:failure.code||null,diagnostic_details:failure.details||null,diagnostic_hint:failure.hint||null});
       }
-      const linkedLabels=["raporte pune","raporte të shqyrtuara","anëtarësi ekipesh","ekipe të udhëhequra","pikapë të caktuar"];
+      const linkedLabels=["raporte pune","raporte të shqyrtuara"];
       const linked=checks.map((x,i)=>({label:linkedLabels[i],count:x.count||0})).filter(x=>x.count>0);
       if(linked.length) return res.status(409).json({error:"Punëtori ka ende të dhëna të lidhura ("+linked.map(x=>x.count+" "+x.label).join(", ")+"). Për të ruajtur historikun, hiqi caktimet ose lidhjet para fshirjes."});
       const {error:deleteError}=await admin.auth.admin.deleteUser(id);
