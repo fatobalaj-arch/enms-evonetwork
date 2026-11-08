@@ -120,9 +120,12 @@ async function refresh(){
     rows("work_position_prices",null),rows("vehicles"),rows("teams","name"),
     fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+accessToken},body:JSON.stringify({action:"list_workers"})})
    ]);
+   projects=p;positions=po;reports=r;items=it;prices=pr;vehicles=v;teams=t;
+   // Keep dashboard data available even if the separate worker-list request fails.
+   cache.projects=projects;cache.positions=positions;cache.reports=reports;cache.items=items;
+   cache.prices=prices;cache.vehicles=vehicles;cache.teams=teams;
    let workerResult={};try{workerResult=await workerResponse.json()}catch(_){}
    if(!workerResponse.ok)throw new Error(workerResult.error||"Lista e punëtorëve nuk u lexua.");
-   projects=p;positions=po;reports=r;items=it;prices=pr;vehicles=v;teams=t;
    const members=cache.teamMembers||[];
    cache.profiles=[profile,...(workerResult.workers||[]).map(p=>({...p,role:"worker"}))];
    cache.workerDiagnostic={worker_count:workerResult.worker_count??(workerResult.workers||[]).length,profile_count:workerResult.profile_count??null,role_counts:workerResult.role_counts||null};
