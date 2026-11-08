@@ -202,7 +202,7 @@ function render(){
    stat("Raporte në pritje",pending,"Kërkojnë shqyrtim")+'</div>'+
    '<div class="card"><h3>Mirë se erdhe, '+esc(profile.full_name||session.user.email)+'</h3><p class="muted">'+(admin()?"Menaxho projektet, ekipet, pikapët, katalogun dhe miratimin e raporteve.":"Zgjidh projektin, ekipin dhe pozicionet e realizuara për raportin ditor.")+'</p><button class="primary" onclick="go(\'reports\')">Hap raportet e punës</button></div>'+
     (admin()?financeSummary():"")+
-   '<div class="card"><h3>Raportet e fundit</h3>'+reportTable(mine.slice(0,6))+'</div>';
+   (admin()?'<div class="card"><h3>Raportet e fundit</h3>'+reportTable(mine.slice(0,6))+'</div>':"");
  }else if(page==="projects"){
   v.innerHTML=shell("Projektet","Projektet ku regjistrohen realizimet ditore.",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
    (admin()?'<div id="projectform"></div>':"")+'<div class="card tablewrap">'+projectTable()+'</div>';
