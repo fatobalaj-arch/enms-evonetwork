@@ -49,6 +49,18 @@ th,td{border-bottom-color:rgba(226,28,43,.6)}
 <div id="app" class="app hidden"><aside id="sidebar" class="side"><div class="brand"><div class="logo">E</div><div><b>EvoNetwork</b><small>MANAGEMENT SYSTEM</small></div></div><div class="navlabel">PUNA</div><nav class="nav" id="nav"><button data-page="dashboard" class="active"><i class="navicon">▦</i><span>Paneli kryesor</span></button><button data-page="reports"><i class="navicon">▤</i><span>Raportet e punës</span></button><button data-page="projects"><i class="navicon">⌂</i><span>Projektet</span></button><button id="positionsNav" data-page="positions"><i class="navicon">▣</i><span>Katalogu i pozicioneve</span></button><div id="adminnav"><button type="button" onclick="location.href='/gps.html'"><i class="navicon">⌖</i><span>GPS i punës</span></button><button data-page="teams"><i class="navicon">◉</i><span>Ekipet</span></button><div class="navlabel">ADMINISTRIMI</div><button data-page="workers"><i class="navicon">♙</i><span>Punëtorët</span></button><button data-page="vehicles"><i class="navicon">▰</i><span>Pikapët</span></button></div></nav><div class="sidefoot"><div id="who" class="small muted"></div><button type="button" id="changePasswordNav" style="width:100%;margin-top:12px" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button><button id="logout" style="width:100%;margin-top:8px">Dil nga llogaria</button></div></aside><main class="main"><header class="top"><div class="row"><button class="mobilemenu" id="menuBtn">☰</button><b id="topTitle">Paneli kryesor</b></div><div class="row"><span id="rolepill" class="pill"></span><span id="topUser" class="small muted"></span><button id="enablePushBtn" type="button" class="hidden" style="padding:8px 10px" onclick="enablePushNotifications()">🔔 Aktivizo njoftimet</button></div></header><section class="content" id="view"></section></main></div>
 <script>
 document.addEventListener("DOMContentLoaded",()=>{
+ const loginForm=document.getElementById("loginform");
+ if(loginForm){
+  loginForm.addEventListener("submit",event=>{
+   if(window.__EVO_LOGIN_READY!==true){
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const box=document.getElementById("authmsg");
+    if(box)box.innerHTML="<div class=\\"notice error\\">Hyrja ende nuk është gati. Prit pak sekonda dhe provo përsëri; të dhënat nuk do të fshihen.</div>";
+   }
+  },true);
+ }
+
  const loginButton=document.querySelector("#loginform button");
  if(loginButton)loginButton.disabled=true;
  const authBox=document.getElementById("authmsg");
@@ -101,7 +113,7 @@ document.addEventListener("DOMContentLoaded",()=>{
 const SUPABASE_URL="https://nuuwdhqifawprtdcghkz.supabase.co";
 const SUPABASE_KEY="sb_publishable_-pYlC7eWmxmMNS1EBWa5DQ_2lWqHt8O";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const loginButtonReady=document.querySelector("#loginform button");
+window.__EVO_LOGIN_READY=true;\nconst loginButtonReady=document.querySelector("#loginform button");
 if(loginButtonReady)loginButtonReady.disabled=false;
 if(authBox)authBox.innerHTML="";
 let session=null,profile=null,page="dashboard";
