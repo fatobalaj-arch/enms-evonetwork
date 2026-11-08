@@ -615,6 +615,7 @@ async function start(s){
   try{rawResponse=await response.clone().text();result=JSON.parse(rawResponse)}catch(_){}
   if(!response.ok||!result.profile){
    const detail=result.error||rawResponse.slice(0,500)||"Përgjigjja e serverit ishte bosh.";
+   $("app").classList.add("hidden");$("auth").classList.remove("hidden");
    authMessage("Verifikimi dështoi (HTTP "+response.status+"): "+detail,true);
    await db.auth.signOut();return
   }
@@ -640,11 +641,13 @@ async function start(s){
    refresh().catch(error=>console.error("[EVO worker refresh]",error));
    syncWorkerPush().catch(error=>console.error("[EVO push]",error));
   }
- }catch(err){authMessage("Gabim gjatë verifikimit të profilit. Rifresko faqen dhe provo përsëri.",true);}
+ }catch(err){$("app").classList.add("hidden");$("auth").classList.remove("hidden");authMessage("Gabim gjatë verifikimit të profilit. Rifresko faqen dhe provo përsëri.",true);}
 }
 db.auth.onAuthStateChange((_event,s)=>{if(s&&!profile)setTimeout(()=>start(s),0);if(!s){profile=null;session=null;currentGps=null;$("gpsgate").classList.add("hidden");start(null)}});
 db.auth.getSession().then(({data})=>start(data.session));
  };
+ // Startup failsafe: never leave the user on a blank screen if session restoration fails.
+ setTimeout(()=>{const auth=document.getElementById("auth"),app=document.getElementById("app");if(auth&&app&&auth.classList.contains("hidden")&&app.classList.contains("hidden")){auth.classList.remove("hidden");const box=document.getElementById("authmsg");if(box)box.innerHTML="<div class=\"notice error\">EVO nuk arriti të përfundojë hapjen. Hyr përsëri ose rifresko faqen.</div>";}},12000);
  document.head.appendChild(loader);
  loadSupabaseLibrary();
 });
