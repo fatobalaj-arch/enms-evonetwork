@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="sq"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090a0f"><title>Raportet ditore · EVO</title>
+<style>
+:root{color-scheme:dark;--bg:#090a0f;--panel:#151720;--line:#343744;--red:#d91f32;--text:#f5f5f7;--muted:#b7bac6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,Arial,sans-serif}header{padding:16px 20px;background:#11131a;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}main{max-width:900px;margin:22px auto;padding:0 15px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}h1{font-size:20px;margin:0}h2{font-size:18px;margin:0 0 12px}p{line-height:1.6}.muted{color:var(--muted)}input,textarea,button{font:inherit;color:var(--text);background:#20232e;border:1px solid var(--line);border-radius:9px;padding:11px}input,textarea{width:100%}textarea{min-height:180px;resize:vertical}button{cursor:pointer;font-weight:650}button.primary{background:#8d1522;border-color:var(--red)}button:disabled{opacity:.55;cursor:wait}.field{display:grid;gap:7px;margin:12px 0}label{font-size:13px;color:var(--muted)}.notice{padding:12px;border:1px solid var(--line);border-radius:9px;margin:12px 0}.good{border-color:#28774e}.bad{border-color:#a53c48}.report{border-top:1px solid var(--line);padding:13px 0}.report:first-child{border:0}.report h3{margin:0 0 5px}.report-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}.hidden{display:none!important}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}a{color:#ff7681}@media(max-width:600px){.card{padding:14px}main{margin:12px auto}}
+</style></head><body>
+<header><div><h1>EVO · Raportet ditore</h1><div class="muted">Njoftimet dhe udhëzimet e drejtorit</div></div><a href="/">Kthehu në EVO</a></header>
+<main><div id="status" class="notice">Duke verifikuar llogarinë…</div>
+<section id="adminPanel" class="hidden">
+ <div class="card"><h2>Publiko raport të ri</h2><form id="publishForm">
+  <div class="field"><label for="title">Titulli</label><input id="title" maxlength="160" required placeholder="P.sh. Udhëzimet për punën – 08.11.2026"></div>
+  <div class="field"><label for="body">Përmbajtja e raportit</label><textarea id="body" maxlength="12000" required placeholder="Shkruaj udhëzimet për punëtorët..."></textarea></div>
+  <button class="primary" id="publishButton">Publiko dhe njofto punëtorët aktivë</button>
+ </form><div id="publishResult"></div></div>
+ <div class="card"><h2>Raportet e publikuara</h2><div id="adminReports">Duke ngarkuar…</div></div>
+</section>
+<section id="workerPanel" class="hidden">
+ <div id="selectedReport" class="card hidden"></div>
+ <div class="card"><h2>Raportet e drejtorit</h2><div id="workerReports">Duke ngarkuar…</div></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(()=>{"use strict";
+const URL="https://nuuwdhqifawprtdcghkz.supabase.co",KEY="sb_publishable_-pYlC7eWmxmMNS1EBWa5DQ_2lWqHt8O",REF="nuuwdhqifawprtdcghkz";
+const db=window.supabase.createClient(URL,KEY,{auth:{storageKey:"sb-"+REF+"-auth-token",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let session=null,profile=null;
+function status(t,bad=false){$("status").textContent=t;$("status").className="notice "+(bad?"bad":"good")}
+async function api(action,extra={}){const r=await fetch("/api/daily-reports",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify({action,...extra}),cache:"no-store"});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Gabim në shërbim.");return j}
+function date(t){return new Date(t).toLocaleString("sq-AL")}
+function reportCard(r,buttonText){return '<article class="report"><h3>'+esc(r.title)+'</h3><div class="muted">'+date(r.published_at)+'</div><p class="report-body">'+esc(r.body)+'</p>'+(buttonText?'<button class="primary" data-open="'+esc(r.id)+'">'+buttonText+'</button>':"")+'</article>'}
+async function load(){
+ const r=await api("list");
+ if(profile.role==="admin"){
+  $("adminPanel").classList.remove("hidden");
+  const workers=new Map((r.workers||[]).map(w=>[w.id,w.full_name||w.id]));
+  const opens=new Map((r.opens||[]).map(x=>[x.report_id,(r.opens||[]).filter(y=>y.report_id===x.report_id)]));
+  $("adminReports").innerHTML=(r.reports||[]).length?r.reports.map(x=>{const seen=opens.get(x.id)||[];const loc=(r.locations||[]).filter(y=>y.report_id===x.id);return reportCard(x,"")+ '<div class="muted">Lexuar nga '+seen.length+' punëtorë · Lokacion i regjistruar nga '+loc.length+'</div>'+ (seen.length?'<ul>'+seen.map(y=>'<li>'+esc(workers.get(y.worker_id)||"Punëtor")+' — '+date(y.opened_at)+(loc.some(z=>z.worker_id===y.worker_id)?' · <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat='+loc.find(z=>z.worker_id===y.worker_id).latitude+'&mlon='+loc.find(z=>z.worker_id===y.worker_id).longitude+'#map=17/'+loc.find(z=>z.worker_id===y.worker_id).latitude+'/'+loc.find(z=>z.worker_id===y.worker_id).longitude+'">Shiko lokacionin</a>':' · Pa lokacion')+'</li>').join("")+'</ul>':"")}).join(""):"Nuk ka raporte të publikuara.";
+ }else{
+  $("workerPanel").classList.remove("hidden");
+  const reports=r.reports||[];
+  $("workerReports").innerHTML=reports.length?reports.map(x=>reportCard(x,"Hap raportin")).join(""):"Nuk ka ende raporte të publikuara.";
+  $("workerReports").querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>openReport(b.dataset.open)));
+  const id=new URLSearchParams(location.search).get("id");if(id)await openReport(id);
+ }
+ status("U kyçe si "+(profile.role==="admin"?"administrator":"punëtor")+".");
+}
+async function openReport(id){
+ try{
+  const r=await api("open",{report_id:id}),report=r.report;
+  const box=$("selectedReport");box.classList.remove("hidden");
+  box.innerHTML='<h2>'+esc(report.title)+'</h2><div class="muted">'+date(report.published_at)+'</div><p class="report-body">'+esc(report.body)+'</p><div class="notice">Raporti u hap dhe leximi u regjistrua. Nëse pranon, mund të ndajmë lokacionin tënd vetëm tani.</div><div class="row"><button class="primary" id="shareLocation">Pranoj dhe dërgo lokacionin tani</button><button id="skipLocation">Jo tani</button></div><div id="gpsResult" class="muted"></div>';
+  box.scrollIntoView({behavior:"smooth",block:"start"});
+  $("skipLocation").onclick=()=>{$("gpsResult").textContent="Raporti u lexua. Lokacioni nuk u nda.";};
+  $("shareLocation").onclick=async()=>{
+   const btn=$("shareLocation"),result=$("gpsResult");
+   if(!navigator.geolocation){result.textContent="Ky shfletues nuk e mbështet lokacionin. Raporti mbetet i lexuar.";return}
+   btn.disabled=true;result.textContent="Duke kërkuar lejen e lokacionit…";
+   navigator.geolocation.getCurrentPosition(async pos=>{
+    try{await api("record_location",{report_id:id,latitude:pos.coords.latitude,longitude:pos.coords.longitude,accuracy_m:pos.coords.accuracy});result.textContent="Lokacioni u regjistrua me sukses. Saktësia: ±"+Math.round(pos.coords.accuracy)+" m.";btn.textContent="Lokacioni u dërgua";}catch(e){result.textContent=e.message;btn.disabled=false;}
+   },e=>{result.textContent=e.code===1?"Nuk u dha leja për lokacionin. Raportin mund ta lexosh normalisht.":e.message;btn.disabled=false;},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  };
+ }catch(e){status(e.message,true)}
+}
+$("publishForm").addEventListener("submit",async e=>{
+ e.preventDefault();const btn=$("publishButton");btn.disabled=true;btn.textContent="Duke publikuar…";
+ try{const r=await api("create",{title:$("title").value,body:$("body").value});$("publishResult").className="notice good";$("publishResult").textContent="Raporti u publikua. Njoftime të dërguara: "+r.notified+(r.push_configured?"":" · Njoftimet Push nuk janë konfiguruar ende në Vercel.");$("publishForm").reset();await load();}
+ catch(err){$("publishResult").className="notice bad";$("publishResult").textContent=err.message;}
+ finally{btn.disabled=false;btn.textContent="Publiko dhe njofto punëtorët aktivë";}
+});
+async function init(){try{const {data,error}=await db.auth.getSession();if(error)throw error;session=data.session;if(!session){status("Nuk je i kyçur. Hyr në EVO dhe pastaj hape përsëri këtë faqe.",true);return}
+ const p=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify({action:"get_my_profile"})});const j=await p.json();if(!p.ok||!j.profile)throw new Error(j.error||"Profili nuk u verifikua.");profile=j.profile;await load();
+ }catch(e){status(e.message,true)}}
+init();
+})();
+</script></body></html>
