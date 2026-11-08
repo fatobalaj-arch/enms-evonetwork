@@ -280,21 +280,6 @@ function workerTable(){
  return '<div class="row" style="justify-content:space-between;margin:4px 0 14px"><span class="muted">Gjithsej: <b>'+workers.length+'</b> · Aktivë: <b>'+active+'</b> · Joaktivë: <b>'+inactive+'</b></span><span class="small muted">Llogaritë ruhen edhe kur çaktivizohen.</span></div><table><thead><tr><th>Emri dhe mbiemri</th><th>Statusi</th><th>Veprime</th></tr></thead><tbody>'+
  workers.map(x=>'<tr><td><b>'+esc(x.full_name||"—")+'</b></td><td>'+pill(x.is_active!==false)+'</td><td><div class="actions"><button onclick="editWorker(\''+x.id+'\')">Ndrysho emrin</button><button onclick="resetWorkerPassword(\''+x.id+'\')">Ndrysho fjalëkalimin</button><button onclick="toggleWorker(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Rikthe në listë":"Hiq nga lista")+'</button><button class="danger" onclick="deleteWorker(\''+x.id+'\',\''+esc(x.full_name||"Punëtori")+'\')">Fshij përgjithmonë</button></div></td></tr>').join("")+'</tbody></table>';
 }
-function vehicleTable(){
- if(!cache.vehicles.length)return empty("Nuk ka pikapë të regjistruar.");
- return '<table><thead><tr><th>Targa</th><th>Marka</th><th>Modeli</th><th>Viti</th><th>Punëtori i caktuar</th><th>Statusi</th></tr></thead><tbody>'+
- cache.vehicles.map(x=>'<tr><td><b>'+esc(x.registration)+'</b></td><td>'+esc(x.brand||"—")+'</td><td>'+esc(x.model||"—")+'</td><td>'+esc(x.year||"—")+'</td><td>'+esc(cache.profiles.find(p=>p.id===x.assigned_worker)?.full_name||"—")+'</td><td>'+pill(x.is_active!==false)+'</td></tr>').join("")+'</tbody></table>';
-}
-function teamTable(){
- if(!cache.teams.length)return empty("Nuk ka ekipe të regjistruara.");
- return '<table><thead><tr><th>Ekipi</th><th>Përgjegjësi</th><th>Pikapi</th><th>Anëtarët</th><th>Statusi</th></tr></thead><tbody>'+
- cache.teams.map(t=>{
-  const leader=cache.profiles.find(p=>p.id===t.leader_id);
-  const vehicle=cache.vehicles.find(v=>v.id===t.vehicle_id);
-  const members=cache.teamMembers.filter(m=>m.team_id===t.id);
-  return '<tr><td><b>'+esc(t.name)+'</b><div class="small muted">'+esc(t.description||"")+'</div></td><td>'+esc(leader?.full_name||"—")+'</td><td>'+esc(vehicle?.registration||"—")+'</td><td>'+members.length+'</td><td>'+pill(t.is_active!==false)+'</td></tr>';
- }).join("")+'</tbody></table>';
-}
 function shortWorkerPositionName(name){
  let s=String(name||"Pozicion").trim();
  const rules=[
@@ -319,15 +304,13 @@ function shortWorkerPositionName(name){
 }
 function reportTable(list){
  if(!list.length)return empty("Nuk ka raporte ende.");
- return '<table><thead><tr><th>Data</th><th>Punëtori</th><th>Projekti</th><th>Ekipi</th><th>Pikapi</th><th>Përshkrimi / pozicionet</th><th>Statusi</th><th>Veprime</th></tr></thead><tbody>'+
+ return '<table><thead><tr><th>Data</th><th>Punëtori</th><th>Projekti</th><th>Përshkrimi / pozicionet</th><th>Statusi</th><th>Veprime</th></tr></thead><tbody>'+
  list.map(r=>{
   const items=cache.items.filter(i=>i.report_id===r.id);
   const project=cache.projects.find(p=>p.id===r.project_id);
   const worker=cache.profiles.find(p=>p.id===r.worker_id);
-  const team=cache.teams.find(t=>t.id===r.team_id);
-  const vehicle=cache.vehicles.find(v=>v.id===r.vehicle_id);
   const detail=items.map(i=>{const p=cache.positions.find(x=>x.id===i.position_id);const rawName=p?.name||"Pozicion";const shownName=admin()?rawName:shortWorkerPositionName(rawName);return shownName+": "+i.quantity+" "+(i.unit||p?.unit||"");}).join("; ");
-  return '<tr><td>'+esc(r.report_date||"—")+'</td><td>'+esc(worker?.full_name||worker?.email||"—")+'</td><td>'+esc(project?.name||"—")+'</td><td>'+esc(team?.name||"—")+'</td><td>'+esc(vehicle?.registration||"—")+'</td><td>'+esc(detail||r.description||"—")+'</td><td>'+pill(r.status||"pending")+'</td><td><div class="actions">'+(admin()&&r.status==="pending"?'<button onclick="reviewReport(\''+r.id+'\',\'approved\')">Mirato</button><button class="danger" onclick="reviewReport(\''+r.id+'\',\'rejected\')">Refuzo</button>':"")+'</div></td></tr>';
+  return '<tr><td>'+esc(r.report_date||"—")+'</td><td>'+esc(worker?.full_name||worker?.email||"—")+'</td><td>'+esc(project?.name||"—")+'</td><td>'+esc(detail||r.description||"—")+'</td><td>'+pill(r.status||"pending")+'</td><td><div class="actions">'+(admin()&&r.status==="pending"?'<button onclick="reviewReport(\''+r.id+'\',\'approved\')">Mirato</button><button class="danger" onclick="reviewReport(\''+r.id+'\',\'rejected\')">Refuzo</button>':"")+'</div></td></tr>';
  }).join("")+'</tbody></table>';
 }
 function formProject(projectId=null){
