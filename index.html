@@ -614,11 +614,19 @@ async function start(s){
   const data=result.profile;
   if(data.is_active===false){authMessage("Kjo llogari është çaktivizuar. Kontakto administratorin.",true);await db.auth.signOut();return}
   if(!["admin","worker"].includes(data.role)){authMessage("Roli i llogarisë nuk është i vlefshëm.",true);await db.auth.signOut();return}
-  profile=data;$("auth").classList.add("hidden");$("app").classList.add("hidden");$("gpsgate").classList.remove("hidden");
-  $("gpsmsg").textContent="Për të vazhduar, duhet të japësh leje për lokacionin GPS të pajisjes.";
+  profile=data;$("auth").classList.add("hidden");
   $("who").textContent=admin()?s.user.email:""; $("topUser").textContent=data.full_name||(admin()?s.user.email:"");
   $("rolepill").textContent=data.role==="admin"?"ADMINISTRATOR":"PUNËTOR";$("enablePushBtn").classList.toggle("hidden",data.role!=="worker");
   $("adminnav").classList.toggle("hidden",!admin());$("positionsNav").classList.toggle("hidden",!admin());
+  if (admin()) {
+   // Admin enters directly; GPS consent and location collection apply only to workers.
+   $("gpsgate").classList.add("hidden");$("app").classList.remove("hidden");
+   go("dashboard");
+   refresh().catch(error=>console.error("[EVO admin refresh]",error));
+  } else {
+   $("app").classList.add("hidden");$("gpsgate").classList.remove("hidden");
+   $("gpsmsg").textContent="Për të vazhduar, duhet të japësh leje për lokacionin GPS të pajisjes.";
+  }
  }catch(err){authMessage("Gabim gjatë verifikimit të profilit. Rifresko faqen dhe provo përsëri.",true);}
 }
 db.auth.onAuthStateChange((_event,s)=>{if(s&&!profile)setTimeout(()=>start(s),0);if(!s){profile=null;session=null;currentGps=null;$("gpsgate").classList.add("hidden");start(null)}});
