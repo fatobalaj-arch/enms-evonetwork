@@ -38,10 +38,9 @@ module.exports = async function handler(req, res) {
       admin.from("profiles").select("id,full_name,is_active").eq("role", "worker").limit(100),
       admin.from("work_reports").select("id,worker_id,project_id,team_id,report_date,status,description,created_at").order("report_date", { ascending: false }).limit(250),
       admin.from("work_report_items").select("report_id,position_id,quantity,unit,unit_price").limit(1500),
-      admin.from("work_positions").select("id,name,code,category,unit,description,is_active").limit(1000),
-      admin.from("teams").select("id,name").limit(100)
+      admin.from("work_positions").select("id,name,code,category,unit,description,is_active").limit(1000)
     ]);
-    const failed = [projects, workers, reports, items, positions, teams].find(x => x.error);
+    const failed = [projects, workers, reports, items, positions].find(x => x.error);
     if (failed) return res.status(503).json({ error: "Nuk u lexuan të gjitha të dhënat e EVO-s. Kontrollo lidhjen me databazën." });
 
     const normalizeSearch = value => String(value || "").toLocaleLowerCase("sq")
@@ -83,7 +82,6 @@ module.exports = async function handler(req, res) {
       rules: "Të dhënat janë lexuar vetëm për analizë. Mos shpik shifra, çmime, kode, njësi apo realizime. Nëse mungojnë të dhëna, thuaje qartë. Mos ekzekuto ndryshime, SQL, fshirje apo veprime; jep vetëm analizë dhe propozime. Për kërkesat për pozicione përdor vetëm katalogun work_positions dhe listën position_search_matches; mos propozo emra, kode ose njësi që nuk figurojnë aty. Nëse nuk ka përputhje, thuaj se nuk u gjet në katalog dhe kërko një term tjetër.",
       projects: projects.data || [],
       workers: workers.data || [],
-      teams: teams.data || [],
       reports: reports.data || [],
       positions: activePositions,
       position_search_query: isPositionSearch ? question : null,
