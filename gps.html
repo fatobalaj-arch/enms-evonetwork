@@ -139,7 +139,7 @@ $("diagnose").addEventListener("click",async()=>{
    "Burimi: "+(latest?.source||"—"),
    "Përfundimi: "+d.diagnosis
   ];
-  box.textContent=details.join("\\n");box.style.whiteSpace="pre-line";box.className="notice "+(latest?"good":"bad");
+  box.textContent=details.join("\n");box.style.whiteSpace="pre-line";box.className="notice "+(latest?"good":"bad");
  }catch(e){box.textContent="Gabim diagnostikimi: "+e.message;box.className="notice bad";}
  finally{button.disabled=false;button.textContent="Kontrollo GPS-in e punëtorit";}
 });
