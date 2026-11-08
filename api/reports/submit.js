@@ -36,6 +36,10 @@ module.exports = async function handler(req, res) {
       return res.status(403).json({ error: "Llogaria nuk është aktive ose nuk ka leje për raportim." });
     }
 
+    const { requireGpsConsent } = require("../_gps");
+    const gps = await requireGpsConsent({ url, serviceKey, userId: authData.user.id });
+    if (!gps.ok) return res.status(gps.status).json({ error: gps.error });
+
     const body = req.body || {};
     const projectId = String(body.project_id || "");
     const teamId = body.team_id ? String(body.team_id) : null;
