@@ -559,13 +559,16 @@ async function continueWithGps(){
    if(!consentResponse.ok)throw new Error(consentResult.error||"Pëlqimi GPS nuk u regjistrua në server.");
    $("gpsgate").classList.add("hidden");$("app").classList.remove("hidden");
    gpsStarting=false;button.disabled=false;button.textContent="Lejo GPS dhe vazhdo";
-   await refresh();go("dashboard");if(profile?.role==="worker")await syncWorkerPush();
+   // Open the dashboard immediately; load data and push registration in the background.
+   go("dashboard");
+   refresh().catch(error=>console.error("[EVO background refresh]",error));
+   if(profile?.role==="worker")syncWorkerPush().catch(error=>console.error("[EVO push]",error));
   }catch(error){$("app").classList.add("hidden");$("gpsgate").classList.remove("hidden");gpsStarting=false;button.disabled=false;button.textContent="Provo përsëri";message.textContent=error.message||"Pëlqimi GPS nuk u regjistrua. Provo përsëri.";}
  },error=>{
   gpsStarting=false;button.disabled=false;button.textContent="Provo përsëri";
   const messages={1:"Qasja në GPS u refuzua. Pa lejen e lokacionit nuk mund të hysh në EVO. Aktivizo lejen te cilësimet e shfletuesit.",2:"Lokacioni nuk mund të përcaktohet. Aktivizo GPS në telefon dhe provo përsëri.",3:"Kërkimi i GPS zgjati shumë. Provo përsëri në një vend me sinjal më të mirë."};
   message.textContent=messages[error.code]||"GPS nuk u verifikua. Pa lejen e lokacionit nuk mund të hysh në EVO.";
- },{enableHighAccuracy:true,maximumAge:60000,timeout:10000});
+ },{enableHighAccuracy:false,maximumAge:300000,timeout:5000});
 }
 async function logoutForGps(){currentGps=null;profile=null;session=null;await db.auth.signOut();$("gpsgate").classList.add("hidden");$("app").classList.add("hidden");$("auth").classList.remove("hidden");}
 $("gpsAllowBtn").addEventListener("click",continueWithGps);
