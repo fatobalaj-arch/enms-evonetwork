@@ -119,7 +119,7 @@ async function ensureWorkerLocation(token){
 
 $("showSignup").onclick=()=>{$("loginform").classList.add("hidden");$("showSignup").classList.add("hidden");$("signupform").classList.remove("hidden")};
 $("backLogin").onclick=()=>{$("signupform").classList.add("hidden");$("loginform").classList.remove("hidden");$("showSignup").classList.remove("hidden");authMessage("")};
-$("loginform").onsubmit=async e=>{e.preventDefault();const btn=$("loginform").querySelector("button[type=submit],button:not([type])");const identity=$("email").value.trim();const password=$("password").value;authMessage("");if(btn){btn.disabled=true;btn.textContent="Duke verifikuar..."}try{const response=await fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"login",identity,password})});let result={};try{result=await response.json()}catch(_){}if(!response.ok||!result.session)throw new Error(result.error||"Hyrja dështoi.");const {data,error}=await db.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});if(error)throw new Error("Sesioni nuk u aktivizua: "+error.message)}catch(err){authMessage(err.message||"Hyrja dështoi. Provo përsëri.",true);$("email").value=identity;$("password").value=password}finally{if(btn){btn.disabled=false;btn.textContent="Hyr në sistem"}}};
+$("loginform").onsubmit=async e=>{e.preventDefault();const btn=$("loginform").querySelector("button[type=submit],button:not([type])");const identity=$("email").value.trim();const password=$("password").value;authMessage("");if(btn){btn.disabled=true;btn.textContent="Duke verifikuar..."}try{const response=await fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"login",identity,password})});let result={};try{result=await response.json()}catch(_){}if(!response.ok||!result.session)throw new Error(result.error||"Hyrja dështoi.");const {data,error}=await db.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});if(error)throw new Error("Sesioni nuk u aktivizua: "+error.message);if(!data.session)throw new Error("Supabase nuk e aktivizoi sesionin.");await start(data.session)}catch(err){authMessage(err.message||"Hyrja dështoi. Provo përsëri.",true);$("email").value=identity;$("password").value=password}finally{if(btn){btn.disabled=false;btn.textContent="Hyr në sistem"}}};
 $("signupform").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signUp({email:$("newemail").value.trim().toLowerCase(),password:$("newpass").value});if(error)authMessage(error.message,true);else authMessage("Regjistrimi u krye. Nëse kërkohet, konfirmo emailin dhe pastaj hyr në sistem.")};
 $("logout").onclick=()=>db.auth.signOut();
 $("menuBtn").onclick=()=>$("sidebar").classList.toggle("open");
@@ -548,7 +548,8 @@ async function enablePushNotifications(){
  }catch(error){alert(error?.message||"Nuk u aktivizuan njoftimet.");if(button){button.disabled=false;button.textContent="🔔 Aktivizo njoftimet"}}
 }
 async function start(s){
- session=s;if(!s){profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
+ if(!s){if(session)return;profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
+ session=s;
  try{
   const response=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+s.access_token},body:JSON.stringify({action:"get_my_profile"})});
   let result={};let rawResponse="";
@@ -568,7 +569,7 @@ async function start(s){
   await refresh();go("dashboard");if(data.role==="worker")await syncWorkerPush();
  }catch(err){console.error("[EVO startup]",err);authMessage("Hyrja u krye, por profili nuk u ngarkua: "+(err?.message||"Gabim i panjohur."),true);}
 }
-db.auth.onAuthStateChange((_event,s)=>{if(s&&!profile)setTimeout(()=>start(s),0);if(!s){profile=null;session=null;start(null)}});
+db.auth.onAuthStateChange((event,s)=>{if(event==="SIGNED_OUT"){profile=null;session=null;start(null)}});
 db.auth.getSession().then(({data})=>start(data.session));
  };
  document.head.appendChild(loader);
