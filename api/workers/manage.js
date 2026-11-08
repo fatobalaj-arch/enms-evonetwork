@@ -65,24 +65,46 @@ module.exports = async function handler(req, res) {
     if(profileError||!profile||profile.role!=="admin"||profile.is_active===false) return res.status(403).json({error:"Autorizimi i administratorit dështoi: "+(profileError?.message||"Profili nuk është administrator aktiv.")});
     if(req.method!=="POST") {res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed"});}
     if(body.action==="list_workers") {
-      // Fast path: profiles is the authoritative worker directory.
-      // Avoid scanning up to 1000 Auth users and sequential profile repairs on every dashboard refresh.
-      const {data:profiles,error:profileListError}=await admin
-        .from("profiles")
-        .select("id,email,full_name,role,is_active,created_at")
-        .eq("role","worker")
-        .order("full_name",{ascending:true});
+      // Read profiles and Auth users concurrently. Keep Auth metadata fallback so
+      // worker accounts remain visible even when a profile role is unsynchronized.
+      const [{data:profiles,error:profileListError},{data:authData,error:authListError}]=await Promise.all([
+        admin.from("profiles").select("id,email,full_name,role,is_active,created_at").order("full_name",{ascending:true}),
+        admin.auth.admin.listUsers({page:1,perPage:1000})
+      ]);
       if(profileListError) {
         console.error("[EVO list_workers profiles]",{code:profileListError.code,message:profileListError.message});
-        return res.status(500).json({error:"Lista e punëtorëve nuk u lexua: "+profileListError.message,diagnostic_code:profileListError.code||"UNKNOWN"});
+        return res.status(500).json({error:"Lista e profileve nuk u lexua: "+profileListError.message,diagnostic_code:profileListError.code||"UNKNOWN"});
       }
-      const workers=(profiles||[]).filter(p=>p.id!==userData.user.id).map(p=>({...p,role:"worker"}));
-      return res.status(200).json({
-        workers,
-        worker_count:workers.length,
-        profile_count:workers.length+1,
-        source:"profiles"
-      });
+      if(authListError) {
+        console.error("[EVO list_workers auth]",{message:authListError.message});
+        return res.status(500).json({error:"Llogaritë e punëtorëve nuk u lexuan: "+authListError.message});
+      }
+      const byId=new Map((profiles||[]).map(p=>[p.id,p]));
+      const workerMap=new Map();
+      for(const u of (authData?.users||[])) {
+        if(u.id===userData.user.id) continue;
+        const p=byId.get(u.id);
+        const authRole=String(u.app_metadata?.role||u.user_metadata?.role||"").trim().toLowerCase();
+        const profileRole=String(p?.role||"").trim().toLowerCase();
+        if(profileRole!=="worker"&&authRole!=="worker") continue;
+        workerMap.set(u.id,{
+          ...(p||{}),
+          id:u.id,
+          email:p?.email||u.email||"",
+          full_name:p?.full_name||u.user_metadata?.full_name||u.user_metadata?.name||"",
+          role:"worker",
+          is_active:p?.is_active!==false,
+          created_at:p?.created_at||u.created_at
+        });
+      }
+      // Also retain worker profiles whose Auth row is not returned in this page.
+      for(const p of (profiles||[])) {
+        if(p.id!==userData.user.id&&String(p.role||"").trim().toLowerCase()==="worker"&&!workerMap.has(p.id)) {
+          workerMap.set(p.id,{...p,role:"worker"});
+        }
+      }
+      const workers=[...workerMap.values()].sort((a,b)=>String(a.full_name||"").localeCompare(String(b.full_name||""),"sq"));
+      return res.status(200).json({workers,worker_count:workers.length,profile_count:(profiles||[]).length,source:"profiles+auth"});
     }
     if(body.action==="create") {
       const name=String(body.full_name||"").trim(), password=String(body.password||"");
