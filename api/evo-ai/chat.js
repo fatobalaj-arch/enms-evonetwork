@@ -45,9 +45,9 @@ module.exports = async function handler(req, res) {
     if (failed) return res.status(503).json({ error: "Nuk u lexuan të gjitha të dhënat e EVO-s. Kontrollo lidhjen me databazën." });
 
     const normalizeSearch = value => String(value || "").toLocaleLowerCase("sq")
-      .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
       .replace(/[^a-z0-9]+/g, " ").trim();
-    const queryTerms = normalizeSearch(question).split(/\\s+/).filter(term => term.length > 1);
+    const queryTerms = normalizeSearch(question).split(/\s+/).filter(term => term.length > 1);
     const positionSynonyms = {
       splice: ["spajsim", "splicing", "bashkim", "fuzion"],
       spajsim: ["splice", "splicing", "bashkim", "fuzion"],
@@ -85,7 +85,9 @@ module.exports = async function handler(req, res) {
       workers: workers.data || [],
       teams: teams.data || [],
       reports: reports.data || [],
-      positions: activePositions,\n      position_search_query: isPositionSearch ? question : null,\n      position_search_matches: isPositionSearch ? positionMatches : [],
+      positions: activePositions,
+      position_search_query: isPositionSearch ? question : null,
+      position_search_matches: isPositionSearch ? positionMatches : [],
       report_items: items.data || []
     };
     const history = Array.isArray(req.body?.history) ? req.body.history.slice(-10).map(m => ({
