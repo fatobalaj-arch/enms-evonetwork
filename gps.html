@@ -35,7 +35,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;bor
  <div class="card"><h2>Lokacionet e ekipeve</h2><p class="muted">Shfaqen vetëm lokacionet që punëtorët kanë pranuar t’i ndajnë me EVO-n.</p>
  <div class="row"><div class="field"><label for="workerSelect">Punëtori</label><select id="workerSelect"><option value="">Të gjithë punëtorët</option></select></div><div class="field"><label for="dateFrom">Nga data</label><input id="dateFrom" type="date"></div><div class="field"><label for="dateTo">Deri më</label><input id="dateTo" type="date"></div><button id="refresh" class="primary">Shfaq lokacionet</button></div></div>
  <div class="card"><div id="map"></div></div>
- <div class="card"><h2>Historiku</h2><div style="overflow:auto"><table><thead><tr><th>Punëtori</th><th>Koha</th><th>Koordinatat</th><th>Saktësia</th></tr></thead><tbody id="history"><tr><td colspan="4">Zgjidh filtrat dhe kliko Shfaq lokacionet.</td></tr></tbody></table></div></div>
+ <div class="card"><h2>Diagnostika e GPS-it</h2><p class="muted">Zgjidh një punëtor dhe kontrollo pëlqimin, statusin e llogarisë dhe lokacionin e fundit të ruajtur.</p><button id="diagnose" class="primary">Kontrollo GPS-in e punëtorit</button><div id="diagnosticResult" class="notice">Zgjidh punëtorin për të parë arsyen pse lokacioni nuk shfaqet.</div></div>\n <div class="card"><h2>Historiku</h2><div style="overflow:auto"><table><thead><tr><th>Punëtori</th><th>Koha</th><th>Koordinatat</th><th>Saktësia</th></tr></thead><tbody id="history"><tr><td colspan="4">Zgjidh filtrat dhe kliko Shfaq lokacionet.</td></tr></tbody></table></div></div>
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -121,6 +121,28 @@ async function loadHistory(){
  }catch(e){say("Gabim gjatë ngarkimit të lokacioneve: "+e.message,true);$("history").innerHTML='<tr><td colspan="4">Gabim: '+escapeHtml(e.message)+'</td></tr>';}
  finally{if(refreshButton){refreshButton.disabled=false;refreshButton.textContent=originalButtonText;}}
 }
+$("diagnose").addEventListener("click",async()=>{
+ const workerId=$("workerSelect").value,box=$("diagnosticResult"),button=$("diagnose");
+ if(!workerId){box.textContent="Zgjidh Uranin ose një punëtor tjetër nga lista.";box.className="notice bad";return;}
+ button.disabled=true;button.textContent="Duke kontrolluar...";
+ try{
+  const d=await api("/api/location",{action:"diagnostics",worker_id:workerId});
+  const consent=d.consent;
+  const latest=d.latest;
+  const details=[
+   "Punëtori: "+(d.worker?.full_name||"—"),
+   "Llogaria: "+(d.worker?.is_active===false?"Joaktive":"Aktive"),
+   "Pëlqimi GPS: "+(consent?.consent_granted?"Aktiv":"Joaktiv / mungon"),
+   "Pëlqimi regjistruar: "+(consent?.consent_granted_at?new Date(consent.consent_granted_at).toLocaleString("sq-AL"):"—"),
+   "Lokacioni i fundit: "+(latest?.recorded_at?new Date(latest.recorded_at).toLocaleString("sq-AL"):"Asnjë regjistrim"),
+   "Saktësia: "+(latest?.accuracy_m==null?"—":Math.round(latest.accuracy_m)+" m"),
+   "Burimi: "+(latest?.source||"—"),
+   "Përfundimi: "+d.diagnosis
+  ];
+  box.textContent=details.join("\\n");box.style.whiteSpace="pre-line";box.className="notice "+(latest?"good":"bad");
+ }catch(e){box.textContent="Gabim diagnostikimi: "+e.message;box.className="notice bad";}
+ finally{button.disabled=false;button.textContent="Kontrollo GPS-in e punëtorit";}
+});
 $("refresh").addEventListener("click",loadHistory);
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&watchId!==null){/* tracking remains browser-managed; OS may pause it */}});
 window.addEventListener("pagehide",stopTracking);
