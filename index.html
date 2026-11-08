@@ -623,7 +623,7 @@ async function start(s){
   profile=data;$("auth").classList.add("hidden");
   $("who").textContent=admin()?s.user.email:""; $("topUser").textContent=data.full_name||(admin()?s.user.email:"");
   $("rolepill").textContent=data.role==="admin"?"ADMINISTRATOR":"PUNËTOR";$("enablePushBtn").classList.toggle("hidden",data.role!=="worker");
-  $("adminnav").classList.toggle("hidden",!admin());$("positionsNav").classList.toggle("hidden",!admin());
+  $("adminnav").classList.toggle("hidden",!admin());$("positionsNav").classList.remove("hidden");
   if (admin()) {
    // Admin enters directly; GPS consent and location collection apply only to workers.
    $("gpsgate").classList.add("hidden");$("app").classList.remove("hidden");
