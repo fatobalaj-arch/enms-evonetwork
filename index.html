@@ -698,7 +698,7 @@ async function reviewReport(id,statusValue){
 }
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
- syncWorkerPush,enablePushNotifications,go,changeMyPassword,formProject,formPosition,formReport,filterPositions,filterReportPosition,showPriorityTaskForm,updatePriorityStatus,
+ syncWorkerPush,enablePushNotifications,go,changeMyPassword,formProject,formPosition,formReport,filterPositions,filterReportPosition,showPriorityTaskForm,updatePriorityStatus,toggleDashboardDetail,
  editPositionPrice,togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resetWorkReports,setFinanceMonth
 });
 async function syncWorkerPush(){
