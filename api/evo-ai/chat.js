@@ -22,12 +22,16 @@ module.exports = async function handler(req, res) {
     if (authError || !authData.user) return res.status(401).json({ error: "Sesioni nuk është i vlefshëm." });
 
     const admin = createClient(url, service, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } });
-    const [{ data: profile, error: profileError }, { data: consent, error: consentError }] = await Promise.all([
-      admin.from("profiles").select("id,full_name,role,is_active").eq("id", authData.user.id).maybeSingle(),
-      admin.from("evo_worker_location_consents").select("consent_granted,consent_revoked_at").eq("worker_id", authData.user.id).maybeSingle()
-    ]);
-    if (profileError || !profile || profile.role !== "admin" || profile.is_active === false) return res.status(403).json({ error: "EVO AI është i disponueshëm vetëm për administratorin aktiv." });
-    if (consentError || !consent?.consent_granted || consent.consent_revoked_at) return res.status(403).json({ error: "Duhet të jetë aktiv pëlqimi GPS për të përdorur EVO." });
+    const { data: profile, error: profileError } = await admin
+      .from("profiles")
+      .select("id,full_name,role,is_active")
+      .eq("id", authData.user.id)
+      .maybeSingle();
+    if (profileError || !profile || profile.role !== "admin" || profile.is_active === false) {
+      return res.status(403).json({ error: "EVO AI është i disponueshëm vetëm për administratorin aktiv." });
+    }
+    // EVO AI is an administrator-only reporting assistant; it does not collect
+    // or process a worker's location, so GPS consent is not a prerequisite.
 
     const question = String(req.body?.message || "").trim().slice(0, 5000);
     if (!question) return res.status(400).json({ error: "Shkruaj një pyetje." });
