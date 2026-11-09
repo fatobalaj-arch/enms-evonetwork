@@ -1,0 +1,59 @@
+const {createClient}=require("@supabase/supabase-js");
+const webpush=require("web-push");
+const send=(res,status,body)=>res.status(status).json(body);
+module.exports=async function handler(req,res){
+ res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
+ if(req.method!=="POST"){res.setHeader("Allow","POST");return send(res,405,{error:"Method not allowed"})}
+ const url=process.env.VITE_SUPABASE_URL,anon=process.env.VITE_SUPABASE_ANON_KEY,secret=process.env.SUPABASE_SERVICE_ROLE_KEY||process.env.SUPABASE_SECRET_KEY;
+ if(!url||!anon||!secret)return send(res,503,{error:"Konfigurimi i EVO nuk është i plotë."});
+ try{
+  const token=(req.headers.authorization||"").replace(/^Bearer\\s+/i,"");if(!token)return send(res,401,{error:"Duhet të jeni të kyçur."});
+  const user=createClient(url,anon,{global:{headers:{Authorization:"Bearer "+token}},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+  const {data:auth,error:ae}=await user.auth.getUser(token);if(ae||!auth.user)return send(res,401,{error:"Sesioni nuk është i vlefshëm."});
+  const db=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+  const {data:p,error:pe}=await db.from("profiles").select("id,role,is_active").eq("id",auth.user.id).maybeSingle();
+  if(pe||!p||p.is_active===false||!["admin","worker"].includes(p.role))return send(res,403,{error:"Llogaria nuk është aktive."});
+  if(p.role==="worker"){const {requireGpsConsent}=require("./_gps");const gps=await requireGpsConsent({url,serviceKey:secret,userId:auth.user.id});if(!gps.ok)return send(res,gps.status,{error:gps.error})}
+  const b=req.body||{},action=String(b.action||"");
+  if(action==="list"){
+   let q=db.from("evo_priority_task_updates").select("id,task_id,worker_id,status,accepted_at,started_at,completed_at,updated_at");
+   if(p.role==="worker")q=q.eq("worker_id",auth.user.id);
+   const {data:updates,error:ue}=await q.order("updated_at",{ascending:false});if(ue)throw ue;
+   const ids=[...new Set((updates||[]).map(x=>x.task_id))];if(!ids.length)return send(res,200,{tasks:[],updates:[],workers:[]});
+   const {data:tasks,error:te}=await db.from("evo_priority_tasks").select("id,title,description,location,due_date,created_by,created_at,is_active").in("id",ids).order("created_at",{ascending:false});if(te)throw te;
+   const idsPeople=[...new Set([...(tasks||[]).map(x=>x.created_by),...(updates||[]).map(x=>x.worker_id)])];
+   const {data:people,error:pe2}=await db.from("profiles").select("id,full_name,role,is_active").in("id",idsPeople);if(pe2)throw pe2;
+   return send(res,200,{tasks:tasks||[],updates:updates||[],workers:people||[]});
+  }
+  if(action==="create"){
+   if(p.role!=="admin")return send(res,403,{error:"Vetëm administratori mund të krijojë detyra."});
+   const title=String(b.title||"").trim(),description=String(b.description||"").trim(),location=String(b.location||"").trim();
+   if(title.length<2||title.length>160||description.length>4000||location.length>300)return send(res,400,{error:"Kontrollo titullin, lokacionin dhe përshkrimin."});
+   const {data:workers,error:we}=await db.from("profiles").select("id").eq("role","worker").eq("is_active",true);if(we)throw we;
+   if(!workers?.length)return send(res,409,{error:"Nuk ka punëtorë aktivë."});
+   const due=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+   const {data:task,error:ce}=await db.from("evo_priority_tasks").insert({title,description,location,due_date:due,created_by:auth.user.id}).select("*").single();if(ce||!task)throw ce||new Error("Detyra nuk u krijua.");
+   const {error:ae2}=await db.from("evo_priority_task_updates").insert(workers.map(w=>({task_id:task.id,worker_id:w.id,status:"new"})));
+   if(ae2){await db.from("evo_priority_tasks").delete().eq("id",task.id);throw ae2}
+   let sent=0,failed=0,withoutSubscription=workers.length;
+   if(process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT){
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
+    const {data:subs,error:se}=await db.from("push_subscriptions").select("id,user_id,subscription").in("user_id",workers.map(w=>w.id));
+    if(se){console.error("[EVO priority push subscriptions]",se.message)}
+    else{const targets=subs||[],has=new Set(targets.map(x=>x.user_id));withoutSubscription=workers.filter(w=>!has.has(w.id)).length;const payload=JSON.stringify({title:"🔴 EVO – Detyrë prioritare",body:title+(location?" · "+location:"")+" — duhet të kryhet sot.",url:"/?page=priorities",tag:"evo-priority-"+task.id});for(const s of targets){try{await webpush.sendNotification(s.subscription,payload);sent++}catch(e){failed++;if(e.statusCode===404||e.statusCode===410)await db.from("push_subscriptions").delete().eq("id",s.id)}}}
+   }
+   return send(res,201,{ok:true,task,assigned:workers.length,sent,failed,withoutSubscription});
+  }
+  if(action==="update_status"){
+   if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtori i caktuar mund ta ndryshojë statusin."});
+   const id=String(b.task_id||""),next=String(b.status||"");
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)||!["accepted","in_progress","completed"].includes(next))return send(res,400,{error:"Statusi nuk është i vlefshëm."});
+   const {data:row,error:re}=await db.from("evo_priority_task_updates").select("id,status").eq("task_id",id).eq("worker_id",auth.user.id).maybeSingle();if(re)throw re;if(!row)return send(res,404,{error:"Detyra nuk të është caktuar."});
+   const order={new:0,accepted:1,in_progress:2,completed:3};if(order[next]!==order[row.status]+1)return send(res,409,{error:"Statusi duhet të vazhdojë me radhë. Rifresko detyrën."});
+   const now=new Date().toISOString(),patch={status:next,updated_at:now};if(next==="accepted")patch.accepted_at=now;if(next==="in_progress")patch.started_at=now;if(next==="completed")patch.completed_at=now;
+   const {data:updated,error:ue}=await db.from("evo_priority_task_updates").update(patch).eq("id",row.id).eq("status",row.status).select("id,status,accepted_at,started_at,completed_at,updated_at").maybeSingle();if(ue)throw ue;if(!updated)return send(res,409,{error:"Statusi ndryshoi në një pajisje tjetër. Rifresko."});
+   return send(res,200,{ok:true,update:updated});
+  }
+  return send(res,400,{error:"Veprimi nuk njihet."});
+ }catch(e){console.error("[EVO priority tasks]",{message:e?.message,code:e?.code});return send(res,500,{error:"Veprimi me detyrat prioritare dështoi. Të dhënat ekzistuese nuk u prekën."})}
+};
