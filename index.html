@@ -753,15 +753,18 @@ async function start(s){
  db.auth.onAuthStateChange((event,s)=>{
   if(event==="INITIAL_SESSION")return;
   if(!authBootstrapped){queuedAuthEvent=true;queuedAuthSession=s;return;}
-  if(event==="SIGNED_OUT"||!s){profile=null;session=null;currentGps=null;$("gpsgate").classList.add("hidden");startSession(null);return;}
-  startSession(s);
+  if(event==="SIGNED_OUT"||!s){profile=null;session=null;currentGps=null;$("gpsgate").classList.add("hidden");start(null);return;}
+  // Use the single-flight startup coordinator. Auth callbacks and the initial
+  // session lookup can fire close together on mobile; never run two profile/GPS
+  // checks or two dashboard refreshes for the same access token.
+  start(s);
  });
  db.auth.getSession().then(({data,error})=>{
   authBootstrapped=true;
-  if(error){console.error("[EVO auth bootstrap]",error);startSession(null);authMessage("Sesioni i ruajtur nuk u verifikua. Hyr përsëri; të dhënat e punës nuk preken.",true);return;}
-  startSession(queuedAuthEvent?queuedAuthSession:(data?.session||null));
+  if(error){console.error("[EVO auth bootstrap]",error);start(null);authMessage("Sesioni i ruajtur nuk u verifikua. Hyr përsëri; të dhënat e punës nuk preken.",true);return;}
+  start(queuedAuthEvent?queuedAuthSession:(data?.session||null));
  }).catch(error=>{
-  authBootstrapped=true;console.error("[EVO auth bootstrap]",error);startSession(null);
+  authBootstrapped=true;console.error("[EVO auth bootstrap]",error);start(null);
   authMessage("Nuk u verifikua sesioni. Kontrollo lidhjen dhe provo përsëri.",true);
  });
  };
