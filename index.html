@@ -316,7 +316,7 @@ function stat(label,value,sub="",detailKey=""){
  return '<button type="button" class="card stat-card" aria-label="Hap detajet: '+esc(label)+'" aria-expanded="'+(dashboardOpenDetail===detailKey?'true':'false')+'" onclick="toggleDashboardDetail(this.dataset.detail)" data-detail="'+detailKey+'"><div class="statlabel">'+label+'</div><div class="stat">'+value+'</div><div class="small muted">'+sub+'</div><div class="stat-hint">Shiko detajet ›</div></button>';
 }
 function empty(s){return '<div class="empty">'+s+'</div>'}
-function pill(s){const c=s==="approved"||s===true?"green":s==="rejected"||s===false?"red":"amber";return '<span class="pill '+c+'">'+esc(s===true?"Aktiv":s===false?"Joaktiv":({pending:"Në pritje",approved:"Miratuar",rejected:"Refuzuar",active:"Aktiv",inactive:"Joaktiv"}[s]||s||"—"))+'</span>'}
+function pill(s){const c=s==="approved"||s===true?"green":s==="rejected"||s===false?"red":"amber";return '<span class="pill '+c+'">'+esc(s===true?"Aktiv":s===false?"Joaktiv":({pending:"Në pritje",approved:"Miratuar",rejected:"Refuzuar",active:"Aktiv",inactive:"Joaktiv",paused:"Pezulluar",completed:"Përfunduar"}[s]||s||"—"))+'</span>'}
 function priceFor(id){const x=cache.prices.find(p=>p.position_id===id);return x&&x.price!=null?Number(x.price):null}
 
 function isDropPosition(p){
@@ -370,7 +370,7 @@ function dashboardDetailHtml(){
  const headings={projects:"Projektet aktive",positions:"Pozicionet në katalog",reports:"Raportet në pritje"};
  let body="";
  if(key==="projects"){
-  const active=cache.projects.filter(p=>p.status!=="inactive").sort((x,y)=>String(x.name||"").localeCompare(String(y.name||""),"sq"));
+  const active=cache.projects.filter(p=>p.status==="active").sort((x,y)=>String(x.name||"").localeCompare(String(y.name||""),"sq"));
   body=active.length?'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px">'+active.map(p=>'<article class="card" style="margin:0"><div class="row" style="justify-content:space-between"><b>'+esc(p.name||"Projekt pa emër")+'</b>'+pill(p.status||"active")+'</div><p class="small muted" style="margin:8px 0">'+esc(p.client_name||"Pa klient të caktuar")+'</p><div class="small">Lokacioni: <b>'+esc(p.location||"—")+'</b></div>'+(p.description?'<p class="small muted">'+esc(p.description)+'</p>':"")+'</article>').join("")+'</div>':empty("Nuk ka projekte aktive.");
  }else if(key==="positions"){
   const active=cache.positions.filter(p=>p.is_active!==false).sort((x,y)=>String(x.name||"").localeCompare(String(y.name||""),"sq"));
@@ -386,7 +386,7 @@ function render(){
  if(page==="dashboard"){
   const mine=cache.reports.filter(r=>admin()||r.worker_id===session.user.id);
   v.innerHTML=shell("Përmbledhje","Gjendja aktuale e EVO",admin()?'<button id="evoResetReportsBtn" class="danger" onclick="resetWorkReports()">Mbyll muajin & Reset punimet</button>':"")+
-   '<div class="grid">'+stat("Projekte aktive",cache.projects.filter(x=>x.status!=="inactive").length,"Projektet e regjistruara",admin()?"projects":"")+
+   '<div class="grid">'+stat("Projekte aktive",cache.projects.filter(x=>x.status==="active").length,"Projektet e regjistruara",admin()?"projects":"")+
    (admin()?stat("Pozicione në katalog",cache.positions.filter(x=>x.is_active!==false).length,"Katalogu qendror","positions"):"")+
    stat(admin()?"Punëtorë":"Raportet e mia",admin()?cache.profiles.filter(x=>x.role==="worker").length:mine.length,admin()?"Llogari punëtorësh":"Raportet e dërguara")+
    (admin()?stat("Raporte në pritje",cache.reports.filter(r=>r.status==="pending").length,"Kërkojnë shqyrtim","reports"):"")+'</div>'+dashboardDetailHtml()+
@@ -446,9 +446,9 @@ function renderEvoAi(){
 function projectTable(){
  if(!cache.projects.length)return empty("Nuk ka projekte të regjistruara.");
  const sorted=[...cache.projects].sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"sq"));
- const active=sorted.filter(x=>x.status!=="inactive");
- const inactive=sorted.filter(x=>x.status==="inactive");
- const card=x=>'<div class="card" style="margin:0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="margin:0 0 8px">'+esc(x.name||"Projekt pa emër")+'</h3><div class="small muted">'+esc(x.client_name||"Pa klient të caktuar")+'</div></div>'+pill(x.status||"active")+'</div><div class="row" style="margin-top:12px;gap:18px"><div><div class="small muted">Lokacioni</div><b>'+esc(x.location||"—")+'</b></div><div><div class="small muted">Krijuar</div><b>'+esc(x.created_at?new Date(x.created_at).toLocaleDateString("sq-AL"):"—")+'</b></div></div>'+(x.description?'<p class="small muted" style="margin:12px 0 0">'+esc(x.description)+'</p>':"")+(admin()?'<div class="row" style="margin-top:14px;flex-wrap:wrap"><button onclick="formProject(\''+x.id+'\')">Ndrysho</button><button onclick="toggleProject(\''+x.id+'\','+(x.status==="inactive"?"true":"false")+')">'+(x.status==="inactive"?"Aktivizo":"Çaktivizo")+'</button><button onclick="deleteProject(\''+x.id+'\')">Fshij</button></div>':"")+'</div>';
+ const active=sorted.filter(x=>x.status==="active");
+ const inactive=sorted.filter(x=>x.status!=="active");
+ const card=x=>'<div class="card" style="margin:0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="margin:0 0 8px">'+esc(x.name||"Projekt pa emër")+'</h3><div class="small muted">'+esc(x.client_name||"Pa klient të caktuar")+'</div></div>'+pill(x.status||"active")+'</div><div class="row" style="margin-top:12px;gap:18px"><div><div class="small muted">Lokacioni</div><b>'+esc(x.location||"—")+'</b></div><div><div class="small muted">Krijuar</div><b>'+esc(x.created_at?new Date(x.created_at).toLocaleDateString("sq-AL"):"—")+'</b></div></div>'+(x.description?'<p class="small muted" style="margin:12px 0 0">'+esc(x.description)+'</p>':"")+(admin()?'<div class="row" style="margin-top:14px;flex-wrap:wrap"><button onclick="formProject(\''+x.id+'\')">Ndrysho</button><button onclick="toggleProject(\''+x.id+'\','+(x.status!=="active"?"true":"false")+')">'+(x.status==="active"?"Pezullo":"Aktivizo")+'</button><button onclick="deleteProject(\''+x.id+'\')">Fshij</button></div>':"")+'</div>';
  return '<div class="row" style="margin-bottom:14px"><span class="pill green">Aktive: '+active.length+'</span><span class="pill">Joaktive: '+inactive.length+'</span><span class="small muted">Gjithsej: '+sorted.length+'</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px">'+active.map(card).join("")+'</div>'+(inactive.length?'<h3 style="margin-top:22px">Projektet joaktive</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px">'+inactive.map(card).join("")+'</div>':"");
 }
 function filterPositions(value){
@@ -532,11 +532,11 @@ function recentReportCards(list){
 function formProject(projectId=null){
  const project=projectId?cache.projects.find(p=>p.id===projectId):null;
  const val=k=>esc(project?.[k]||"");
- $("projectform").innerHTML='<div class="card"><h3>'+(project?"Ndrysho projektin":"Projekt i ri")+'</h3><form id="fproject" class="formgrid"><div class="field"><label>Emri i projektit *</label><input name="name" required value="'+val("name")+'" placeholder="Zgjerimi GPON – Talinoc"></div><div class="field"><label>Klienti</label><input name="client_name" value="'+val("client_name")+'" placeholder="Vala / IPKO / tjetër"></div><div class="field"><label>Lokacioni</label><input name="location" value="'+val("location")+'" placeholder="Fshati / zona"></div><div class="field"><label>Statusi</label><select name="status"><option value="active" '+(project?.status!=="inactive"?"selected":"")+'>Aktiv</option><option value="inactive" '+(project?.status==="inactive"?"selected":"")+'>Joaktiv</option></select></div><div class="field full"><label>Përshkrimi</label><textarea name="description">'+val("description")+'</textarea></div><div class="field"><button class="primary">'+(project?"Ruaj ndryshimet":"Ruaj projektin")+'</button> <button type="button" onclick="go(\'projects\')">Anulo</button></div></form></div>';
+ $("projectform").innerHTML='<div class="card"><h3>'+(project?"Ndrysho projektin":"Projekt i ri")+'</h3><form id="fproject" class="formgrid"><div class="field"><label>Emri i projektit *</label><input name="name" required value="'+val("name")+'" placeholder="Zgjerimi GPON – Talinoc"></div><div class="field"><label>Klienti</label><input name="client_name" value="'+val("client_name")+'" placeholder="Vala / IPKO / tjetër"></div><div class="field"><label>Lokacioni</label><input name="location" value="'+val("location")+'" placeholder="Fshati / zona"></div><div class="field"><label>Statusi</label><select name="status"><option value="active" '+(project?.status==="active"||!project?"selected":"")+'>Aktiv</option><option value="paused" '+(project?.status==="paused"?"selected":"")+'>Pezulluar</option><option value="completed" '+(project?.status==="completed"?"selected":"")+'>Përfunduar</option></select></div><div class="field full"><label>Përshkrimi</label><textarea name="description">'+val("description")+'</textarea></div><div class="field"><button class="primary">'+(project?"Ruaj ndryshimet":"Ruaj projektin")+'</button> <button type="button" onclick="go(\'projects\')">Anulo</button></div></form></div>';
  $("fproject").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const payload={name:f.get("name").trim(),client_name:f.get("client_name"),location:f.get("location"),status:f.get("status"),description:f.get("description")};const query=project?db.from("projects").update(payload).eq("id",project.id):db.from("projects").insert(payload);const {error}=await query;if(error)alert("Projekti nuk u ruajt: "+error.message);else{await refresh();go("projects")}};
 }
 async function toggleProject(id,active){
- const {error}=await db.from("projects").update({status:active?"active":"inactive"}).eq("id",id);
+ const {error}=await db.from("projects").update({status:active?"active":"paused"}).eq("id",id);
  if(error){alert("Statusi i projektit nuk u ndryshua: "+error.message);return}
  await refresh();go("projects");
 }
@@ -602,7 +602,7 @@ function filterReportPosition(input){
 }
 
 function formReport(){
- const projects=cache.projects.filter(p=>p.status!=="inactive");
+ const projects=cache.projects.filter(p=>p.status==="active");
  if(!projects.length){$("reportform").innerHTML=msg("Nuk ka projekte aktive. Administratori duhet të regjistrojë projektin e parë.","error");return}
  const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
  const pos=cache.positions.filter(p=>p.is_active!==false);
