@@ -67,10 +67,6 @@ module.exports = async function handler(req, res) {
       return res.status(403).json({ error: "Vetëm administratori aktiv mund të dërgojë ftesa." });
     }
 
-    const { requireGpsConsent } = require("../_gps");
-    const gps = await requireGpsConsent({ url: supabaseUrl, serviceKey: secretKey, userId: userData.user.id });
-    if (!gps.ok) return res.status(gps.status).json({ error: gps.error });
-
     const adminClient = createClient(supabaseUrl, secretKey, {
       auth: {
         autoRefreshToken: false,
