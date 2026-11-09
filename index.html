@@ -749,6 +749,7 @@ async function continueWithGps(){
 async function logoutForGps(){currentGps=null;profile=null;session=null;await db.auth.signOut();$("gpsgate").classList.add("hidden");$("app").classList.add("hidden");$("auth").classList.remove("hidden");}
 $("gpsAllowBtn").addEventListener("click",continueWithGps);
 $("gpsLogoutBtn").addEventListener("click",logoutForGps);
+function evoLandingPage(){return new URLSearchParams(window.location.search).get("page")==="priorities"?"priorities":"dashboard"}
 async function startSession(s){
  session=s;if(!s){profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
  try{
@@ -775,7 +776,7 @@ async function startSession(s){
   if (admin()) {
    // Admin enters directly; GPS consent and location collection apply only to workers.
    $("gpsgate").classList.add("hidden");$("app").classList.remove("hidden");
-   go("dashboard");
+   go(evoLandingPage());
    refresh().catch(error=>console.error("[EVO admin refresh]",error));
   } else {
    // Workers must explicitly consent to GPS before entering. The server remains
@@ -793,7 +794,7 @@ async function startSession(s){
     if(consent?.consent_granted===true&&!consent.consent_revoked_at){
      $("gpsgate").classList.add("hidden");
      $("app").classList.remove("hidden");
-     go("dashboard");
+     go(evoLandingPage());
      refresh().catch(error=>console.error("[EVO worker refresh]",error));
      syncWorkerPush().catch(error=>console.error("[EVO push]",error));
     }else{
