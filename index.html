@@ -436,6 +436,7 @@ function render(){
   if(!admin()){v.innerHTML=msg("Raporti financiar është vetëm për administratorin.","error");return}
   v.innerHTML=shell("Raporti financiar","Përmbledhja mujore e të hyrave, TVSH-së, marrëveshjes dhe shpenzimeve.")+financeSummary();
 
+ }
 }
 function projectTable(){
  if(!cache.projects.length)return empty("Nuk ka projekte të regjistruara.");
