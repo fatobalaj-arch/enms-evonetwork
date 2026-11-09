@@ -688,8 +688,11 @@ async function startSession(s){
   if(!response.ok||!result.profile){
    const detail=result.error||rawResponse.slice(0,500)||"Përgjigjja e serverit ishte bosh.";
    $("app").classList.add("hidden");$("auth").classList.remove("hidden");
-   authMessage("Verifikimi dështoi (HTTP "+response.status+"): "+detail,true);
-   await db.auth.signOut();return
+   authMessage("Verifikimi i llogarisë nuk përfundoi (HTTP "+response.status+"): "+detail+(response.status>=500?". Sesioni u ruajt; provo përsëri pas pak.":""),true);
+   // Keep valid sessions through temporary API/server failures. Only clear a
+   // session when the server definitively rejects or disables the account.
+   if([401,403,404].includes(response.status))await db.auth.signOut();
+   return
   }
   if(session?.access_token!==s.access_token)return;
   const data=result.profile;
@@ -744,8 +747,23 @@ async function start(s){
  activeStartupPromise=startSession(s).then(()=>{if(activeStartupToken===token&&profile&&session?.access_token===token)completedStartupToken=token;}).finally(()=>{if(activeStartupToken===token)activeStartupPromise=null;});
  return activeStartupPromise;
 }
-db.auth.onAuthStateChange((_event,s)=>{if(s&&!profile)setTimeout(()=>start(s),0);if(!s){profile=null;session=null;currentGps=null;$("gpsgate").classList.add("hidden");start(null)}});
-db.auth.getSession().then(({data})=>start(data.session));
+// Queue auth events until the initial stored session is read. This prevents a late
+ // empty getSession() result from overriding a successful sign-in on mobile.
+ let authBootstrapped=false,queuedAuthEvent=false,queuedAuthSession=null;
+ db.auth.onAuthStateChange((event,s)=>{
+  if(event==="INITIAL_SESSION")return;
+  if(!authBootstrapped){queuedAuthEvent=true;queuedAuthSession=s;return;}
+  if(event==="SIGNED_OUT"||!s){profile=null;session=null;currentGps=null;$("gpsgate").classList.add("hidden");start(null);return;}
+  start(s);
+ });
+ db.auth.getSession().then(({data,error})=>{
+  authBootstrapped=true;
+  if(error){console.error("[EVO auth bootstrap]",error);start(null);authMessage("Sesioni i ruajtur nuk u verifikua. Hyr përsëri; të dhënat e punës nuk preken.",true);return;}
+  start(queuedAuthEvent?queuedAuthSession:(data?.session||null));
+ }).catch(error=>{
+  authBootstrapped=true;console.error("[EVO auth bootstrap]",error);start(null);
+  authMessage("Nuk u verifikua sesioni. Kontrollo lidhjen dhe provo përsëri.",true);
+ });
  };
  // Startup failsafe: show a recoverable message instead of leaving a blank screen.
  setTimeout(()=>{const auth=document.getElementById("auth"),app=document.getElementById("app"),box=document.getElementById("authmsg");if(auth&&app&&auth.classList.contains("hidden")&&app.classList.contains("hidden")){auth.classList.remove("hidden");if(box)box.innerHTML="<div class=\\"notice error\\">Hapja po zgjat më shumë se zakonisht. Kontrollo internetin dhe provo përsëri. Nëse problemi vazhdon, rifresko EVO.</div>";}},20000);
