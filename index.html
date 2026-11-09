@@ -358,9 +358,89 @@ function renderInstallations(){
   return '<article class="card"><div class="row" style="justify-content:space-between"><h3>'+esc(o.customer_name)+'</h3><span class="pill '+(o.status==="completed"?"green":o.status==="not_possible"?"red":"amber")+'">'+installationStatus(o.status)+'</span></div><div>'+esc(o.area||"")+' · '+esc(o.address||"")+'</div><div class="small">Tel: '+esc(o.phone||"—")+' · '+esc(o.service_type||"Internet + TV")+'</div>'+config+(worker?'<div class="small muted">E marrë nga '+esc(worker.full_name||"punëtor")+'</div>':"")+(o.comment?'<div class="notice">'+esc(o.comment)+'</div>':"")+'<details><summary>Materialet / shpenzimet ('+entries.length+')</summary><ul>'+entries.map(x=>'<li>'+esc(x.description)+' — '+esc(x.quantity)+' '+esc(x.unit)+(x.amount!=null?' · '+x.amount+' €':"")+'</li>').join("")+'</ul></details><div class="row" style="margin-top:10px">'+action+'</div></article>';
  }).join("")||empty("Nuk ka instalime të disponueshme.");
 }
+
+let installImportBusy=false;
+function installImportScript(url,globalName){
+ return new Promise((resolve,reject)=>{
+  if(window[globalName])return resolve(window[globalName]);
+  const script=document.createElement("script");script.src=url;script.async=true;
+  script.onload=()=>window[globalName]?resolve(window[globalName]):reject(Error("Biblioteka nuk u ngarkua."));
+  script.onerror=()=>reject(Error("Nuk u ngarkua biblioteka. Kontrollo internetin."));
+  document.head.appendChild(script);
+ });
+}
+function installNormalizeHeader(value){return String(value||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()}
+function installMapRecords(rows){
+ const aliases={
+  customer_name:["emri dhe mbiemri","emri mbiemri","emri i klientit","emri klientit","klienti","abonenti","customer name","full name","name","emri"],
+  address:["adresa e instalimit","adresa","address","rruga","lokacioni"],
+  area:["fshati","zona","qyteti","vendbanimi","area","region"],
+  phone:["nr telefoni","nr tel","telefoni","telefon","phone","mobile","kontakt"],
+  external_order_no:["numri i porosise","nr porosise","nr i porosise","order id","order no","porosia","id porosise"],
+  service_type:["sherbimi","lloji i sherbimit","service","paketa","produkti"],
+  ott_username:["ott username","username ott","ott user"],
+  ott_code:["kodi ott","ott code","ott password"]
+ };
+ const normalized=rows.map(row=>Object.fromEntries(Object.entries(row).map(([key,value])=>[installNormalizeHeader(key),String(value??"").trim()])));
+ return normalized.filter(row=>Object.values(row).some(Boolean)).map(row=>{
+  const order={};for(const [key,names] of Object.entries(aliases)){const match=names.find(name=>row[installNormalizeHeader(name)]!==undefined);order[key]=match?row[installNormalizeHeader(match)]:""}
+  return order;
+ });
+}
+function installParseCsv(text){
+ const records=[],rows=[];let field="",row=[],quoted=false;
+ for(let i=0;i<text.length;i++){const ch=text[i];if(ch==='"'){if(quoted&&text[i+1]==='"'){field+='"';i++}else quoted=!quoted}else if(ch===','&&!quoted){row.push(field);field=""}else if((ch==='\n'||ch==='\r')&&!quoted){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(field);rows.push(row);row=[];field=""}else field+=ch}
+ row.push(field);if(row.some(x=>x.trim()))rows.push(row);
+ const head=rows.shift()||[];for(const cells of rows)records.push(Object.fromEntries(head.map((key,i)=>[key,cells[i]||""])));return records;
+}
+async function installReadUpload(file){
+ const name=file.name.toLowerCase();
+ if(file.size>12*1024*1024)throw Error("Skedari duhet të jetë më i vogël se 12 MB.");
+ if(/\.(xlsx|xls)$/.test(name)){
+  const XLSX=await installImportScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js","XLSX");
+  const wb=XLSX.read(await file.arrayBuffer(),{type:"array",raw:true});
+  return installMapRecords(wb.SheetNames.flatMap(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:"",raw:false})));
+ }
+ if(/\.csv$/.test(name))return installMapRecords(installParseCsv(await file.text()));
+ if(!(/\.(png|jpg|jpeg|webp|pdf)$/.test(name)))throw Error("Lejohen JPG, PNG, WEBP, PDF, XLSX dhe CSV.");
+ let imageFiles=[file];
+ if(name.endsWith(".pdf")){
+  const pdfjs=await installImportScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js","pdfjsLib");
+  pdfjs.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;
+  if(pdf.numPages>8)throw Error("PDF mund të ketë maksimum 8 faqe për një ngarkim.");
+  imageFiles=[];for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n),viewport=page.getViewport({scale:2}),canvas=document.createElement("canvas");canvas.width=viewport.width;canvas.height=viewport.height;await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;imageFiles.push(canvas)}
+ }
+ const Tesseract=await installImportScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js","Tesseract");
+ const worker=await Tesseract.createWorker("eng");
+ let text="";
+ try{for(const image of imageFiles){const result=await worker.recognize(image);text+="\n"+result.data.text}}finally{await worker.terminate()}
+ // OCR text varies by Telekom document. Never silently guess which lines are clients.
+ const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const preview=document.getElementById("installOcrText");
+ if(preview){preview.value=text.trim();preview.closest(".field").classList.remove("hidden")}
+ return lines.map(line=>({customer_name:"",address:"",area:"",phone:"",external_order_no:"",service_type:"",ott_username:"",ott_code:"",_ocr_line:line}));
+}
+async function importInstallationFile(input){
+ const file=input.files?.[0];if(!file||installImportBusy)return;
+ installImportBusy=true;const status=document.getElementById("installImportStatus");if(status)status.textContent="Duke lexuar "+file.name+"…";
+ try{
+  const rows=await installReadUpload(file);
+  if(!rows.length)throw Error("Nuk u gjet asnjë rresht.");
+  const root=document.getElementById("installRows");root.innerHTML="";installationDraftRows=0;
+  const cap=Math.min(rows.length,300);
+  for(const order of rows.slice(0,cap)){
+   addInstallRow();const fields=root.lastElementChild;
+   for(const [key,value] of Object.entries(order)){const el=fields.querySelector('[name="'+key+'"]');if(el){if(el.tagName==="SELECT"&&![...el.options].some(o=>o.value===value))el.add(new Option(value,value));el.value=value}}
+   if(order._ocr_line){const note=document.createElement("div");note.className="notice";note.textContent="Teksti i lexuar (kontrollo dhe plotëso emrin): "+order._ocr_line;fields.appendChild(note)}
+  }
+  if(status)status.textContent="U lexuan "+rows.length+" rreshta. Kontrollo secilin para ruajtjes."+(rows.length>cap?" U shfaqën vetëm 300 të parët.":"")+(rows.some(x=>x._ocr_line)?" Fotografia/PDF kërkon ndarjen dhe verifikimin manual të klientëve.":"");
+ }catch(e){if(status)status.textContent="Ngarkimi dështoi: "+(e.message||e)}
+ finally{installImportBusy=false;input.value=""}
+}
 function showInstallationForm(){
  if(!admin())return;installationDraftRows=0;
- $("installationForm").innerHTML='<div class="card"><h3>Listë e re / instalime shtesë</h3><form id="if" class="formgrid"><div class="field"><label>Emri i listës</label><input name="title" value="Instalimet Telekomi" required></div><div class="field"><label>Burimi</label><input name="source" value="Telekomi"></div><div class="field"><label>Data</label><input name="received_on" type="date" value="'+new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Pristina"})+'"></div><div class="field full"><div id="installRows"></div><button type="button" onclick="addInstallRow()">+ Shto klient</button></div><div class="field"><button class="primary">Ruaj listën</button></div></form></div>';
+ $("installationForm").innerHTML='<div class="card"><h3>Listë e re / instalime shtesë</h3><form id="if" class="formgrid"><div class="field"><label>Emri i listës</label><input name="title" value="Instalimet Telekomi" required></div><div class="field"><label>Burimi</label><input name="source" value="Telekomi"></div><div class="field"><label>Data</label><input name="received_on" type="date" value="'+new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Pristina"})+'"></div><div class="field full"><label>Ngarko fotografi, PDF ose Excel</label><input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,.xlsx,.xls,.csv,image/*,application/pdf" onchange="importInstallationFile(this)"><div class="small muted" id="installImportStatus">Leximi nga fotografia kërkon kontroll manual. Asgjë nuk ruhet pa shtypur Ruaj listën.</div></div><div class="field full hidden"><label>Teksti origjinal i lexuar nga foto/PDF</label><textarea id="installOcrText" rows="6" readonly></textarea></div><div class="field full"><div id="installRows"></div><button type="button" onclick="addInstallRow()">+ Shto klient</button></div><div class="field"><button class="primary">Ruaj listën</button></div></form></div>';
  addInstallRow();
  $("if").onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector("button.primary");b.disabled=true;try{const d=new FormData(f),orders=[...f.querySelectorAll(".install-row")].map(x=>Object.fromEntries(new FormData(x).entries())).filter(x=>x.customer_name?.trim());if(!orders.length)throw Error("Shto së paku një klient.");const batch=await installationApi({action:"create_batch",title:d.get("title"),source:d.get("source"),received_on:d.get("received_on")});await installationApi({action:"add_orders",batch_id:batch.batch.id,orders});alert("U ruajt lista me "+orders.length+" porosi. Publikoje te listat.");await refresh();go("installations")}catch(x){alert(x.message||"Gabim");b.disabled=false}};
 }
@@ -795,7 +875,7 @@ async function reviewReport(id,statusValue){
 }
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
- syncWorkerPush,enablePushNotifications,go,changeMyPassword,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,setInstallStatus,addInstallEntry,reopenInstall,formPosition,formReport,filterPositions,filterReportPosition,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,
+ syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,setInstallStatus,addInstallEntry,reopenInstall,formPosition,formReport,filterPositions,filterReportPosition,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,
  editPositionPrice,togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resetWorkReports,setFinanceMonth
 });
 async function syncWorkerPush(){
