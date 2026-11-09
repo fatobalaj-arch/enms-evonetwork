@@ -343,7 +343,10 @@ function workerPriorityPanelHtml(){
 
 let installationDraftRows=1;
 function installationStatus(s){return ({available:"E lirë",claimed:"E marrë",in_progress:"Në proces",completed:"E kryer",not_possible:"S'bëhet instalimi"}[s]||s)}
+let installationRefreshTimer=null;
 function renderInstallations(){
+ if(installationRefreshTimer)clearInterval(installationRefreshTimer);
+ installationRefreshTimer=setInterval(()=>{if(page==="installations")refresh().catch(e=>console.error("[EVO installations auto-refresh]",e))},30000);
  const v=$("view"),a=admin();
  v.innerHTML=shell("Instalimet",a?"Listat ditore të Telekomit dhe instalimet shtesë.":"Zgjedh një instalim të lirë dhe raporto realizimin.",a?'<button class="primary" onclick="showInstallationForm()">+ Listë / shtesë e re</button>':'<button onclick="refresh().then(()=>go(\'installations\'))">↻ Rifresko</button>')+(cache.installationError?msg(cache.installationError,"error"):"")+(a?'<div id="installationForm"></div><div class="card"><h3>Listat e publikuara dhe draftet</h3><div id="installationBatches"></div></div>':"")+'<div class="card"><h3>'+(a?"Të gjitha porositë":"Instalimet e lira dhe të miat")+'</h3><div id="installationCards"></div></div>';
  if(a){$("installationBatches").innerHTML=cache.installationBatches.map(b=>{const n=cache.installations.filter(x=>x.batch_id===b.id).length;return '<div class="row" style="justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)"><div><b>'+esc(b.title)+'</b><div class="small muted">'+esc(b.received_on)+' · '+n+' porosi</div></div>'+(b.is_published?'<span class="pill green">Publikuar</span>':'<button class="primary" onclick="publishInstallations(\''+b.id+'\')">Publiko</button>')+'</div>'}).join("")||empty("Nuk ka lista.") }
