@@ -348,7 +348,19 @@ function renderInstallations(){
  if(installationRefreshTimer)clearInterval(installationRefreshTimer);
  installationRefreshTimer=setInterval(()=>{if(page==="installations")refresh().catch(e=>console.error("[EVO installations auto-refresh]",e))},30000);
  const v=$("view"),a=admin();
- v.innerHTML=shell("Instalimet",a?"Listat ditore të Telekomit dhe instalimet shtesë.":"Zgjedh një instalim të lirë dhe raporto realizimin.",a?'<button class="primary" onclick="showInstallationForm()">+ Listë / shtesë e re</button>':'<button onclick="refresh().then(()=>go(\'installations\'))">↻ Rifresko</button>')+(cache.installationError?msg(cache.installationError,"error"):"")+(a?'<div id="installationForm"></div><div class="card"><h3>Listat e publikuara dhe draftet</h3><div id="installationBatches"></div></div>':"")+'<div class="card"><h3>'+(a?"Të gjitha porositë":"Instalimet e lira dhe të miat")+'</h3><div id="installationCards"></div></div>';
+ v.innerHTML=shell("Instalimet",a?"Listat ditore të Telekomit dhe instalimet shtesë.":"Zgjedh një instalim të lirë dhe raporto realizimin.",a?'<button id="newInstallationBtn" class="primary" type="button">+ Listë / shtesë e re</button>':'<button type="button" onclick="refresh().then(()=>go(\'installations\'))">↻ Rifresko</button>')+(cache.installationError?msg(cache.installationError,"error"):"")+(a?'<div id="installationForm"></div><div class="card"><h3>Listat e publikuara dhe draftet</h3><div id="installationBatches"></div></div>':"")+'<div class="card"><h3>'+(a?"Të gjitha porositë":"Instalimet e lira dhe të miat")+'</h3><div id="installationCards"></div></div>';
+ const newInstallationBtn=$("newInstallationBtn");
+ if(newInstallationBtn)newInstallationBtn.addEventListener("click",()=>{
+  try{
+   const formRoot=$("installationForm");
+   if(!formRoot)throw new Error("Formulari i listës nuk u gjet në faqe.");
+   showInstallationForm();
+   formRoot.scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(error){
+   console.error("[EVO open installation form]",error);
+   alert("Nuk u hap formulari: "+(error?.message||"Gabim i panjohur")+". Rifresko faqen dhe provo përsëri.");
+  }
+ });
  if(a){$("installationBatches").innerHTML=cache.installationBatches.map(b=>{const n=cache.installations.filter(x=>x.batch_id===b.id).length;return '<div class="row" style="justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)"><div><b>'+esc(b.title)+'</b><div class="small muted">'+esc(b.received_on)+' · '+n+' porosi</div></div>'+(b.is_published?'<span class="pill green">Publikuar</span>':'<button class="primary" onclick="publishInstallations(\''+b.id+'\')">Publiko</button>')+'</div>'}).join("")||empty("Nuk ka lista.") }
  const orders=cache.installations.filter(o=>a||o.status==="available"||o.claimed_by===session.user.id);
  $("installationCards").innerHTML=orders.map(o=>{
