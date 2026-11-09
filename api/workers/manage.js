@@ -20,7 +20,7 @@ module.exports = async function handler(req, res) {
   try {
     if(req.method==="POST" && body.action==="login") {
       if(!secret) return res.status(503).json({error:"Shërbimi i hyrjes nuk është konfiguruar."});
-      const identity=String(body.identity||"").trim().replace(/\\s+/g," ");
+      const identity=String(body.identity||"").trim().replace(/\s+/g," ");
       const password=String(body.password||"");
       if(!identity||!password) return res.status(400).json({error:"Plotëso emrin/emailin dhe fjalëkalimin."});
       let email=identity.toLowerCase();
