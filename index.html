@@ -32,21 +32,6 @@ button.primary:hover{background:#08b848}
 th,td{border-bottom-color:rgba(226,28,43,.6)}
 .nav button .navicon{background:#d7192d;color:#050505}
 @media(max-width:850px){
- /* Stack report rows into readable mobile cards; keep finance tables horizontally scrollable. */
- #view{min-width:0;width:100%;overflow-x:hidden}
- #view .card,#view .tablewrap{min-width:0;max-width:100%;width:100%;box-sizing:border-box}
- #view .tablewrap:has(tr.report-row){overflow-x:hidden}
- #view .tablewrap:has(tr.report-row) table{display:block;width:100%;min-width:0;table-layout:fixed}
- #view .tablewrap:has(tr.report-row) thead{display:none}
- #view .tablewrap:has(tr.report-row) tbody{display:block;width:100%}
- #view .tablewrap tr.report-row{display:block;width:100%;box-sizing:border-box;margin:0 0 14px;padding:8px 12px;border:1px solid rgba(226,28,43,.55);border-radius:12px;background:rgba(8,8,12,.94)}
- #view .tablewrap tr.report-row td{display:grid;grid-template-columns:minmax(88px,30%) minmax(0,1fr);gap:9px;width:100%;box-sizing:border-box;padding:9px 2px;border-bottom:1px solid rgba(226,28,43,.22);font-size:13px;overflow-wrap:anywhere;word-break:break-word}
- #view .tablewrap tr.report-row td:last-child{border-bottom:0}
- #view .tablewrap tr.report-row td::before{content:attr(data-label);font-size:10px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#b9aeb2}
- #view .tablewrap tr.report-row .report-detail{line-height:1.5}
- #view .tablewrap:has(tr:not(.report-row)){overflow-x:auto}
-}
-@media(max-width:850px){
  /* Keep the mobile drawer above the page instead of letting it push the page down. */
  #app>.side{position:fixed;inset:0 auto 0 0;width:min(calc(100vw - 56px),280px);height:100dvh;max-height:100dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;z-index:20;padding:18px 14px calc(18px + env(safe-area-inset-bottom));gap:10px;background:#090b10;border-right:1px solid rgba(226,28,43,.5);box-shadow:18px 0 44px rgba(0,0,0,.5)}
  #app>.side:not(.open){display:none}
@@ -341,7 +326,7 @@ function reportTable(list){
   const project=cache.projects.find(p=>p.id===r.project_id);
   const worker=cache.profiles.find(p=>p.id===r.worker_id);
   const detail=items.map(i=>{const p=cache.positions.find(x=>x.id===i.position_id);const rawName=p?.name||"Pozicion";const shownName=admin()?rawName:shortWorkerPositionName(rawName);return shownName+": "+i.quantity+" "+(i.unit||p?.unit||"");}).join("; ");
-  return '<tr class="report-row"><td data-label="Data">'+esc(r.report_date||"—")+'</td><td data-label="Punëtori">'+esc(worker?.full_name||worker?.email||"—")+'</td><td data-label="Projekti">'+esc(project?.name||"—")+'</td><td data-label="Përshkrimi / pozicionet" class="report-detail">'+esc(detail||r.description||"—")+'</td><td data-label="Statusi">'+pill(r.status||"pending")+'</td><td data-label="Veprime"><div class="actions">'+(admin()&&r.status==="pending"?'<button onclick="reviewReport(\\''+r.id+'\\',\\'approved\\')">Mirato</button><button class="danger" onclick="reviewReport(\\''+r.id+'\\',\\'rejected\\')">Refuzo</button>':"")+'</div></td></tr>';
+  return '<tr><td>'+esc(r.report_date||"—")+'</td><td>'+esc(worker?.full_name||worker?.email||"—")+'</td><td>'+esc(project?.name||"—")+'</td><td>'+esc(detail||r.description||"—")+'</td><td>'+pill(r.status||"pending")+'</td><td><div class="actions">'+(admin()&&r.status==="pending"?'<button onclick="reviewReport(\''+r.id+'\',\'approved\')">Mirato</button><button class="danger" onclick="reviewReport(\''+r.id+'\',\'rejected\')">Refuzo</button>':"")+'</div></td></tr>';
  }).join("")+'</tbody></table>';
 }
 function formProject(projectId=null){
