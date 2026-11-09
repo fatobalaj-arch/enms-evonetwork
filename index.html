@@ -766,7 +766,7 @@ async function startSession(s){
   go(evoLandingPage());
   refresh().catch(error=>console.error("[EVO session refresh]",error));
   if(data.role==="worker")syncWorkerPush().catch(error=>console.error("[EVO push]",error));
- }catch(err){$("app").classList.add("hidden");$("auth").classList.remove("hidden");authMessage("Gabim gjatë verifikimit të profilit. Rifresko faqen dhe provo përsëri.",true);}
+ }catch(err){console.error("[EVO startSession]",err);$("app").classList.add("hidden");$("auth").classList.remove("hidden");authMessage("Gabim gjatë hapjes së profilit: "+String(err?.message||err||"Gabim i panjohur")+". Të dhënat nuk janë prekur. Provo përsëri.",true);}
 }
 let activeStartupToken=null,activeStartupPromise=null,completedStartupToken=null;
 async function start(s){
