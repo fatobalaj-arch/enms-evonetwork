@@ -1,4 +1,5 @@
 const { createClient } = require("@supabase/supabase-js");
+const webpush = require("web-push");
 const send=(res,status,body)=>res.status(status).json(body);
 const clean=(v,max=500)=>String(v??"").trim().slice(0,max);
 module.exports=async function handler(req,res){
@@ -53,7 +54,16 @@ module.exports=async function handler(req,res){
    const now=new Date().toISOString();
    const {data:orders,error:oe}=await db.from("evo_installations").update({published_at:now,updated_at:now}).eq("batch_id",id).is("published_at",null).select("id");if(oe)throw oe;
    const {error:ue}=await db.from("evo_installation_batches").update({is_published:true,published_at:now}).eq("id",id);if(ue)throw ue;
-   return send(res,200,{published:orders?.length||0});
+   let sent=0,failed=0;
+   if((orders||[]).length&&process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT){
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
+    const {data:workers,error:we}=await db.from("profiles").select("id").eq("role","worker").eq("is_active",true);
+    if(!we&&workers?.length){
+     const {data:subs,error:se}=await db.from("push_subscriptions").select("id,user_id,subscription").in("user_id",workers.map(w=>w.id));
+     if(!se)for(const sub of (subs||[])){try{await webpush.sendNotification(sub.subscription,JSON.stringify({title:"EVO – Instalime të reja",body:(orders.length)+" porosi të reja nga Telekomi janë publikuar.",url:"/?page=installations",tag:"evo-installations-"+id}));sent++}catch(err){failed++;if(err.statusCode===404||err.statusCode===410)await db.from("push_subscriptions").delete().eq("id",sub.id)}}
+    }
+   }
+   return send(res,200,{published:orders?.length||0,sent,failed});
   }
   if(action==="claim"){
    if(admin||profile.role!=="worker")return send(res,403,{error:"Vetëm punëtori mund të marrë instalimin."});
