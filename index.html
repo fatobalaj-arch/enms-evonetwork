@@ -33,8 +33,16 @@ th,td{border-bottom-color:rgba(226,28,43,.6)}
 .nav button .navicon{background:#d7192d;color:#050505}
 @media(max-width:850px){
  /* Keep the mobile drawer above the page instead of letting it push the page down. */
- #app>.side{position:fixed;inset:0 auto 0 0;width:min(82vw,290px);height:100dvh;max-height:100dvh;overflow-y:auto;z-index:20}
+ #app>.side{position:fixed;inset:0 auto 0 0;width:min(calc(100vw - 56px),280px);height:100dvh;max-height:100dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;z-index:20;padding:18px 14px calc(18px + env(safe-area-inset-bottom));gap:10px;background:#090b10;border-right:1px solid rgba(226,28,43,.5);box-shadow:18px 0 44px rgba(0,0,0,.5)}
  #app>.side:not(.open){display:none}
+ #app>.side .brand{padding:6px 8px 16px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:4px}
+ #app>.side .brand .logo{background:#e21c2b;color:#fff;border-radius:12px}
+ #app>.side .navlabel{padding:12px 12px 6px;color:#8994a6;font-size:11px}
+ #app>.side .nav button{min-height:50px;padding:11px 12px;margin:3px 0;border-radius:12px;font-size:15px;font-weight:650;letter-spacing:.1px}
+ #app>.side .nav button.active{background:linear-gradient(90deg,rgba(226,28,43,.24),rgba(226,28,43,.08));box-shadow:inset 3px 0 #e21c2b;color:#fff}
+ #app>.side .sidefoot{margin-top:24px;padding:14px 4px 4px;border-top:1px solid rgba(255,255,255,.08)}
+ #app>.side .sidefoot button{min-height:48px;border-radius:12px}
+ #app>.side .sidefoot #who{overflow-wrap:anywhere;padding:0 4px 8px}
  #app>.side.open{display:flex;background:#07080d;box-shadow:12px 0 36px rgba(0,0,0,.55)}
  #app.menu-open::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:19;pointer-events:auto}
  #app>.side.open{z-index:20}
@@ -107,10 +115,10 @@ $("backLogin").onclick=()=>{$("signupform").classList.add("hidden");$("loginform
 $("loginform").onsubmit=async e=>{e.preventDefault();const btn=$("loginform").querySelector("button[type=submit],button:not([type])");const identity=$("email").value.trim();const password=$("password").value;authMessage("");if(btn){btn.disabled=true;btn.textContent="Duke verifikuar..."}try{if(identity.includes("@")){const {error}=await db.auth.signInWithPassword({email:identity,password});if(error)throw new Error(error.message==="Invalid login credentials"?"Emaili ose fjalëkalimi nuk përputhet me llogarinë.":("Hyrja dështoi: "+error.message))}else{const response=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"login",identity,password})});let result={};try{result=await response.json()}catch(_){}if(!response.ok||!result.session)throw new Error(result.error||"Hyrja dështoi.");const {error}=await db.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});if(error)throw new Error("Sesioni nuk u aktivizua: "+error.message)}}catch(err){authMessage(err.message||"Hyrja dështoi. Provo përsëri.",true);$("email").value=identity;$("password").value=password}finally{if(btn){btn.disabled=false;btn.textContent="Hyr në sistem"}}};
 $("signupform").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signUp({email:$("newemail").value.trim().toLowerCase(),password:$("newpass").value});if(error)authMessage(error.message,true);else authMessage("Regjistrimi u krye. Nëse kërkohet, konfirmo emailin dhe pastaj hyr në sistem.")};
 $("logout").onclick=()=>db.auth.signOut();
-$("menuBtn").onclick=()=>{const open=$("sidebar").classList.toggle("open");$("app").classList.toggle("menu-open",open)};$("app").addEventListener("click",e=>{if(e.target===$("app")&&$("app").classList.contains("menu-open")){$("sidebar").classList.remove("open");$("app").classList.remove("menu-open")}});
+$("menuBtn").onclick=()=>{const open=$("sidebar").classList.toggle("open");$("app").classList.toggle("menu-open",open);if(open){$("sidebar").scrollTop=0;document.body.style.overflow="hidden"}else{document.body.style.overflow=""}};$("app").addEventListener("click",e=>{if(e.target===$("app")&&$("app").classList.contains("menu-open")){$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow=""}});
 $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dataset.page)};
 function go(p){
- page=p;$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");
+ page=p;$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",projects:"Projektet",positions:"Katalogu i pozicioneve",workers:"Punëtorët",evoai:"EVO AI"};
  $("topTitle").textContent=names[p]||p;render();
