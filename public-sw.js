@@ -4,7 +4,7 @@ self.addEventListener("push",event=>{let data={};try{data=event.data?event.data.
   icon:"/icon-192.png",
   badge:"/icon-192.png",
   data:{url:data.url||"/"},
-  tag:"evonetwork-daily-report",
+  tag:data.tag||"evonetwork-daily-report",
   renotify:false
  }));
 });
