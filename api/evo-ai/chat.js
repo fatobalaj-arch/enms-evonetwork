@@ -33,7 +33,7 @@ module.exports = async function handler(req, res) {
     if (!question) return res.status(400).json({ error: "Shkruaj një pyetje." });
     if (!openaiKey) return res.status(503).json({ error: "Moduli EVO AI është gati, por mungon OPENAI_API_KEY në Vercel. Shto çelësin privat në Environment Variables dhe ridisloko Preview." });
 
-    const [projects, workers, reports, items, positions, teams] = await Promise.all([
+    const [projects, workers, reports, items, positions] = await Promise.all([
       admin.from("projects").select("id,name,status,location").limit(100),
       admin.from("profiles").select("id,full_name,is_active").eq("role", "worker").limit(100),
       admin.from("work_reports").select("id,worker_id,project_id,report_date,status,description,created_at").order("report_date", { ascending: false }).limit(250),
