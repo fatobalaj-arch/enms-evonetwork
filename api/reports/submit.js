@@ -46,7 +46,8 @@ module.exports = async function handler(req, res) {
     if (!uuid.test(projectId)) {
       return res.status(400).json({ error: "Projekti nuk është i vlefshëm." });
     }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(reportDate) || !Number.isFinite(Date.parse(reportDate + "T00:00:00Z"))) {
+    const parsedReportDate = new Date(reportDate + "T00:00:00Z");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(reportDate) || !Number.isFinite(parsedReportDate.getTime()) || parsedReportDate.toISOString().slice(0, 10) !== reportDate) {
       return res.status(400).json({ error: "Data e raportit nuk është e vlefshme." });
     }
     if (!Array.isArray(items) || items.length < 1 || items.length > 100) {
@@ -78,7 +79,7 @@ module.exports = async function handler(req, res) {
     if (!project) {
       return res.status(400).json({ error: "Projekti i zgjedhur nuk u gjet në databazë. Rifresko listën e projekteve dhe zgjidhe përsëri." });
     }
-    if (project.status === "inactive") {
+    if (project.status !== "active") {
       return res.status(400).json({ error: "Projekti '" + (project.name || "") + "' është joaktiv. Administratori duhet ta aktivizojë." });
     }
 
