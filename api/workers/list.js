@@ -42,10 +42,6 @@ module.exports = async function handler(req, res) {
       return res.status(403).json({ error: "Autorizimi i administratorit dështoi.", endpoint: "workers-list-v1" });
     }
 
-    const { requireGpsConsent } = require("../_gps");
-    const gps = await requireGpsConsent({ url, serviceKey, userId: authData.user.id });
-    if (!gps.ok) return res.status(gps.status).json({ error: gps.error });
-
     const { data: profiles, error } = await admin
       .from("profiles")
       .select("id,email,full_name,role,is_active,created_at")
