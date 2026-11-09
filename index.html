@@ -494,12 +494,43 @@ async function installReadUpload(file){
  if(orders.length)return orders;
  throw Error("Teksti u lexua, por rreshtat e tabelës nuk u ndanë me siguri. Provo skedarin origjinal Excel për import të saktë.");
 }
+function installIdentityValue(value){
+ return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+}
+function installOrderIdentity(order){
+ const phone=String(order.phone||"").replace(/\D/g,"");
+ if(phone.length>=8)return "phone:"+phone;
+ const ott=installIdentityValue(order.ott_username);
+ if(ott.length>=6)return "ott:"+ott;
+ const name=installIdentityValue(order.customer_name);
+ const area=installIdentityValue(order.area);
+ const address=installIdentityValue(order.address);
+ if(name.length>=5&&(area||address))return "person:"+name+"|"+area+"|"+address;
+ return "";
+}
+function installDeduplicateOrders(orders){
+ const unique=new Map();let duplicates=0,unmatched=0;
+ for(const source of orders){
+  const order={...source},key=installOrderIdentity(order);
+  if(!key){unmatched++;unique.set("unmatched:"+unmatched,order);continue}
+  if(!unique.has(key)){unique.set(key,order);continue}
+  duplicates++;
+  const old=unique.get(key);
+  for(const [field,value] of Object.entries(order)){
+   if(value!==undefined&&value!==null&&String(value).trim()&&(!old[field]||String(old[field]).trim().length<String(value).trim().length))old[field]=value;
+  }
+  unique.set(key,old);
+ }
+ return {orders:[...unique.values()],duplicates,unmatched};
+}
 async function importInstallationFile(input){
- const file=input.files?.[0];if(!file||installImportBusy)return;
- installImportBusy=true;const status=document.getElementById("installImportStatus");if(status)status.textContent="Duke lexuar "+file.name+" me njohje shqip/anglisht…";
+ const files=[...(input.files||[])];if(!files.length||installImportBusy)return;
+ installImportBusy=true;const status=document.getElementById("installImportStatus");if(status)status.textContent="Duke lexuar "+files.length+" skedarë me njohje shqip/anglisht…";
  try{
-  const rows=await installReadUpload(file);
-  if(!rows.length)throw Error("Nuk u gjet asnjë rresht.");
+  const imported=[];
+  for(const file of files){const rows=await installReadUpload(file);imported.push(...rows)}
+  if(!imported.length)throw Error("Nuk u gjet asnjë rresht.");
+  const dedup=installDeduplicateOrders(imported),rows=dedup.orders;
   const root=document.getElementById("installRows");root.innerHTML="";installationDraftRows=0;
   if(rows.length===1&&rows[0]._ocr_text){
    const note=document.createElement("div");note.className="notice";
@@ -514,13 +545,13 @@ async function importInstallationFile(input){
    for(const [key,value] of Object.entries(order)){const el=fields.querySelector('[name="'+key+'"]');if(el){if(el.tagName==="SELECT"&&![...el.options].some(o=>o.value===value))el.add(new Option(value,value));el.value=value}}
    if(order._ocr_line){const note=document.createElement("div");note.className="notice";note.textContent="Teksti i lexuar (kontrollo dhe plotëso emrin): "+order._ocr_line;fields.appendChild(note)}
   }
-  if(status)status.textContent="U lexuan "+rows.length+" rreshta. Kontrollo secilin para ruajtjes."+(rows.length>cap?" U shfaqën vetëm 300 të parët.":"")+(rows.some(x=>x._ocr_line)?" Fotografia/PDF kërkon ndarjen dhe verifikimin manual të klientëve.":"");
+  if(status)status.textContent="U lexuan "+imported.length+" rreshta; "+dedup.duplicates+" dublikatë u hoqën automatikisht. Mbetën "+rows.length+" klientë unikë. Kontrollo secilin para ruajtjes."+(dedup.unmatched?" "+dedup.unmatched+" rreshta pa identifikues të mjaftueshëm u mbajtën veçmas për kontroll.":"")+(rows.length>cap?" U shfaqën vetëm 300 të parët.":"")+(rows.some(x=>x._ocr_line)?" Fotografia/PDF kërkon ndarjen dhe verifikimin manual të klientëve.":"");
  }catch(e){if(status)status.textContent="Ngarkimi dështoi: "+(e.message||e)}
  finally{installImportBusy=false}
 }
 function showInstallationForm(){
  if(!admin())return;installationDraftRows=0;
- $("installationForm").innerHTML='<div class="card"><h3>Listë e re / instalime shtesë</h3><form id="if" class="formgrid"><div class="field"><label>Emri i listës</label><input name="title" value="Instalimet Telekomi" required></div><div class="field"><label>Burimi</label><input name="source" value="Telekomi"></div><div class="field"><label>Data</label><input name="received_on" type="date" value="'+(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")})()+'"></div><div class="field full"><label>Ngarko fotografi, PDF ose Excel</label><input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,.xlsx,.xls,.csv,image/*,application/pdf" onchange="importInstallationFile(this)"><div class="small muted" id="installImportStatus">Leximi nga fotografia kërkon kontroll manual. Asgjë nuk ruhet pa shtypur Ruaj listën.</div></div><div class="field full hidden"><label>Teksti origjinal i lexuar nga foto/PDF</label><textarea id="installOcrText" rows="6" readonly></textarea></div><div class="field full"><div id="installRows"></div><button type="button" onclick="addInstallRow()">+ Shto klient</button></div><div class="field"><button class="primary">Ruaj listën</button></div></form></div>';
+ $("installationForm").innerHTML='<div class="card"><h3>Listë e re / instalime shtesë</h3><form id="if" class="formgrid"><div class="field"><label>Emri i listës</label><input name="title" value="Instalimet Telekomi" required></div><div class="field"><label>Burimi</label><input name="source" value="Telekomi"></div><div class="field"><label>Data</label><input name="received_on" type="date" value="'+(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")})()+'"></div><div class="field full"><label>Ngarko fotografi, PDF ose Excel</label><input type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.xlsx,.xls,.csv,image/*,application/pdf" onchange="importInstallationFile(this)"><div class="small muted" id="installImportStatus">Leximi nga fotografia kërkon kontroll manual. Asgjë nuk ruhet pa shtypur Ruaj listën.</div></div><div class="field full hidden"><label>Teksti origjinal i lexuar nga foto/PDF</label><textarea id="installOcrText" rows="6" readonly></textarea></div><div class="field full"><div id="installRows"></div><button type="button" onclick="addInstallRow()">+ Shto klient</button></div><div class="field"><button class="primary">Ruaj listën</button></div></form></div>';
  // Do not create a required blank customer row before any verified import.
  $("if").onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector("button.primary");b.disabled=true;try{const d=new FormData(f),orders=[...f.querySelectorAll(".install-row")].map(x=>Object.fromEntries(new FormData(x).entries())).filter(x=>x.customer_name?.trim());if(!orders.length)throw Error("Shto së paku një klient.");const batch=await installationApi({action:"create_batch",title:d.get("title"),source:d.get("source"),received_on:d.get("received_on")});await installationApi({action:"add_orders",batch_id:batch.batch.id,orders});alert("U ruajt lista me "+orders.length+" porosi. Publikoje te listat.");await refresh();go("installations")}catch(x){alert(x.message||"Gabim");b.disabled=false}};
 }
