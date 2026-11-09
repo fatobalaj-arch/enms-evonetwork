@@ -20,20 +20,33 @@ module.exports = async function handler(req, res) {
   try {
     if(req.method==="POST" && body.action==="login") {
       if(!secret) return res.status(503).json({error:"Shërbimi i hyrjes nuk është konfiguruar."});
-      const identity=String(body.identity||"").trim();
+      const identity=String(body.identity||"").trim().replace(/\\s+/g," ");
       const password=String(body.password||"");
       if(!identity||!password) return res.status(400).json({error:"Plotëso emrin/emailin dhe fjalëkalimin."});
-      let email=identity;
+      let email=identity.toLowerCase();
       if(!identity.includes("@")) {
         const adminClient=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
-        const {data,error}=await adminClient.from("profiles").select("email,is_active,role").ilike("full_name",identity).in("role",["admin","worker"]).limit(2);
-        if(error||!data||data.length!==1||data[0].is_active===false) return res.status(401).json({error:"Emri ose fjalëkalimi nuk përputhet me llogarinë."});
-        email=data[0].email;
+        const {data:matches,error:lookupError}=await adminClient.from("profiles")
+          .select("email,is_active,role")
+          .ilike("full_name",identity)
+          .in("role",["admin","worker"])
+          .limit(2);
+        if(lookupError) {
+          console.error("[EVO login profile lookup]",{code:lookupError.code,message:lookupError.message});
+          return res.status(500).json({error:"Nuk u verifikua emri në databazë. Provo përsëri.",diagnostic_code:lookupError.code||"PROFILE_LOOKUP"});
+        }
+        if(!matches||matches.length!==1||matches[0].is_active===false||!matches[0].email) {
+          return res.status(401).json({error:"Emri ose fjalëkalimi nuk përputhet me llogarinë."});
+        }
+        email=String(matches[0].email).trim().toLowerCase();
       }
       const loginClient=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
-      const {data,error}=await loginClient.auth.signInWithPassword({email,password});
-      if(error||!data.session) return res.status(401).json({error:"Emri/emaili ose fjalëkalimi nuk përputhet me llogarinë."});
-      return res.status(200).json({session:data.session});
+      const {data:loginData,error:loginError}=await loginClient.auth.signInWithPassword({email,password});
+      if(loginError||!loginData.session) {
+        console.warn("[EVO login rejected]",{code:loginError?.code||loginError?.status||"NO_SESSION",message:loginError?.message||"Auth returned no session"});
+        return res.status(401).json({error:"Emri/emaili ose fjalëkalimi nuk përputhet me llogarinë."});
+      }
+      return res.status(200).json({session:loginData.session});
     }
     const token=(req.headers.authorization||"").replace(/^Bearer /,"");
     if(!token) return res.status(401).json({error:"Duhet të jeni të kyçur."});
@@ -223,5 +236,5 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ok:true});
     }
     return res.status(400).json({error:"Veprim i panjohur."});
-  } catch(e) { return res.status(500).json({error:"Gabim i brendshëm."}); }
+  } catch(e) { console.error("[EVO workers/manage]",{message:e?.message||String(e),name:e?.name||"Error"}); return res.status(500).json({error:"Gabim i brendshëm gjatë kërkesës. Provo përsëri."}); }
 };
