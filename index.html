@@ -402,7 +402,7 @@ function installMapRecords(rows){
 function installTelekomRow(b,c,e,f){
  const raw=String(e||"").trim();
  if(!raw)return null;
- const match=raw.match(/^(.*?)[-–]\s*(\d{8,15})[-–]\s*([A-Za-z0-9]+)?(?:[-–]\s*OTT[-–]?\s*([A-Za-z0-9]+))?\s*$/i);
+ const match=raw.replace(/[‐‑‒–—]/g,"-").replace(/\s+/g," ").match(/^(.*?)\s*-\s*(\d{8,15})\s*-\s*([A-Za-z0-9]{3,12})(?:\s*-\s*OTT\s*-?\s*([A-Za-z0-9]{3,16}))?\s*$/i);
  const parts=String(f||"").split(",").map(x=>x.trim()).filter(Boolean);
  const name=match?match[1].trim():raw;
  const phone=match?match[2]:"";
@@ -417,23 +417,35 @@ function installParseTelekomSheet(sheet,XLSX){
  return installMapRecords(XLSX.utils.sheet_to_json(sheet,{defval:"",raw:false}));
 }
 function installParseTelekomOcr(words,width){
- const valid=(words||[]).filter(w=>w.text&&w.text.trim()&&w.confidence>=25&&w.bbox);
- const sorted=valid.map(w=>({text:w.text.trim(),x:(w.bbox.x0+w.bbox.x1)/2,y:(w.bbox.y0+w.bbox.y1)/2,h:w.bbox.y1-w.bbox.y0})).sort((a,b)=>a.y-b.y);
+ const valid=(words||[]).filter(w=>w.text&&w.text.trim()&&w.confidence>=35&&w.bbox);
+ const normalized=valid.map(w=>({text:w.text.trim(),x:(w.bbox.x0+w.bbox.x1)/2,y:(w.bbox.y0+w.bbox.y1)/2,h:w.bbox.y1-w.bbox.y0})).sort((a,b)=>a.y-b.y);
+ const heights=normalized.map(w=>w.h).filter(h=>h>0).sort((a,b)=>a-b);
+ const medianH=heights.length?heights[Math.floor(heights.length/2)]:18;
+ const tolerance=Math.max(4,Math.min(9,medianH*.34));
  const rows=[];
- for(const word of sorted){
-  let row=rows.find(r=>Math.abs(r.y-word.y)<=Math.max(10,Math.min(20,word.h*.65)));
+ for(const word of normalized){
+  let row=null,best=Infinity;
+  for(const candidate of rows){
+   const delta=Math.abs(candidate.y-word.y);
+   if(delta<=tolerance&&delta<best){row=candidate;best=delta}
+  }
   if(!row){row={y:word.y,words:[]};rows.push(row)}
-  row.words.push(word);row.y=row.words.reduce((n,w)=>n+w.y,0)/row.words.length;
+  row.words.push(word);
+  const ys=row.words.map(w=>w.y).sort((a,b)=>a-b);
+  row.y=ys[Math.floor(ys.length/2)];
  }
  const orders=[];
- for(const row of rows){
+ for(const row of rows.sort((a,b)=>a.y-b.y)){
   const cells=["","","",""];
   for(const w of row.words.sort((a,b)=>a.x-b.x)){
-   const p=w.x/width,idx=p<.275?0:p<.35?1:p<.735?2:3;
+   const p=w.x/width,idx=p<.268?0:p<.345?1:p<.735?2:3;
    cells[idx]+=(cells[idx]?" ":"")+w.text;
   }
   const parsed=installTelekomRow(cells[0],cells[1],cells[2],cells[3]);
-  if(parsed&&parsed.customer_name.length>2&&(/\d{8,15}/.test(cells[2])||parsed.phone))orders.push(parsed);
+  if(parsed&&parsed.customer_name.length>2&&parsed.phone.length>=8){
+   parsed.customer_name=parsed.customer_name.replace(/^[-–\s]+|[-–\s]+$/g,"").trim();
+   orders.push(parsed);
+  }
  }
  return orders;
 }
