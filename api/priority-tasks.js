@@ -13,7 +13,6 @@ module.exports=async function handler(req,res){
   const db=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
   const {data:p,error:pe}=await db.from("profiles").select("id,role,is_active").eq("id",auth.user.id).maybeSingle();
   if(pe||!p||p.is_active===false||!["admin","worker"].includes(p.role))return send(res,403,{error:"Llogaria nuk është aktive."});
-  if(p.role==="worker"){const {requireGpsConsent}=require("./_gps");const gps=await requireGpsConsent({url,serviceKey:secret,userId:auth.user.id});if(!gps.ok)return send(res,gps.status,{error:gps.error})}
   const b=req.body||{},action=String(b.action||"");
   if(action==="list"){
    let q=db.from("evo_priority_task_updates").select("id,task_id,worker_id,status,accepted_at,started_at,completed_at,updated_at");
