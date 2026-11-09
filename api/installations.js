@@ -16,7 +16,7 @@ module.exports=async function handler(req,res){
   const admin=profile.role==="admin",b=req.body||{},action=clean(b.action,40),uid=auth.user.id;
   if(action==="list"){
    let q=db.from("evo_installations").select("*").order("created_at",{ascending:false}).limit(500);
-   if(!admin)q=q.or("status.eq.available,claimed_by.eq."+uid);
+   if(!admin)q=q.or("status.eq.available,claimed_by.eq."+uid).not("published_at","is",null);
    const {data:orders,error}=await q;if(error)throw error;
    const ids=(orders||[]).map(x=>x.id);
    const [{data:batches,error:be},{data:entries,error:ee},{data:events,error:ve}]=await Promise.all([
