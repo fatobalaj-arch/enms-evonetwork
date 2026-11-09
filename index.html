@@ -153,7 +153,7 @@ html[data-evo-theme="light"] .theme-toggle,html[data-evo-theme="light"] .theme-o
 </style></head><body>
 <div id="auth" class="auth"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div class="logo">E</div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><h1>Hyr në EVO</h1><p class="muted">Menaxhimi i projekteve dhe raporteve të punës.</p><div id="authmsg"></div><form id="loginform"><div class="field"><label>Emaili ose emri dhe mbiemri</label><input id="email" type="text" required autocomplete="username" placeholder="p.sh. fatobalaj@gmail.com"></div><div class="field"><label>Fjalëkalimi</label><input id="password" type="password" required autocomplete="current-password"></div><button class="primary" style="width:100%">Hyr në sistem</button></form><p class="loginhint">Hyr me emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p><button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button><form id="signupform" class="hidden"><div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div><div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div><button class="primary" style="width:100%">Krijo llogarinë</button><button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button></form></div></div>
 <div id="gpsgate" class="auth hidden"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div class="logo">E</div><div><b>EvoNetwork</b><small>VERIFIKIMI I LOKACIONIT</small></div></div><h1>Lejo qasjen në GPS</h1><p class="muted">Për të përdorur EVO dhe për të dërguar raportet e punës, punëtori duhet të japë pëlqimin për GPS. Administratori hyn pa këtë kërkesë.</p><div id="gpsmsg" class="notice">Shtyp butonin më poshtë dhe zgjidh “Lejo” kur telefoni kërkon qasje në lokacion.</div><button id="gpsAllowBtn" class="primary" type="button" style="width:100%;margin-top:14px" >Lejo GPS dhe vazhdo</button><button type="button" style="width:100%;margin-top:8px" id="gpsLogoutBtn">Dil nga llogaria</button></div></div>
-<div id="app" class="app hidden"><aside id="sidebar" class="side"><div class="brand"><div class="logo">E</div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><div class="navlabel">PUNA</div><nav class="nav" id="nav"><button data-page="dashboard" class="active"><i class="navicon">▦</i><span>Paneli kryesor</span></button><button data-page="reports"><i class="navicon">▤</i><span>Raportet e punës</span></button><button data-page="projects"><i class="navicon">⌂</i><span>Projektet</span></button><button id="positionsNav" data-page="positions"><i class="navicon">▣</i><span>Katalogu i pozicioneve</span></button><div id="adminnav"><div class="navlabel">ADMINISTRIMI</div><button data-page="workers"><i class="navicon">♙</i><span>Punëtorët</span></button><button data-page="evoai"><i class="navicon">✦</i><span>EVO AI</span></button><button data-page="finances"><i class="navicon">€</i><span>Raportet Financiare</span></button></div></nav><section class="theme-switcher"><div class="navlabel">PERSONALIZIMI</div><button type="button" id="themeToggle" class="theme-toggle" aria-expanded="false"><span class="theme-toggle-icon">◐</span><span>Ndrysho themes</span><span class="theme-chevron">⌄</span></button><div id="themeChoices" class="theme-choices hidden"><button type="button" class="theme-option" data-theme-choice="classic"><span class="theme-swatch classic-swatch"></span><span><b>EVO Classic</b><small>E zezë & e kuqe</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="midnight"><span class="theme-swatch midnight-swatch"></span><span><b>Midnight Blue</b><small>Profesional & modern</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="light"><span class="theme-swatch light-swatch"></span><span><b>Clean Light</b><small>E bardhë & elegante</small></span><span class="theme-check"></span></button></div></section><div class="sidefoot"><div id="who" class="small muted"></div><button type="button" id="changePasswordNav" style="width:100%;margin-top:12px" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button><button id="logout" style="width:100%;margin-top:8px">Dil nga llogaria</button></div></aside><main class="main"><header class="top"><div class="row"><button class="mobilemenu" id="menuBtn">☰</button><b id="topTitle">Paneli kryesor</b></div><div class="row"><span id="rolepill" class="pill"></span><span id="topUser" class="small muted"></span><span class="evo-top-signature">by: fatos balaj</span><button id="enablePushBtn" type="button" class="hidden" style="padding:8px 10px" onclick="enablePushNotifications()">🔔 Aktivizo njoftimet</button></div></header><section class="content" id="view"></section></main></div>
+<div id="app" class="app hidden"><aside id="sidebar" class="side"><div class="brand"><div class="logo">E</div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><div class="navlabel">PUNA</div><nav class="nav" id="nav"><button data-page="dashboard" class="active"><i class="navicon">▦</i><span>Paneli kryesor</span></button><button data-page="reports"><i class="navicon">▤</i><span>Raportet e punës</span></button><button data-page="priorities"><i class="navicon">!</i><span>Detyrat prioritare</span></button><button data-page="projects"><i class="navicon">⌂</i><span>Projektet</span></button><button id="positionsNav" data-page="positions"><i class="navicon">▣</i><span>Katalogu i pozicioneve</span></button><div id="adminnav"><div class="navlabel">ADMINISTRIMI</div><button data-page="workers"><i class="navicon">♙</i><span>Punëtorët</span></button><button data-page="evoai"><i class="navicon">✦</i><span>EVO AI</span></button><button data-page="finances"><i class="navicon">€</i><span>Raportet Financiare</span></button></div></nav><section class="theme-switcher"><div class="navlabel">PERSONALIZIMI</div><button type="button" id="themeToggle" class="theme-toggle" aria-expanded="false"><span class="theme-toggle-icon">◐</span><span>Ndrysho themes</span><span class="theme-chevron">⌄</span></button><div id="themeChoices" class="theme-choices hidden"><button type="button" class="theme-option" data-theme-choice="classic"><span class="theme-swatch classic-swatch"></span><span><b>EVO Classic</b><small>E zezë & e kuqe</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="midnight"><span class="theme-swatch midnight-swatch"></span><span><b>Midnight Blue</b><small>Profesional & modern</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="light"><span class="theme-swatch light-swatch"></span><span><b>Clean Light</b><small>E bardhë & elegante</small></span><span class="theme-check"></span></button></div></section><div class="sidefoot"><div id="who" class="small muted"></div><button type="button" id="changePasswordNav" style="width:100%;margin-top:12px" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button><button id="logout" style="width:100%;margin-top:8px">Dil nga llogaria</button></div></aside><main class="main"><header class="top"><div class="row"><button class="mobilemenu" id="menuBtn">☰</button><b id="topTitle">Paneli kryesor</b></div><div class="row"><span id="rolepill" class="pill"></span><span id="topUser" class="small muted"></span><span class="evo-top-signature">by: fatos balaj</span><button id="enablePushBtn" type="button" class="hidden" style="padding:8px 10px" onclick="enablePushNotifications()">🔔 Aktivizo njoftimet</button></div></header><section class="content" id="view"></section></main></div>
 <script>
 const bootEvoApp=()=>{
  const loader=document.createElement("script");
@@ -193,7 +193,7 @@ const SUPABASE_URL="https://nuuwdhqifawprtdcghkz.supabase.co";
 const SUPABASE_KEY="sb_publishable_-pYlC7eWmxmMNS1EBWa5DQ_2lWqHt8O";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let session=null,profile=null,page="dashboard";
-let cache={projects:[],positions:[],prices:[],profiles:[],reports:[],items:[]};
+let cache={projects:[],positions:[],prices:[],profiles:[],reports:[],items:[],priorityTasks:[],priorityUpdates:[],priorityWorkers:[]};
 const applyEvoTheme=name=>{const allowed=["classic","midnight","light"];const theme=allowed.includes(name)?name:"classic";document.documentElement.dataset.evoTheme=theme;try{localStorage.setItem("evo-theme",theme)}catch(_){}document.querySelectorAll("[data-theme-choice]").forEach(b=>b.classList.toggle("selected",b.dataset.themeChoice===theme));};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -213,7 +213,7 @@ $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dat
 function go(p){
  page=p;$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",projects:"Projektet",positions:"Katalogu i pozicioneve",workers:"Punëtorët",evoai:"EVO AI",finances:"Raporti financiar"};
+ const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Detyrat prioritare",projects:"Projektet",positions:"Katalogu i pozicioneve",workers:"Punëtorët",evoai:"EVO AI",finances:"Raporti financiar"};
  $("topTitle").textContent=names[p]||p;render();
 }
 async function rows(table,order="created_at"){
@@ -244,6 +244,7 @@ async function refresh(){
   }else{
    cache.profiles=profile?[profile]:[];cache.prices=[];
   }
+  try{const pd=await priorityApi({action:"list"});cache.priorityTasks=pd.tasks||[];cache.priorityUpdates=pd.updates||[];cache.priorityWorkers=pd.workers||[];cache.priorityError=null}catch(pe){cache.priorityError=pe.message||"Detyrat nuk u lexuan.";console.error("[EVO priority refresh]",pe)}
   render();
  }catch(e){
   // Keep the application usable, but never hide a failed workers API request.
@@ -253,6 +254,40 @@ async function refresh(){
   render();
  }
 }
+
+async function priorityApi(payload){
+ const {data,error}=await db.auth.getSession();
+ if(error||!data?.session?.access_token)throw new Error("Sesioni ka skaduar. Hyr përsëri.");
+ const response=await fetch("/api/priority-tasks",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify(payload)});
+ let result={};try{result=await response.json()}catch(_){}
+ if(!response.ok)throw new Error(result.error||"Veprimi me detyrat dështoi.");
+ return result;
+}
+function priorityStatus(status){return ({new:"E re",accepted:"E pranuar",in_progress:"Në realizim",completed:"E përfunduar"}[status]||status||"—")}
+function renderPriorityTasks(){
+ const v=$("view"),adminMode=admin();
+ v.innerHTML=shell("Detyrat prioritare",adminMode?"Cakto punë që duhet të kryhen sot dhe përcill statusin e secilit punëtor.":"Punët prioritare të caktuara nga drejtori. Përditëso statusin gjatë realizimit.",adminMode?'<button class="primary" type="button" onclick="showPriorityTaskForm()">+ Cakto punë prioritare</button>':"")+(adminMode?'<div id="priorityTaskForm"></div>':"")+(cache.priorityError?msg(cache.priorityError,"error"):"")+'<div id="priorityTaskList"></div>';
+ const root=$("priorityTaskList");
+ if(!cache.priorityTasks.length){root.innerHTML='<div class="card">'+empty("Nuk ka detyra prioritare të caktuara.")+'</div>';return}
+ root.innerHTML=cache.priorityTasks.map(task=>{
+  const updates=cache.priorityUpdates.filter(x=>x.task_id===task.id),done=updates.filter(x=>x.status==="completed").length;
+  const head='<div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 6px">'+esc(task.title)+'</h3><div class="small muted">'+esc(task.due_date||"Sot")+(task.location?" · "+esc(task.location):"")+'</div></div><span class="pill '+(done===updates.length?"green":"amber")+'">'+done+'/'+updates.length+' të përfunduara</span></div>';
+  const detail=task.description?'<p class="muted">'+esc(task.description)+'</p>':"";
+  const people=updates.map(u=>{
+   const worker=cache.priorityWorkers.find(p=>p.id===u.worker_id);let control="";
+   if(!adminMode){const next=u.status==="new"?"accepted":u.status==="accepted"?"in_progress":u.status==="in_progress"?"completed":null;const label=u.status==="new"?"Prano detyrën":u.status==="accepted"?"Fillo punën":u.status==="in_progress"?"Shëno si të përfunduar":"";if(next)control='<button class="primary" type="button" onclick="updatePriorityStatus(\''+task.id+'\',\''+next+'\')">'+label+'</button>'}
+   return '<div class="row" style="justify-content:space-between;padding:10px 0;border-top:1px solid rgba(226,28,43,.25)"><div><b>'+esc(worker?.full_name||"Punëtor")+'</b><div class="small muted">'+priorityStatus(u.status)+'</div></div>'+control+'</div>';
+  }).join("");
+  return '<article class="card">'+head+detail+people+'</article>';
+ }).join("");
+}
+function showPriorityTaskForm(){
+ if(!admin())return;const root=$("priorityTaskForm");if(!root)return;
+ root.innerHTML='<div class="card"><h3>Detyrë e re – duhet të kryhet sot</h3><form id="priorityTaskCreate" class="formgrid"><div class="field full"><label>Puna / titulli *</label><input name="title" maxlength="160" required placeholder="P.sh. Riparimi i kasetës në Gorancë"></div><div class="field"><label>Lokacioni</label><input name="location" maxlength="300" placeholder="Fshati / rruga / pika"></div><div class="field full"><label>Udhëzime shtesë</label><textarea name="description" maxlength="4000" placeholder="Përshkruaj çfarë duhet të kryhet..."></textarea></div><div class="field full"><div class="notice">Detyra u caktohet të gjithë punëtorëve aktivë. Ata pa njoftime Push aktive do ta shohin detyrën brenda EVO-s.</div><div class="row"><button class="primary" type="submit">Dërgo te të gjithë punëtorët</button><button type="button" onclick="document.getElementById(\'priorityTaskForm\').innerHTML=\'\'">Anulo</button></div></div></form></div>';
+ $("priorityTaskCreate").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),fd=new FormData(form);button.disabled=true;button.textContent="Duke dërguar...";try{const result=await priorityApi({action:"create",title:fd.get("title"),location:fd.get("location"),description:fd.get("description")});alert("Detyra iu caktua "+result.assigned+" punëtorëve. Njoftime të dërguara: "+result.sent+". Pa njoftime aktive: "+result.withoutSubscription+".");await refresh();go("priorities")}catch(error){alert(error.message||"Detyra nuk u dërgua.");button.disabled=false;button.textContent="Dërgo te të gjithë punëtorët"}};
+}
+async function updatePriorityStatus(taskId,status){try{await priorityApi({action:"update_status",task_id:taskId,status});await refresh();go("priorities")}catch(error){alert(error.message||"Statusi nuk u ndryshua.")}}
+
 function shell(title,desc,action=""){return '<div class="pagehead"><div><h1>'+title+'</h1><div class="muted">'+desc+'</div></div>'+action+'</div>'}
 function stat(label,value,sub=""){return '<div class="card"><div class="statlabel">'+label+'</div><div class="stat">'+value+'</div><div class="small muted">'+sub+'</div></div>'}
 function empty(s){return '<div class="empty">'+s+'</div>'}
@@ -314,6 +349,8 @@ function render(){
    '<div class="card"><h3>Mirë se erdhe, '+esc(profile.full_name||session.user.email)+'</h3><p class="muted">'+(admin()?"Menaxho projektet, katalogun, punëtorët dhe miratimin e raporteve.":"Zgjidh projektin dhe pozicionet e realizuara për raportin ditor.")+'</p><button class="primary" onclick="go(\'reports\')">Hap raportet e punës</button></div>'+
 
    (admin()?'<section class="card recent-reports-section"><div class="recent-section-heading"><div><h3>Raportet e fundit</h3><p class="muted small">Përmbledhje e raporteve më të reja të punëtorëve</p></div><button type="button" onclick="go(\'reports\')">Shiko të gjitha <span aria-hidden="true">→</span></button></div>'+recentReportCards(mine.slice(0,6))+'</section>':"");
+ }else if(page==="priorities"){
+  renderPriorityTasks();
  }else if(page==="projects"){
   v.innerHTML=shell("Projektet","Projektet ku regjistrohen realizimet ditore.",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
    (admin()?'<div id="projectform"></div>':"")+'<div class="card tablewrap">'+projectTable()+'</div>';
@@ -644,11 +681,13 @@ async function reviewReport(id,statusValue){
 }
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
- syncWorkerPush,enablePushNotifications,go,changeMyPassword,formProject,formPosition,formReport,filterPositions,filterReportPosition,
+ syncWorkerPush,enablePushNotifications,go,changeMyPassword,formProject,formPosition,formReport,filterPositions,filterReportPosition,showPriorityTaskForm,updatePriorityStatus,
  editPositionPrice,togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resetWorkReports,setFinanceMonth
 });
 async function syncWorkerPush(){
- if(!profile||profile.role!=="worker"||!("serviceWorker" in navigator)||!("PushManager" in window)||Notification.permission!=="granted")return;
+ if(!profile||profile.role!=="worker")return;
+ const pushButton=$("enablePushBtn");if(pushButton){pushButton.classList.remove("hidden");pushButton.disabled=false;pushButton.textContent="🔔 Aktivizo njoftimet"}
+ if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)||Notification.permission!=="granted")return;
  try{
   const keyResponse=await fetch("/api/push/subscribe",{cache:"no-store"});const keyData=await keyResponse.json();
   if(!keyResponse.ok||!keyData.publicKey)return;
@@ -729,7 +768,7 @@ async function startSession(s){
   const data=result.profile;
   if(data.is_active===false){authMessage("Kjo llogari është çaktivizuar. Kontakto administratorin.",true);await db.auth.signOut();return}
   if(!["admin","worker"].includes(data.role)){authMessage("Roli i llogarisë nuk është i vlefshëm.",true);await db.auth.signOut();return}
-  profile=data;$("auth").classList.add("hidden");
+  profile=data;if(data.role!=="worker")$("enablePushBtn").classList.add("hidden");$("auth").classList.add("hidden");
   $("who").textContent=admin()?s.user.email:""; $("topUser").textContent=data.full_name||(admin()?s.user.email:"");
   $("rolepill").textContent=data.role==="admin"?"ADMINISTRATOR":"PUNËTOR";$("enablePushBtn").classList.toggle("hidden",data.role!=="worker");
   $("adminnav").classList.toggle("hidden",!admin());$("positionsNav").classList.toggle("hidden",!admin());
