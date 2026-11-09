@@ -339,10 +339,13 @@ function financeSummary(){
   if(isDropPosition(p)){drop+=amount;if(report?.report_date)daily[report.report_date].drop+=amount}
   else{primary+=amount;if(report?.report_date)daily[report.report_date].primary+=amount}
  }
- const dates=Object.keys(daily).sort();
  const [financeYear,financeMonth]=selectedFinanceMonth.split("-").map(Number);
- let workingDays=0;const monthCursor=new Date(Date.UTC(financeYear,financeMonth-1,1));
- while(monthCursor.getUTCMonth()===financeMonth-1){const weekday=monthCursor.getUTCDay();if(weekday>=1&&weekday<=5)workingDays++;monthCursor.setUTCDate(monthCursor.getUTCDate()+1)}
+ const todayLocal=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const currentMonthKey=todayLocal.slice(0,7),daysInMonth=new Date(Date.UTC(financeYear,financeMonth,0)).getUTCDate();
+ const maxDay=selectedFinanceMonth<currentMonthKey?daysInMonth:selectedFinanceMonth===currentMonthKey?Number(todayLocal.slice(8,10)):0;
+ let workingDays=0;
+ for(let day=1;day<=maxDay;day++){const date=new Date(Date.UTC(financeYear,financeMonth-1,day));const weekday=date.getUTCDay();const key=selectedFinanceMonth+"-"+String(day).padStart(2,"0");if(weekday>=1&&weekday<=5)workingDays++;if(!daily[key])daily[key]={primary:0,drop:0,unpriced:0}}
+ const dates=Object.keys(daily).sort();
  const gross=primary+drop,vat=gross*18/118,net=gross-vat,deduction=net*.20,after=net-deduction,expenses=workingDays*500,balance=after-expenses;
  const euro=n=>n.toLocaleString("sq-AL",{style:"currency",currency:"EUR"});
  const dailyRows=dates.map(date=>{
