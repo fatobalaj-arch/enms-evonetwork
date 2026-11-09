@@ -379,10 +379,20 @@ function filterPositions(value){
 }
 function positionTable(){
  if(!cache.positions.length)return empty("Katalogu është bosh.");
+ const sorted=[...cache.positions].sort((a,b)=>(a.is_active===false)-(b.is_active===false)||String(a.name||"").localeCompare(String(b.name||""),"sq"));
  return '<table><thead><tr><th>Kodi</th><th>Pozicioni</th><th>Kategoria</th><th>Njësia</th>'+(admin()?"<th>Çmimi</th>":"")+'<th>Statusi</th>'+(admin()?"<th>Veprime</th>":"")+'</tr></thead><tbody>'+
- cache.positions.map(x=>'<tr><td>'+esc(x.code||"—")+'</td><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.category||"—")+'</td><td>'+esc(x.unit||"—")+'</td>'+
+ sorted.map(x=>'<tr><td>'+esc(x.code||"—")+'</td><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.category||"—")+'</td><td>'+esc(x.unit||"—")+'</td>'+
  (admin()?"<td>"+(priceFor(x.id)==null?"—":priceFor(x.id).toFixed(2)+" €")+"</td>":"")+
- '<td>'+pill(x.is_active!==false)+'</td>'+(admin()?'<td><button onclick="editPositionPrice(\''+x.id+'\')">Ndrysho çmimin</button></td>':"")+'</tr>').join("")+'</tbody></table>';
+ '<td>'+pill(x.is_active!==false)+'</td>'+(admin()?'<td><div class="actions"><button type="button" onclick="editPositionPrice(\''+x.id+'\')">Ndrysho çmimin</button><button type="button" class="'+(x.is_active===false?"primary":"danger")+'" onclick="togglePositionActive(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Aktivizo":"Çaktivizo")+'</button></div></td>':"")+'</tr>').join("")+'</tbody></table>';
+}
+async function togglePositionActive(id,activate){
+ if(!admin()){alert("Ky veprim lejohet vetëm për administratorin.");return}
+ const position=cache.positions.find(x=>x.id===id);if(!position)return;
+ const detail=activate?"Pozicioni do të shfaqet përsëri në listën e punëtorëve.":"Pozicioni nuk do të shfaqet më për raportime të reja. Raportet historike dhe të dhënat financiare ruhen.";
+ if(!confirm("A dëshiron ta "+(activate?"aktivizosh":"çaktivizosh")+" pozicionin “"+position.name+"”? "+detail))return;
+ const result=await db.from("work_positions").update({is_active:activate}).eq("id",id);
+ if(result.error){alert("Statusi nuk u ndryshua: "+result.error.message);return}
+ await refresh();go("positions");
 }
 function workerTable(){
  const workers=cache.profiles.filter(x=>x.role==="worker").sort((a,b)=>String(a.full_name||"").localeCompare(String(b.full_name||""),"sq"));
@@ -635,7 +645,7 @@ async function reviewReport(id,statusValue){
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
  syncWorkerPush,enablePushNotifications,go,changeMyPassword,formProject,formPosition,formReport,filterPositions,filterReportPosition,
- editPositionPrice,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resetWorkReports,setFinanceMonth
+ editPositionPrice,togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resetWorkReports,setFinanceMonth
 });
 async function syncWorkerPush(){
  if(!profile||profile.role!=="worker"||!("serviceWorker" in navigator)||!("PushManager" in window)||Notification.permission!=="granted")return;
