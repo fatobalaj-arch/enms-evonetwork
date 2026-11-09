@@ -77,6 +77,17 @@ th,td{border-bottom-color:rgba(226,28,43,.6)}
  .report-list .actions button{max-width:100%;white-space:normal}
 }
 
+/* Dashboard summary tiles are interactive and expand details in place. */
+.stat-card{display:block;width:100%;min-width:0;text-align:left;color:var(--text);font-weight:inherit;cursor:pointer;transition:border-color .15s,transform .15s}
+.stat-card:hover,.stat-card:focus-visible{border-color:var(--cyan);transform:translateY(-1px);outline:none}
+.stat-card[aria-expanded="true"]{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(41,199,223,.14)}
+.stat-hint{margin-top:9px;font-size:11px;font-weight:750;color:var(--cyan)}
+.dashboard-detail{margin-top:16px}
+.dashboard-detail-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.dashboard-detail-head h3{margin:0}
+.dashboard-detail .tablewrap{max-width:100%}
+@media(max-width:850px){.stat-card{min-height:150px;padding:15px}.stat-hint{font-size:10px}.dashboard-detail{padding:14px}.dashboard-detail-head{align-items:flex-start}}
+
 /* Dashboard recent reports: polished responsive summary cards. */
 .recent-reports-section{padding:22px}
 .recent-section-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
@@ -300,7 +311,10 @@ function showPriorityTaskForm(){
 async function updatePriorityStatus(taskId,status){try{await priorityApi({action:"update_status",task_id:taskId,status});await refresh();go("priorities")}catch(error){alert(error.message||"Statusi nuk u ndryshua.")}}
 
 function shell(title,desc,action=""){return '<div class="pagehead"><div><h1>'+title+'</h1><div class="muted">'+desc+'</div></div>'+action+'</div>'}
-function stat(label,value,sub=""){return '<div class="card"><div class="statlabel">'+label+'</div><div class="stat">'+value+'</div><div class="small muted">'+sub+'</div></div>'}
+function stat(label,value,sub="",detailKey=""){
+ if(!detailKey)return '<div class="card"><div class="statlabel">'+label+'</div><div class="stat">'+value+'</div><div class="small muted">'+sub+'</div></div>';
+ return '<button type="button" class="card stat-card" aria-label="Hap detajet: '+esc(label)+'" aria-expanded="'+(dashboardOpenDetail===detailKey?'true':'false')+'" onclick="toggleDashboardDetail(\\\''+detailKey+'\\\')"><div class="statlabel">'+label+'</div><div class="stat">'+value+'</div><div class="small muted">'+sub+'</div><div class="stat-hint">Shiko detajet ›</div></button>';
+}
 function empty(s){return '<div class="empty">'+s+'</div>'}
 function pill(s){const c=s==="approved"||s===true?"green":s==="rejected"||s===false?"red":"amber";return '<span class="pill '+c+'">'+esc(s===true?"Aktiv":s===false?"Joaktiv":({pending:"Në pritje",approved:"Miratuar",rejected:"Refuzuar",active:"Aktiv",inactive:"Joaktiv"}[s]||s||"—"))+'</span>'}
 function priceFor(id){const x=cache.prices.find(p=>p.position_id===id);return x&&x.price!=null?Number(x.price):null}
@@ -348,15 +362,34 @@ function financeSummary(){
  '<h3>Detajet ditore</h3><div class="tablewrap">'+(dates.length?'<table><thead><tr><th>Data</th><th>Rrjeti primar</th><th>Drop</th><th>Bruto</th><th>TVSH</th><th>Zbritja 20%</th><th>Shpenzime</th><th>Bilanci ditor</th></tr></thead><tbody>'+dailyRows+'</tbody></table>':empty("Nuk ka raporte të miratuara për këtë muaj."))+'</div>'+
  '<div class="small muted" style="margin-top:12px">Ditët e llogaritura: '+(dates.join(", ")||"asnjë")+'. Shpenzimi operativ prej 500 € aplikohet një herë për çdo ditë pune (Hënë–Premte) me së paku një raport të miratuar; fundjavat nuk llogariten.</div></div>';
 }
+let dashboardOpenDetail=null;
+function toggleDashboardDetail(key){dashboardOpenDetail=dashboardOpenDetail===key?null:key;render()}
+function dashboardDetailHtml(){
+ if(!admin()||!dashboardOpenDetail)return "";
+ const key=dashboardOpenDetail;
+ const headings={projects:"Projektet aktive",positions:"Pozicionet në katalog",reports:"Raportet në pritje"};
+ let body="";
+ if(key==="projects"){
+  const active=cache.projects.filter(p=>p.status!=="inactive").sort((x,y)=>String(x.name||"").localeCompare(String(y.name||""),"sq"));
+  body=active.length?'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px">'+active.map(p=>'<article class="card" style="margin:0"><div class="row" style="justify-content:space-between"><b>'+esc(p.name||"Projekt pa emër")+'</b>'+pill(p.status||"active")+'</div><p class="small muted" style="margin:8px 0">'+esc(p.client_name||"Pa klient të caktuar")+'</p><div class="small">Lokacioni: <b>'+esc(p.location||"—")+'</b></div>'+(p.description?'<p class="small muted">'+esc(p.description)+'</p>':"")+'</article>').join("")+'</div>':empty("Nuk ka projekte aktive.");
+ }else if(key==="positions"){
+  const active=cache.positions.filter(p=>p.is_active!==false).sort((x,y)=>String(x.name||"").localeCompare(String(y.name||""),"sq"));
+  body=active.length?'<div class="tablewrap"><table><thead><tr><th>Kodi</th><th>Pozicioni</th><th>Kategoria</th><th>Njësia</th><th>Çmimi</th></tr></thead><tbody>'+active.map(p=>'<tr><td>'+esc(p.code||"—")+'</td><td><b>'+esc(p.name||"—")+'</b></td><td>'+esc(p.category||"—")+'</td><td>'+esc(p.unit||"—")+'</td><td>'+(priceFor(p.id)==null?"—":priceFor(p.id).toFixed(2)+" €")+'</td></tr>').join("")+'</tbody></table></div>':empty("Nuk ka pozicione aktive në katalog.");
+ }else if(key==="reports"){
+  const pending=cache.reports.filter(r=>r.status==="pending").sort((x,y)=>String(y.report_date||"").localeCompare(String(x.report_date||"")));
+  body=reportTable(pending);
+ }
+ return '<section class="card dashboard-detail"><div class="dashboard-detail-head"><h3>'+headings[key]+'</h3><button type="button" onclick="toggleDashboardDetail(\\\''+key+'\\\')" aria-label="Mbyll detajet">Mbyll ✕</button></div>'+body+'</section>';
+}
 function render(){
  if(!profile)return;const v=$("view");
  if(page==="dashboard"){
   const mine=cache.reports.filter(r=>admin()||r.worker_id===session.user.id);
   v.innerHTML=shell("Përmbledhje","Gjendja aktuale e EVO",admin()?'<button id="evoResetReportsBtn" class="danger" onclick="resetWorkReports()">Mbyll muajin & Reset punimet</button>':"")+
-   '<div class="grid">'+stat("Projekte aktive",cache.projects.filter(x=>x.status!=="inactive").length,"Projektet e regjistruara")+
-   (admin()?stat("Pozicione në katalog",cache.positions.filter(x=>x.is_active!==false).length,"Katalogu qendror"):"")+
+   '<div class="grid">'+stat("Projekte aktive",cache.projects.filter(x=>x.status!=="inactive").length,"Projektet e regjistruara",admin()?"projects":"")+
+   (admin()?stat("Pozicione në katalog",cache.positions.filter(x=>x.is_active!==false).length,"Katalogu qendror","positions"):"")+
    stat(admin()?"Punëtorë":"Raportet e mia",admin()?cache.profiles.filter(x=>x.role==="worker").length:mine.length,admin()?"Llogari punëtorësh":"Raportet e dërguara")+
-   (admin()?stat("Raporte në pritje",cache.reports.filter(r=>r.status==="pending").length,"Kërkojnë shqyrtim"):"")+'</div>'+
+   (admin()?stat("Raporte në pritje",cache.reports.filter(r=>r.status==="pending").length,"Kërkojnë shqyrtim","reports"):"")+'</div>'+dashboardDetailHtml()+
    '<div class="card"><h3>Mirë se erdhe, '+esc(profile.full_name||session.user.email)+'</h3><p class="muted">'+(admin()?"Menaxho projektet, katalogun, punëtorët dhe miratimin e raporteve.":"Zgjidh projektin dhe pozicionet e realizuara për raportin ditor.")+'</p><button class="primary" onclick="go(\'reports\')">Hap raportet e punës</button></div>'+
 
    (!admin()?workerPriorityPanelHtml():"")+
