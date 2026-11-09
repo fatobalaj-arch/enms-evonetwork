@@ -313,7 +313,7 @@ async function updatePriorityStatus(taskId,status){try{await priorityApi({action
 function shell(title,desc,action=""){return '<div class="pagehead"><div><h1>'+title+'</h1><div class="muted">'+desc+'</div></div>'+action+'</div>'}
 function stat(label,value,sub="",detailKey=""){
  if(!detailKey)return '<div class="card"><div class="statlabel">'+label+'</div><div class="stat">'+value+'</div><div class="small muted">'+sub+'</div></div>';
- return '<button type="button" class="card stat-card" aria-label="Hap detajet: '+esc(label)+'" aria-expanded="'+(dashboardOpenDetail===detailKey?'true':'false')+'" onclick="toggleDashboardDetail(\\\''+detailKey+'\\\')"><div class="statlabel">'+label+'</div><div class="stat">'+value+'</div><div class="small muted">'+sub+'</div><div class="stat-hint">Shiko detajet ›</div></button>';
+ return '<button type="button" class="card stat-card" aria-label="Hap detajet: '+esc(label)+'" aria-expanded="'+(dashboardOpenDetail===detailKey?'true':'false')+'" onclick="toggleDashboardDetail(this.dataset.detail)" data-detail="'+detailKey+'"><div class="statlabel">'+label+'</div><div class="stat">'+value+'</div><div class="small muted">'+sub+'</div><div class="stat-hint">Shiko detajet ›</div></button>';
 }
 function empty(s){return '<div class="empty">'+s+'</div>'}
 function pill(s){const c=s==="approved"||s===true?"green":s==="rejected"||s===false?"red":"amber";return '<span class="pill '+c+'">'+esc(s===true?"Aktiv":s===false?"Joaktiv":({pending:"Në pritje",approved:"Miratuar",rejected:"Refuzuar",active:"Aktiv",inactive:"Joaktiv"}[s]||s||"—"))+'</span>'}
@@ -379,7 +379,7 @@ function dashboardDetailHtml(){
   const pending=cache.reports.filter(r=>r.status==="pending").sort((x,y)=>String(y.report_date||"").localeCompare(String(x.report_date||"")));
   body=reportTable(pending);
  }
- return '<section class="card dashboard-detail"><div class="dashboard-detail-head"><h3>'+headings[key]+'</h3><button type="button" onclick="toggleDashboardDetail(\\\''+key+'\\\')" aria-label="Mbyll detajet">Mbyll ✕</button></div>'+body+'</section>';
+ return '<section class="card dashboard-detail"><div class="dashboard-detail-head"><h3>'+headings[key]+'</h3><button type="button" onclick="toggleDashboardDetail(this.dataset.detail)" data-detail="'+key+'" aria-label="Mbyll detajet">Mbyll ✕</button></div>'+body+'</section>';
 }
 function render(){
  if(!profile)return;const v=$("view");
