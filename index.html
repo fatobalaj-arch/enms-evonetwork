@@ -290,6 +290,38 @@ async function priorityApi(payload){
  if(!response.ok)throw new Error(result.error||"Veprimi me detyrat dështoi.");
  return result;
 }
+
+async function directorNoticeApi(payload){
+ const {data,error}=await db.auth.getSession();
+ if(error||!data?.session?.access_token)throw new Error("Sesioni ka skaduar. Hyr përsëri.");
+ const response=await fetch("/api/director-notices",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify(payload)});
+ let result={};try{result=await response.json()}catch(_){}
+ if(!response.ok)throw new Error(result.error||"Veprimi me njoftimin dështoi.");
+ return result;
+}
+async function loadDirectorNotices(){
+ const root=$("directorNoticesPanel");if(!root)return;
+ try{
+  const result=await directorNoticeApi({action:"list"}),notices=result.notices||[];
+  if(admin()){
+   root.innerHTML='<section class="card"><div class="row" style="justify-content:space-between"><div><h3>📢 Njoftimet e ditës nga drejtori</h3><p class="small muted">Mesazhe të ndara nga detyrat prioritare.</p></div><button class="primary" type="button" onclick="showDirectorNoticeForm()">+ Dërgo njoftim</button></div><div id="directorNoticeForm"></div><div id="directorNoticeList"></div></section>';
+   $("directorNoticeList").innerHTML=notices.length?notices.map(x=>'<article style="padding:12px 0;border-top:1px solid var(--line)"><b>'+esc(x.notice.title)+'</b><div class="small muted">'+(x.status==="completed"?"E përfunduar":"Në pritje")+'</div></article>').join(""):'<p class="muted">Nuk ka njoftime aktive.</p>';
+  }else{
+   if(!notices.length){root.innerHTML="";return;}
+   root.innerHTML='<section class="card"><h3>📢 Njoftime nga drejtori</h3><p class="small muted">Hapi, lexoje dhe shënoje si të përfunduar.</p>'+notices.map(x=>'<article style="padding:14px 0;border-top:1px solid var(--line)"><details><summary style="cursor:pointer;display:list-item"><b>'+esc(x.notice.title)+'</b><div class="small muted">Shtyp për ta lexuar</div></summary><div style="padding:12px 4px;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(x.notice.body)+'</div></details><button class="primary" type="button" style="margin-top:12px" onclick="completeDirectorNotice(&quot;'+x.report_id+'&quot;)">Shëno si të përfunduar</button></article>').join("")+'</section>';
+  }
+ }catch(error){root.innerHTML='<div class="card">'+msg("Njoftimet nuk u ngarkuan: "+error.message,"error")+'</div>';}
+}
+function showDirectorNoticeForm(){
+ if(!admin())return;const root=$("directorNoticeForm");if(!root)return;
+ root.innerHTML='<form id="directorNoticeCreate" class="formgrid"><div class="field full"><label>Subjekti *</label><input name="title" maxlength="160" required placeholder="Shkruaj subjektin e njoftimit"></div><div class="field full"><label>Mesazhi / udhëzimet *</label><textarea name="body" maxlength="12000" rows="5" required placeholder="Shkruaj porosinë që duhet ta lexojnë punëtorët..."></textarea></div><div class="field full"><div class="notice">Njoftimi u shfaqet të gjithë punëtorëve aktivë dhe largohet nga paneli i secilit vetëm pasi ta shënojë si të përfunduar.</div><button class="primary" type="submit">Dërgo njoftimin</button></div></form>';
+ $("directorNoticeCreate").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),fd=new FormData(form);button.disabled=true;button.textContent="Duke dërguar...";try{const result=await directorNoticeApi({action:"create",title:fd.get("title"),body:fd.get("body")});alert("Njoftimi iu dërgua "+result.assigned+" punëtorëve.");await loadDirectorNotices()}catch(error){alert(error.message||"Njoftimi nuk u dërgua.");button.disabled=false;button.textContent="Dërgo njoftimin"}};
+}
+async function completeDirectorNotice(reportId){
+ if(!confirm("A i ke përfunduar udhëzimet e drejtorit?"))return;
+ try{await directorNoticeApi({action:"complete",report_id:reportId});await loadDirectorNotices()}catch(error){alert(error.message||"Njoftimi nuk u përfundua.")}
+}
+
 function priorityStatus(status){return ({new:"E re",accepted:"E pranuar",in_progress:"Në realizim",completed:"E përfunduar"}[status]||status||"—")}
 function workerPriorityPanelHtml(){
  const pending=cache.priorityTasks.map(task=>({task,update:cache.priorityUpdates.find(x=>x.task_id===task.id&&x.worker_id===session.user.id)})).filter(x=>x.update&&x.update.status!=="completed");
@@ -415,8 +447,10 @@ function render(){
    (admin()?stat("Raporte në pritje",cache.reports.filter(r=>r.status==="pending").length,"Kërkojnë shqyrtim","reports"):"")+'</div>'+dashboardDetailHtml()+
    '<div class="card"><h3>Mirë se erdhe, '+esc(profile.full_name||session.user.email)+'</h3><p class="muted">'+(admin()?"Menaxho projektet, katalogun, punëtorët dhe miratimin e raporteve.":"Zgjidh projektin dhe pozicionet e realizuara për raportin ditor.")+'</p><button class="primary" onclick="go(\'reports\')">Hap raportet e punës</button></div>'+
 
+   '<div id="directorNoticesPanel"></div>'+
    (!admin()?workerPriorityPanelHtml():"")+
    (admin()?'<section class="card recent-reports-section"><div class="recent-section-heading"><div><h3>Raportet e fundit</h3><p class="muted small">Përmbledhje e raporteve më të reja të punëtorëve</p></div><button type="button" onclick="go(\'reports\')">Shiko të gjitha <span aria-hidden="true">→</span></button></div>'+recentReportCards(mine.slice(0,6))+'</section>':"");
+  loadDirectorNotices();
  }else if(page==="priorities"){
   renderPriorityTasks();
  }else if(page==="projects"){
@@ -723,7 +757,7 @@ async function reviewReport(id,statusValue){
 }
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
- syncWorkerPush,enablePushNotifications,go,changeMyPassword,formProject,formPosition,formReport,filterPositions,filterReportPosition,showPriorityTaskForm,updatePriorityStatus,toggleDashboardDetail,
+ syncWorkerPush,enablePushNotifications,go,changeMyPassword,formProject,formPosition,formReport,filterPositions,filterReportPosition,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,
  editPositionPrice,togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resetWorkReports,setFinanceMonth
 });
 async function syncWorkerPush(){
