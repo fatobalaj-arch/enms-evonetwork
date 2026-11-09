@@ -11,9 +11,6 @@ module.exports = async function handler(req,res){
   const {data,error}=await user.auth.getUser(token);if(error||!data.user)return res.status(401).json({error:"Sesioni nuk është i vlefshëm."});
   const admin=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false}});
   const {data:p,error:pe}=await admin.from("profiles").select("id,role,is_active").eq("id",data.user.id).maybeSingle();
-  const { requireGpsConsent } = require("../_gps");
-  const gps = await requireGpsConsent({ url, serviceKey: secret, userId: data.user.id });
-  if (!gps.ok) return res.status(gps.status).json({ error: gps.error });
   if(pe||!p||p.is_active===false||!["admin","worker"].includes(p.role))return res.status(403).json({error:"Llogaria nuk është aktive."});
   const sub=req.body?.subscription;
   if(!sub?.endpoint||!sub?.keys?.p256dh||!sub?.keys?.auth)return res.status(400).json({error:"Abonimi i telefonit nuk është i vlefshëm."});
