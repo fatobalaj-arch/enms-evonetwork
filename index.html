@@ -402,13 +402,19 @@ function installMapRecords(rows){
 function installTelekomRow(b,c,e,f){
  const raw=String(e||"").trim();
  if(!raw)return null;
- const match=raw.replace(/[‐‑‒–—]/g,"-").replace(/\s+/g," ").match(/^(.*?)\s*-\s*(\d{8,15})\s*-\s*([A-Za-z0-9]{3,12})(?:\s*-\s*OTT\s*-?\s*([A-Za-z0-9]{3,16}))?\s*$/i);
+ const normalized=raw.replace(/[‐‑‒–—]/g,"-").replace(/\s+/g," ").trim();
+ const match=normalized.match(/^(.*?)\s*-\s*(\d{8,15})\s*-\s*(.+)$/i);
  const parts=String(f||"").split(",").map(x=>x.trim()).filter(Boolean);
- const name=match?match[1].trim():raw;
+ const name=match?match[1].trim():normalized;
  const phone=match?match[2]:"";
- const device=match?(match[3]||""):"";
- const ott=match?(match[4]||""):"";
- return {customer_name:name,address:String(b||"").trim(),area:String(c||"").trim(),phone,service_type:"Internet + TV",external_order_no:device,ott_username:parts[0]||"",ott_code:ott};
+ let orderNo="",ott="";
+ if(match){
+  const tail=match[3].replace(/\s*-\s*OTT\s*-\s*/ig,"-").replace(/\s+/g,"");
+  const split=tail.lastIndexOf("-");
+  if(split>0){orderNo=tail.slice(0,split);ott=tail.slice(split+1)}
+  else orderNo=tail;
+ }
+ return {customer_name:name,address:String(b||"").trim(),area:String(c||"").trim(),phone,service_type:"Internet + TV",external_order_no:orderNo,ott_username:parts[0]||"",ott_code:ott};
 }
 function installParseTelekomSheet(sheet,XLSX){
  const matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:"",raw:false});
@@ -438,7 +444,7 @@ function installParseTelekomOcr(words,width){
  for(const row of rows.sort((a,b)=>a.y-b.y)){
   const cells=["","","",""];
   for(const w of row.words.sort((a,b)=>a.x-b.x)){
-   const p=w.x/width,idx=p<.268?0:p<.345?1:p<.735?2:3;
+   const p=w.x/width,idx=p<.268?0:p<.325?1:p<.735?2:3;
    cells[idx]+=(cells[idx]?" ":"")+w.text;
   }
   const parsed=installTelekomRow(cells[0],cells[1],cells[2],cells[3]);
