@@ -769,7 +769,7 @@ async function start(s){
  });
  };
  // Startup failsafe: show a recoverable message instead of leaving a blank screen.
- setTimeout(()=>{const auth=document.getElementById("auth"),app=document.getElementById("app"),box=document.getElementById("authmsg");if(auth&&app&&auth.classList.contains("hidden")&&app.classList.contains("hidden")){auth.classList.remove("hidden");if(box)box.innerHTML="<div class=\\"notice error\\">Hapja po zgjat më shumë se zakonisht. Kontrollo internetin dhe provo përsëri. Nëse problemi vazhdon, rifresko EVO.</div>";}},20000);
+ setTimeout(()=>{const auth=document.getElementById("auth"),app=document.getElementById("app"),box=document.getElementById("authmsg");if(auth&&app&&auth.classList.contains("hidden")&&app.classList.contains("hidden")){auth.classList.remove("hidden");if(box)box.textContent="Hapja po zgjat më shumë se zakonisht. Kontrollo internetin dhe provo përsëri. Nëse problemi vazhdon, rifresko EVO.";}},20000);
  document.head.appendChild(loader);
  loadSupabaseLibrary();
 };
