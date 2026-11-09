@@ -428,10 +428,11 @@ async function installReadUpload(file){
  let text="";
  try{for(const image of imageFiles){const result=await worker.recognize(image);text+="\n"+result.data.text}}finally{await worker.terminate()}
  // OCR text varies by Telekom document. Never silently guess which lines are clients.
- const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  const preview=document.getElementById("installOcrText");
  if(preview){preview.value=text.trim();preview.closest(".field").classList.remove("hidden")}
- return lines.map(line=>({customer_name:"",address:"",area:"",phone:"",external_order_no:"",service_type:"",ott_username:"",ott_code:"",_ocr_line:line}));
+ // OCR text is not a reliable row boundary. Keep the extracted source as one
+ // review item instead of manufacturing one blank customer form per OCR line.
+ return text.trim()?[{_ocr_text:text.trim()}]:[];
 }
 async function importInstallationFile(input){
  const file=input.files?.[0];if(!file||installImportBusy)return;
@@ -440,6 +441,13 @@ async function importInstallationFile(input){
   const rows=await installReadUpload(file);
   if(!rows.length)throw Error("Nuk u gjet asnjë rresht.");
   const root=document.getElementById("installRows");root.innerHTML="";installationDraftRows=0;
+  if(rows.length===1&&rows[0]._ocr_text){
+   const note=document.createElement("div");note.className="notice";
+   note.textContent="Teksti u lexua dhe ruhet më sipër. Ndarja automatike e klientëve nga fotografia nuk është e verifikuar; nuk u krijuan porosi bosh ose të pasakta. Përdor Excel/CSV për import me kolona të sakta.";
+   root.appendChild(note);
+   if(status)status.textContent="U lexua teksti nga fotografia. Asnjë porosi nuk u krijua pa identifikim të sigurt.";
+   return;
+  }
   const cap=Math.min(rows.length,300);
   for(const order of rows.slice(0,cap)){
    addInstallRow();const fields=root.lastElementChild;
