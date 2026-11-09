@@ -264,12 +264,23 @@ async function priorityApi(payload){
  return result;
 }
 function priorityStatus(status){return ({new:"E re",accepted:"E pranuar",in_progress:"Në realizim",completed:"E përfunduar"}[status]||status||"—")}
+function workerPriorityPanelHtml(){
+ const pending=cache.priorityTasks.map(task=>({task,update:cache.priorityUpdates.find(x=>x.task_id===task.id&&x.worker_id===session.user.id)})).filter(x=>x.update&&x.update.status!=="completed");
+ if(cache.priorityError)return '<section class="card"><h3>Detyrat prioritare</h3>'+msg("Nuk u arrit ngarkimi i detyrave: "+esc(cache.priorityError),"error")+'</section>';
+ if(!pending.length)return "";
+ return '<section class="card" style="border-width:2px"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 5px">🔴 Detyrat prioritare nga drejtori</h3><div class="small muted">Duhet të kryhen sot. Qëndrojnë këtu derisa t’i shënosh të përfunduara.</div></div><span class="pill amber">'+pending.length+' aktive</span></div>'+pending.map(({task,update})=>{
+  const next=update.status==="new"?"accepted":update.status==="accepted"?"in_progress":"completed";
+  const label=update.status==="new"?"Prano detyrën":update.status==="accepted"?"Fillo punën":"Shëno si të përfunduar";
+  return '<article style="padding:14px 0 4px;border-top:1px solid rgba(226,28,43,.35);margin-top:12px"><h3 style="margin:0 0 6px">'+esc(task.title)+'</h3>'+(task.location?'<div class="small muted">📍 '+esc(task.location)+'</div>':"")+(task.description?'<p class="muted" style="margin:8px 0">'+esc(task.description)+'</p>':"")+'<div class="row" style="justify-content:space-between"><span class="pill amber">'+priorityStatus(update.status)+'</span><button class="primary" type="button" onclick="updatePriorityStatus(\''+task.id+'\',\''+next+'\')">'+label+'</button></div></article>';
+ }).join("")+'</section>';
+}
 function renderPriorityTasks(){
  const v=$("view"),adminMode=admin();
  v.innerHTML=shell("Detyrat prioritare",adminMode?"Cakto punë që duhet të kryhen sot dhe përcill statusin e secilit punëtor.":"Punët prioritare të caktuara nga drejtori. Përditëso statusin gjatë realizimit.",adminMode?'<button class="primary" type="button" onclick="showPriorityTaskForm()">+ Cakto punë prioritare</button>':"")+(adminMode?'<div id="priorityTaskForm"></div>':"")+(cache.priorityError?msg(cache.priorityError,"error"):"")+'<div id="priorityTaskList"></div>';
  const root=$("priorityTaskList");
- if(!cache.priorityTasks.length){root.innerHTML='<div class="card">'+empty("Nuk ka detyra prioritare të caktuara.")+'</div>';return}
- root.innerHTML=cache.priorityTasks.map(task=>{
+ const visibleTasks=adminMode?cache.priorityTasks:cache.priorityTasks.filter(task=>cache.priorityUpdates.some(x=>x.task_id===task.id&&x.worker_id===session.user.id&&x.status!=="completed"));
+ if(!visibleTasks.length){root.innerHTML='<div class="card">'+empty(adminMode?"Nuk ka detyra prioritare të caktuara.":"Nuk ke detyra prioritare aktive. Detyrat e përfunduara hiqen automatikisht nga paneli.")+'</div>';return}
+ root.innerHTML=visibleTasks.map(task=>{
   const updates=cache.priorityUpdates.filter(x=>x.task_id===task.id),done=updates.filter(x=>x.status==="completed").length;
   const head='<div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 6px">'+esc(task.title)+'</h3><div class="small muted">'+esc(task.due_date||"Sot")+(task.location?" · "+esc(task.location):"")+'</div></div><span class="pill '+(done===updates.length?"green":"amber")+'">'+done+'/'+updates.length+' të përfunduara</span></div>';
   const detail=task.description?'<p class="muted">'+esc(task.description)+'</p>':"";
@@ -348,6 +359,7 @@ function render(){
    (admin()?stat("Raporte në pritje",cache.reports.filter(r=>r.status==="pending").length,"Kërkojnë shqyrtim"):"")+'</div>'+
    '<div class="card"><h3>Mirë se erdhe, '+esc(profile.full_name||session.user.email)+'</h3><p class="muted">'+(admin()?"Menaxho projektet, katalogun, punëtorët dhe miratimin e raporteve.":"Zgjidh projektin dhe pozicionet e realizuara për raportin ditor.")+'</p><button class="primary" onclick="go(\'reports\')">Hap raportet e punës</button></div>'+
 
+   (!admin()?workerPriorityPanelHtml():"")+
    (admin()?'<section class="card recent-reports-section"><div class="recent-section-heading"><div><h3>Raportet e fundit</h3><p class="muted small">Përmbledhje e raporteve më të reja të punëtorëve</p></div><button type="button" onclick="go(\'reports\')">Shiko të gjitha <span aria-hidden="true">→</span></button></div>'+recentReportCards(mine.slice(0,6))+'</section>':"");
  }else if(page==="priorities"){
   renderPriorityTasks();
