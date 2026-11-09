@@ -340,8 +340,10 @@ function financeSummary(){
   else{primary+=amount;if(report?.report_date)daily[report.report_date].primary+=amount}
  }
  const dates=Object.keys(daily).sort();
- const workingDates=dates.filter(date=>{const day=new Date(date+"T00:00:00Z").getUTCDay();return day>=1&&day<=5;});
- const gross=primary+drop,vat=gross*18/118,net=gross-vat,deduction=net*.20,after=net-deduction,expenses=workingDates.length*500,balance=after-expenses;
+ const [financeYear,financeMonth]=selectedFinanceMonth.split("-").map(Number);
+ let workingDays=0;const monthCursor=new Date(Date.UTC(financeYear,financeMonth-1,1));
+ while(monthCursor.getUTCMonth()===financeMonth-1){const weekday=monthCursor.getUTCDay();if(weekday>=1&&weekday<=5)workingDays++;monthCursor.setUTCDate(monthCursor.getUTCDate()+1)}
+ const gross=primary+drop,vat=gross*18/118,net=gross-vat,deduction=net*.20,after=net-deduction,expenses=workingDays*500,balance=after-expenses;
  const euro=n=>n.toLocaleString("sq-AL",{style:"currency",currency:"EUR"});
  const dailyRows=dates.map(date=>{
   const d=daily[date],g=d.primary+d.drop,v=g*18/118,n=g-v,cut=n*.20,day=new Date(date+"T00:00:00Z").getUTCDay(),cost=day>=1&&day<=5?500:0,bal=n-cut-cost;
@@ -355,11 +357,11 @@ function financeSummary(){
  stat("Pa TVSH",euro(net),"Bruto minus TVSH")+
  stat("Zbritja e marrëveshjes (20%)",euro(deduction),"Mbi vlerën pa TVSH")+
  stat("Pas zbritjes",euro(after),"Të hyrat pas marrëveshjes")+
- stat("Shpenzimet operative",euro(expenses),workingDates.length+" ditë pune (Hënë–Premte) × 500 €")+
+ stat("Shpenzimet operative",euro(expenses),workingDays+" ditë pune (Hënë–Premte) × 500 €")+
  stat("Bilanci operativ",euro(balance),"Bilanci për muajin e zgjedhur")+'</div>'+
  (unpriced?'<div class="notice">Kujdes: '+unpriced+' pozicione të miratuara nuk kanë çmim të caktuar dhe nuk janë përfshirë në të hyra.</div>':"")+
  '<h3>Detajet ditore</h3><div class="tablewrap">'+(dates.length?'<table><thead><tr><th>Data</th><th>Rrjeti primar</th><th>Drop</th><th>Bruto</th><th>TVSH</th><th>Zbritja 20%</th><th>Shpenzime</th><th>Bilanci ditor</th></tr></thead><tbody>'+dailyRows+'</tbody></table>':empty("Nuk ka raporte të miratuara për këtë muaj."))+'</div>'+
- '<div class="small muted" style="margin-top:12px">Ditët e llogaritura: '+(dates.join(", ")||"asnjë")+'. Shpenzimi operativ prej 500 € aplikohet një herë për çdo ditë pune (Hënë–Premte) me së paku një raport të miratuar; fundjavat nuk llogariten.</div></div>';
+ '<div class="small muted" style="margin-top:12px">Ditët e llogaritura: '+(dates.join(", ")||"asnjë")+'. Shpenzimet mujore llogariten për çdo ditë pune (Hënë–Premte) të muajit të zgjedhur, nga 500 € në ditë; fundjavat nuk llogariten. Tabela ditore paraqet ditët me raporte të miratuara.</div></div>';
 }
 let dashboardOpenDetail=null;
 function toggleDashboardDetail(key){dashboardOpenDetail=dashboardOpenDetail===key?null:key;render()}
