@@ -433,7 +433,7 @@ async function installReadUpload(file){
  if(preview){preview.value=text.trim();preview.closest(".field").classList.remove("hidden")}
  return lines.map(line=>({customer_name:"",address:"",area:"",phone:"",external_order_no:"",service_type:"",ott_username:"",ott_code:"",_ocr_line:line}));
 }
-async function importInstallationFile(input){
+async async function importInstallationFile(input){
  const file=input.files?.[0];if(!file||installImportBusy)return;
  installImportBusy=true;const status=document.getElementById("installImportStatus");if(status)status.textContent="Duke lexuar "+file.name+"…";
  try{
