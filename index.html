@@ -224,7 +224,12 @@ function go(p){
  page=p;$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Detyrat prioritare",projects:"Projektet",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar"};
- $("topTitle").textContent=names[p]||p;render();
+ $("topTitle").textContent=names[p]||p;
+ try{render()}catch(error){
+  console.error("[EVO render]",error);
+  const view=$("view");
+  if(view)view.innerHTML='<section class="card"><h2>Paneli nuk u ngarkua plotësisht</h2><p class="muted">U kap një gabim gjatë shfaqjes së faqes. Sesioni dhe të dhënat ruhen.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;color:#fca5a5">'+esc(error?.message||String(error))+'</pre><button class="primary" type="button" onclick="refresh().then(()=>go(page))">Provo ngarkimin përsëri</button></section>';
+ }
 }
 async function rows(table,order="created_at"){
  const q=db.from(table).select("*");
@@ -771,7 +776,13 @@ async function startSession(s){
   go(evoLandingPage());
   refresh().catch(error=>console.error("[EVO session refresh]",error));
   if(data.role==="worker")syncWorkerPush().catch(error=>console.error("[EVO push]",error));
- }catch(err){console.error("[EVO startSession]",err);$("app").classList.add("hidden");$("auth").classList.remove("hidden");authMessage("Gabim gjatë hapjes së profilit: "+String(err?.message||err||"Gabim i panjohur")+". Të dhënat nuk janë prekur. Provo përsëri.",true);}
+ }catch(err){console.error("[EVO startSession]",err);
+  if(profile){
+   $("auth").classList.add("hidden");$("app").classList.remove("hidden");
+   const view=$("view");
+   if(view)view.innerHTML='<section class="card"><h2>Gabim gjatë hapjes së EVO</h2><p class="muted">Hyrja u verifikua, por paneli hasi një gabim. Sesioni dhe të dhënat nuk janë fshirë.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;color:#fca5a5">'+esc(err?.message||String(err))+'</pre><button class="primary" type="button" onclick="refresh().then(()=>go(page))">Provo përsëri</button></section>';
+  }else{$("app").classList.add("hidden");$("auth").classList.remove("hidden");authMessage("Gabim gjatë hapjes së profilit: "+String(err?.message||err||"Gabim i panjohur")+". Të dhënat nuk janë prekur. Provo përsëri.",true);}
+ }
 }
 let activeStartupToken=null,activeStartupPromise=null,completedStartupToken=null;
 async function start(s){
