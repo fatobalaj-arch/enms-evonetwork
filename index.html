@@ -51,7 +51,7 @@ th,td{border-bottom-color:rgba(226,28,43,.6)}
 #auth.hidden{display:none!important}
 </style></head><body>
 <div id="auth" class="auth"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div class="logo">E</div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><h1>Hyr në EVO</h1><p class="muted">Menaxhimi i projekteve dhe raporteve të punës.</p><div id="authmsg"></div><form id="loginform"><div class="field"><label>Emaili ose emri dhe mbiemri</label><input id="email" type="text" required autocomplete="username" placeholder="p.sh. fatobalaj@gmail.com"></div><div class="field"><label>Fjalëkalimi</label><input id="password" type="password" required autocomplete="current-password"></div><button class="primary" style="width:100%">Hyr në sistem</button></form><p class="loginhint">Hyr me emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p><button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button><form id="signupform" class="hidden"><div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div><div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div><button class="primary" style="width:100%">Krijo llogarinë</button><button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button></form></div></div>
-<div id="gpsgate" class="auth hidden"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div class="logo">E</div><div><b>EvoNetwork</b><small>VERIFIKIMI I LOKACIONIT</small></div></div><h1>Lejo qasjen në GPS</h1><p class="muted">Për të hyrë në EVO, çdo llogari duhet ta lejojë lokacionin GPS të pajisjes. Kjo vlen për administratorët, punëtorët dhe llogaritë e reja.</p><div id="gpsmsg" class="notice">Shtyp butonin më poshtë dhe zgjidh “Lejo” kur telefoni kërkon qasje në lokacion.</div><button id="gpsAllowBtn" class="primary" type="button" style="width:100%;margin-top:14px" >Lejo GPS dhe vazhdo</button><button type="button" style="width:100%;margin-top:8px" id="gpsLogoutBtn">Dil nga llogaria</button></div></div>
+<div id="gpsgate" class="auth hidden"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div class="logo">E</div><div><b>EvoNetwork</b><small>VERIFIKIMI I LOKACIONIT</small></div></div><h1>Lejo qasjen në GPS</h1><p class="muted">Për të përdorur EVO dhe për të dërguar raportet e punës, punëtori duhet të japë pëlqimin për GPS. Administratori hyn pa këtë kërkesë.</p><div id="gpsmsg" class="notice">Shtyp butonin më poshtë dhe zgjidh “Lejo” kur telefoni kërkon qasje në lokacion.</div><button id="gpsAllowBtn" class="primary" type="button" style="width:100%;margin-top:14px" >Lejo GPS dhe vazhdo</button><button type="button" style="width:100%;margin-top:8px" id="gpsLogoutBtn">Dil nga llogaria</button></div></div>
 <div id="app" class="app hidden"><aside id="sidebar" class="side"><div class="brand"><div class="logo">E</div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><div class="navlabel">PUNA</div><nav class="nav" id="nav"><button data-page="dashboard" class="active"><i class="navicon">▦</i><span>Paneli kryesor</span></button><button data-page="reports"><i class="navicon">▤</i><span>Raportet e punës</span></button><button data-page="projects"><i class="navicon">⌂</i><span>Projektet</span></button><button id="positionsNav" data-page="positions"><i class="navicon">▣</i><span>Katalogu i pozicioneve</span></button><div id="adminnav"><div class="navlabel">ADMINISTRIMI</div><button data-page="workers"><i class="navicon">♙</i><span>Punëtorët</span></button><button data-page="evoai"><i class="navicon">✦</i><span>EVO AI</span></button></div></nav><div class="sidefoot"><div id="who" class="small muted"></div><button type="button" id="changePasswordNav" style="width:100%;margin-top:12px" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button><button id="logout" style="width:100%;margin-top:8px">Dil nga llogaria</button></div></aside><main class="main"><header class="top"><div class="row"><button class="mobilemenu" id="menuBtn">☰</button><b id="topTitle">Paneli kryesor</b></div><div class="row"><span id="rolepill" class="pill"></span><span id="topUser" class="small muted"></span><span class="evo-top-signature">by: fatos balaj</span><button id="enablePushBtn" type="button" class="hidden" style="padding:8px 10px" onclick="enablePushNotifications()">🔔 Aktivizo njoftimet</button></div></header><section class="content" id="view"></section></main></div>
 <script>
 const bootEvoApp=()=>{
@@ -584,14 +584,32 @@ async function start(s){
    go("dashboard");
    refresh().catch(error=>console.error("[EVO admin refresh]",error));
   } else {
-   // GPS is optional: workers can always enter EVO without enabling location.
-   // Location sharing, when offered, must be an explicit opt-in and never blocks access.
+   // Workers must explicitly consent to GPS before entering. The server remains
+   // the source of truth; a browser permission alone is not sufficient.
    currentGps=null;
-   $("gpsgate").classList.add("hidden");
-   $("app").classList.remove("hidden");
-   go("dashboard");
-   refresh().catch(error=>console.error("[EVO worker refresh]",error));
-   syncWorkerPush().catch(error=>console.error("[EVO push]",error));
+   $("app").classList.add("hidden");
+   $("gpsgate").classList.remove("hidden");
+   $("gpsmsg").textContent="Po kontrollohet pëlqimi GPS...";
+   $("gpsAllowBtn").disabled=true;
+   try{
+    const consentResponse=await fetch("/api/location",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+s.access_token},body:JSON.stringify({action:"status"})});
+    const consentResult=await consentResponse.json().catch(()=>({}));
+    if(!consentResponse.ok)throw new Error(consentResult.error||"Statusi i GPS nuk u verifikua.");
+    const consent=consentResult.consent;
+    if(consent?.consent_granted===true&&!consent.consent_revoked_at){
+     $("gpsgate").classList.add("hidden");
+     $("app").classList.remove("hidden");
+     go("dashboard");
+     refresh().catch(error=>console.error("[EVO worker refresh]",error));
+     syncWorkerPush().catch(error=>console.error("[EVO push]",error));
+    }else{
+     $("gpsmsg").textContent="Për të vazhduar, shtyp “Lejo GPS dhe vazhdo” dhe konfirmo pëlqimin në telefon.";
+    }
+   }catch(gpsError){
+    $("gpsmsg").textContent="Nuk u verifikua pëlqimi GPS: "+(gpsError.message||"Gabim i panjohur.")+" Provo përsëri.";
+   }finally{
+    $("gpsAllowBtn").disabled=false;
+   }
   }
  }catch(err){$("app").classList.add("hidden");$("auth").classList.remove("hidden");authMessage("Gabim gjatë verifikimit të profilit. Rifresko faqen dhe provo përsëri.",true);}
 }
