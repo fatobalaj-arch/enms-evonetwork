@@ -61,6 +61,21 @@ th,td{border-bottom-color:rgba(226,28,43,.6)}
 #auth{display:grid!important;visibility:visible!important;opacity:1!important;position:relative;z-index:10;min-height:100vh}
 #auth .authbox{display:block!important;visibility:visible!important;opacity:1!important;position:relative;z-index:11}
 #auth.hidden{display:none!important}
+
+/* EVO mobile report cards: scoped only to report lists, never other data tables. */
+@media(max-width:850px){
+ .report-list{width:100%;max-width:100%;min-width:0;overflow:visible}
+ .report-list .report-table{display:block;width:100%;min-width:0;table-layout:fixed}
+ .report-list .report-table thead{display:none}
+ .report-list .report-table tbody{display:block;width:100%}
+ .report-list .report-row{display:block;width:100%;box-sizing:border-box;margin:0 0 14px;padding:8px 12px;border:1px solid rgba(226,28,43,.55);border-radius:12px;background:#08080c}
+ .report-list .report-row td{display:grid;grid-template-columns:minmax(88px,30%) minmax(0,1fr);gap:9px;width:100%;box-sizing:border-box;padding:9px 2px;border-bottom:1px solid rgba(226,28,43,.22);font-size:13px;overflow-wrap:anywhere;word-break:break-word}
+ .report-list .report-row td:last-child{border-bottom:0}
+ .report-list .report-row td:before{content:attr(data-label);font-size:10px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#b9aeb2}
+ .report-list .report-detail{line-height:1.5}
+ .report-list .actions{display:flex;flex-wrap:wrap;gap:8px}
+ .report-list .actions button{max-width:100%;white-space:normal}
+}
 </style></head><body>
 <div id="auth" class="auth"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div class="logo">E</div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><h1>Hyr në EVO</h1><p class="muted">Menaxhimi i projekteve dhe raporteve të punës.</p><div id="authmsg"></div><form id="loginform"><div class="field"><label>Emaili ose emri dhe mbiemri</label><input id="email" type="text" required autocomplete="username" placeholder="p.sh. fatobalaj@gmail.com"></div><div class="field"><label>Fjalëkalimi</label><input id="password" type="password" required autocomplete="current-password"></div><button class="primary" style="width:100%">Hyr në sistem</button></form><p class="loginhint">Hyr me emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p><button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button><form id="signupform" class="hidden"><div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div><div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div><button class="primary" style="width:100%">Krijo llogarinë</button><button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button></form></div></div>
 <div id="gpsgate" class="auth hidden"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div class="logo">E</div><div><b>EvoNetwork</b><small>VERIFIKIMI I LOKACIONIT</small></div></div><h1>Lejo qasjen në GPS</h1><p class="muted">Për të përdorur EVO dhe për të dërguar raportet e punës, punëtori duhet të japë pëlqimin për GPS. Administratori hyn pa këtë kërkesë.</p><div id="gpsmsg" class="notice">Shtyp butonin më poshtë dhe zgjidh “Lejo” kur telefoni kërkon qasje në lokacion.</div><button id="gpsAllowBtn" class="primary" type="button" style="width:100%;margin-top:14px" >Lejo GPS dhe vazhdo</button><button type="button" style="width:100%;margin-top:8px" id="gpsLogoutBtn">Dil nga llogaria</button></div></div>
@@ -320,14 +335,14 @@ function shortWorkerPositionName(name){
 }
 function reportTable(list){
  if(!list.length)return empty("Nuk ka raporte ende.");
- return '<table><thead><tr><th>Data</th><th>Punëtori</th><th>Projekti</th><th>Përshkrimi / pozicionet</th><th>Statusi</th><th>Veprime</th></tr></thead><tbody>'+
+ return '<div class="report-list"><table class="report-table"><thead><tr><th>Data</th><th>Punëtori</th><th>Projekti</th><th>Përshkrimi / pozicionet</th><th>Statusi</th><th>Veprime</th></tr></thead><tbody>'+
  list.map(r=>{
   const items=cache.items.filter(i=>i.report_id===r.id);
   const project=cache.projects.find(p=>p.id===r.project_id);
   const worker=cache.profiles.find(p=>p.id===r.worker_id);
   const detail=items.map(i=>{const p=cache.positions.find(x=>x.id===i.position_id);const rawName=p?.name||"Pozicion";const shownName=admin()?rawName:shortWorkerPositionName(rawName);return shownName+": "+i.quantity+" "+(i.unit||p?.unit||"");}).join("; ");
-  return '<tr><td>'+esc(r.report_date||"—")+'</td><td>'+esc(worker?.full_name||worker?.email||"—")+'</td><td>'+esc(project?.name||"—")+'</td><td>'+esc(detail||r.description||"—")+'</td><td>'+pill(r.status||"pending")+'</td><td><div class="actions">'+(admin()&&r.status==="pending"?'<button onclick="reviewReport(\''+r.id+'\',\'approved\')">Mirato</button><button class="danger" onclick="reviewReport(\''+r.id+'\',\'rejected\')">Refuzo</button>':"")+'</div></td></tr>';
- }).join("")+'</tbody></table>';
+  return '<tr class="report-row"><td data-label="Data">'+esc(r.report_date||"—")+'</td><td data-label="Punëtori">'+esc(worker?.full_name||worker?.email||"—")+'</td><td data-label="Projekti">'+esc(project?.name||"—")+'</td><td data-label="Përshkrimi / pozicionet" class="report-detail">'+esc(detail||r.description||"—")+'</td><td data-label="Statusi">'+pill(r.status||"pending")+'</td><td data-label="Veprime"><div class="actions">'+(admin()&&r.status==="pending"?'<button onclick="reviewReport(\''+r.id+'\',\'approved\')">Mirato</button><button class="danger" onclick="reviewReport(\''+r.id+'\',\'rejected\')">Refuzo</button>':"")+'</div></td></tr>';
+ }).join("")+'</tbody></table></div>';
 }
 function formProject(projectId=null){
  const project=projectId?cache.projects.find(p=>p.id===projectId):null;
