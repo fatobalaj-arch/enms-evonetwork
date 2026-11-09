@@ -399,6 +399,44 @@ function installMapRecords(rows){
   return order;
  });
 }
+function installTelekomRow(b,c,e,f){
+ const raw=String(e||"").trim();
+ if(!raw)return null;
+ const match=raw.match(/^(.*?)[-–]\s*(\d{8,15})[-–]\s*([A-Za-z0-9]+)?(?:[-–]\s*OTT[-–]?\s*([A-Za-z0-9]+))?\s*$/i);
+ const parts=String(f||"").split(",").map(x=>x.trim()).filter(Boolean);
+ const name=match?match[1].trim():raw;
+ const phone=match?match[2]:"";
+ const device=match?(match[3]||""):"";
+ const ott=match?(match[4]||""):"";
+ return {customer_name:name,address:String(b||"").trim(),area:String(c||"").trim(),phone,service_type:"Internet + TV",external_order_no:device,ott_username:parts[0]||"",ott_code:ott};
+}
+function installParseTelekomSheet(sheet,XLSX){
+ const matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:"",raw:false});
+ const data=matrix.map(r=>installTelekomRow(r[1],r[2],r[4],r[5])).filter(Boolean);
+ if(data.length)return data;
+ return installMapRecords(XLSX.utils.sheet_to_json(sheet,{defval:"",raw:false}));
+}
+function installParseTelekomOcr(words,width){
+ const valid=(words||[]).filter(w=>w.text&&w.text.trim()&&w.confidence>=25&&w.bbox);
+ const sorted=valid.map(w=>({text:w.text.trim(),x:(w.bbox.x0+w.bbox.x1)/2,y:(w.bbox.y0+w.bbox.y1)/2,h:w.bbox.y1-w.bbox.y0})).sort((a,b)=>a.y-b.y);
+ const rows=[];
+ for(const word of sorted){
+  let row=rows.find(r=>Math.abs(r.y-word.y)<=Math.max(10,Math.min(20,word.h*.65)));
+  if(!row){row={y:word.y,words:[]};rows.push(row)}
+  row.words.push(word);row.y=row.words.reduce((n,w)=>n+w.y,0)/row.words.length;
+ }
+ const orders=[];
+ for(const row of rows){
+  const cells=["","","",""];
+  for(const w of row.words.sort((a,b)=>a.x-b.x)){
+   const p=w.x/width,idx=p<.275?0:p<.35?1:p<.735?2:3;
+   cells[idx]+=(cells[idx]?" ":"")+w.text;
+  }
+  const parsed=installTelekomRow(cells[0],cells[1],cells[2],cells[3]);
+  if(parsed&&parsed.customer_name.length>2&&(/\d{8,15}/.test(cells[2])||parsed.phone))orders.push(parsed);
+ }
+ return orders;
+}
 function installParseCsv(text){
  const records=[],rows=[];let field="",row=[],quoted=false;
  for(let i=0;i<text.length;i++){const ch=text[i];if(ch==='"'){if(quoted&&text[i+1]==='"'){field+='"';i++}else quoted=!quoted}else if(ch===','&&!quoted){row.push(field);field=""}else if((ch==='\n'||ch==='\r')&&!quoted){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(field);rows.push(row);row=[];field=""}else field+=ch}
@@ -411,7 +449,8 @@ async function installReadUpload(file){
  if(/\.(xlsx|xls)$/.test(name)){
   const XLSX=await installImportScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js","XLSX");
   const wb=XLSX.read(await file.arrayBuffer(),{type:"array",raw:true});
-  return installMapRecords(wb.SheetNames.flatMap(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:"",raw:false})));
+  const parsed=wb.SheetNames.flatMap(n=>installParseTelekomSheet(wb.Sheets[n],XLSX));
+  return parsed;
  }
  if(/\.csv$/.test(name))return installMapRecords(installParseCsv(await file.text()));
  if(!(/\.(png|jpg|jpeg|webp|pdf)$/.test(name)))throw Error("Lejohen JPG, PNG, WEBP, PDF, XLSX dhe CSV.");
@@ -425,14 +464,17 @@ async function installReadUpload(file){
  }
  const Tesseract=await installImportScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js","Tesseract");
  const worker=await Tesseract.createWorker("sqi+eng");
- let text="";
- try{for(const image of imageFiles){const result=await worker.recognize(image);text+="\n"+result.data.text}}finally{await worker.terminate()}
- // OCR text varies by Telekom document. Never silently guess which lines are clients.
+ let text="",orders=[];
+ try{for(const image of imageFiles){
+  const result=await worker.recognize(image);
+  text+="\n"+result.data.text;
+  const width=image.width||image.naturalWidth||1400;
+  orders.push(...installParseTelekomOcr(result.data.words,width));
+ }}finally{await worker.terminate()}
  const preview=document.getElementById("installOcrText");
  if(preview){preview.value=text.trim();preview.closest(".field").classList.remove("hidden")}
- // OCR text is not a reliable row boundary. Keep the extracted source as one
- // review item instead of manufacturing one blank customer form per OCR line.
- return text.trim()?[{_ocr_text:text.trim()}]:[];
+ if(orders.length)return orders;
+ throw Error("Teksti u lexua, por rreshtat e tabelës nuk u ndanë me siguri. Provo skedarin origjinal Excel për import të saktë.");
 }
 async function importInstallationFile(input){
  const file=input.files?.[0];if(!file||installImportBusy)return;
