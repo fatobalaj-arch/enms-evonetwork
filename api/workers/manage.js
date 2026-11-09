@@ -56,9 +56,6 @@ module.exports = async function handler(req, res) {
       if(!["admin","worker"].includes(profile.role)) return res.status(403).json({error:"Roli i llogarisë nuk është i vlefshëm."});
       return res.status(200).json({profile});
     }
-    const { requireGpsConsent } = require("../_gps");
-    const gps = await requireGpsConsent({ url, serviceKey: secret, userId: userData.user.id });
-    if (!gps.ok) return res.status(gps.status).json({ error: gps.error });
     if(!secret) return res.status(503).json({error:"Mungon çelësi server-side i Supabase në Vercel."});
     const admin=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
     const {data:profile,error:profileError}=await admin.from("profiles").select("*").eq("id",userData.user.id).maybeSingle();
