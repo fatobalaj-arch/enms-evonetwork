@@ -1,0 +1,63 @@
+name: EVO monthly Supabase backup
+
+on:
+  schedule:
+    - cron: "15 0 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evo-monthly-supabase-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Export Supabase database
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Verify required secret exists
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::Repository secret SUPABASE_DB_URL is missing."
+            exit 1
+          fi
+
+      - name: Export database roles, schema, and data
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p backup
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/roles.sql --role-only
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/schema.sql
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/data.sql --use-copy --data-only
+          test -s backup/roles.sql
+          test -s backup/schema.sql
+          test -s backup/data.sql
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > backup/created_at_utc.txt
+          sha256sum backup/*.sql > backup/SHA256SUMS
+
+      - name: Package backup
+        run: |
+          tar -czf evo-supabase-backup-$(date -u +%Y%m%dT%H%M%SZ).tar.gz -C backup .
+          sha256sum evo-supabase-backup-*.tar.gz > backup-archive.sha256
+
+      - name: Store encrypted-at-rest GitHub Actions artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: evo-supabase-monthly-backup-${{ github.run_id }}
+          path: |
+            evo-supabase-backup-*.tar.gz
+            backup-archive.sha256
+          if-no-files-found: error
+          retention-days: 90
