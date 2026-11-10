@@ -9,11 +9,13 @@ const identityKey=o=>{
  const ott=norm(o.ott_code).replace(/[^a-z0-9]/g,"");
  const usernames=String(o.ott_username||"").split(",").map(norm).filter(Boolean).sort();
  let identity="";
- if(ott.length>=4)identity="ott:"+ott;
+ const orderNo=norm(o.external_order_no).replace(/[^a-z0-9]/g,"");
+ if(orderNo.length>=4)identity="order:"+orderNo;
+ else if(ott.length>=4)identity="ott:"+ott;
  else if(phone.length>=8&&name.length>=2)identity="person:"+name+"|"+phone;
  else if(name.length>=2&&address.length>=3&&area.length>=2)identity="address:"+name+"|"+address+"|"+area;
  else if(name.length>=2&&area.length>=2&&usernames.length)identity="user:"+name+"|"+area+"|"+usernames[0];
- if(!identity)throw new Error("Ky rresht nuk ka identifikues të mjaftueshëm për kontrollin e dublikatës. Plotëso telefonin, kodin OTT ose adresën.");
+ if(!identity){const error=new Error("Ky rresht nuk ka identifikues të mjaftueshëm për kontrollin e dublikatës. Plotëso telefonin, kodin OTT ose adresën.");error.code="IDENTITY_REQUIRED";throw error;}
  return crypto.createHash("sha256").update(identity).digest("hex");
 };
 const prepareRows=(orders,batchId,uid,publishedAt)=>{
@@ -150,5 +152,5 @@ module.exports=async function handler(req,res){
    return send(res,200,{order:updated});
   }
   return send(res,400,{error:"Veprimi nuk njihet."});
- }catch(e){console.error("[EVO installations]",{message:e?.message,code:e?.code});return send(res,500,{error:"Veprimi me instalimet dështoi. Të dhënat ekzistuese nuk u prekën."})}
+ }catch(e){console.error("[EVO installations]",{message:e?.message,code:e?.code});return send(res,e?.code==="IDENTITY_REQUIRED"?400:500,{error:e?.code==="IDENTITY_REQUIRED"?e.message:"Veprimi me instalimet dështoi. Të dhënat ekzistuese nuk u prekën."})}
 };
