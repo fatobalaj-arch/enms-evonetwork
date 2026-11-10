@@ -26,19 +26,45 @@ jobs:
       - name: Verify required secrets exist
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
         run: |
           set -euo pipefail
           test -n "$SUPABASE_DB_URL" || { echo "::error::SUPABASE_DB_URL is missing"; exit 1; }
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::SUPABASE_DB_PASSWORD is missing. Add it in repository Actions secrets."; exit 1; }
           test -n "$GMAIL_APP_PASSWORD" || { echo "::error::GMAIL_APP_PASSWORD is missing"; exit 1; }
 
       - name: Export PostgreSQL roles, schema, and data
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           set -euo pipefail
+          # Inject the password into the connection URI without printing it to logs.
+          BACKUP_DB_URL="$(python3 - <<'PY'
+          import os
+          from urllib.parse import urlsplit, urlunsplit, quote
+          raw = os.environ["SUPABASE_DB_URL"]
+          password = os.environ["SUPABASE_DB_PASSWORD"]
+          parsed = urlsplit(raw)
+          if parsed.scheme not in ("postgres", "postgresql") or not parsed.hostname or not parsed.username:
+              raise SystemExit("SUPABASE_DB_URL must be a valid PostgreSQL connection URI with a username and host.")
+          userinfo = quote(parsed.username, safe="")
+          if parsed.password is not None:
+              userinfo += ":" + quote(password, safe="")
+          else:
+              userinfo += ":" + quote(password, safe="")
+          host = parsed.hostname
+          if parsed.port:
+              host += ":" + str(parsed.port)
+          netloc = userinfo + "@" + host
+          if parsed.path:
+              netloc = netloc
+          print(urlunsplit((parsed.scheme, netloc, parsed.path, parsed.query, parsed.fragment)))
+          PY
+          )"
           mkdir -p backup
-          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/roles.sql --role-only
+          supabase db dump --db-url "$BACKUP_DB_URL" -f backup/roles.sql --role-only
           supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/schema.sql
           supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/data.sql --use-copy --data-only
           test -s backup/roles.sql
