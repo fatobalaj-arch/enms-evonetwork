@@ -445,21 +445,16 @@ function installParseTelekomSheet(sheet,XLSX){
  return installMapRecords(XLSX.utils.sheet_to_json(sheet,{defval:"",raw:false}));
 }
 function installParseLabeledOcr(text){
- const lines=String(text||"").split(/\\r?\\n/).map(x=>x.replace(/[|]/g,"I").trim()).filter(Boolean);
- const clean=x=>String(x||"").replace(/^[:：=\\-\\s]+|[:：=\\-\\s]+$/g,"").trim();
- const find=(labels)=>{
-  const re=new RegExp("^\\\\s*(?:"+labels+")\\\\s*[:：=\\-]?\\\\s*(.+)$","i");
-  for(const line of lines){const m=line.match(re);if(m&&clean(m[1]).length>0)return clean(m[1])}
-  return "";
- };
- const name=find("EMRI(?:\\\\s+I\\\\s+KLIENTIT)?|KLIENTI|CUSTOMER(?:\\\\s+NAME)?|FULL\\\\s+NAME");
- const area=find("ZONA|FSHATI|QYTETI|VENDBANIMI|AREA");
- const phoneRaw=find("NUMRI(?:\\\\s+I)?|NR(?:\\\\s+TEL)?|TELEFONI|PHONE|MOBILE");
- const modem=find("MODEMI|MODEM(?:\\\\s+CODE)?");
- const ott=find("OTT(?:\\\\s+CODE)?|KODI\\\\s+OTT");
- const username=find("USERNAME(?:\\\\s+OTT)?|OTT\\\\s+USERNAME|USER\\\\s+NAME");
- const phone=phoneRaw.replace(/[^+\\\\d]/g,"");
- if(name.length<3||phone.replace(/\\\\D/g,"").length<8)return [];
+ const lines=String(text||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const find=re=>{for(const line of lines){const m=line.match(re);if(m&&m[1])return m[1].replace(/^[:：= -]+|[:：= -]+$/g,"").trim()}return ""};
+ const name=find(/^(?:EMRI(?:\s+I\s+KLIENTIT)?|KLIENTI|CUSTOMER(?:\s+NAME)?|FULL\s+NAME)\s*[:：= -]?\s*(.+)$/i);
+ const area=find(/^(?:ZONA|FSHATI|QYTETI|VENDBANIMI|AREA)\s*[:：= -]?\s*(.+)$/i);
+ const phoneRaw=find(/^(?:NUMRI(?:\s+I)?|NR(?:\s+TEL)?|TELEFONI|PHONE|MOBILE)\s*[:：= -]?\s*(.+)$/i);
+ const modem=find(/^(?:MODEMI|MODEM(?:\s+CODE)?)\s*[:：= -]?\s*(.+)$/i);
+ const ott=find(/^(?:OTT(?:\s+CODE)?|KODI\s+OTT)\s*[:：= -]?\s*(.+)$/i);
+ const username=find(/^(?:USERNAME(?:\s+OTT)?|OTT\s+USERNAME|USER\s+NAME)\s*[:：= -]?\s*(.+)$/i);
+ const phone=phoneRaw.replace(/[^\d+]/g,"");
+ if(name.length<3||phone.replace(/\D/g,"").length<8)return [];
  return [{customer_name:name,area,phone,modem_code:modem,ott_code:ott,ott_username:username,service_type:"Internet + TV",_ocr_line:"Verifiko të gjitha fushat e lexuara nga formulari para ruajtjes."}];
 }
 function installParseTelekomOcr(words,width){
