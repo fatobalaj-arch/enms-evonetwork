@@ -21,7 +21,7 @@ const identityKey=o=>{
 const prepareRows=(orders,batchId,uid,publishedAt)=>{
  const seen=new Set(),rows=[],withinDuplicates=[];
  for(const o of orders){
-  const row={batch_id:batchId||null,external_order_no:clean(o.external_order_no,100)||null,customer_name:clean(o.customer_name,200),address:clean(o.address,500),area:clean(o.area,200),phone:clean(o.phone,60),service_type:clean(o.service_type||"Internet + TV",80),ott_username:clean(o.ott_username,200)||null,ott_code:clean(o.ott_code,200)||null,created_by:uid,published_at:publishedAt||null};
+  const row={batch_id:batchId||null,external_order_no:clean(o.external_order_no,100)||null,customer_name:clean(o.customer_name,200),address:clean(o.address,500),area:clean(o.area,200),phone:clean(o.phone,60),service_type:clean(o.service_type||"Internet + TV",80),ott_username:clean(o.ott_username,200)||null,ott_code:clean(o.ott_code,200)||null,modem_code:clean(o.modem_code,100)||null,created_by:uid,published_at:publishedAt||null};
   if(row.customer_name.length<2)throw new Error("Çdo porosi duhet të ketë emrin e klientit.");
   row.identity_key=identityKey(row);
   if(seen.has(row.identity_key)){withinDuplicates.push(row.customer_name);continue}
