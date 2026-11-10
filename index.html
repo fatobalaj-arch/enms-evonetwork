@@ -515,21 +515,32 @@ async function installReadUpload(file){
   if(pdf.numPages>8)throw Error("PDF mund të ketë maksimum 8 faqe për një ngarkim.");
   imageFiles=[];for(let n=1;n<=pdf.numPages;n++){const page=await pdf.getPage(n),viewport=page.getViewport({scale:2}),canvas=document.createElement("canvas");canvas.width=viewport.width;canvas.height=viewport.height;await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;imageFiles.push(canvas)}
  }
- const Tesseract=await installImportScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js","Tesseract");
- const worker=await Tesseract.createWorker("sqi+eng");
- let text="",orders=[];
- try{for(const image of imageFiles){
-  const result=await worker.recognize(image);
-  text+="\n"+result.data.text;
-  const width=image.width||image.naturalWidth||1400;
-  orders.push(...installParseTelekomOcr(result.data.words,width));
- }}finally{await worker.terminate()}
+ const {data:sessionData,error:sessionError}=await db.auth.getSession();
+ if(sessionError||!sessionData?.session?.access_token)throw Error("Sesioni ka skaduar. Hyr përsëri.");
+ const rows=[];
+ for(const image of imageFiles){
+  let dataUrl;
+  if(image instanceof HTMLCanvasElement){
+   const scale=Math.min(1,1800/Math.max(image.width,image.height));
+   const canvas=document.createElement("canvas");canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);
+   canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);
+   dataUrl=canvas.toDataURL("image/jpeg",.84);
+  }else{
+   const bitmap=await createImageBitmap(image);
+   const scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height));
+   const canvas=document.createElement("canvas");canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
+   canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+   dataUrl=canvas.toDataURL("image/jpeg",.84);
+  }
+  const response=await fetch("/api/installation-photo-ocr",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+sessionData.session.access_token},body:JSON.stringify({image:dataUrl})});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(result.error||"Leximi inteligjent i fotografisë dështoi.");
+  rows.push(...(result.customers||[]));
+ }
+ if(!rows.length)throw Error("Nuk u identifikua asnjë klient i lexueshëm. Asnjë porosi nuk u krijua.");
  const preview=document.getElementById("installOcrText");
- if(preview){preview.value=text.trim();preview.closest(".field").classList.remove("hidden")}
- const labeled=installParseLabeledOcr(text);
- if(labeled.length)return labeled;
- if(orders.length)return orders;
- throw Error("Teksti u lexua, por fushat e formularit nuk u identifikuan me siguri. Kontrollo fotografinë ose provo Excel-in origjinal.");
+ if(preview){preview.value="Lexim inteligjent përfundoi. Kontrollo fushat e klientëve më poshtë.";preview.closest(".field").classList.remove("hidden")}
+ return rows;
 }
 async function importInstallationFile(input){
  const file=input.files?.[0];if(!file||installImportBusy)return;
