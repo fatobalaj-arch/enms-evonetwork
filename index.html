@@ -391,7 +391,8 @@ function installMapRecords(rows){
   external_order_no:["numri i porosise","nr porosise","nr i porosise","order id","order no","order number","porosia","id porosise","reference"],
   service_type:["sherbimi","lloji i sherbimit","service","service type","paketa","produkti","product"],
   ott_username:["ott username","username ott","ott user","ott user name","username","user name","user","ott login","ott account","ott email","email ott","login"],
-  ott_code:["kodi ott","ott code","ott password","password ott","password","pin","activation code","activation pin","kodi"]
+  ott_code:["kodi ott","ott code","ott password","password ott","password","pin","activation code","activation pin","kodi"],
+  modem_code:["modemi","modem","modem code","serial modem","model modem","router code"]
  };
  const normalize=installNormalizeHeader;
  const normalized=(rows||[]).map(row=>Object.fromEntries(Object.entries(row||{}).map(([key,value])=>[normalize(key),String(value??"").trim()])));
@@ -408,18 +409,18 @@ function installTelekomRow(b,c,e,f){
  const raw=String(e||"").trim();
  if(!raw)return null;
  const normalized=raw.replace(/[‐‑‒–—]/g,"-").replace(/\s+/g," ").trim();
- const match=normalized.match(/^(.*?)\s*-\s*(\d{8,15})\s*-\s*(.+)$/i);
+ const match=normalized.match(/^(.*?)\s*-\s*(\+?\d[\d\s()-]{6,18})\s*-\s*(.+)$/i);
  const parts=String(f||"").split(",").map(x=>x.trim()).filter(Boolean);
  const name=match?match[1].trim():normalized;
- const phone=match?match[2]:"";
- let orderNo="",ott="";
+ const phone=match?match[2].replace(/\D/g,""):"";
+ let orderNo="",modem="",ott="";
  if(match){
-  const tail=match[3].replace(/\s*-\s*OTT\s*-\s*/ig,"-").replace(/\s+/g,"");
-  const split=tail.lastIndexOf("-");
-  if(split>0){orderNo=tail.slice(0,split);ott=tail.slice(split+1)}
+  const tail=match[3].replace(/\s+/g,"").replace(/\s*-\s*OTT\s*-\s*/ig,"-OTT-");
+  const ottMatch=tail.match(/^(.*?)-OTT-([A-Z0-9]{4,})$/i);
+  if(ottMatch){modem=ottMatch[1].replace(/-+$/,"");ott=ottMatch[2]}
   else orderNo=tail;
  }
- return {customer_name:name,address:String(b||"").trim(),area:String(c||"").trim(),phone,service_type:"Internet + TV",external_order_no:orderNo,ott_username:parts[0]||"",ott_code:ott};
+ return {customer_name:name,address:String(b||"").trim(),area:String(c||"").trim(),phone,service_type:"Internet + TV",external_order_no:orderNo,modem_code:modem,ott_username:parts[0]||"",ott_code:ott};
 }
 function installParseTelekomSheet(sheet,XLSX){
  const matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:"",raw:false});
@@ -468,8 +469,8 @@ function installParseTelekomOcr(words,width){
    const p=w.x/width,idx=p<.268?0:p<.325?1:p<.735?2:3;
    cells[idx]+=(cells[idx]?" ":"")+w.text;
   }
-  const parsed=installTelekomRow(cells[0],cells[1],cells[2],cells[3]);
-  if(parsed&&parsed.customer_name.length>2&&parsed.phone.length>=8){
+  const parsed=installTelekomRow("",[cells[0],cells[1]].filter(Boolean).join(" "),cells[2],cells[3]);
+  if(parsed&&parsed.customer_name.length>2&&parsed.phone.length>=8&&parsed.modem_code){
    parsed.customer_name=parsed.customer_name.replace(/^[-–\s]+|[-–\s]+$/g,"").trim();
    orders.push(parsed);
   }
@@ -545,7 +546,7 @@ function showInstallationForm(batchId=null){
  // Do not create a required blank customer row before any verified import.
  $("if").onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector("button.primary");b.disabled=true;try{const d=new FormData(f),orders=[...f.querySelectorAll(".install-row")].map(x=>Object.fromEntries(new FormData(x).entries())).filter(x=>x.customer_name?.trim());if(!orders.length)throw Error("Shto së paku një klient.");const check=await installationApi({action:"check_duplicates",orders});if(check.new_count===0){alert("Asnjë instalim i ri. Të gjitha "+check.duplicate_count+" rreshtat janë dublikata të instalimeve ekzistuese ose brenda kësaj liste. Nuk u krijua listë e re.");return;}if(!confirm("Kontrolli i dublikatave përfundoi.\n\nInstalime të reja: "+check.new_count+"\nDublikata që nuk do të shtohen: "+check.duplicate_count+"\n\nTë vazhdohet me ruajtjen e instalimeve të reja?"))return;let targetBatchId=String(d.get("batch_id")||"").trim();if(!targetBatchId){const batch=await installationApi({action:"create_batch",title:d.get("title"),source:d.get("source"),received_on:d.get("received_on")});targetBatchId=batch.batch.id;}const saved=await installationApi({action:"add_orders",batch_id:targetBatchId,orders});alert("Kontrolli përfundoi.\n\nU shtuan: "+saved.inserted+" instalime të reja.\nU anashkaluan: "+saved.skipped+" dublikata.\n\nAsnjë instalim ekzistues nuk u mbishkrua.");await refresh();go("installations")}catch(x){alert(x.message||"Gabim");b.disabled=false}};
 }
-function addInstallRow(){const root=$("installRows");if(!root)return;const f=document.createElement("fieldset");f.className="install-row";f.style.cssText="border:1px solid var(--line);padding:10px;margin:10px 0;border-radius:10px";f.innerHTML='<legend>Porosi e re</legend><div class="formgrid"><div class="field"><label>Emri *</label><input name="customer_name" required></div><div class="field"><label>Zona / fshati</label><input name="area"></div><div class="field"><label>Adresa</label><input name="address"></div><div class="field"><label>Telefoni</label><input name="phone"></div><div class="field"><label>Shërbimi</label><select name="service_type"><option>Internet + TV</option><option>Internet</option><option>TV</option></select></div><div class="field"><label>Nr. porosisë</label><input name="external_order_no"></div><div class="field"><label>OTT username</label><input name="ott_username"></div><div class="field"><label>Kodi OTT</label><input name="ott_code"></div></div><button type="button" onclick="this.closest(\'fieldset\').remove()">Hiq klientin</button>';root.appendChild(f)}
+function addInstallRow(){const root=$("installRows");if(!root)return;const f=document.createElement("fieldset");f.className="install-row";f.style.cssText="border:1px solid var(--line);padding:10px;margin:10px 0;border-radius:10px";f.innerHTML='<legend>Porosi e re</legend><div class="formgrid"><div class="field"><label>Emri *</label><input name="customer_name" required></div><div class="field"><label>Zona / fshati</label><input name="area"></div><div class="field"><label>Adresa</label><input name="address"></div><div class="field"><label>Telefoni</label><input name="phone"></div><div class="field"><label>Shërbimi</label><select name="service_type"><option>Internet + TV</option><option>Internet</option><option>TV</option></select></div><div class="field"><label>Nr. porosisë</label><input name="external_order_no"></div><div class="field"><label>Modemi</label><input name="modem_code"></div><div class="field"><label>OTT username</label><input name="ott_username"></div><div class="field"><label>Kodi OTT</label><input name="ott_code"></div></div><button type="button" onclick="this.closest(\'fieldset\').remove()">Hiq klientin</button>';root.appendChild(f)}
 async function publishInstallations(id){if(!confirm("Publiko listën për të gjithë punëtorët?"))return;try{const r=await installationApi({action:"publish",batch_id:id});alert("U publikuan "+r.published+" instalime.");await refresh();go("installations")}catch(e){alert(e.message)}}
 async function claimInstall(id){try{await installationApi({action:"claim",installation_id:id});await refresh();go("installations")}catch(e){alert(e.message);await refresh();go("installations")}}
 async function setInstallStatus(id,status){const comment=prompt(status==="in_progress"?"Koment / shënim për punën në proces (opsional):":status==="completed"?"Koment për instalimin (opsional):":"Arsyeja pse nuk bëhet instalimi:","");if(comment===null)return;if(status==="not_possible"&&!comment.trim()){alert("Arsyeja është e detyrueshme.");return}try{await installationApi({action:"update_status",installation_id:id,status,comment});await refresh();go("installations")}catch(e){alert(e.message)}}
