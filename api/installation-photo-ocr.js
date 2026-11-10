@@ -16,7 +16,7 @@ module.exports=async function handler(req,res){
   const {data:profile,error}=await db.from("profiles").select("role,is_active").eq("id",user.id).maybeSingle();
   if(error||!profile||profile.role!=="admin"||profile.is_active===false)return send(res,403,{error:"Vetëm drejtori mund të lexojë listat e instalimeve."});
   const image=req.body?.image;
-  if(typeof image!=="string"||!/^data:image\/(jpeg|png|webp);base64,/.test(image)||image.length>5_500_000)return send(res,400,{error:"Fotografia nuk është e vlefshme ose është shumë e madhe."});
+  if(typeof image!=="string"||!/^data:image\/(jpeg|png|webp);base64,/.test(image)||image.length>4_200_000)return send(res,400,{error:"Fotografia nuk është e vlefshme ose është shumë e madhe."});
   const response=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{"Authorization":"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({
    model:"gpt-4.1-mini",
    input:[{role:"user",content:[
