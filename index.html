@@ -470,7 +470,7 @@ function installParseTelekomOcr(words,width){
    cells[idx]+=(cells[idx]?" ":"")+w.text;
   }
   const parsed=installTelekomRow("",[cells[0],cells[1]].filter(Boolean).join(" "),cells[2],cells[3]);
-  if(parsed&&parsed.customer_name.length>2&&parsed.phone.length>=8&&parsed.modem_code){
+  if(parsed&&parsed.customer_name.length>2&&parsed.phone.length>=8){
    parsed.customer_name=parsed.customer_name.replace(/^[-–\s]+|[-–\s]+$/g,"").trim();
    orders.push(parsed);
   }
