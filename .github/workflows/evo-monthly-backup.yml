@@ -1,0 +1,104 @@
+name: EVO monthly Supabase database backup
+
+on:
+  schedule:
+    - cron: "15 0 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evo-monthly-supabase-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Export and email Supabase database backup
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Verify required secrets exist
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_DB_URL" || { echo "::error::SUPABASE_DB_URL is missing"; exit 1; }
+          test -n "$GMAIL_APP_PASSWORD" || { echo "::error::GMAIL_APP_PASSWORD is missing"; exit 1; }
+
+      - name: Export PostgreSQL roles, schema, and data
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p backup
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/roles.sql --role-only
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/schema.sql
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/data.sql --use-copy --data-only
+          test -s backup/roles.sql
+          test -s backup/schema.sql
+          test -s backup/data.sql
+
+      - name: Add metadata and checksums
+        run: |
+          set -euo pipefail
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > backup/created_at_utc.txt
+          printf '%s\n' 'IMPORTANT: This Supabase CLI database dump does not include Supabase Auth-managed data or Storage objects. Do not treat it as a complete disaster-recovery backup until those are backed up separately and a restore test succeeds.' > backup/SCOPE.txt
+          sha256sum backup/*.sql > backup/SHA256SUMS
+
+      - name: Package backup
+        run: |
+          set -euo pipefail
+          tar -czf evo-supabase-backup-$(date -u +%Y%m%dT%H%M%SZ).tar.gz -C backup .
+          sha256sum evo-supabase-backup-*.tar.gz > backup-archive.sha256
+
+      - name: Store backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: evo-supabase-monthly-backup-${{ github.run_id }}
+          path: |
+            evo-supabase-backup-*.tar.gz
+            backup-archive.sha256
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Email backup to director
+        env:
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import glob, os, smtplib, ssl
+          from email.message import EmailMessage
+          from pathlib import Path
+
+          files = glob.glob("evo-supabase-backup-*.tar.gz")
+          if len(files) != 1:
+              raise SystemExit("Expected exactly one backup archive")
+          archive = Path(files[0])
+          if archive.stat().st_size > 20_000_000:
+              raise SystemExit("Backup artifact was stored, but exceeds Gmail's safe attachment limit of 20 MB.")
+          sender = "fatobalaj@gmail.com"
+          recipient = "fatobalaj@gmail.com"
+          msg = EmailMessage()
+          msg["Subject"] = f"EvoNetwork – Supabase database backup {archive.name}"
+          msg["From"] = sender
+          msg["To"] = recipient
+          msg.set_content(
+              "Attached is the scheduled EvoNetwork PostgreSQL database dump.\n"
+              "IMPORTANT: this dump does not include Supabase Auth-managed data or Storage objects. "
+              "It is not a complete disaster-recovery backup until those components are handled "
+              "separately and a restore test succeeds."
+          )
+          msg.add_attachment(archive.read_bytes(), maintype="application", subtype="gzip", filename=archive.name)
+          password = os.environ["GMAIL_APP_PASSWORD"].replace(" ", "")
+          with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context()) as smtp:
+              smtp.login(sender, password)
+              smtp.send_message(msg)
+          print("Database backup email submitted successfully.")
+          PY
