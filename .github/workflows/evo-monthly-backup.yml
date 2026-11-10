@@ -1,4 +1,4 @@
-name: EVO monthly Supabase backup
+name: EVO monthly Supabase database backup
 
 on:
   schedule:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   backup:
-    name: Export and email Supabase backup
+    name: Export and email Supabase database backup
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -26,15 +26,13 @@ jobs:
       - name: Verify required secrets exist
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
         run: |
           set -euo pipefail
           test -n "$SUPABASE_DB_URL" || { echo "::error::SUPABASE_DB_URL is missing"; exit 1; }
-          test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "::error::SUPABASE_SERVICE_ROLE_KEY is missing"; exit 1; }
           test -n "$GMAIL_APP_PASSWORD" || { echo "::error::GMAIL_APP_PASSWORD is missing"; exit 1; }
 
-      - name: Export database roles, schema, and data
+      - name: Export PostgreSQL roles, schema, and data
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
@@ -47,44 +45,12 @@ jobs:
           test -s backup/schema.sql
           test -s backup/data.sql
 
-      - name: Export Supabase Auth users
-        env:
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: |
-          python3 - <<'PY'
-          import json, os, urllib.request
-          from pathlib import Path
-
-          project_url = "https://nuuwdhqifawprtdcghkz.supabase.co"
-          key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
-          users = []
-          page = 1
-          per_page = 1000
-          while True:
-              req = urllib.request.Request(
-                  f"{project_url}/auth/v1/admin/users?page={page}&per_page={per_page}",
-                  headers={"apikey": key, "Authorization": f"Bearer {key}", "Accept": "application/json"}
-              )
-              with urllib.request.urlopen(req, timeout=60) as response:
-                  payload = json.load(response)
-              batch = payload.get("users", [])
-              users.extend(batch)
-              if len(batch) < per_page:
-                  break
-              page += 1
-          Path("backup/auth-users.json").write_text(
-              json.dumps({"users": users}, ensure_ascii=False, indent=2),
-              encoding="utf-8"
-          )
-          print(f"Exported {len(users)} Auth user records.")
-          PY
-
-      - name: Add backup metadata and checksums
+      - name: Add metadata and checksums
         run: |
           set -euo pipefail
           date -u +"%Y-%m-%dT%H:%M:%SZ" > backup/created_at_utc.txt
-          printf '%s\n' 'Scope: PostgreSQL roles/schema/data plus Supabase Auth user records. Storage objects are not included; project audit found no Storage buckets.' > backup/SCOPE.txt
-          sha256sum backup/* > backup/SHA256SUMS
+          printf '%s\n' 'IMPORTANT: This Supabase CLI database dump does not include Supabase Auth-managed data or Storage objects. Do not treat it as a complete disaster-recovery backup until those are backed up separately and a restore test succeeds.' > backup/SCOPE.txt
+          sha256sum backup/*.sql > backup/SHA256SUMS
 
       - name: Package backup
         run: |
@@ -120,19 +86,19 @@ jobs:
           sender = "fatobalaj@gmail.com"
           recipient = "fatobalaj@gmail.com"
           msg = EmailMessage()
-          msg["Subject"] = f"EvoNetwork – Supabase backup {archive.name}"
+          msg["Subject"] = f"EvoNetwork – Supabase database backup {archive.name}"
           msg["From"] = sender
           msg["To"] = recipient
           msg.set_content(
-              "Attached is the scheduled EvoNetwork Supabase backup.\n"
-              "It includes PostgreSQL roles/schema/data and Auth user records. "
-              "Storage objects are not included (no buckets were present at audit time). "
-              "A restore test is still required."
+              "Attached is the scheduled EvoNetwork PostgreSQL database dump.\n"
+              "IMPORTANT: this dump does not include Supabase Auth-managed data or Storage objects. "
+              "It is not a complete disaster-recovery backup until those components are handled "
+              "separately and a restore test succeeds."
           )
           msg.add_attachment(archive.read_bytes(), maintype="application", subtype="gzip", filename=archive.name)
           password = os.environ["GMAIL_APP_PASSWORD"].replace(" ", "")
           with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context()) as smtp:
               smtp.login(sender, password)
               smtp.send_message(msg)
-          print("Backup email submitted successfully.")
+          print("Database backup email submitted successfully.")
           PY
