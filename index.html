@@ -508,6 +508,24 @@ function installParseCsv(text){
  row.push(field);if(row.some(x=>x.trim()))rows.push(row);
  const head=rows.shift()||[];for(const cells of rows)records.push(Object.fromEntries(head.map((key,i)=>[key,cells[i]||""])));return records;
 }
+function installOcrVariants(source){
+ const width=source.width||source.naturalWidth||0,height=source.height||source.naturalHeight||0;
+ if(!width||!height)return [source];
+ const scale=Math.min(2.5,Math.max(1.6,2200/Math.max(width,height)));
+ const w=Math.round(width*scale),h=Math.round(height*scale),variants=[];
+ const makeCanvas=()=>{const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d",{willReadFrequently:true});x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.drawImage(source,0,0,w,h);return {c,x}};
+ const base=makeCanvas();variants.push(base.c);
+ const gray=makeCanvas(),img=gray.x.getImageData(0,0,w,h),data=img.data,hist=new Uint32Array(256);let total=0,sum=0;
+ for(let i=0;i<data.length;i+=4){const v=Math.round(.299*data[i]+.587*data[i+1]+.114*data[i+2]);data[i]=data[i+1]=data[i+2]=v;hist[v]++;sum+=v;total++}
+ let sumB=0,wB=0,best=-1,threshold=150;
+ for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=total-wB;if(!wF)break;sumB+=t*hist[t];const between=wB*wF*Math.pow(sumB/wB-(sum-sumB)/wF,2);if(between>best){best=between;threshold=t}}
+ for(let i=0;i<data.length;i+=4){const v=data[i];const adjusted=Math.max(0,Math.min(255,(v-118)*1.65+128));data[i]=data[i+1]=data[i+2]=adjusted;data[i+3]=255}
+ gray.x.putImageData(img,0,0);variants.push(gray.c);
+ const binary=makeCanvas(),bi=binary.x.getImageData(0,0,w,h),bd=bi.data;
+ for(let i=0;i<bd.length;i+=4){const v=bd[i];const out=v>Math.max(105,Math.min(205,threshold))?255:0;bd[i]=bd[i+1]=bd[i+2]=out;bd[i+3]=255}
+ binary.x.putImageData(bi,0,0);variants.push(binary.c);
+ return variants;
+}
 async function installReadUpload(file){
  const name=file.name.toLowerCase();
  if(file.size>12*1024*1024)throw Error("Skedari duhet të jetë më i vogël se 12 MB.");
@@ -531,10 +549,21 @@ async function installReadUpload(file){
  const worker=await Tesseract.createWorker("sqi+eng");
  let text="",orders=[];
  try{for(const image of imageFiles){
-  const result=await worker.recognize(image);
-  text+="\n"+result.data.text;
-  const width=image.width||image.naturalWidth||1400;
-  orders.push(...installParseTelekomOcr(result.data.words,width));
+  const variants=installOcrVariants(image);
+  let bestText="",bestOrders=[],bestScore=-1;
+  for(let variantIndex=0;variantIndex<variants.length;variantIndex++){
+   for(const psm of ["6","11"]){
+    await worker.setParameters({tessedit_pageseg_mode:psm,preserve_interword_spaces:"1"});
+    const result=await worker.recognize(variants[variantIndex]);
+    const candidate=String(result.data.text||"").trim();
+    const candidateOrders=installParseTelekomOcr(result.data.words,variants[variantIndex].width||image.width||1400);
+    const labelHits=(candidate.match(/emri|klient|zona|fshat|telefon|numri|modem|ott|username|adresa/gi)||[]).length;
+    const score=candidateOrders.length*20+labelHits*3+(result.data.confidence||0)*.08+Math.min(candidate.length,1200)*.002;
+    if(score>bestScore){bestScore=score;bestText=candidate;bestOrders=candidateOrders}
+   }
+  }
+  text+="\n"+bestText;
+  orders.push(...bestOrders);
  }}finally{await worker.terminate()}
  const preview=document.getElementById("installOcrText");
  if(preview){preview.value=text.trim();preview.closest(".field").classList.remove("hidden")}
