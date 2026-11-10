@@ -2,6 +2,32 @@ const { createClient } = require("@supabase/supabase-js");
 const webpush = require("web-push");
 const send=(res,status,body)=>res.status(status).json(body);
 const clean=(v,max=500)=>String(v??"").trim().slice(0,max);
+const crypto=require("crypto");
+const norm=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const identityKey=o=>{
+ const name=norm(o.customer_name),area=norm(o.area),address=norm(o.address),phone=String(o.phone||"").replace(/\D/g,"");
+ const ott=norm(o.ott_code).replace(/[^a-z0-9]/g,"");
+ const usernames=String(o.ott_username||"").split(",").map(norm).filter(Boolean).sort();
+ let identity="";
+ if(ott.length>=4)identity="ott:"+ott;
+ else if(phone.length>=8&&name.length>=2)identity="person:"+name+"|"+phone;
+ else if(name.length>=2&&address.length>=3&&area.length>=2)identity="address:"+name+"|"+address+"|"+area;
+ else if(name.length>=2&&area.length>=2&&usernames.length)identity="user:"+name+"|"+area+"|"+usernames[0];
+ if(!identity)throw new Error("Ky rresht nuk ka identifikues të mjaftueshëm për kontrollin e dublikatës. Plotëso telefonin, kodin OTT ose adresën.");
+ return crypto.createHash("sha256").update(identity).digest("hex");
+};
+const prepareRows=(orders,batchId,uid,publishedAt)=>{
+ const seen=new Set(),rows=[],withinDuplicates=[];
+ for(const o of orders){
+  const row={batch_id:batchId||null,external_order_no:clean(o.external_order_no,100)||null,customer_name:clean(o.customer_name,200),address:clean(o.address,500),area:clean(o.area,200),phone:clean(o.phone,60),service_type:clean(o.service_type||"Internet + TV",80),ott_username:clean(o.ott_username,200)||null,ott_code:clean(o.ott_code,200)||null,created_by:uid,published_at:publishedAt||null};
+  if(row.customer_name.length<2)throw new Error("Çdo porosi duhet të ketë emrin e klientit.");
+  row.identity_key=identityKey(row);
+  if(seen.has(row.identity_key)){withinDuplicates.push(row.customer_name);continue}
+  seen.add(row.identity_key);rows.push(row);
+ }
+ return {rows,withinDuplicates};
+};
+
 module.exports=async function handler(req,res){
  res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
  if(req.method!=="POST"){res.setHeader("Allow","POST");return send(res,405,{error:"Method not allowed"})}
@@ -46,16 +72,33 @@ module.exports=async function handler(req,res){
    const {data,error}=await db.from("evo_installation_batches").insert({title,source,received_on:received||undefined,created_by:uid}).select("*").single();if(error)throw error;
    return send(res,201,{batch:data});
   }
+  if(action==="check_duplicates"){
+   if(!admin)return send(res,403,{error:"Vetëm drejtori mund të kontrollojë listat."});
+   const orders=Array.isArray(b.orders)?b.orders:[];
+   if(!orders.length||orders.length>300)return send(res,400,{error:"Dërgo 1–300 instalime për kontroll."});
+   const prepared=prepareRows(orders,null,uid,null),keys=prepared.rows.map(x=>x.identity_key);
+   const {data:existing,error}=await db.from("evo_installations").select("identity_key,customer_name").in("identity_key",keys);if(error)throw error;
+   const oldKeys=new Set((existing||[]).map(x=>x.identity_key));
+   const duplicate_count=prepared.withinDuplicates.length+(existing||[]).length;
+   return send(res,200,{total:orders.length,new_count:prepared.rows.filter(x=>!oldKeys.has(x.identity_key)).length,duplicate_count,duplicate_names:[...prepared.withinDuplicates,...(existing||[]).map(x=>x.customer_name)]});
+  }
   if(action==="add_orders"){
    if(!admin)return send(res,403,{error:"Vetëm drejtori mund të shtojë instalime."});
    const batchId=clean(b.batch_id,60),orders=Array.isArray(b.orders)?b.orders:[];
    if(!/^[0-9a-f-]{36}$/i.test(batchId)||!orders.length||orders.length>300)return send(res,400,{error:"Zgjidh listën dhe dërgo 1–300 instalime."});
    const {data:batch,error:be}=await db.from("evo_installation_batches").select("id,is_published").eq("id",batchId).maybeSingle();if(be)throw be;if(!batch)return send(res,404,{error:"Lista nuk u gjet."});
    const publishedAt=batch.is_published?new Date().toISOString():null;
-   const rows=orders.map(o=>({batch_id:batchId,external_order_no:clean(o.external_order_no,100)||null,customer_name:clean(o.customer_name,200),address:clean(o.address,500),area:clean(o.area,200),phone:clean(o.phone,60),service_type:clean(o.service_type||"Internet + TV",80),ott_username:clean(o.ott_username,200)||null,ott_code:clean(o.ott_code,200)||null,created_by:uid,published_at:publishedAt}));
-   if(rows.some(x=>x.customer_name.length<2))return send(res,400,{error:"Çdo porosi duhet të ketë emrin e klientit."});
-   const {data,error}=await db.from("evo_installations").insert(rows).select("id,customer_name");if(error)throw error;
-   return send(res,201,{inserted:data?.length||0,orders:data||[]});
+   const prepared=prepareRows(orders,batchId,uid,publishedAt),keys=prepared.rows.map(x=>x.identity_key);
+   const {data:existing,error:xe}=await db.from("evo_installations").select("identity_key,customer_name").in("identity_key",keys);if(xe)throw xe;
+   const existingKeys=new Set((existing||[]).map(x=>x.identity_key));
+   const fresh=prepared.rows.filter(x=>!existingKeys.has(x.identity_key));
+   let inserted=[];
+   if(fresh.length){
+    const {data,error}=await db.from("evo_installations").upsert(fresh,{onConflict:"identity_key",ignoreDuplicates:true}).select("id,customer_name");
+    if(error)throw error;inserted=data||[];
+   }
+   const skipped=orders.length-inserted.length;
+   return send(res,201,{inserted:inserted.length,skipped,duplicate_names:[...prepared.withinDuplicates,...(existing||[]).map(x=>x.customer_name)],orders:inserted});
   }
   if(action==="publish"){
    if(!admin)return send(res,403,{error:"Vetëm drejtori mund të publikojë instalimet."});
