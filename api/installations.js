@@ -43,7 +43,8 @@ module.exports=async function handler(req,res){
    const batchId=clean(b.batch_id,60),orders=Array.isArray(b.orders)?b.orders:[];
    if(!/^[0-9a-f-]{36}$/i.test(batchId)||!orders.length||orders.length>300)return send(res,400,{error:"Zgjidh listën dhe dërgo 1–300 instalime."});
    const {data:batch,error:be}=await db.from("evo_installation_batches").select("id,is_published").eq("id",batchId).maybeSingle();if(be)throw be;if(!batch)return send(res,404,{error:"Lista nuk u gjet."});
-   const rows=orders.map(o=>({batch_id:batchId,external_order_no:clean(o.external_order_no,100)||null,customer_name:clean(o.customer_name,200),address:clean(o.address,500),area:clean(o.area,200),phone:clean(o.phone,60),service_type:clean(o.service_type||"Internet + TV",80),ott_username:clean(o.ott_username,200)||null,ott_code:clean(o.ott_code,200)||null,created_by:uid}));
+   const publishedAt=batch.is_published?new Date().toISOString():null;
+   const rows=orders.map(o=>({batch_id:batchId,external_order_no:clean(o.external_order_no,100)||null,customer_name:clean(o.customer_name,200),address:clean(o.address,500),area:clean(o.area,200),phone:clean(o.phone,60),service_type:clean(o.service_type||"Internet + TV",80),ott_username:clean(o.ott_username,200)||null,ott_code:clean(o.ott_code,200)||null,created_by:uid,published_at:publishedAt}));
    if(rows.some(x=>x.customer_name.length<2))return send(res,400,{error:"Çdo porosi duhet të ketë emrin e klientit."});
    const {data,error}=await db.from("evo_installations").insert(rows).select("id,customer_name");if(error)throw error;
    return send(res,201,{inserted:data?.length||0,orders:data||[]});
