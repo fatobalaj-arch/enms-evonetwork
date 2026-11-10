@@ -9,10 +9,8 @@ const identityKey=o=>{
  const ott=norm(o.ott_code).replace(/[^a-z0-9]/g,"");
  const usernames=String(o.ott_username||"").split(",").map(norm).filter(Boolean).sort();
  let identity="";
- const orderNo=norm(o.external_order_no).replace(/[^a-z0-9]/g,"");
  if(phone.length>=8&&name.length>=2)identity="person:"+name+"|"+phone;
  else if(ott.length>=4)identity="ott:"+ott;
- else if(orderNo.length>=4)identity="order:"+orderNo;
  else if(name.length>=2&&address.length>=3&&area.length>=2)identity="address:"+name+"|"+address+"|"+area;
  else if(name.length>=2&&area.length>=2&&usernames.length)identity="user:"+name+"|"+area+"|"+usernames[0];
  if(!identity){const error=new Error("Ky rresht nuk ka identifikues të mjaftueshëm për kontrollin e dublikatës. Plotëso telefonin, kodin OTT ose adresën.");error.code="IDENTITY_REQUIRED";throw error;}
@@ -21,7 +19,7 @@ const identityKey=o=>{
 const prepareRows=(orders,batchId,uid,publishedAt)=>{
  const seen=new Set(),rows=[],withinDuplicates=[];
  for(const o of orders){
-  const row={batch_id:batchId||null,external_order_no:clean(o.external_order_no,100)||null,customer_name:clean(o.customer_name,200),address:clean(o.address,500),area:clean(o.area,200),phone:clean(o.phone,60),service_type:clean(o.service_type||"Internet + TV",80),ott_username:clean(o.ott_username,200)||null,ott_code:clean(o.ott_code,200)||null,modem_code:clean(o.modem_code,100)||null,created_by:uid,published_at:publishedAt||null};
+  const row={batch_id:batchId||null,customer_name:clean(o.customer_name,200),address:clean(o.address,500),area:clean(o.area,200),phone:clean(o.phone,60),ott_username:clean(o.ott_username,200)||null,ott_code:clean(o.ott_code,200)||null,modem_code:clean(o.modem_code,100)||null,created_by:uid,published_at:publishedAt||null};
   if(row.customer_name.length<2)throw new Error("Çdo porosi duhet të ketë emrin e klientit.");
   row.identity_key=identityKey(row);
   if(seen.has(row.identity_key)){withinDuplicates.push(row.customer_name);continue}
