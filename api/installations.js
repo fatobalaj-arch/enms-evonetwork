@@ -13,9 +13,11 @@ const identityKey=o=>{
  if(phone.length>=8&&name.length>=2)identity="person:"+name+"|"+phone;
  else if(ott.length>=4)identity="ott:"+ott;
  else if(orderNo.length>=4)identity="order:"+orderNo;
- else if(name.length>=2&&address.length>=3&&area.length>=2)identity="address:"+name+"|"+address+"|"+area;
- else if(name.length>=2&&area.length>=2&&usernames.length)identity="user:"+name+"|"+area+"|"+usernames[0];
- if(!identity){const error=new Error("Ky rresht nuk ka identifikues të mjaftueshëm për kontrollin e dublikatës. Plotëso telefonin, kodin OTT ose adresën.");error.code="IDENTITY_REQUIRED";throw error;}
+ else if(name.length>=2&&address.length>=3)identity="address:"+name+"|"+address+"|"+area;
+ else if(name.length>=2&&usernames.length)identity="user:"+name+"|"+usernames.slice().sort().join("|");
+ // Do not reject a valid named row just because OCR missed its phone and no stable secondary identifier exists.
+ // Such rows remain separate and require director review; automatic duplicate detection is intentionally skipped.
+ if(!identity)identity="review:"+crypto.randomUUID();
  return crypto.createHash("sha256").update(identity).digest("hex");
 };
 const prepareRows=(orders,batchId,uid,publishedAt)=>{

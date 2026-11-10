@@ -384,24 +384,33 @@ function installImportScript(url,globalName){
 function installNormalizeHeader(value){return String(value||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()}
 function installMapRecords(rows){
  const aliases={
-  customer_name:["emri dhe mbiemri","emri mbiemri","emri i klientit","emri klientit","klienti","abonenti","customer name","customer","full name","name","emri"],
-  address:["adresa e instalimit","adresa","address","rruga","lokacioni","installation address"],
-  area:["fshati","zona","qyteti","vendbanimi","area","region","municipality","komuna"],
-  phone:["nr telefoni","nr tel","telefoni","telefon","phone","mobile","contact","kontakt","msisdn"],
-  external_order_no:["numri i porosise","nr porosise","nr i porosise","order id","order no","order number","porosia","id porosise","reference"],
+  customer_name:["emri dhe mbiemri","emri mbiemri","emri i klientit","emri klientit","klienti","abonenti","customer name","customer","full name","name","emri","subscriber name","subscriber"],
+  address:["adresa e instalimit","adresa","address","rruga","lokacioni","installation address","street"],
+  area:["fshati","zona","qyteti","vendbanimi","area","region","municipality","komuna","village","city"],
+  phone:["nr telefoni","nr tel","telefoni","telefon","phone","mobile","contact","kontakt","msisdn","telephone","gsm"],
+  external_order_no:["numri i porosise","nr porosise","nr i porosise","order id","order no","order number","porosia","id porosise","reference","order reference"],
   service_type:["sherbimi","lloji i sherbimit","service","service type","paketa","produkti","product"],
-  ott_username:["ott username","username ott","ott user","ott user name","username","user name","user","ott login","ott account","ott email","email ott","login"],
+  ott_username:["ott username","username ott","ott user","ott user name","username","user name","user","ott login","ott account","ott email","email ott","login","login name"],
   ott_code:["kodi ott","ott code","ott password","password ott","password","pin","activation code","activation pin","kodi"],
   modem_code:["modemi","modem","modem code","serial modem","model modem","router code"]
  };
  const normalize=installNormalizeHeader;
  const normalized=(rows||[]).map(row=>Object.fromEntries(Object.entries(row||{}).map(([key,value])=>[normalize(key),String(value??"").trim()])));
  return normalized.filter(row=>Object.values(row).some(Boolean)).map(row=>{
-  const order={};for(const [key,names] of Object.entries(aliases)){
+  const order={};
+  for(const [key,names] of Object.entries(aliases)){
    const match=names.map(normalize).find(name=>row[name]!==undefined&&row[name]!=="");
    order[key]=match?row[match]:"";
   }
+  // Preserve every username column and all usernames stored together in a single cell.
+  const usernameColumns=Object.entries(row).filter(([key,value])=>value&&(
+   aliases.ott_username.map(normalize).includes(key)||
+   /^(?:ott\s*)?user(?:name)?(?:\s*\d+)?$/.test(key)||
+   /^login(?:\s*\d+)?$/.test(key)
+  )).map(([,value])=>value.trim()).filter(Boolean);
+  if(usernameColumns.length)order.ott_username=[...new Set(usernameColumns)].join(", ");
   if(!order.service_type)order.service_type="Internet + TV";
+  order.ott_username=String(order.ott_username||"").trim();
   return order;
  }).filter(x=>x.customer_name.length>1);
 }
@@ -410,7 +419,7 @@ function installTelekomRow(b,c,e,f){
  if(!raw)return null;
  const normalized=raw.replace(/[‐‑‒–—]/g,"-").replace(/\s+/g," ").trim();
  const match=normalized.match(/^(.*?)\s*-\s*(\+?\d[\d\s()-]{6,18})\s*-\s*(.+)$/i);
- const parts=String(f||"").split(",").map(x=>x.trim()).filter(Boolean);
+ const usernames=String(f||"").split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
  const name=match?match[1].trim():normalized;
  const phone=match?match[2].replace(/\D/g,""):"";
  let orderNo="",modem="",ott="";
@@ -420,13 +429,15 @@ function installTelekomRow(b,c,e,f){
   if(ottMatch){modem=ottMatch[1].replace(/-+$/,"");ott=ottMatch[2]}
   else orderNo=tail;
  }
- return {customer_name:name,address:String(b||"").trim(),area:String(c||"").trim(),phone,service_type:"Internet + TV",external_order_no:orderNo,modem_code:modem,ott_username:parts[0]||"",ott_code:ott};
+ const result={customer_name:name,address:String(b||"").trim(),area:String(c||"").trim(),phone,service_type:"Internet + TV",external_order_no:orderNo,modem_code:modem,ott_username:usernames.join(", "),ott_code:ott};
+ if(phone.length<8)result._ocr_line="Telefoni mungon ose nuk u lexua me siguri; rreshti u ruajt për kontroll manual.";
+ return result;
 }
 function installParseTelekomSheet(sheet,XLSX){
  const matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:"",raw:false});
  if(!matrix.length)return [];
  const norm=installNormalizeHeader;
- const headerAliases=["customer name","full name","emri i klientit","emri","ott username","username","ott code","kodi ott","phone","telefoni","address","adresa","order no","nr porosise"];
+ const headerAliases=["customer name","customer","full name","emri i klientit","emri","subscriber","ott username","username","user name","ott user","login","ott code","kodi ott","phone","telefoni","telefon","mobile","address","adresa","area","zona","fshati","order no","nr porosise","modem","modemi","service","sherbimi"];
  let headerIndex=-1,bestScore=0;
  for(let i=0;i<Math.min(matrix.length,15);i++){
   const cells=(matrix[i]||[]).map(norm);
@@ -436,8 +447,7 @@ function installParseTelekomSheet(sheet,XLSX){
  if(bestScore>=2){
   const headers=matrix[headerIndex].map((h,i)=>String(h||"Kolona "+(i+1)).trim());
   const records=matrix.slice(headerIndex+1).filter(row=>(row||[]).some(v=>String(v??"").trim())).map(row=>Object.fromEntries(headers.map((h,i)=>[h,row?.[i]??""])));
-  const mapped=installMapRecords(records);
-  if(mapped.length)return mapped;
+  return installMapRecords(records);
  }
  // Legacy Telekom export: keep the historic layout as a fallback only when no usable header row exists.
  const data=matrix.map(r=>installTelekomRow(r[1],r[2],r[4],r[5])).filter(Boolean);
@@ -454,8 +464,8 @@ function installParseLabeledOcr(text){
  const ott=find(/^(?:OTT(?:\s+CODE)?|KODI\s+OTT)\s*[:：= -]?\s*(.+)$/i);
  const username=find(/^(?:USERNAME(?:\s+OTT)?|OTT\s+USERNAME|USER\s+NAME)\s*[:：= -]?\s*(.+)$/i);
  const phone=phoneRaw.replace(/[^\d+]/g,"");
- if(name.length<3||phone.replace(/\D/g,"").length<8)return [];
- return [{customer_name:name,area,phone,modem_code:modem,ott_code:ott,ott_username:username,service_type:"Internet + TV",_ocr_line:"Verifiko të gjitha fushat e lexuara nga formulari para ruajtjes."}];
+ if(name.length<3)return [];
+ return [{customer_name:name,area,phone,modem_code:modem,ott_code:ott,ott_username:username,service_type:"Internet + TV",_ocr_line:phone.replace(/\D/g,"").length<8?"Telefoni mungon ose nuk u lexua me siguri; rreshti u ruajt për kontroll manual.":"Verifiko të gjitha fushat e lexuara para ruajtjes."}];
 }
 function installParseTelekomOcr(words,width){
  const valid=(words||[]).filter(w=>w.text&&w.text.trim()&&w.confidence>=35&&w.bbox);
@@ -483,8 +493,10 @@ function installParseTelekomOcr(words,width){
    cells[idx]+=(cells[idx]?" ":"")+w.text;
   }
   const parsed=installTelekomRow("",[cells[0],cells[1]].filter(Boolean).join(" "),cells[2],cells[3]);
-  if(parsed&&parsed.customer_name.length>2&&parsed.phone.length>=8){
+  if(parsed&&parsed.customer_name.length>2){
    parsed.customer_name=parsed.customer_name.replace(/^[-–\s]+|[-–\s]+$/g,"").trim();
+   if(parsed.phone.length<8)parsed._ocr_line="Telefoni nuk u lexua me siguri; kontrollo këtë rresht para ruajtjes.";
+   else parsed._ocr_line="Kontrollo fushat e lexuara para ruajtjes.";
    orders.push(parsed);
   }
  }
@@ -526,9 +538,10 @@ async function installReadUpload(file){
  }}finally{await worker.terminate()}
  const preview=document.getElementById("installOcrText");
  if(preview){preview.value=text.trim();preview.closest(".field").classList.remove("hidden")}
+ // Prefer table-row extraction when it found multiple orders; never collapse a table to one labeled record.
+ if(orders.length)return orders;
  const labeled=installParseLabeledOcr(text);
  if(labeled.length)return labeled;
- if(orders.length)return orders;
  throw Error("Teksti u lexua, por fushat e formularit nuk u identifikuan me siguri. Kontrollo fotografinë ose provo Excel-in origjinal.");
 }
 async function importInstallationFile(input){
