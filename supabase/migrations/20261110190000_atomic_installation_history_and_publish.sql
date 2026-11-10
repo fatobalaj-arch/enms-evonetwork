@@ -31,6 +31,7 @@ begin
  if v_role is distinct from 'admin' then raise exception 'Vetëm drejtori mund të rihapë porosinë.'; end if;
  select * into v_old from public.evo_installations where id=p_installation_id for update;
  if not found then raise exception 'Porosia nuk u gjet.'; end if;
+ if v_old.status='available' then raise exception 'Porosia është tashmë e hapur.'; end if;
  update public.evo_installations set status='available',claimed_by=null,claimed_at=null,completed_at=null,comment='',updated_at=now()
  where id=p_installation_id returning * into v_new;
  insert into public.evo_installation_events(installation_id,actor_id,event_type,old_status,new_status)
