@@ -669,6 +669,21 @@ function dashboardDetailHtml(){
  }
  return '<section class="card dashboard-detail"><div class="dashboard-detail-head"><h3>'+headings[key]+'</h3><button type="button" onclick="toggleDashboardDetail(this.dataset.detail)" data-detail="'+key+'" aria-label="Mbyll detajet">Mbyll ✕</button></div>'+body+'</section>';
 }
+let adminInboxTimer=null;
+function adminInboxHtml(){
+ if(!admin())return "";
+ const pending=cache.reports.filter(r=>(r.status||"pending")==="pending").sort((a,b)=>String(b.report_date||b.created_at||"").localeCompare(String(a.report_date||a.created_at||"")));
+ const closed=cache.installations.filter(o=>["completed","not_possible"].includes(o.status)).sort((a,b)=>String(b.completed_at||b.updated_at||"").localeCompare(String(a.completed_at||a.updated_at||"")));
+ const reportHtml=pending.slice(0,10).map(r=>{
+  const worker=cache.profiles.find(p=>p.id===r.worker_id),project=cache.projects.find(p=>p.id===r.project_id);
+  return '<article style="padding:10px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b>Raport pune · '+esc(worker?.full_name||worker?.email||"Punëtor")+'</b>'+pill("pending")+'</div><div class="small muted">'+esc(r.report_date||"—")+' · '+esc(project?.name||"Pa projekt")+'</div><button type="button" onclick="go(\'reports\')">Shqyrto raportin</button></article>';
+ }).join("");
+ const installHtml=closed.slice(0,10).map(o=>{
+  const worker=cache.profiles.find(p=>p.id===o.claimed_by);
+  return '<article style="padding:10px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b>Instalim · '+esc(o.customer_name||o.name||o.username||"Klient")+'</b>'+pill(o.status)+'</div><div class="small muted">'+esc(worker?.full_name||worker?.email||"Punëtor")+' · '+esc(o.completed_at||o.updated_at||"")+'</div><div class="small">'+esc(o.address||o.area||"")+' · '+esc(o.comment||"Pa shënim")+'</div><button type="button" onclick="go(\'installations\')">Hap instalimet</button></article>';
+ }).join("");
+ return '<section class="card"><div class="row" style="justify-content:space-between"><div><h3>📥 Kutia hyrëse e administratorit</h3><p class="small muted">Raportet dhe përfundimet e punëtorëve ruhen deri në shqyrtimin tënd.</p></div><button type="button" onclick="refresh()">↻ Rifresko</button></div><div class="grid"><div><b>Raporte në pritje: '+pending.length+'</b>'+(reportHtml||'<p class="small muted">Nuk ka raporte në pritje.</p>')+'</div><div><b>Instalime të mbyllura: '+closed.length+'</b>'+(installHtml||'<p class="small muted">Nuk ka përfundime të reja.</p>')+'</div></div></section>';
+}
 function render(){
  if(!profile)return;const v=$("view");
  if(page==="dashboard"){
@@ -680,9 +695,12 @@ function render(){
    (admin()?stat("Raporte në pritje",cache.reports.filter(r=>r.status==="pending").length,"Kërkojnë shqyrtim","reports"):"")+'</div>'+dashboardDetailHtml()+
    '<div class="card"><h3>Mirë se erdhe, '+esc(profile.full_name||session.user.email)+'</h3><p class="muted">'+(admin()?"Menaxho projektet, katalogun, punëtorët dhe miratimin e raporteve.":"Zgjidh projektin dhe pozicionet e realizuara për raportin ditor.")+'</p><button class="primary" onclick="go(\'reports\')">Hap raportet e punës</button></div>'+
 
+   (admin()?adminInboxHtml():"")+
    '<div id="directorNoticesPanel"></div>'+
    (!admin()?workerPriorityPanelHtml():"")+
    (admin()?'<section class="card recent-reports-section"><div class="recent-section-heading"><div><h3>Raportet e fundit</h3><p class="muted small">Përmbledhje e raporteve më të reja të punëtorëve</p></div><button type="button" onclick="go(\'reports\')">Shiko të gjitha <span aria-hidden="true">→</span></button></div>'+recentReportCards(mine.slice(0,6))+'</section>':"");
+  if(adminInboxTimer)clearInterval(adminInboxTimer);
+  if(admin())adminInboxTimer=setInterval(()=>{if(page==="dashboard")refresh().catch(e=>console.error("[EVO inbox]",e))},30000);
   loadDirectorNotices();
  }else if(page==="priorities"){
   renderPriorityTasks();
