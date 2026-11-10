@@ -384,20 +384,25 @@ function installImportScript(url,globalName){
 function installNormalizeHeader(value){return String(value||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()}
 function installMapRecords(rows){
  const aliases={
-  customer_name:["emri dhe mbiemri","emri mbiemri","emri i klientit","emri klientit","klienti","abonenti","customer name","full name","name","emri"],
-  address:["adresa e instalimit","adresa","address","rruga","lokacioni"],
-  area:["fshati","zona","qyteti","vendbanimi","area","region"],
-  phone:["nr telefoni","nr tel","telefoni","telefon","phone","mobile","kontakt"],
-  external_order_no:["numri i porosise","nr porosise","nr i porosise","order id","order no","porosia","id porosise"],
-  service_type:["sherbimi","lloji i sherbimit","service","paketa","produkti"],
-  ott_username:["ott username","username ott","ott user"],
-  ott_code:["kodi ott","ott code","ott password"]
+  customer_name:["emri dhe mbiemri","emri mbiemri","emri i klientit","emri klientit","klienti","abonenti","customer name","customer","full name","name","emri"],
+  address:["adresa e instalimit","adresa","address","rruga","lokacioni","installation address"],
+  area:["fshati","zona","qyteti","vendbanimi","area","region","municipality","komuna"],
+  phone:["nr telefoni","nr tel","telefoni","telefon","phone","mobile","contact","kontakt","msisdn"],
+  external_order_no:["numri i porosise","nr porosise","nr i porosise","order id","order no","order number","porosia","id porosise","reference"],
+  service_type:["sherbimi","lloji i sherbimit","service","service type","paketa","produkti","product"],
+  ott_username:["ott username","username ott","ott user","ott user name","username","user name","user","ott login","ott account","ott email","email ott","login"],
+  ott_code:["kodi ott","ott code","ott password","password ott","password","pin","activation code","activation pin","kodi"]
  };
- const normalized=rows.map(row=>Object.fromEntries(Object.entries(row).map(([key,value])=>[installNormalizeHeader(key),String(value??"").trim()])));
+ const normalize=installNormalizeHeader;
+ const normalized=(rows||[]).map(row=>Object.fromEntries(Object.entries(row||{}).map(([key,value])=>[normalize(key),String(value??"").trim()])));
  return normalized.filter(row=>Object.values(row).some(Boolean)).map(row=>{
-  const order={};for(const [key,names] of Object.entries(aliases)){const match=names.find(name=>row[installNormalizeHeader(name)]!==undefined);order[key]=match?row[installNormalizeHeader(match)]:""}
+  const order={};for(const [key,names] of Object.entries(aliases)){
+   const match=names.map(normalize).find(name=>row[name]!==undefined&&row[name]!=="");
+   order[key]=match?row[match]:"";
+  }
+  if(!order.service_type)order.service_type="Internet + TV";
   return order;
- });
+ }).filter(x=>x.customer_name.length>1);
 }
 function installTelekomRow(b,c,e,f){
  const raw=String(e||"").trim();
@@ -418,6 +423,22 @@ function installTelekomRow(b,c,e,f){
 }
 function installParseTelekomSheet(sheet,XLSX){
  const matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:"",raw:false});
+ if(!matrix.length)return [];
+ const norm=installNormalizeHeader;
+ const headerAliases=["customer name","full name","emri i klientit","emri","ott username","username","ott code","kodi ott","phone","telefoni","address","adresa","order no","nr porosise"];
+ let headerIndex=-1,bestScore=0;
+ for(let i=0;i<Math.min(matrix.length,15);i++){
+  const cells=(matrix[i]||[]).map(norm);
+  const score=headerAliases.filter(h=>cells.includes(norm(h))).length;
+  if(score>bestScore){bestScore=score;headerIndex=i}
+ }
+ if(bestScore>=2){
+  const headers=matrix[headerIndex].map((h,i)=>String(h||"Kolona "+(i+1)).trim());
+  const records=matrix.slice(headerIndex+1).filter(row=>(row||[]).some(v=>String(v??"").trim())).map(row=>Object.fromEntries(headers.map((h,i)=>[h,row?.[i]??""])));
+  const mapped=installMapRecords(records);
+  if(mapped.length)return mapped;
+ }
+ // Legacy Telekom export: keep the historic layout as a fallback only when no usable header row exists.
  const data=matrix.map(r=>installTelekomRow(r[1],r[2],r[4],r[5])).filter(Boolean);
  if(data.length)return data;
  return installMapRecords(XLSX.utils.sheet_to_json(sheet,{defval:"",raw:false}));
