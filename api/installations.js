@@ -16,9 +16,17 @@ module.exports=async function handler(req,res){
   if(pe||!profile||profile.is_active===false||!["admin","worker"].includes(profile.role))return send(res,403,{error:"Llogaria nuk është aktive."});
   const admin=profile.role==="admin",b=req.body||{},action=clean(b.action,40),uid=auth.user.id;
   if(action==="list"){
-   let q=db.from("evo_installations").select("*").order("created_at",{ascending:false}).limit(500);
+   let q=db.from("evo_installations").select("*").order("created_at",{ascending:false});
    if(!admin)q=q.or("status.eq.available,claimed_by.eq."+uid).not("published_at","is",null);
-   const {data:orders,error}=await q;if(error)throw error;
+   const orders=[];let page=0,queryError=null;
+   while(page<10){
+    const {data,error}=await q.range(page*1000,page*1000+999);
+    if(error){queryError=error;break}
+    orders.push(...(data||[]));
+    if(!data||data.length<1000)break;
+    page++;
+   }
+   if(queryError)throw queryError;
    const ids=(orders||[]).map(x=>x.id);
    const [{data:batches,error:be},{data:entries,error:ee},{data:events,error:ve}]=await Promise.all([
     db.from("evo_installation_batches").select("id,title,source,received_on,created_at,published_at,is_published").order("created_at",{ascending:false}).limit(120),
