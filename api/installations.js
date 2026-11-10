@@ -103,19 +103,18 @@ module.exports=async function handler(req,res){
   if(action==="publish"){
    if(!admin)return send(res,403,{error:"Vetëm drejtori mund të publikojë instalimet."});
    const id=clean(b.batch_id,60);const {data:batch,error:be}=await db.from("evo_installation_batches").select("id,is_published").eq("id",id).maybeSingle();if(be)throw be;if(!batch)return send(res,404,{error:"Lista nuk u gjet."});
-   const now=new Date().toISOString();
-   const {data:orders,error:oe}=await db.from("evo_installations").update({published_at:now,updated_at:now}).eq("batch_id",id).is("published_at",null).select("id");if(oe)throw oe;
-   const {error:ue}=await db.from("evo_installation_batches").update({is_published:true,published_at:now}).eq("id",id);if(ue)throw ue;
+   const {data:publishedCount,error:publishError}=await db.rpc("evo_publish_installation_batch",{p_batch_id:id,p_admin_id:uid});if(publishError)throw publishError;
+   const published=Number(publishedCount)||0;
    let sent=0,failed=0;
-   if((orders||[]).length&&process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT){
+   if(published&&process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT){
     webpush.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
     const {data:workers,error:we}=await db.from("profiles").select("id").eq("role","worker").eq("is_active",true);
     if(!we&&workers?.length){
      const {data:subs,error:se}=await db.from("push_subscriptions").select("id,user_id,subscription").in("user_id",workers.map(w=>w.id));
-     if(!se)for(const sub of (subs||[])){try{await webpush.sendNotification(sub.subscription,JSON.stringify({title:"EVO – Instalime të reja",body:(orders.length)+" porosi të reja nga Telekomi janë publikuar.",url:"/?page=installations",tag:"evo-installations-"+id}));sent++}catch(err){failed++;if(err.statusCode===404||err.statusCode===410)await db.from("push_subscriptions").delete().eq("id",sub.id)}}
+     if(!se)for(const sub of (subs||[])){try{await webpush.sendNotification(sub.subscription,JSON.stringify({title:"EVO – Instalime të reja",body:published+" porosi të reja nga Telekomi janë publikuar.",url:"/?page=installations",tag:"evo-installations-"+id}));sent++}catch(err){failed++;if(err.statusCode===404||err.statusCode===410)await db.from("push_subscriptions").delete().eq("id",sub.id)}}
     }
    }
-   return send(res,200,{published:orders?.length||0,sent,failed});
+   return send(res,200,{published:published,sent,failed});
   }
   if(action==="claim"){
    if(admin||profile.role!=="worker")return send(res,403,{error:"Vetëm punëtori mund të marrë instalimin."});
@@ -127,12 +126,8 @@ module.exports=async function handler(req,res){
    if(profile.role!=="worker")return send(res,403,{error:"Vetëm punëtori mund ta ndryshojë statusin."});
    const id=clean(b.installation_id,60),next=clean(b.status,30),comment=clean(b.comment,4000);
    if(!/^[0-9a-f-]{36}$/i.test(id)||!["in_progress","completed","not_possible"].includes(next))return send(res,400,{error:"Statusi nuk është i vlefshëm."});
-   const {data:row,error:re}=await db.from("evo_installations").select("id,status,claimed_by").eq("id",id).maybeSingle();if(re)throw re;if(!row||row.claimed_by!==uid)return send(res,403,{error:"Ky instalim nuk është marrë nga llogaria jote."});
-   if(["completed","not_possible"].includes(row.status))return send(res,409,{error:"Instalimi është mbyllur. Kontakto administratorin për rihapje."});
    if(next==="not_possible"&&!comment)return send(res,400,{error:"Shkruaj arsyen pse instalimi nuk bëhet."});
-   const now=new Date().toISOString(),patch={status:next,comment,updated_at:now,completed_at:["completed","not_possible"].includes(next)?now:null};
-   const {data:updated,error:ue}=await db.from("evo_installations").update(patch).eq("id",id).eq("claimed_by",uid).in("status",["claimed","in_progress"]).select("*").maybeSingle();if(ue)throw ue;if(!updated)return send(res,409,{error:"Statusi ndryshoi në një pajisje tjetër. Rifresko."});
-   const {error:ve}=await db.from("evo_installation_events").insert({installation_id:id,actor_id:uid,event_type:"status_changed",old_status:row.status,new_status:next,comment});if(ve)throw ve;
+   const {data:updated,error:ue}=await db.rpc("evo_update_installation_status",{p_installation_id:id,p_worker_id:uid,p_status:next,p_comment:comment});if(ue)return send(res,409,{error:ue.message||"Statusi nuk u ndryshua."});
    return send(res,200,{order:updated});
   }
   if(action==="add_entry"){
@@ -144,9 +139,8 @@ module.exports=async function handler(req,res){
   }
   if(action==="reopen"){
    if(!admin)return send(res,403,{error:"Vetëm drejtori mund të rihapë porosinë."});
-   const id=clean(b.installation_id,60);const {data:row,error:re}=await db.from("evo_installations").select("id,status").eq("id",id).maybeSingle();if(re)throw re;if(!row)return send(res,404,{error:"Porosia nuk u gjet."});
-   const {data:updated,error}=await db.from("evo_installations").update({status:"available",claimed_by:null,claimed_at:null,completed_at:null,comment:"",updated_at:new Date().toISOString()}).eq("id",id).select("*").single();if(error)throw error;
-   const {error:ve}=await db.from("evo_installation_events").insert({installation_id:id,actor_id:uid,event_type:"reopened",old_status:row.status,new_status:"available"});if(ve)throw ve;
+   const id=clean(b.installation_id,60);if(!/^[0-9a-f-]{36}$/i.test(id))return send(res,400,{error:"Porosia nuk është e vlefshme."});
+   const {data:updated,error}=await db.rpc("evo_reopen_installation",{p_installation_id:id,p_admin_id:uid});if(error)return send(res,409,{error:error.message||"Porosia nuk u rihap."});
    return send(res,200,{order:updated});
   }
   return send(res,400,{error:"Veprimi nuk njihet."});
