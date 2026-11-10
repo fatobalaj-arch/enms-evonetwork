@@ -10,9 +10,9 @@ const identityKey=o=>{
  const usernames=String(o.ott_username||"").split(",").map(norm).filter(Boolean).sort();
  let identity="";
  const orderNo=norm(o.external_order_no).replace(/[^a-z0-9]/g,"");
- if(orderNo.length>=4)identity="order:"+orderNo;
+ if(phone.length>=8&&name.length>=2)identity="person:"+name+"|"+phone;
  else if(ott.length>=4)identity="ott:"+ott;
- else if(phone.length>=8&&name.length>=2)identity="person:"+name+"|"+phone;
+ else if(orderNo.length>=4)identity="order:"+orderNo;
  else if(name.length>=2&&address.length>=3&&area.length>=2)identity="address:"+name+"|"+address+"|"+area;
  else if(name.length>=2&&area.length>=2&&usernames.length)identity="user:"+name+"|"+area+"|"+usernames[0];
  if(!identity){const error=new Error("Ky rresht nuk ka identifikues të mjaftueshëm për kontrollin e dublikatës. Plotëso telefonin, kodin OTT ose adresën.");error.code="IDENTITY_REQUIRED";throw error;}
