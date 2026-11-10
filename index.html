@@ -444,6 +444,24 @@ function installParseTelekomSheet(sheet,XLSX){
  if(data.length)return data;
  return installMapRecords(XLSX.utils.sheet_to_json(sheet,{defval:"",raw:false}));
 }
+function installParseLabeledOcr(text){
+ const lines=String(text||"").split(/\\r?\\n/).map(x=>x.replace(/[|]/g,"I").trim()).filter(Boolean);
+ const clean=x=>String(x||"").replace(/^[:：=\\-\\s]+|[:：=\\-\\s]+$/g,"").trim();
+ const find=(labels)=>{
+  const re=new RegExp("^\\\\s*(?:"+labels+")\\\\s*[:：=\\-]?\\\\s*(.+)$","i");
+  for(const line of lines){const m=line.match(re);if(m&&clean(m[1]).length>0)return clean(m[1])}
+  return "";
+ };
+ const name=find("EMRI(?:\\\\s+I\\\\s+KLIENTIT)?|KLIENTI|CUSTOMER(?:\\\\s+NAME)?|FULL\\\\s+NAME");
+ const area=find("ZONA|FSHATI|QYTETI|VENDBANIMI|AREA");
+ const phoneRaw=find("NUMRI(?:\\\\s+I)?|NR(?:\\\\s+TEL)?|TELEFONI|PHONE|MOBILE");
+ const modem=find("MODEMI|MODEM(?:\\\\s+CODE)?");
+ const ott=find("OTT(?:\\\\s+CODE)?|KODI\\\\s+OTT");
+ const username=find("USERNAME(?:\\\\s+OTT)?|OTT\\\\s+USERNAME|USER\\\\s+NAME");
+ const phone=phoneRaw.replace(/[^+\\\\d]/g,"");
+ if(name.length<3||phone.replace(/\\\\D/g,"").length<8)return [];
+ return [{customer_name:name,area,phone,modem_code:modem,ott_code:ott,ott_username:username,service_type:"Internet + TV",_ocr_line:"Verifiko të gjitha fushat e lexuara nga formulari para ruajtjes."}];
+}
 function installParseTelekomOcr(words,width){
  const valid=(words||[]).filter(w=>w.text&&w.text.trim()&&w.confidence>=35&&w.bbox);
  const normalized=valid.map(w=>({text:w.text.trim(),x:(w.bbox.x0+w.bbox.x1)/2,y:(w.bbox.y0+w.bbox.y1)/2,h:w.bbox.y1-w.bbox.y0})).sort((a,b)=>a.y-b.y);
@@ -513,8 +531,10 @@ async function installReadUpload(file){
  }}finally{await worker.terminate()}
  const preview=document.getElementById("installOcrText");
  if(preview){preview.value=text.trim();preview.closest(".field").classList.remove("hidden")}
+ const labeled=installParseLabeledOcr(text);
+ if(labeled.length)return labeled;
  if(orders.length)return orders;
- throw Error("Teksti u lexua, por rreshtat e tabelës nuk u ndanë me siguri. Provo skedarin origjinal Excel për import të saktë.");
+ throw Error("Teksti u lexua, por fushat e formularit nuk u identifikuan me siguri. Kontrollo fotografinë ose provo Excel-in origjinal.");
 }
 async function importInstallationFile(input){
  const file=input.files?.[0];if(!file||installImportBusy)return;
@@ -536,7 +556,7 @@ async function importInstallationFile(input){
    for(const [key,value] of Object.entries(order)){const el=fields.querySelector('[name="'+key+'"]');if(el){if(el.tagName==="SELECT"&&![...el.options].some(o=>o.value===value))el.add(new Option(value,value));el.value=value}}
    if(order._ocr_line){const note=document.createElement("div");note.className="notice";note.textContent="Teksti i lexuar (kontrollo dhe plotëso emrin): "+order._ocr_line;fields.appendChild(note)}
   }
-  if(status)status.textContent="U lexuan "+rows.length+" rreshta. Kontrollo secilin para ruajtjes."+(rows.length>cap?" U shfaqën vetëm 300 të parët.":"")+(rows.some(x=>x._ocr_line)?" Fotografia/PDF kërkon ndarjen dhe verifikimin manual të klientëve.":"");
+  if(status)status.textContent="U lexuan "+rows.length+" klientë. Kontrollo emrin, zonën, telefonin, modemin, OTT dhe username-in para ruajtjes."+(rows.length>cap?" U shfaqën vetëm 300 të parët.":"")+(rows.some(x=>x._ocr_line)?" Kërkohet verifikimi yt para regjistrimit.":"");
  }catch(e){if(status)status.textContent="Ngarkimi dështoi: "+(e.message||e)}
  finally{installImportBusy=false}
 }
