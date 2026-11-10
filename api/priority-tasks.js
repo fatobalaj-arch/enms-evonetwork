@@ -19,7 +19,7 @@ module.exports=async function handler(req,res){
    if(p.role==="worker")q=q.eq("worker_id",auth.user.id);
    const {data:updates,error:ue}=await q.order("updated_at",{ascending:false});if(ue)throw ue;
    const ids=[...new Set((updates||[]).map(x=>x.task_id))];if(!ids.length)return send(res,200,{tasks:[],updates:[],workers:[]});
-   const {data:tasks,error:te}=await db.from("evo_priority_tasks").select("id,title,description,location,due_date,created_by,created_at,is_active").in("id",ids).order("created_at",{ascending:false});if(te)throw te;
+   let taskQuery=db.from("evo_priority_tasks").select("id,title,description,location,due_date,created_by,created_at,is_active").in("id",ids).order("created_at",{ascending:false});if(p.role==="worker")taskQuery=taskQuery.eq("is_active",true);const {data:tasks,error:te}=await taskQuery;if(te)throw te;
    const idsPeople=[...new Set([...(tasks||[]).map(x=>x.created_by),...(updates||[]).map(x=>x.worker_id)])];
    const {data:people,error:pe2}=await db.from("profiles").select("id,full_name,role,is_active").in("id",idsPeople);if(pe2)throw pe2;
    return send(res,200,{tasks:tasks||[],updates:updates||[],workers:people||[]});
