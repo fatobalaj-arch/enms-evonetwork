@@ -521,13 +521,13 @@ async function installReadUpload(file){
  for(const image of imageFiles){
   let dataUrl;
   if(image instanceof HTMLCanvasElement){
-   const scale=Math.min(1,1800/Math.max(image.width,image.height));
+   const scale=Math.min(1,1500/Math.max(image.width,image.height));
    const canvas=document.createElement("canvas");canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);
    canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);
-   dataUrl=canvas.toDataURL("image/jpeg",.84);
+   dataUrl=canvas.toDataURL("image/jpeg",.72);
   }else{
    const bitmap=await createImageBitmap(image);
-   const scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height));
+   const scale=Math.min(1,1500/Math.max(bitmap.width,bitmap.height));
    const canvas=document.createElement("canvas");canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
    canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
    dataUrl=canvas.toDataURL("image/jpeg",.84);
