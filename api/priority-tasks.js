@@ -15,14 +15,37 @@ module.exports=async function handler(req,res){
   if(pe||!p||p.is_active===false||!["admin","worker"].includes(p.role))return send(res,403,{error:"Llogaria nuk është aktive."});
   const b=req.body||{},action=String(b.action||"");
   if(action==="list"){
-   let q=db.from("evo_priority_task_updates").select("id,task_id,worker_id,status,accepted_at,started_at,completed_at,updated_at");
-   if(p.role==="worker")q=q.eq("worker_id",auth.user.id);
-   const {data:updates,error:ue}=await q.order("updated_at",{ascending:false});if(ue)throw ue;
-   const ids=[...new Set((updates||[]).map(x=>x.task_id))];if(!ids.length)return send(res,200,{tasks:[],updates:[],workers:[]});
-   let taskQuery=db.from("evo_priority_tasks").select("id,title,description,location,due_date,created_by,created_at,is_active").in("id",ids).order("created_at",{ascending:false});if(p.role==="worker")taskQuery=taskQuery.eq("is_active",true);const {data:tasks,error:te}=await taskQuery;if(te)throw te;
-   const idsPeople=[...new Set([...(tasks||[]).map(x=>x.created_by),...(updates||[]).map(x=>x.worker_id)])];
+   let tasks=[],updates=[];
+   if(p.role==="worker"){
+    const {data:activeTasks,error:ate}=await db.from("evo_priority_tasks").select("id,title,description,location,due_date,created_by,created_at,is_active").eq("is_active",true).order("created_at",{ascending:false});
+    if(ate)throw ate;
+    tasks=activeTasks||[];
+    const taskIds=tasks.map(x=>x.id);
+    if(!taskIds.length)return send(res,200,{tasks:[],updates:[],workers:[]});
+    const {data:existing,error:xe}=await db.from("evo_priority_task_updates").select("task_id,worker_id,status").eq("worker_id",auth.user.id).in("task_id",taskIds);
+    if(xe)throw xe;
+    const assigned=new Set((existing||[]).map(x=>x.task_id));
+    const missing=taskIds.filter(id=>!assigned.has(id));
+    if(missing.length){
+     const {error:ie}=await db.from("evo_priority_task_updates").upsert(missing.map(task_id=>({task_id,worker_id:auth.user.id,status:"new"})),{onConflict:"task_id,worker_id",ignoreDuplicates:true});
+     if(ie)throw ie;
+    }
+    const {data:workerUpdates,error:we}=await db.from("evo_priority_task_updates").select("id,task_id,worker_id,status,accepted_at,started_at,completed_at,updated_at").eq("worker_id",auth.user.id).in("task_id",taskIds).order("updated_at",{ascending:false});
+    if(we)throw we;
+    updates=workerUpdates||[];
+   }else{
+    const {data:allUpdates,error:ue}=await db.from("evo_priority_task_updates").select("id,task_id,worker_id,status,accepted_at,started_at,completed_at,updated_at").order("updated_at",{ascending:false});
+    if(ue)throw ue;
+    updates=allUpdates||[];
+    const ids=[...new Set(updates.map(x=>x.task_id))];
+    if(!ids.length)return send(res,200,{tasks:[],updates:[],workers:[]});
+    const {data:adminTasks,error:te}=await db.from("evo_priority_tasks").select("id,title,description,location,due_date,created_by,created_at,is_active").in("id",ids).order("created_at",{ascending:false});
+    if(te)throw te;
+    tasks=adminTasks||[];
+   }
+   const idsPeople=[...new Set([...tasks.map(x=>x.created_by),...updates.map(x=>x.worker_id)])];
    const {data:people,error:pe2}=await db.from("profiles").select("id,full_name,role,is_active").in("id",idsPeople);if(pe2)throw pe2;
-   return send(res,200,{tasks:tasks||[],updates:updates||[],workers:people||[]});
+   return send(res,200,{tasks,updates,workers:people||[]});
   }
   if(action==="create"){
    if(p.role!=="admin")return send(res,403,{error:"Vetëm administratori mund të krijojë detyra."});
