@@ -482,6 +482,8 @@ function bindPriorityTaskToggles(root){
    try{await claimPriorityTask(claim.dataset.taskId)}catch(error){claim.disabled=false;claim.textContent="Merr përsipër";alert(error.message||"Detyra nuk u mor përsipër.");await refresh();}
    return;
   }
+  const report=event.target.closest("[data-priority-report]");
+  if(report&&root.contains(report)){event.preventDefault();showPriorityReportForm(report.dataset.taskId);return;}
   const action=event.target.closest("[data-priority-action]");
   if(action&&root.contains(action)){
    event.preventDefault();
@@ -822,7 +824,7 @@ function renderPriorityTasks(){
    }else if(task.claimed_by===session.user.id&&ownUpdate){
     const next=ownUpdate.status==="accepted"?"in_progress":"completed";
     const label=ownUpdate.status==="accepted"?"Fillo punën":"Shëno si të përfunduar";
-    workerAction='<div class="row" style="justify-content:space-between"><span class="pill amber">'+priorityStatus(ownUpdate.status)+'</span><button class="primary" type="button" data-priority-action="true" data-task-id="'+esc(task.id)+'" data-next-status="'+next+'">'+label+'</button></div>';
+    workerAction='<div class="notice"><div class="row" style="justify-content:space-between"><span class="pill amber">'+priorityStatus(ownUpdate.status)+'</span><button type="button" data-priority-report="true" data-task-id="'+esc(task.id)+'">📝 Raporto punën / shpenzimet</button></div>'+(ownUpdate.completion_comment?'<div class="small" style="margin-top:8px;white-space:pre-wrap">'+esc(ownUpdate.completion_comment)+'</div>':'<div class="small muted" style="margin-top:8px">Ende nuk ka raport pune ose shpenzimesh.</div>')+'</div><button class="primary" type="button" data-priority-action="true" data-task-id="'+esc(task.id)+'" data-next-status="'+next+'">'+label+'</button>';
    }else if(task.claimed_by)workerAction='<div class="notice">🔒 E ka marrë përsipër: <b>'+esc(claimant?.full_name||"Punëtor")+'</b></div>';
   }
   let adminInfo="";
@@ -859,6 +861,17 @@ async function claimPriorityTask(taskId){
  }
 }
 async function updatePriorityStatus(taskId,status,completionComment=""){await priorityApi({action:"update_status",task_id:taskId,status,completion_comment:completionComment});await refresh();if(page!=="dashboard")go("priorities")}
+function showPriorityReportForm(taskId){
+ const prior=document.getElementById("priorityReportModal");if(prior)prior.remove();
+ const modal=document.createElement("div");modal.id="priorityReportModal";
+ modal.style.cssText="position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px";
+ modal.innerHTML='<section class="card" role="dialog" aria-modal="true" style="width:min(560px,100%);max-height:88dvh;overflow:auto;padding:20px"><h3>Raporto punën dhe shpenzimet</h3><p class="small muted">Plotëso çfarë ke punuar, materialet e përdorura dhe shpenzimet. Nëse nuk ke pasur shpenzime, shkruaj 0.</p><form id="priorityReportForm" style="display:grid;gap:12px"><div class="field"><label>Puna e realizuar / progresi *</label><textarea id="priorityReportWork" rows="4" maxlength="2000" required placeholder="P.sh. U vendos kabllo 12F, u montua FDB..."></textarea></div><div class="field"><label>Materialet e përdorura</label><textarea id="priorityReportMaterials" rows="2" maxlength="1000" placeholder="P.sh. FDB 1x8, 30m kabllo, 4 konektorë..."></textarea></div><div class="field"><label>Shpenzimet (€) *</label><input id="priorityReportExpense" type="number" min="0" max="100000" step="0.01" required value="0"></div><div class="row" style="justify-content:flex-end"><button type="button" id="priorityReportCancel">Anulo</button><button class="primary" type="submit">Ruaj raportin</button></div></form></section>';
+ document.body.appendChild(modal);
+ const form=modal.querySelector("#priorityReportForm"),work=modal.querySelector("#priorityReportWork"),materials=modal.querySelector("#priorityReportMaterials"),expense=modal.querySelector("#priorityReportExpense"),save=form.querySelector('[type="submit"]');
+ const close=()=>modal.remove();modal.querySelector("#priorityReportCancel").addEventListener("click",close);modal.addEventListener("click",e=>{if(e.target===modal)close()});
+ form.addEventListener("submit",async e=>{e.preventDefault();const w=work.value.trim(),m=materials.value.trim(),amount=Number(expense.value);if(w.length<3||!Number.isFinite(amount)||amount<0){alert("Plotëso punën e realizuar dhe shpenzimet saktë.");return}save.disabled=true;save.textContent="Duke ruajtur...";try{await priorityApi({action:"report",task_id:taskId,work:w,materials:m,expense:amount});await refresh();if(page==="priorities")renderPriorityTasks();close()}catch(error){save.disabled=false;save.textContent="Ruaj raportin";alert(error.message||"Raporti nuk u ruajt.")}});
+ work.focus();
+}
 function showPriorityCompletionForm(taskId){
  const prior=document.getElementById("priorityCompletionModal");if(prior)prior.remove();
  const modal=document.createElement("div");modal.id="priorityCompletionModal";
