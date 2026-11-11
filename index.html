@@ -358,14 +358,14 @@ async function loadDirectorNotices(force=false){
   const result=await directorNoticeApi({action:"list"}),notices=result.notices||[];
   if(admin()){
    if(!force&&$("directorNoticeCreate"))return;
-   root.innerHTML='<section class="card"><div class="row" style="justify-content:space-between"><div><h3>📢 Njoftimet e ditës nga drejtori</h3><p class="small muted">Mesazhe të ndara nga detyrat prioritare.</p></div><button class="primary" type="button" onclick="showDirectorNoticeForm()">+ Dërgo njoftim</button></div><div id="directorNoticeForm"></div><div id="directorNoticeList"></div></section>';
+   root.innerHTML='<section class="card"><div class="row" style="justify-content:space-between"><div><h3>📢 Njoftimet e ditës</h3><p class="small muted">Mesazhe të ndara nga detyrat prioritare.</p></div><button class="primary" type="button" onclick="showDirectorNoticeForm()">+ Dërgo njoftim</button></div><div id="directorNoticeForm"></div><div id="directorNoticeList"></div></section>';
    const groups=new Map();
    notices.forEach(x=>{const n=x.notice;if(!n?.id)return;if(!groups.has(n.id))groups.set(n.id,{notice:n,total:0,completed:0,pending:0});const g=groups.get(n.id);g.total++;if(x.status==="completed")g.completed++;else g.pending++;});
    const unique=[...groups.values()];
    $("directorNoticeList").innerHTML=unique.length?unique.map(g=>'<article style="padding:14px 0;border-top:1px solid var(--line)"><b data-notice-title>'+esc(g.notice.title)+'</b><div class="small muted">'+g.total+' punëtorë · '+g.completed+' përfunduar · '+g.pending+' në pritje</div><div class="muted" data-notice-body style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">'+esc(g.notice.body)+'</div><button type="button" data-notice-edit="'+esc(g.notice.id)+'" style="margin-top:10px">✏️ Ndrysho njoftimin</button></article>').join(""):'<p class="muted">Nuk ka njoftime të publikuara.</p>';
   }else{
    if(!notices.length){root.innerHTML="";return;}
-   root.innerHTML='<section class="card" style="border-width:2px"><h3>📢 Njoftime me prioritet nga drejtori</h3><p class="small muted">Shtyp mbi secilin subjekt për ta lexuar të gjithë mesazhin dhe udhëzimet.</p>'+notices.map(x=>'<article style="padding:14px 0;border-top:1px solid var(--line)"><button type="button" data-notice-toggle="true" aria-expanded="false" style="display:block;width:100%;text-align:left;background:transparent;border:0;padding:8px 4px;color:inherit"><b>'+esc(x.notice.title)+'</b><div class="small muted">Shtyp për ta lexuar ▾</div></button><div hidden style="padding:12px 10px;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid var(--blue);margin:4px 0 10px">'+esc(x.notice.body)+'</div><button class="primary" type="button" style="margin-top:8px" data-notice-complete="'+esc(x.report_id)+'">Shëno si të përfunduar</button></article>').join("")+'</section>';
+   root.innerHTML='<section class="card" style="border-width:2px"><h3>📢 Njoftime me prioritet</h3><p class="small muted">Shtyp mbi secilin subjekt për ta lexuar të gjithë mesazhin dhe udhëzimet.</p>'+notices.map(x=>'<article style="padding:14px 0;border-top:1px solid var(--line)"><button type="button" data-notice-toggle="true" aria-expanded="false" style="display:block;width:100%;text-align:left;background:transparent;border:0;padding:8px 4px;color:inherit"><b>'+esc(x.notice.title)+'</b><div class="small muted">Shtyp për ta lexuar ▾</div></button><div hidden style="padding:12px 10px;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid var(--blue);margin:4px 0 10px">'+esc(x.notice.body)+'</div><button class="primary" type="button" style="margin-top:8px" data-notice-complete="'+esc(x.report_id)+'">Shëno si të përfunduar</button></article>').join("")+'</section>';
   }
  }catch(error){if(!force&&$("directorNoticeCreate"))return;root.innerHTML='<div class="card">'+msg("Njoftimet nuk u ngarkuan: "+error.message,"error")+'</div>'; }
 }
@@ -395,7 +395,7 @@ async function editDirectorNotice(id,currentTitle,currentBody){
  title.focus();
 }
 async function completeDirectorNotice(reportId){
- if(!confirm("A i ke përfunduar udhëzimet e drejtorit?"))return;
+ if(!confirm("A i ke përfunduar udhëzimet?"))return;
  try{await directorNoticeApi({action:"complete",report_id:reportId});await loadDirectorNotices()}catch(error){alert(error.message||"Njoftimi nuk u përfundua.")}
 }
 
@@ -449,9 +449,9 @@ async function handlePriorityTaskAction(button){
 function workerPriorityPanelHtml(){
  ensurePriorityTaskAutoRefresh();
  const active=cache.priorityTasks.filter(task=>task.is_active);
- if(cache.priorityError)return '<section class="card"><h3>🔴 Ndërhyrjet teknike prioritare nga drejtori</h3>'+msg("Nuk u arrit ngarkimi i detyrave: "+esc(cache.priorityError),"error")+'</section>';
- if(!active.length)return '<section class="card" style="border-width:2px"><h3>🔴 Ndërhyrjet teknike prioritare nga drejtori</h3><div class="small muted">Këtu shfaqen defektet dhe ndërhyrjet në rrjet që cakton drejtori.</div><div class="pill" style="margin-top:12px">0 aktive</div><p class="muted">Për momentin nuk ka ndërhyrje teknike të caktuara.</p></section>';
- return '<section class="card" style="border-width:2px"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 5px">🔴 Ndërhyrjet teknike prioritare nga drejtori</h3><div class="small muted">Secili punëtor mund ta marrë përsipër vetëm një person për çdo detyrë.</div></div><span class="pill amber">'+active.length+' aktive</span></div>'+active.map(task=>{
+ if(cache.priorityError)return '<section class="card"><h3>🔴 Ndërhyrjet teknike prioritare</h3>'+msg("Nuk u arrit ngarkimi i detyrave: "+esc(cache.priorityError),"error")+'</section>';
+ if(!active.length)return '<section class="card" style="border-width:2px"><h3>🔴 Ndërhyrjet teknike prioritare</h3><div class="small muted">Këtu shfaqen defektet dhe ndërhyrjet teknike prioritare në rrjet.</div><div class="pill" style="margin-top:12px">0 aktive</div><p class="muted">Për momentin nuk ka ndërhyrje teknike të caktuara.</p></section>';
+ return '<section class="card" style="border-width:2px"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 5px">🔴 Ndërhyrjet teknike prioritare</h3><div class="small muted">Secili punëtor mund ta marrë përsipër vetëm një person për çdo detyrë.</div></div><span class="pill amber">'+active.length+' aktive</span></div>'+active.map(task=>{
   const update=cache.priorityUpdates.find(x=>x.task_id===task.id&&x.worker_id===session.user.id);
   const claimant=task.claimed_by?cache.priorityWorkers.find(p=>p.id===task.claimed_by):null;
   const location=task.location?'<div class="small muted">📍 '+esc(task.location)+'</div>':"";
@@ -802,7 +802,7 @@ function financeSummary(){
   const d=daily[date],g=d.primary+d.drop,v=g*18/118,n=g-v,cut=n*.20,day=new Date(date+"T00:00:00Z").getUTCDay(),cost=day>=1&&day<=5?500:0,bal=n-cut-cost;
   return '<tr><td>'+date+'</td><td>'+euro(d.primary)+'</td><td>'+euro(d.drop)+'</td><td>'+euro(g)+'</td><td>'+euro(v)+'</td><td>'+euro(cut)+'</td><td>'+euro(cost)+'</td><td><b>'+euro(bal)+'</b></td></tr>';
  }).join("");
- return '<div class="card"><div class="row" style="justify-content:space-between"><div><h3>Raporti financiar mujor</h3><p class="small muted">Llogaritje vetëm nga raportet e miratuara nga drejtori.</p></div><div class="field" style="min-width:170px"><label>Muaji i raportit</label><input type="month" value="'+selectedFinanceMonth+'" onchange="setFinanceMonth(this.value)"></div></div>'+
+ return '<div class="card"><div class="row" style="justify-content:space-between"><div><h3>Raporti financiar mujor</h3><p class="small muted">Llogaritje vetëm nga raportet e miratuara.</p></div><div class="field" style="min-width:170px"><label>Muaji i raportit</label><input type="month" value="'+selectedFinanceMonth+'" onchange="setFinanceMonth(this.value)"></div></div>'+
  '<div class="grid">'+stat("Zgjerimi i rrjetit",euro(primary),"Pa instalimet Drop")+
  stat("Instalimet Drop",euro(drop),"Të ndara nga rrjeti primar")+
  stat("Bruto gjithsej",euro(gross),"Vlera me TVSH")+
@@ -877,7 +877,7 @@ function render(){
   v.innerHTML=shell("Projektet","Projektet ku regjistrohen realizimet ditore.",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
    (admin()?'<div id="projectform"></div>':"")+'<div class="card tablewrap">'+projectTable()+'</div>';
  }else if(page==="positions"){
-  v.innerHTML=shell("Katalogu i pozicioneve","Katalog qendror me kode, njësi dhe çmime të administruara nga drejtori.",admin()?'<button class="primary" onclick="formPosition()">+ Shto pozicion</button>':"")+
+  v.innerHTML=shell("Katalogu i pozicioneve","Katalog qendror me kode, njësi dhe çmime të menaxhuara në sistem.",admin()?'<button class="primary" onclick="formPosition()">+ Shto pozicion</button>':"")+
    (admin()?'<div id="positionform"></div>':"")+'<div class="card"><div class="field" style="max-width:480px;margin-bottom:14px"><label for="positionSearch">Kërko pozicionin</label><input id="positionSearch" type="search" placeholder="Shkruaj shkronjën e parë ose emrin..." oninput="filterPositions(this.value)" autocomplete="off"></div><div class="tablewrap">'+positionTable()+'</div></div>';
  }else if(page==="workers"){
   if(!admin()){v.innerHTML=msg("Nuk keni leje për këtë faqe.","error");return}
