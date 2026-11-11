@@ -959,7 +959,7 @@ async function editWorker(id){
  if(name.trim().length<2){alert("Emri duhet të ketë së paku 2 karaktere.");return}
  await adminAction({action:"update_worker",user_id:id,full_name:name.trim()});
 }
-async async function resetWorkerPassword(id){
+async function resetWorkerPassword(id){
  if(!admin()){alert("Ky veprim lejohet vetëm për administratorin.");return}
  const worker=cache.profiles.find(p=>p.id===id&&p.role==="worker");
  if(!worker){alert("Punëtori nuk u gjet në listë. Rifresko faqen.");return}
