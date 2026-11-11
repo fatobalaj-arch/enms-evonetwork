@@ -846,7 +846,7 @@ function showPriorityTaskEditForm(taskId){
 function showPriorityTaskForm(){
  if(!admin())return;const root=$("priorityTaskForm");if(!root)return;
  root.innerHTML='<div class="card"><h3>Detyrë e re prioritare</h3><p class="small muted">Për çdo punë që duhet të merret përsipër nga një punëtor: instalime, shtim FDB-je, defekte ose ndërhyrje në rrjet.</p><form id="priorityTaskCreate" class="formgrid"><div class="field full"><label>Titulli i detyrës *</label><input name="title" maxlength="160" required placeholder="P.sh. Shtimi i FDB-së"></div><div class="field full"><label>Lokacioni *</label><input name="location" maxlength="300" required placeholder="Fshati, rruga, FDB/ODF ose pika e defektit"></div><div class="field full"><label>Përshkrimi dhe udhëzimet *</label><textarea name="description" maxlength="4000" required placeholder="Shkruaj çfarë duhet të kryhet, materialet dhe udhëzimet..."></textarea></div><div class="field full"><div class="notice">Kjo detyrë u dërgohet të gjithë punëtorëve aktivë dhe shfaqet edhe për punëtorët e rinj kur aktivizohen. Përdore për çdo detyrë që duhet të merret përsipër nga një punëtor.</div><div class="row"><button class="primary" type="submit">Dërgo ndërhyrjen te punëtorët</button><button type="button" onclick="document.getElementById(\'priorityTaskForm\').innerHTML=\'\'">Anulo</button></div></div></form></div>';
- $("priorityTaskCreate").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),fd=new FormData(form);button.disabled=true;button.textContent="Duke dërguar...";try{const result=await priorityApi({action:"create",title:fd.get("title"),location:fd.get("location"),description:fd.get("description")});alert("Ndërhyrja iu caktua "+result.assigned+" punëtorëve. Njoftime të dërguara: "+result.sent+". Pa njoftime aktive: "+result.withoutSubscription+".");await refresh();go("priorities")}catch(error){alert(error.message||"Ndërhyrja nuk u dërgua.");button.disabled=false;button.textContent="Dërgo ndërhyrjen te punëtorët"}};
+ $("priorityTaskCreate").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),fd=new FormData(form);button.disabled=true;button.textContent="Duke dërguar...";try{const result=await priorityApi({action:"create",title:fd.get("title"),location:fd.get("location"),description:fd.get("description")});alert("Detyra u publikua dhe iu caktua "+result.assigned+" punëtorëve. Njoftime Push të dërguara: "+result.sent+". Dështuan: "+result.failed+". Pa njoftime të aktivizuara: "+result.withoutSubscription+(result.withoutSubscriptionNames?.length?"\\nAktivizo njoftimet në telefonat e: "+result.withoutSubscriptionNames.join(", "):"")+".");await refresh();go("priorities")}catch(error){alert(error.message||"Ndërhyrja nuk u dërgua.");button.disabled=false;button.textContent="Dërgo ndërhyrjen te punëtorët"}};
 }
 async function claimPriorityTask(taskId){
  try{
@@ -977,13 +977,11 @@ function render(){
    '<div class="card"><h3>Mirë se erdhe, '+esc(profile.full_name||session.user.email)+'</h3><p class="muted">'+(admin()?"Menaxho projektet, katalogun, punëtorët dhe miratimin e raporteve.":"Zgjidh projektin dhe pozicionet e realizuara për raportin ditor.")+'</p><button class="primary" onclick="go(\'reports\')">Hap raportet e punës</button></div>'+
 
    (admin()?adminInboxHtml():"")+
-   '<div id="directorNoticesPanel"></div>'+
    (!admin()?workerPriorityPanelHtml():"")+
    (admin()?'<section class="card recent-reports-section"><div class="recent-section-heading"><div><h3>Raportet e fundit</h3><p class="muted small">Përmbledhje e raporteve më të reja të punëtorëve</p></div><button type="button" onclick="go(\'reports\')">Shiko të gjitha <span aria-hidden="true">→</span></button></div>'+recentReportCards(mine.slice(0,6))+'</section>':"");
   if(adminInboxTimer)clearInterval(adminInboxTimer);
   if(admin())adminInboxTimer=setInterval(()=>{if(page==="dashboard"&&!$("directorNoticeCreate"))refresh().catch(e=>console.error("[EVO inbox]",e))},30000);
   if(!admin())bindPriorityTaskToggles(v);
-  loadDirectorNotices();
  }else if(page==="priorities"){
   renderPriorityTasks();
  }else if(page==="installations"){
