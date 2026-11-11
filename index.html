@@ -640,8 +640,11 @@ function pill(s){const c=s==="approved"||s===true?"green":s==="rejected"||s===fa
 function priceFor(id){const x=cache.prices.find(p=>p.position_id===id);return x&&x.price!=null?Number(x.price):null}
 
 function isDropPosition(p){
- const s=((p?.name||"")+" "+(p?.category||"")+" "+(p?.code||"")).toLowerCase();
- return /\bdrop\b|ftth.?drop|instalim klient|instalime klient/.test(s);
+ const name=String(p?.name||"").trim().toLowerCase();
+ const s=(name+" "+String(p?.category||"")+" "+String(p?.code||"")).toLowerCase();
+ return /\bdrop\b|ftth.?drop/.test(s)
+  || name==="instalime"
+  || /\binstalim(?:i|e)?\s+(?:i\s+)?klient(?:it|eve)?\b/.test(s);
 }
 let selectedFinanceMonth=new Date().toISOString().slice(0,7);
 function setFinanceMonth(value){if(/^\d{4}-\d{2}$/.test(value)){selectedFinanceMonth=value;render()}}
