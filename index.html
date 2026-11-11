@@ -428,6 +428,7 @@ async function handlePriorityTaskAction(button){
  catch(error){button.disabled=false;button.textContent=original;alert(error?.message||"Statusi nuk u ndryshua. Provo përsëri.");}
 }
 function workerPriorityPanelHtml(){
+ ensurePriorityTaskAutoRefresh();
  const active=cache.priorityTasks.filter(task=>task.is_active);
  if(cache.priorityError)return '<section class="card"><h3>🔴 Ndërhyrjet teknike prioritare nga drejtori</h3>'+msg("Nuk u arrit ngarkimi i detyrave: "+esc(cache.priorityError),"error")+'</section>';
  if(!active.length)return '<section class="card" style="border-width:2px"><h3>🔴 Ndërhyrjet teknike prioritare nga drejtori</h3><div class="small muted">Këtu shfaqen defektet dhe ndërhyrjet në rrjet që cakton drejtori.</div><div class="pill" style="margin-top:12px">0 aktive</div><p class="muted">Për momentin nuk ka ndërhyrje teknike të caktuara.</p></section>';
@@ -669,7 +670,26 @@ async function setInstallStatus(id,status){const comment=prompt(status==="in_pro
 async function addInstallEntry(id){const description=prompt("Materiali / puna / shpenzimi (p.sh. Drop 150m, pigtail, splicing):");if(description===null)return;const quantity=prompt("Sasia:","1");if(quantity===null)return;const unit=prompt("Njësia:","m");if(unit===null)return;const type=prompt("Lloji: material, work ose expense","material");if(type===null)return;const amount=type==="expense"?prompt("Shuma në euro:","0"):null;try{await installationApi({action:"add_entry",installation_id:id,description,quantity,unit,entry_type:type,amount});await refresh();go("installations")}catch(e){alert(e.message)}}
 async function reopenInstall(id){if(!confirm("Riktheje instalimin në listën e lirë?"))return;try{await installationApi({action:"reopen",installation_id:id});await refresh();go("installations")}catch(e){alert(e.message)}}
 
+let priorityTaskRefreshTimer=null;
+function ensurePriorityTaskAutoRefresh(){
+ if(priorityTaskRefreshTimer)clearInterval(priorityTaskRefreshTimer);
+ priorityTaskRefreshTimer=setInterval(async()=>{
+  if(!session?.user||!(page==="priorities"||(page==="dashboard"&&!admin())))return;
+  try{
+   const result=await priorityApi({action:"list"});
+   cache.priorityTasks=result.tasks||[];
+   cache.priorityUpdates=result.updates||[];
+   cache.priorityWorkers=result.workers||[];
+   cache.priorityError=null;
+   if(page==="priorities")renderPriorityTasks();else render();
+  }catch(error){
+   cache.priorityError=error?.message||"Nuk u rifreskuan detyrat prioritare.";
+   console.error("[EVO priority auto-refresh]",error);
+  }
+ },20000);
+}
 function renderPriorityTasks(){
+ ensurePriorityTaskAutoRefresh();
  const v=$("view"),adminMode=admin();
  v.innerHTML=shell("Detyrat prioritare",adminMode?"Cakto defekte dhe ndërhyrje teknike në rrjetin GPON; instalimet e klientëve janë në rubrikë të veçantë.":"Shiko ndërhyrjet teknike dhe merr përsipër një detyrë të lirë.",adminMode?'<button class="primary" type="button" onclick="showPriorityTaskForm()">+ Cakto punë prioritare</button>':"")+(adminMode?'<div id="priorityTaskForm"></div>':"")+(cache.priorityError?msg(cache.priorityError,"error"):"")+'<div id="priorityTaskList"></div>';
  const root=$("priorityTaskList");
