@@ -410,15 +410,15 @@ async function handlePriorityTaskAction(button){
  catch(error){button.disabled=false;button.textContent=original;alert(error?.message||"Statusi nuk u ndryshua. Provo përsëri.");}
 }
 function workerPriorityPanelHtml(){
- const pending=cache.priorityTasks.map(task=>({task,update:cache.priorityUpdates.find(x=>x.task_id===task.id&&x.worker_id===session.user.id)})).filter(x=>x.update&&x.update.status!=="completed");
- if(cache.priorityError)return '<section class="card"><h3>Detyrat prioritare</h3>'+msg("Nuk u arrit ngarkimi i detyrave: "+esc(cache.priorityError),"error")+'</section>';
- if(!pending.length)return "";
- return '<section class="card" style="border-width:2px"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 5px">🔴 Detyrat prioritare nga drejtori</h3><div class="small muted">Shtyp mbi titullin për të hapur përshkrimin dhe udhëzimet e drejtorit.</div></div><span class="pill amber">'+pending.length+' aktive</span></div>'+pending.map(({task,update})=>{
+ const active=cache.priorityTasks.map(task=>({task,update:cache.priorityUpdates.find(x=>x.task_id===task.id&&x.worker_id===session.user.id)})).filter(x=>x.update&&x.update.status!=="completed");
+ if(cache.priorityError)return '<section class="card"><h3>🔴 Detyrat prioritare nga drejtori</h3>'+msg("Nuk u arrit ngarkimi i detyrave: "+esc(cache.priorityError),"error")+'</section>';
+ if(!active.length)return "";
+ return '<section class="card" style="border-width:2px"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 5px">🔴 Detyrat prioritare nga drejtori</h3><div class="small muted">Çdo detyrë hapet veçmas për të lexuar udhëzimet e drejtorit.</div></div><span class="pill amber">'+active.length+' aktive</span></div>'+active.map(({task,update})=>{
   const next=update.status==="new"?"accepted":update.status==="accepted"?"in_progress":"completed";
   const label=update.status==="new"?"Prano detyrën":update.status==="accepted"?"Fillo punën":"Shëno si të përfunduar";
   const location=task.location?'<div class="small muted">📍 '+esc(task.location)+'</div>':"";
-  const description=task.description?'<p class="muted" style="margin:8px 0">'+esc(task.description)+'</p>':'<p class="muted">Nuk ka udhëzime shtesë.</p>';
-  return '<article style="padding:14px 0 4px;border-top:1px solid rgba(226,28,43,.35);margin-top:12px"><button type="button" class="priority-task-open" aria-expanded="false" style="display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:8px 4px;color:inherit" data-priority-toggle="true"><h3 style="display:inline;margin:0 0 6px">'+esc(task.title)+'</h3><div class="small muted">Shtyp për detajet ▾</div></button><div hidden style="padding:10px 8px 10px 14px;border-left:3px solid var(--blue);margin:4px 0 8px">'+location+description+'</div><div class="row" style="justify-content:space-between;margin-top:10px"><span class="pill amber">'+priorityStatus(update.status)+'</span><button class="primary" type="button" data-priority-action="true" data-task-id="'+esc(task.id)+'" data-next-status="'+next+'">'+label+'</button></div></article>';
+  const description=task.description?'<p class="muted" style="margin:8px 0;white-space:pre-wrap">'+esc(task.description)+'</p>':'<p class="muted">Nuk ka udhëzime shtesë.</p>';
+  return '<article style="padding:14px 0 4px;border-top:1px solid rgba(226,28,43,.35);margin-top:12px"><details class="priority-task-details"><summary style="cursor:pointer;padding:8px 4px;text-align:left"><b style="font-size:1.15em">'+esc(task.title)+'</b><div class="small muted">Shtyp për detajet</div></summary><div style="padding:10px 8px 10px 14px;border-left:3px solid var(--blue);margin:4px 0 8px">'+location+description+'</div></details><div class="row" style="justify-content:space-between;margin-top:10px"><span class="pill amber">'+priorityStatus(update.status)+'</span><button class="primary" type="button" data-priority-action="true" data-task-id="'+esc(task.id)+'" data-next-status="'+next+'">'+label+'</button></div></article>';
  }).join("")+'</section>';
 }
 
@@ -653,15 +653,13 @@ function renderPriorityTasks(){
  const visibleTasks=adminMode?cache.priorityTasks:cache.priorityTasks.filter(task=>cache.priorityUpdates.some(x=>x.task_id===task.id&&x.worker_id===session.user.id&&x.status!=="completed"));
  if(!visibleTasks.length){root.innerHTML='<div class="card">'+empty(adminMode?"Nuk ka detyra prioritare të caktuara.":"Nuk ke detyra prioritare aktive. Detyrat e përfunduara hiqen automatikisht nga paneli.")+'</div>';return}
  root.innerHTML=visibleTasks.map(task=>{
-  const updates=cache.priorityUpdates.filter(x=>x.task_id===task.id),done=updates.filter(x=>x.status==="completed").length;
-  const head='<div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 6px">'+esc(task.title)+'</h3><div class="small muted">'+esc(task.due_date||"Sot")+(task.location?" · "+esc(task.location):"")+'</div></div><span class="pill '+(done===updates.length?"green":"amber")+'">'+done+'/'+updates.length+' të përfunduara</span></div>';
-  const detail=task.description?'<p class="muted">'+esc(task.description)+'</p>':"";
-  const people=updates.map(u=>{
-   const worker=cache.priorityWorkers.find(p=>p.id===u.worker_id);let control="";
-   if(!adminMode){const next=u.status==="new"?"accepted":u.status==="accepted"?"in_progress":u.status==="in_progress"?"completed":null;const label=u.status==="new"?"Prano detyrën":u.status==="accepted"?"Fillo punën":u.status==="in_progress"?"Shëno si të përfunduar":"";if(next)control='<button class="primary" type="button" onclick="handlePriorityTaskAction(this)" data-task-id="'+esc(task.id)+'" data-next-status="'+next+'">'+label+'</button>'}
-   return '<div class="row" style="justify-content:space-between;padding:10px 0;border-top:1px solid rgba(226,28,43,.25)"><div><b>'+esc(worker?.full_name||"Punëtor")+'</b><div class="small muted">'+priorityStatus(u.status)+'</div></div>'+control+'</div>';
-  }).join("");
-  return '<article class="card">'+head+detail+people+'</article>';
+  const updates=cache.priorityUpdates.filter(x=>x.task_id===task.id),ownUpdate=updates.find(x=>x.worker_id===session.user.id);
+  const done=updates.filter(x=>x.status==="completed").length;
+  const head='<div class="row" style="justify-content:space-between"><div><b>'+esc(task.due_date||"Sot")+(task.location?" · "+esc(task.location):"")+'</b></div><span class="pill '+(done===updates.length?"green":"amber")+'">'+done+'/'+updates.length+' të përfunduara</span></div>';
+  const detail=task.description?'<p class="muted" style="white-space:pre-wrap">'+esc(task.description)+'</p>':'<p class="muted">Nuk ka udhëzime shtesë.</p>';
+  const ownAction=ownUpdate&&ownUpdate.status!=="completed"?'<div class="row" style="justify-content:space-between;margin-top:10px"><span class="pill amber">'+priorityStatus(ownUpdate.status)+'</span><button class="primary" type="button" data-priority-action="true" data-task-id="'+esc(task.id)+'" data-next-status="'+(ownUpdate.status==="new"?"accepted":ownUpdate.status==="accepted"?"in_progress":"completed")+'">'+(ownUpdate.status==="new"?"Prano detyrën":ownUpdate.status==="accepted"?"Fillo punën":"Shëno si të përfunduar")+'</button></div>':"";
+  const people=adminMode?updates.map(u=>{const worker=cache.priorityWorkers.find(p=>p.id===u.worker_id);return '<div class="row" style="justify-content:space-between;padding:10px 0;border-top:1px solid rgba(226,28,43,.25)"><div><b>'+esc(worker?.full_name||"Punëtor")+'</b><div class="small muted">'+priorityStatus(u.status)+'</div></div></div>'}).join(""):ownAction;
+  return '<article class="card"><details class="priority-task-details"><summary style="cursor:pointer;padding:8px 4px;text-align:left"><b style="font-size:1.15em">'+esc(task.title)+'</b><div class="small muted">Shtyp për detajet</div></summary>'+head+detail+'</details>'+people+'</article>';
  }).join("");
  bindPriorityTaskToggles(v);
 }
