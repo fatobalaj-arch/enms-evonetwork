@@ -328,16 +328,34 @@ async function directorNoticeApi(payload){
  if(!response.ok)throw new Error(result.error||"Veprimi me njoftimin dështoi.");
  return result;
 }
+let directorNoticeTimer=null;
 async function loadDirectorNotices(){
  const root=$("directorNoticesPanel");if(!root)return;
+ if(!directorNoticeTimer)directorNoticeTimer=setInterval(()=>{if(page==="dashboard"&&$("directorNoticesPanel"))loadDirectorNotices()},30000);
+ if(!root.dataset.noticeBound){
+  root.dataset.noticeBound="true";
+  root.addEventListener("click",event=>{
+   const toggle=event.target.closest("[data-notice-toggle]");
+   if(toggle&&root.contains(toggle)){
+    const panel=toggle.nextElementSibling;if(!panel)return;
+    panel.hidden=!panel.hidden;
+    toggle.setAttribute("aria-expanded",String(!panel.hidden));
+    const hint=toggle.querySelector(".small");
+    if(hint)hint.textContent=panel.hidden?"Shtyp për ta lexuar ▾":"Shtyp për ta mbyllur ▴";
+    return;
+   }
+   const complete=event.target.closest("[data-notice-complete]");
+   if(complete&&root.contains(complete))completeDirectorNotice(complete.dataset.noticeComplete);
+  });
+ }
  try{
   const result=await directorNoticeApi({action:"list"}),notices=result.notices||[];
   if(admin()){
    root.innerHTML='<section class="card"><div class="row" style="justify-content:space-between"><div><h3>📢 Njoftimet e ditës nga drejtori</h3><p class="small muted">Mesazhe të ndara nga detyrat prioritare.</p></div><button class="primary" type="button" onclick="showDirectorNoticeForm()">+ Dërgo njoftim</button></div><div id="directorNoticeForm"></div><div id="directorNoticeList"></div></section>';
-   $("directorNoticeList").innerHTML=notices.length?notices.map(x=>'<article style="padding:12px 0;border-top:1px solid var(--line)"><b>'+esc(x.notice.title)+'</b><div class="small muted">'+(x.status==="completed"?"E përfunduar":"Në pritje")+'</div></article>').join(""):'<p class="muted">Nuk ka njoftime aktive.</p>';
+   $("directorNoticeList").innerHTML=notices.length?notices.map(x=>'<article style="padding:12px 0;border-top:1px solid var(--line)"><b>'+esc(x.notice.title)+'</b><div class="small muted">'+(x.status==="completed"?"E përfunduar":"Në pritje")+'</div><div class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">'+esc(x.notice.body)+'</div></article>').join(""):'<p class="muted">Nuk ka njoftime të publikuara.</p>';
   }else{
    if(!notices.length){root.innerHTML="";return;}
-   root.innerHTML='<section class="card"><h3>📢 Njoftime nga drejtori</h3><p class="small muted">Shtyp mbi subjektin për të parë mesazhin e plotë. Pasi ta kryesh, shënoje si të përfunduar.</p>'+notices.map(x=>'<article style="padding:14px 0;border-top:1px solid var(--line)"><button type="button" class="director-notice-open" style="display:block;width:100%;text-align:left;background:transparent;border:0;padding:8px 4px;color:inherit" onclick="const panel=this.nextElementSibling;panel.hidden=!panel.hidden;this.setAttribute(\'aria-expanded\',String(!panel.hidden))"><b>'+esc(x.notice.title)+'</b><div class="small muted">Shtyp për ta lexuar ▾</div></button><div hidden style="padding:12px 8px;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid var(--blue);margin:4px 0 10px">'+esc(x.notice.body)+'</div><button class="primary" type="button" style="margin-top:8px" onclick="completeDirectorNotice(&quot;'+x.report_id+'&quot;)">Shëno si të përfunduar</button></article>').join("")+'</section>';
+   root.innerHTML='<section class="card" style="border-width:2px"><h3>📢 Njoftime me prioritet nga drejtori</h3><p class="small muted">Shtyp mbi secilin subjekt për ta lexuar të gjithë mesazhin dhe udhëzimet.</p>'+notices.map(x=>'<article style="padding:14px 0;border-top:1px solid var(--line)"><button type="button" data-notice-toggle="true" aria-expanded="false" style="display:block;width:100%;text-align:left;background:transparent;border:0;padding:8px 4px;color:inherit"><b>'+esc(x.notice.title)+'</b><div class="small muted">Shtyp për ta lexuar ▾</div></button><div hidden style="padding:12px 10px;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid var(--blue);margin:4px 0 10px">'+esc(x.notice.body)+'</div><button class="primary" type="button" style="margin-top:8px" data-notice-complete="'+esc(x.report_id)+'">Shëno si të përfunduar</button></article>').join("")+'</section>';
   }
  }catch(error){root.innerHTML='<div class="card">'+msg("Njoftimet nuk u ngarkuan: "+error.message,"error")+'</div>';}
 }
