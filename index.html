@@ -493,6 +493,8 @@ function bindPriorityTaskToggles(root){
    catch(error){action.disabled=false;action.textContent=original;alert(error.message||"Statusi i detyrës nuk u ndryshua.");}
    return;
   }
+  const edit=event.target.closest("[data-priority-edit]");
+  if(edit&&root.contains(edit)){event.preventDefault();showPriorityTaskEditForm(edit.dataset.taskId);return;}
   const reopen=event.target.closest("[data-priority-reopen]");
   if(reopen&&root.contains(reopen)){
    event.preventDefault();if(reopen.disabled)return;
@@ -818,11 +820,21 @@ function renderPriorityTasks(){
   }
   let adminInfo="";
   if(adminMode){
-   adminInfo=(task.claimed_by?'<div class="notice">👷 E ka marrë përsipër: <b>'+esc(claimant?.full_name||"Punëtor")+'</b><div class="small muted">Statusi: '+esc(priorityStatus(claimantUpdate?.status||"accepted"))+(task.claimed_at?" · "+new Date(task.claimed_at).toLocaleString("sq-AL"):"")+'</div>'+(claimantUpdate?.completion_comment?'<div style="margin-top:8px;white-space:pre-wrap"><b>Raporti i përfundimit:</b><br>'+esc(claimantUpdate.completion_comment)+'</div>':"")+'</div>':'<div class="notice">Ende nuk e ka marrë përsipër asnjë punëtor.</div>')+(!task.is_active?'<button class="primary" type="button" data-priority-reopen="true" data-task-id="'+esc(task.id)+'" style="margin-top:12px">↻ Rihap detyrën për punëtorët</button>':"");
+   adminInfo=(task.claimed_by?'<div class="notice">👷 E ka marrë përsipër: <b>'+esc(claimant?.full_name||"Punëtor")+'</b><div class="small muted">Statusi: '+esc(priorityStatus(claimantUpdate?.status||"accepted"))+(task.claimed_at?" · "+new Date(task.claimed_at).toLocaleString("sq-AL"):"")+'</div>'+(claimantUpdate?.completion_comment?'<div style="margin-top:8px;white-space:pre-wrap"><b>Raporti i përfundimit:</b><br>'+esc(claimantUpdate.completion_comment)+'</div>':"")+'</div>':'<div class="notice">Ende nuk e ka marrë përsipër asnjë punëtor.</div>')+'<button type="button" data-priority-edit="true" data-task-id="'+esc(task.id)+'" style="margin-top:12px">✎ Ndrysho detyrën</button>'+(!task.is_active?'<button class="primary" type="button" data-priority-reopen="true" data-task-id="'+esc(task.id)+'" style="margin-top:12px">↻ Rihap detyrën për punëtorët</button>':"");
   }
   return '<article class="card"><details class="priority-task-details"><summary style="cursor:pointer;padding:8px 4px;text-align:left"><b style="font-size:1.15em">'+esc(task.title)+'</b><div class="small muted">Shtyp për detajet</div></summary>'+head+detail+'</details>'+(adminMode?adminInfo:workerAction)+'</article>';
  }).join("");
  bindPriorityTaskToggles(v);
+}
+function showPriorityTaskEditForm(taskId){
+ if(!admin())return;
+ const task=cache.priorityTasks.find(x=>x.id===taskId);if(!task){alert("Detyra nuk u gjet. Rifresko panelin.");return;}
+ const root=$("priorityTaskForm");if(!root)return;
+ root.innerHTML='<div class="card"><h3>Ndrysho detyrën prioritare</h3><p class="small muted">Ndryshimet ruhen te e njëjta detyrë. Caktimi dhe statusi i punëtorit nuk ndryshojnë.</p><form id="priorityTaskEdit" class="formgrid"><div class="field full"><label>Titulli i detyrës *</label><input name="title" maxlength="160" required></div><div class="field full"><label>Lokacioni *</label><input name="location" maxlength="300" required></div><div class="field full"><label>Përshkrimi dhe udhëzimet *</label><textarea name="description" maxlength="4000" required></textarea></div><div class="field full"><div class="row"><button class="primary" type="submit">Ruaj ndryshimet</button><button type="button" id="cancelPriorityEdit">Anulo</button></div></div></form></div>';
+ const form=$("priorityTaskEdit");form.elements.title.value=task.title||"";form.elements.location.value=task.location||"";form.elements.description.value=task.description||"";
+ $("cancelPriorityEdit").onclick=()=>{root.innerHTML="";};
+ form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector('[type="submit"]'),fd=new FormData(form);btn.disabled=true;btn.textContent="Duke ruajtur...";try{await priorityApi({action:"edit",task_id:taskId,title:fd.get("title"),location:fd.get("location"),description:fd.get("description")});root.innerHTML="";await refresh();if(page==="priorities")renderPriorityTasks();alert("Detyra u ndryshua me sukses.");}catch(error){btn.disabled=false;btn.textContent="Ruaj ndryshimet";alert(error.message||"Ndryshimet nuk u ruajtën.");}};
+ root.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function showPriorityTaskForm(){
  if(!admin())return;const root=$("priorityTaskForm");if(!root)return;
