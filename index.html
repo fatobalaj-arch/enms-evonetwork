@@ -937,10 +937,26 @@ function formWorker(){
   const form=e.currentTarget,button=form.querySelector('button[type="submit"],button:not([type])');
   const values=new FormData(form),fullName=String(values.get("full_name")||"").trim(),password=String(values.get("password")||"");
   if(button){button.disabled=true;button.textContent="Duke krijuar llogarinë...";}
+  let sessionTimer=null,requestTimer=null;
   try{
-   const {data,error}=await db.auth.getSession();
+   if(button)button.textContent="Duke verifikuar sesionin...";
+   const sessionResult=await Promise.race([
+    db.auth.getSession(),
+    new Promise((_,reject)=>{sessionTimer=setTimeout(()=>reject(new Error("Verifikimi i sesionit zgjati shumë. Rifresko faqen dhe provo përsëri.")),12000);})
+   ]);
+   if(sessionTimer)clearTimeout(sessionTimer);
+   const {data,error}=sessionResult;
    if(error||!data.session)throw new Error("Sesioni ka skaduar. Hyr përsëri.");
-   const response=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify({action:"create",full_name:fullName,password})});
+   if(button)button.textContent="Duke krijuar llogarinë...";
+   const controller=new AbortController();
+   requestTimer=setTimeout(()=>controller.abort(),25000);
+   let response;
+   try{
+    response=await fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify({action:"create",full_name:fullName,password}),signal:controller.signal});
+   }catch(fetchError){
+    if(fetchError?.name==="AbortError")throw new Error("Serveri nuk u përgjigj brenda 25 sekondave. Rifresko listën e punëtorëve para se ta provosh përsëri, që të shmangim llogari të dyfishtë.");
+    throw fetchError;
+   }finally{if(requestTimer)clearTimeout(requestTimer);}
    let result={};try{result=await response.json()}catch(_){}
    if(!response.ok){
     const diagnostic=result.diagnostic_code||result.diagnostic_message?("\\nKodi: "+(result.diagnostic_code||"—")+"\\nDetaji: "+(result.diagnostic_message||"—")):"";
@@ -953,6 +969,8 @@ function formWorker(){
   }catch(error){
    alert("Regjistrimi dështoi: "+(error?.message||"Gabim i panjohur. Provo përsëri."));
   }finally{
+   if(sessionTimer)clearTimeout(sessionTimer);
+   if(requestTimer)clearTimeout(requestTimer);
    if(button){button.disabled=false;button.textContent="Krijo llogarinë";}
   }
  };
