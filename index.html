@@ -779,13 +779,20 @@ function ensurePriorityTaskAutoRefresh(){
  if(priorityTaskRefreshTimer)clearInterval(priorityTaskRefreshTimer);
  priorityTaskRefreshTimer=setInterval(async()=>{
   if(!session?.user||!(page==="priorities"||(page==="dashboard"&&!admin())))return;
+  // Never rebuild a page while the administrator or worker is typing.
+  // Priority form drafts must survive background data refreshes.
+  if(page==="priorities"){
+   const formRoot=$("priorityTaskForm");
+   const active=document.activeElement;
+   if(formRoot?.children.length||active?.matches?.("input,textarea,select,[contenteditable='true']"))return;
+  }
   try{
    const result=await priorityApi({action:"list"});
    cache.priorityTasks=result.tasks||[];
    cache.priorityUpdates=result.updates||[];
    cache.priorityWorkers=result.workers||[];
    cache.priorityError=null;
-   if(page==="priorities")renderPriorityTasks();else render();
+   if(page==="priorities")renderPriorityTasks();else if(!document.activeElement?.matches?.("input,textarea,select,[contenteditable='true']"))render();
   }catch(error){
    cache.priorityError=error?.message||"Nuk u rifreskuan detyrat prioritare.";
    console.error("[EVO priority auto-refresh]",error);
