@@ -56,6 +56,15 @@ module.exports=async function handler(req,res){
    if(ie){await db.from("evo_director_daily_reports").delete().eq("id",notice.id);throw ie;}
    return send(res,201,{ok:true,notice,assigned:workers.length});
   }
+  if(action==="update"){
+   if(profile.role!=="admin")return send(res,403,{error:"Vetëm drejtori mund t'i ndryshojë njoftimet."});
+   const id=String(body.report_id||"").trim(),title=String(body.title||"").trim(),content=String(body.body||"").trim();
+   if(!id||title.length<2||title.length>160||!content||content.length>12000)return send(res,400,{error:"Plotëso subjektin dhe mesazhin e njoftimit."});
+   const {data:notice,error:ue}=await db.from("evo_director_daily_reports").update({title,body:content}).eq("id",id).eq("created_by",auth.user.id).select("id,title,body,created_by,created_at,published_at,is_published").maybeSingle();
+   if(ue)throw ue;
+   if(!notice)return send(res,404,{error:"Njoftimi nuk u gjet ose nuk ke të drejtë ta ndryshosh."});
+   return send(res,200,{ok:true,notice});
+  }
   if(action==="complete"){
    if(profile.role!=="worker")return send(res,403,{error:"Vetëm punëtori mund ta përfundojë njoftimin e vet."});
    const id=String(body.report_id||"");
