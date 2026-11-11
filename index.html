@@ -348,6 +348,8 @@ async function loadDirectorNotices(force=false){
     if(hint)hint.textContent=panel.hidden?"Shtyp për ta lexuar ▾":"Shtyp për ta mbyllur ▴";
     return;
    }
+   const edit=event.target.closest("[data-notice-edit]");
+   if(edit&&root.contains(edit)){const id=edit.dataset.noticeEdit;const article=edit.closest("article");const title=article?.querySelector("[data-notice-title]")?.textContent||"";const body=article?.querySelector("[data-notice-body]")?.textContent||"";editDirectorNotice(id,title,body);return;}
    const complete=event.target.closest("[data-notice-complete]");
    if(complete&&root.contains(complete))completeDirectorNotice(complete.dataset.noticeComplete);
   });
@@ -357,7 +359,10 @@ async function loadDirectorNotices(force=false){
   if(admin()){
    if(!force&&$("directorNoticeCreate"))return;
    root.innerHTML='<section class="card"><div class="row" style="justify-content:space-between"><div><h3>📢 Njoftimet e ditës nga drejtori</h3><p class="small muted">Mesazhe të ndara nga detyrat prioritare.</p></div><button class="primary" type="button" onclick="showDirectorNoticeForm()">+ Dërgo njoftim</button></div><div id="directorNoticeForm"></div><div id="directorNoticeList"></div></section>';
-   $("directorNoticeList").innerHTML=notices.length?notices.map(x=>'<article style="padding:12px 0;border-top:1px solid var(--line)"><b>'+esc(x.notice.title)+'</b><div class="small muted">'+(x.status==="completed"?"E përfunduar":"Në pritje")+'</div><div class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">'+esc(x.notice.body)+'</div></article>').join(""):'<p class="muted">Nuk ka njoftime të publikuara.</p>';
+   const groups=new Map();
+   notices.forEach(x=>{const n=x.notice;if(!n?.id)return;if(!groups.has(n.id))groups.set(n.id,{notice:n,total:0,completed:0,pending:0});const g=groups.get(n.id);g.total++;if(x.status==="completed")g.completed++;else g.pending++;});
+   const unique=[...groups.values()];
+   $("directorNoticeList").innerHTML=unique.length?unique.map(g=>'<article style="padding:14px 0;border-top:1px solid var(--line)"><b data-notice-title>'+esc(g.notice.title)+'</b><div class="small muted">'+g.total+' punëtorë · '+g.completed+' përfunduar · '+g.pending+' në pritje</div><div class="muted" data-notice-body style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">'+esc(g.notice.body)+'</div><button type="button" data-notice-edit="'+esc(g.notice.id)+'" style="margin-top:10px">✏️ Ndrysho njoftimin</button></article>').join(""):'<p class="muted">Nuk ka njoftime të publikuara.</p>';
   }else{
    if(!notices.length){root.innerHTML="";return;}
    root.innerHTML='<section class="card" style="border-width:2px"><h3>📢 Njoftime me prioritet nga drejtori</h3><p class="small muted">Shtyp mbi secilin subjekt për ta lexuar të gjithë mesazhin dhe udhëzimet.</p>'+notices.map(x=>'<article style="padding:14px 0;border-top:1px solid var(--line)"><button type="button" data-notice-toggle="true" aria-expanded="false" style="display:block;width:100%;text-align:left;background:transparent;border:0;padding:8px 4px;color:inherit"><b>'+esc(x.notice.title)+'</b><div class="small muted">Shtyp për ta lexuar ▾</div></button><div hidden style="padding:12px 10px;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid var(--blue);margin:4px 0 10px">'+esc(x.notice.body)+'</div><button class="primary" type="button" style="margin-top:8px" data-notice-complete="'+esc(x.report_id)+'">Shëno si të përfunduar</button></article>').join("")+'</section>';
@@ -374,6 +379,20 @@ function showDirectorNoticeForm(){
  form.addEventListener("input",saveDraft);
  form.addEventListener("change",saveDraft);
  form.onsubmit=async e=>{e.preventDefault();const button=form.querySelector('button[type="submit"]'),fd=new FormData(form);button.disabled=true;button.textContent="Duke dërguar...";saveDraft();try{const result=await directorNoticeApi({action:"create",title:fd.get("title"),body:fd.get("body")});try{localStorage.removeItem(draftKey)}catch(_){}alert("Njoftimi iu dërgua "+result.assigned+" punëtorëve.");await loadDirectorNotices(true)}catch(error){alert(error.message||"Njoftimi nuk u dërgua. Drafti është ruajtur.");button.disabled=false;button.textContent="Dërgo njoftimin"}};
+}
+async function editDirectorNotice(id,currentTitle,currentBody){
+ if(!admin()||!id)return;
+ const root=$("directorNoticesPanel");if(!root)return;
+ root.querySelector("#directorNoticeEditModal")?.remove();
+ const modal=document.createElement("div");modal.id="directorNoticeEditModal";
+ modal.style.cssText="position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px";
+ modal.innerHTML='<section class="card" role="dialog" aria-modal="true" style="width:min(560px,100%);max-height:88dvh;overflow:auto;background:#09090d;border:2px solid #e21c2b;padding:20px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">✏️ Ndrysho njoftimin</h3><button type="button" data-edit-close aria-label="Mbyll">✕</button></div><form id="directorNoticeEditForm" style="display:grid;gap:14px;margin-top:16px"><div class="field"><label for="noticeEditTitle">Subjekti *</label><input id="noticeEditTitle" maxlength="160" required></div><div class="field"><label for="noticeEditBody">Mesazhi / udhëzimet *</label><textarea id="noticeEditBody" rows="7" maxlength="12000" required></textarea></div><div style="display:flex;justify-content:flex-end;gap:10px"><button type="button" data-edit-close>Anulo</button><button class="primary" type="submit">Ruaj ndryshimet</button></div></form></section>';
+ document.body.appendChild(modal);
+ const title=modal.querySelector("#noticeEditTitle"),body=modal.querySelector("#noticeEditBody"),form=modal.querySelector("form"),save=form.querySelector('[type="submit"]');
+ title.value=currentTitle;body.value=currentBody;
+ const close=()=>modal.remove();modal.querySelectorAll("[data-edit-close]").forEach(b=>b.addEventListener("click",close));modal.addEventListener("click",e=>{if(e.target===modal)close()});
+ form.addEventListener("submit",async e=>{e.preventDefault();const t=title.value.trim(),b=body.value.trim();if(t.length<2||!b){alert("Plotëso subjektin dhe mesazhin.");return}save.disabled=true;save.textContent="Duke ruajtur...";try{await directorNoticeApi({action:"update",report_id:id,title:t,body:b});close();await loadDirectorNotices(true);alert("Njoftimi u ndryshua.")}catch(err){alert(err.message||"Ndryshimi dështoi.");save.disabled=false;save.textContent="Ruaj ndryshimet"}});
+ title.focus();
 }
 async function completeDirectorNotice(reportId){
  if(!confirm("A i ke përfunduar udhëzimet e drejtorit?"))return;
