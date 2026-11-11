@@ -357,7 +357,15 @@ async function loadDirectorNotices(force=false){
   if(admin()){
    if(!force&&$("directorNoticeCreate"))return;
    root.innerHTML='<section class="card"><div class="row" style="justify-content:space-between"><div><h3>📢 Njoftimet e ditës nga drejtori</h3><p class="small muted">Mesazhe të ndara nga detyrat prioritare.</p></div><button class="primary" type="button" onclick="showDirectorNoticeForm()">+ Dërgo njoftim</button></div><div id="directorNoticeForm"></div><div id="directorNoticeList"></div></section>';
-   $("directorNoticeList").innerHTML=notices.length?notices.map(x=>'<article style="padding:12px 0;border-top:1px solid var(--line)"><b>'+esc(x.notice.title)+'</b><div class="small muted">'+(x.status==="completed"?"E përfunduar":"Në pritje")+'</div><div class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">'+esc(x.notice.body)+'</div></article>').join(""):'<p class="muted">Nuk ka njoftime të publikuara.</p>';
+   const grouped=new Map();
+   notices.forEach(item=>{
+    const notice=item.notice;if(!notice?.id)return;
+    if(!grouped.has(notice.id))grouped.set(notice.id,{notice,completed:0,pending:0,total:0});
+    const group=grouped.get(notice.id);group.total++;
+    if(item.status==="completed")group.completed++;else group.pending++;
+   });
+   const uniqueNotices=[...grouped.values()].sort((a,b)=>new Date(b.notice.published_at||b.notice.created_at||0)-new Date(a.notice.published_at||a.notice.created_at||0));
+   $("directorNoticeList").innerHTML=uniqueNotices.length?uniqueNotices.map(group=>'<article style="padding:14px 0;border-top:1px solid var(--line)"><b>'+esc(group.notice.title)+'</b><div class="small muted">'+group.total+' punëtorë · '+group.completed+' përfunduar · '+group.pending+' në pritje</div><div class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">'+esc(group.notice.body)+'</div></article>').join(""):'<p class="muted">Nuk ka njoftime të publikuara.</p>';
   }else{
    if(!notices.length){root.innerHTML="";return;}
    root.innerHTML='<section class="card" style="border-width:2px"><h3>📢 Njoftime me prioritet nga drejtori</h3><p class="small muted">Shtyp mbi secilin subjekt për ta lexuar të gjithë mesazhin dhe udhëzimet.</p>'+notices.map(x=>'<article style="padding:14px 0;border-top:1px solid var(--line)"><button type="button" data-notice-toggle="true" aria-expanded="false" style="display:block;width:100%;text-align:left;background:transparent;border:0;padding:8px 4px;color:inherit"><b>'+esc(x.notice.title)+'</b><div class="small muted">Shtyp për ta lexuar ▾</div></button><div hidden style="padding:12px 10px;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid var(--blue);margin:4px 0 10px">'+esc(x.notice.body)+'</div><button class="primary" type="button" style="margin-top:8px" data-notice-complete="'+esc(x.report_id)+'">Shëno si të përfunduar</button></article>').join("")+'</section>';
