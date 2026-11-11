@@ -7,7 +7,7 @@ module.exports=async function handler(req,res){
  const url=process.env.VITE_SUPABASE_URL,anon=process.env.VITE_SUPABASE_ANON_KEY,secret=process.env.SUPABASE_SERVICE_ROLE_KEY||process.env.SUPABASE_SECRET_KEY;
  if(!url||!anon||!secret)return send(res,503,{error:"Konfigurimi i EVO nuk është i plotë."});
  try{
-  const token=(req.headers.authorization||"").replace(/^Bearer\\s+/i,"");
+  const token=(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
   if(!token)return send(res,401,{error:"Duhet të jeni të kyçur."});
   const authClient=createClient(url,anon,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
   const {data:auth,error:ae}=await authClient.auth.getUser(token);
