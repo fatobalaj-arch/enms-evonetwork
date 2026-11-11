@@ -94,14 +94,23 @@ module.exports=async function handler(req,res){
    const {data:task,error:ce}=await db.from("evo_priority_tasks").insert({title,description,location,due_date:due,created_by:auth.user.id}).select("*").single();if(ce||!task)throw ce||new Error("Detyra nuk u krijua.");
    const {error:ae2}=await db.from("evo_priority_task_updates").insert(workers.map(w=>({task_id:task.id,worker_id:w.id,status:"new"})));
    if(ae2){await db.from("evo_priority_tasks").delete().eq("id",task.id);throw ae2}
-   let sent=0,failed=0,withoutSubscription=workers.length;
+   let sent=0,failed=0,withoutSubscription=workers.length,withoutSubscriptionNames=workers.map(w=>w.full_name||"Punëtor");
    if(process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT){
     webpush.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
     const {data:subs,error:se}=await db.from("push_subscriptions").select("id,user_id,subscription").in("user_id",workers.map(w=>w.id));
-    if(se){console.error("[EVO priority push subscriptions]",se.message)}
-    else{const targets=subs||[],has=new Set(targets.map(x=>x.user_id));withoutSubscription=workers.filter(w=>!has.has(w.id)).length;const payload=JSON.stringify({title:"🔴 EVO – Detyrë prioritare",body:title+(location?" · "+location:"")+" — duhet të kryhet sot.",url:"/?page=priorities",tag:"evo-priority-"+task.id});for(const s of targets){try{await webpush.sendNotification(s.subscription,payload);sent++}catch(e){failed++;if(e.statusCode===404||e.statusCode===410)await db.from("push_subscriptions").delete().eq("id",s.id)}}}
+    if(se){console.error("[EVO priority push subscriptions]",se.message);failed=workers.length}
+    else{
+     const targets=subs||[],has=new Set(targets.map(x=>x.user_id));
+     const missing=workers.filter(w=>!has.has(w.id));
+     withoutSubscription=missing.length;
+     withoutSubscriptionNames=missing.map(w=>w.full_name||"Punëtor");
+     const payload=JSON.stringify({title:"🔴 EVO – Detyrë prioritare",body:title+(location?" · "+location:"")+" — duhet të kryhet sot.",url:"/?page=priorities",tag:"evo-priority-"+task.id});
+     for(const subscription of targets){
+      try{await webpush.sendNotification(subscription.subscription,payload);sent++}
+      catch(e){failed++;if(e.statusCode===404||e.statusCode===410)await db.from("push_subscriptions").delete().eq("id",subscription.id)}
+     }
+    }
    }
-   const withoutSubscriptionNames=workers.filter(w=>!((subs||[]).some(s=>s.user_id===w.id))).map(w=>w.full_name||"Punëtor");
    return send(res,201,{ok:true,task,assigned:workers.length,sent,failed,withoutSubscription,withoutSubscriptionNames});
   }
   if(action==="claim"){
