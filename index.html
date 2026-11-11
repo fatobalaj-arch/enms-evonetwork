@@ -498,10 +498,10 @@ function bindPriorityTaskToggles(root){
   const reopen=event.target.closest("[data-priority-reopen]");
   if(reopen&&root.contains(reopen)){
    event.preventDefault();if(reopen.disabled)return;
-   if(!confirm("A dëshiron ta rihapësh këtë detyrë? Ajo do të bëhet përsëri e lirë për të gjithë punëtorët aktivë."))return;
-   reopen.disabled=true;reopen.textContent="Duke rihapur...";
-   try{await priorityApi({action:"reopen",task_id:reopen.dataset.taskId});await refresh();if(page==="priorities")renderPriorityTasks();alert("Detyra u rihap dhe është përsëri aktive për punëtorët.");}
-   catch(error){reopen.disabled=false;reopen.textContent="↻ Rihap detyrën për punëtorët";alert(error.message||"Detyra nuk u rihap.");}
+   if(!confirm("Ktheje këtë detyrë përsëri në prioritet? Caktimi aktual do të lirohet dhe punëtorët aktivë do ta shohin sërish."))return;
+   reopen.disabled=true;reopen.textContent="Duke rikthyer...";
+   try{await priorityApi({action:"reopen",task_id:reopen.dataset.taskId});await refresh();if(page==="priorities")renderPriorityTasks();alert("Detyra u kthye në prioritet dhe është përsëri e lirë për punëtorët.");}
+   catch(error){reopen.disabled=false;reopen.textContent="↻ Ktheje në prioritet";alert(error.message||"Detyra nuk u rihap.");}
    return;
   }
   const button=event.target.closest("button[data-priority-toggle]");
@@ -827,7 +827,7 @@ function renderPriorityTasks(){
   }
   let adminInfo="";
   if(adminMode){
-   adminInfo=(task.claimed_by?'<div class="notice">👷 E ka marrë përsipër: <b>'+esc(claimant?.full_name||"Punëtor")+'</b><div class="small muted">Statusi: '+esc(priorityStatus(claimantUpdate?.status||"accepted"))+(task.claimed_at?" · "+new Date(task.claimed_at).toLocaleString("sq-AL"):"")+'</div>'+(claimantUpdate?.completion_comment?'<div style="margin-top:8px;white-space:pre-wrap"><b>Raporti i përfundimit:</b><br>'+esc(claimantUpdate.completion_comment)+'</div>':"")+'</div>':'<div class="notice">Ende nuk e ka marrë përsipër asnjë punëtor.</div>')+'<button type="button" data-priority-edit="true" data-task-id="'+esc(task.id)+'" style="margin-top:12px">✎ Ndrysho detyrën</button>'+(!task.is_active?'<button class="primary" type="button" data-priority-reopen="true" data-task-id="'+esc(task.id)+'" style="margin-top:12px">↻ Rihap detyrën për punëtorët</button>':"");
+   adminInfo=(task.claimed_by?'<div class="notice">👷 E ka marrë përsipër: <b>'+esc(claimant?.full_name||"Punëtor")+'</b><div class="small muted">Statusi: '+esc(priorityStatus(claimantUpdate?.status||"accepted"))+(task.claimed_at?" · "+new Date(task.claimed_at).toLocaleString("sq-AL"):"")+'</div>'+(claimantUpdate?.completion_comment?'<div style="margin-top:8px;white-space:pre-wrap"><b>Raporti i përfundimit:</b><br>'+esc(claimantUpdate.completion_comment)+'</div>':"")+'</div>':'<div class="notice">Ende nuk e ka marrë përsipër asnjë punëtor.</div>')+'<button type="button" data-priority-edit="true" data-task-id="'+esc(task.id)+'" style="margin-top:12px">✎ Ndrysho detyrën</button>'+((task.claimed_by||!task.is_active)?'<button class="primary" type="button" data-priority-reopen="true" data-task-id="'+esc(task.id)+'" style="margin-top:12px">↻ Ktheje në prioritet</button>':"");
   }
   return '<article class="card"><details class="priority-task-details"><summary style="cursor:pointer;padding:8px 4px;text-align:left"><b style="font-size:1.15em">'+esc(task.title)+'</b><div class="small muted">Shtyp për detajet</div></summary>'+head+detail+'</details>'+(adminMode?adminInfo:workerAction)+'</article>';
  }).join("");
