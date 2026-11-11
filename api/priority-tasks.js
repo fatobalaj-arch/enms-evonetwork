@@ -75,6 +75,15 @@ module.exports=async function handler(req,res){
    if(re)throw re;if(!reopened)return send(res,409,{error:"Detyra ndryshoi gjatë rihapjes. Rifresko panelin."});
    return send(res,200,{ok:true,task:reopened});
   }
+  if(action==="edit"){
+   if(p.role!=="admin")return send(res,403,{error:"Vetëm administratori mund t'i ndryshojë detyrat prioritare."});
+   const id=String(b.task_id||""),title=String(b.title||"").trim(),description=String(b.description||"").trim(),location=String(b.location||"").trim();
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return send(res,400,{error:"Detyra nuk është e vlefshme."});
+   if(title.length<2||title.length>160||location.length<3||location.length>300||description.length<5||description.length>4000)return send(res,400,{error:"Plotëso titullin, lokacionin dhe përshkrimin e detyrës."});
+   const {data:updated,error:ue}=await db.from("evo_priority_tasks").update({title,location,description}).eq("id",id).select("id,title,location,description,is_active,claimed_by,claimed_at").maybeSingle();
+   if(ue)throw ue;if(!updated)return send(res,404,{error:"Detyra nuk u gjet."});
+   return send(res,200,{ok:true,task:updated});
+  }
   if(action==="create"){
    if(p.role!=="admin")return send(res,403,{error:"Vetëm administratori mund të krijojë detyra."});
    const title=String(b.title||"").trim(),description=String(b.description||"").trim(),location=String(b.location||"").trim();
