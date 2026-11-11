@@ -333,7 +333,7 @@ async function directorNoticeApi(payload){
 let directorNoticeTimer=null;
 async function loadDirectorNotices(force=false){
  const root=$("directorNoticesPanel");if(!root)return;
- // Mos e rindërto panelin gjatë shkrimit: ruaje formularin dhe draftin e drejtorit.
+ // Mos e rindërto panelin gjatë shkrimit: ruaje formularin dhe draftin aktual.
  if(!force&&$("directorNoticeCreate"))return;
  if(!directorNoticeTimer)directorNoticeTimer=setInterval(()=>{if(page==="dashboard"&&$("directorNoticesPanel"))loadDirectorNotices()},30000);
  if(!root.dataset.noticeBound){
@@ -358,14 +358,14 @@ async function loadDirectorNotices(force=false){
   const result=await directorNoticeApi({action:"list"}),notices=result.notices||[];
   if(admin()){
    if(!force&&$("directorNoticeCreate"))return;
-   root.innerHTML='<section class="card"><div class="row" style="justify-content:space-between"><div><h3>📢 Njoftimet e ditës nga drejtori</h3><p class="small muted">Mesazhe të ndara nga detyrat prioritare.</p></div><button class="primary" type="button" onclick="showDirectorNoticeForm()">+ Dërgo njoftim</button></div><div id="directorNoticeForm"></div><div id="directorNoticeList"></div></section>';
+   root.innerHTML='<section class="card"><div class="row" style="justify-content:space-between"><div><h3>📢 Njoftime informuese</h3><p class="small muted">Mesazhe informative; nuk janë detyra për marrje përsipër.</p></div><button class="primary" type="button" onclick="showDirectorNoticeForm()">+ Dërgo njoftim informues</button><button type="button" onclick="go(&quot;priorities&quot;)">+ Cakto detyrë prioritare</button></div><div id="directorNoticeForm"></div><div id="directorNoticeList"></div></section>';
    const groups=new Map();
    notices.forEach(x=>{const n=x.notice;if(!n?.id)return;if(!groups.has(n.id))groups.set(n.id,{notice:n,total:0,completed:0,pending:0});const g=groups.get(n.id);g.total++;if(x.status==="completed")g.completed++;else g.pending++;});
    const unique=[...groups.values()];
    $("directorNoticeList").innerHTML=unique.length?unique.map(g=>'<article style="padding:14px 0;border-top:1px solid var(--line)"><b data-notice-title>'+esc(g.notice.title)+'</b><div class="small muted">'+g.total+' punëtorë · '+g.completed+' përfunduar · '+g.pending+' në pritje</div><div class="muted" data-notice-body style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">'+esc(g.notice.body)+'</div><button type="button" data-notice-edit="'+esc(g.notice.id)+'" style="margin-top:10px">✏️ Ndrysho njoftimin</button></article>').join(""):'<p class="muted">Nuk ka njoftime të publikuara.</p>';
   }else{
    if(!notices.length){root.innerHTML="";return;}
-   root.innerHTML='<section class="card" style="border-width:2px"><h3>📢 Njoftime me prioritet nga drejtori</h3><p class="small muted">Shtyp mbi secilin subjekt për ta lexuar të gjithë mesazhin dhe udhëzimet.</p>'+notices.map(x=>'<article style="padding:14px 0;border-top:1px solid var(--line)"><button type="button" data-notice-toggle="true" aria-expanded="false" style="display:block;width:100%;text-align:left;background:transparent;border:0;padding:8px 4px;color:inherit"><b>'+esc(x.notice.title)+'</b><div class="small muted">Shtyp për ta lexuar ▾</div></button><div hidden style="padding:12px 10px;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid var(--blue);margin:4px 0 10px">'+esc(x.notice.body)+'</div><button class="primary" type="button" style="margin-top:8px" data-notice-complete="'+esc(x.report_id)+'">Shëno si të përfunduar</button></article>').join("")+'</section>';
+   root.innerHTML='<section class="card" style="border-width:2px"><h3>📢 Njoftime informuese</h3><p class="small muted">Këto janë mesazhe informative, jo detyra pune.</p>'+notices.map(x=>'<article style="padding:14px 0;border-top:1px solid var(--line)"><button type="button" data-notice-toggle="true" aria-expanded="false" style="display:block;width:100%;text-align:left;background:transparent;border:0;padding:8px 4px;color:inherit"><b>'+esc(x.notice.title)+'</b><div class="small muted">Shtyp për ta lexuar ▾</div></button><div hidden style="padding:12px 10px;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid var(--blue);margin:4px 0 10px">'+esc(x.notice.body)+'</div></article>').join("")+'</section>';
   }
  }catch(error){if(!force&&$("directorNoticeCreate"))return;root.innerHTML='<div class="card">'+msg("Njoftimet nuk u ngarkuan: "+error.message,"error")+'</div>'; }
 }
@@ -395,7 +395,7 @@ async function editDirectorNotice(id,currentTitle,currentBody){
  title.focus();
 }
 async function completeDirectorNotice(reportId){
- if(!confirm("A i ke përfunduar udhëzimet e drejtorit?"))return;
+ if(!confirm("A i ke përfunduar udhëzimet?"))return;
  try{await directorNoticeApi({action:"complete",report_id:reportId});await loadDirectorNotices()}catch(error){alert(error.message||"Njoftimi nuk u përfundua.")}
 }
 
@@ -416,6 +416,7 @@ function bindPriorityTaskToggles(root){
    event.preventDefault();
    if(action.disabled)return;
    const taskId=action.dataset.taskId,next=action.dataset.nextStatus,original=action.textContent;
+   if(next==="completed"){showPriorityCompletionForm(taskId);return;}
    action.disabled=true;action.textContent="Duke ruajtur...";
    try{await updatePriorityStatus(taskId,next)}
    catch(error){action.disabled=false;action.textContent=original;alert(error.message||"Statusi i detyrës nuk u ndryshua.");}
@@ -449,16 +450,18 @@ async function handlePriorityTaskAction(button){
 function workerPriorityPanelHtml(){
  ensurePriorityTaskAutoRefresh();
  const active=cache.priorityTasks.filter(task=>task.is_active);
- if(cache.priorityError)return '<section class="card"><h3>🔴 Ndërhyrjet teknike prioritare nga drejtori</h3>'+msg("Nuk u arrit ngarkimi i detyrave: "+esc(cache.priorityError),"error")+'</section>';
- if(!active.length)return '<section class="card" style="border-width:2px"><h3>🔴 Ndërhyrjet teknike prioritare nga drejtori</h3><div class="small muted">Këtu shfaqen defektet dhe ndërhyrjet në rrjet që cakton drejtori.</div><div class="pill" style="margin-top:12px">0 aktive</div><p class="muted">Për momentin nuk ka ndërhyrje teknike të caktuara.</p></section>';
- return '<section class="card" style="border-width:2px"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 5px">🔴 Ndërhyrjet teknike prioritare nga drejtori</h3><div class="small muted">Secili punëtor mund ta marrë përsipër vetëm një person për çdo detyrë.</div></div><span class="pill amber">'+active.length+' aktive</span></div>'+active.map(task=>{
+ if(cache.priorityError)return '<section class="card"><h3>🔴 Detyrat prioritare</h3>'+msg("Nuk u arrit ngarkimi i detyrave: "+esc(cache.priorityError),"error")+'</section>';
+ if(!active.length)return '<section class="card" style="border-width:2px"><h3>🔴 Detyrat prioritare</h3><div class="small muted">Këtu shfaqen të gjitha detyrat e punës që presin të merren përsipër.</div><div class="pill" style="margin-top:12px">0 aktive</div><p class="muted">Për momentin nuk ka ndërhyrje teknike të caktuara.</p></section>';
+ return '<section class="card" style="border-width:2px"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 5px">🔴 Detyrat prioritare</h3><div class="small muted">Secili punëtor mund ta marrë përsipër vetëm një person për çdo detyrë.</div></div><span class="pill amber">'+active.length+' aktive</span></div>'+active.map(task=>{
   const update=cache.priorityUpdates.find(x=>x.task_id===task.id&&x.worker_id===session.user.id);
   const claimant=task.claimed_by?cache.priorityWorkers.find(p=>p.id===task.claimed_by):null;
   const location=task.location?'<div class="small muted">📍 '+esc(task.location)+'</div>':"";
   const description=task.description?'<p class="muted" style="margin:8px 0;white-space:pre-wrap">'+esc(task.description)+'</p>':'<p class="muted">Nuk ka udhëzime shtesë.</p>';
   let action="";
   if(!task.claimed_by)action='<button class="primary" type="button" data-priority-claim="true" data-task-id="'+esc(task.id)+'">Merr përsipër</button>';
-  else if(task.claimed_by===session.user.id&&update&&update.status!=="completed"){
+  else if(task.claimed_by===session.user.id&&update&&update.status==="completed"){
+   action='<div class="notice success">✓ Detyra u përfundua'+(update.completion_comment?'<div style="margin-top:8px;white-space:pre-wrap">'+esc(update.completion_comment)+'</div>':"")+'</div>';
+  }else if(task.claimed_by===session.user.id&&update){
    const next=update.status==="accepted"?"in_progress":"completed";
    const label=update.status==="accepted"?"Fillo punën":"Shëno si të përfunduar";
    action='<div class="row" style="justify-content:space-between"><span class="pill amber">'+priorityStatus(update.status)+'</span><button class="primary" type="button" data-priority-action="true" data-task-id="'+esc(task.id)+'" data-next-status="'+next+'">'+label+'</button></div>';
@@ -725,7 +728,9 @@ function renderPriorityTasks(){
   let workerAction="";
   if(!adminMode){
    if(!task.claimed_by&&task.is_active)workerAction='<button class="primary" type="button" data-priority-claim="true" data-task-id="'+esc(task.id)+'">Merr përsipër</button>';
-   else if(task.claimed_by===session.user.id&&ownUpdate&&ownUpdate.status!=="completed"){
+   else if(task.claimed_by===session.user.id&&ownUpdate&&ownUpdate.status==="completed"){
+    workerAction='<div class="notice success">✓ Detyra u përfundua'+(ownUpdate.completion_comment?'<div style="margin-top:8px;white-space:pre-wrap">'+esc(ownUpdate.completion_comment)+'</div>':"")+'</div>';
+   }else if(task.claimed_by===session.user.id&&ownUpdate){
     const next=ownUpdate.status==="accepted"?"in_progress":"completed";
     const label=ownUpdate.status==="accepted"?"Fillo punën":"Shëno si të përfunduar";
     workerAction='<div class="row" style="justify-content:space-between"><span class="pill amber">'+priorityStatus(ownUpdate.status)+'</span><button class="primary" type="button" data-priority-action="true" data-task-id="'+esc(task.id)+'" data-next-status="'+next+'">'+label+'</button></div>';
@@ -733,7 +738,7 @@ function renderPriorityTasks(){
   }
   let adminInfo="";
   if(adminMode){
-   adminInfo=task.claimed_by?'<div class="notice">👷 E ka marrë përsipër: <b>'+esc(claimant?.full_name||"Punëtor")+'</b><div class="small muted">Statusi: '+esc(priorityStatus(claimantUpdate?.status||"accepted"))+(task.claimed_at?" · "+new Date(task.claimed_at).toLocaleString("sq-AL"):"")+'</div></div>':'<div class="notice">Ende nuk e ka marrë përsipër asnjë punëtor.</div>';
+   adminInfo=task.claimed_by?'<div class="notice">👷 E ka marrë përsipër: <b>'+esc(claimant?.full_name||"Punëtor")+'</b><div class="small muted">Statusi: '+esc(priorityStatus(claimantUpdate?.status||"accepted"))+(task.claimed_at?" · "+new Date(task.claimed_at).toLocaleString("sq-AL"):"")+'</div>'+(claimantUpdate?.completion_comment?'<div style="margin-top:8px;white-space:pre-wrap"><b>Raporti i përfundimit:</b><br>'+esc(claimantUpdate.completion_comment)+'</div>':"")+'</div>':'<div class="notice">Ende nuk e ka marrë përsipër asnjë punëtor.</div>';
   }
   return '<article class="card"><details class="priority-task-details"><summary style="cursor:pointer;padding:8px 4px;text-align:left"><b style="font-size:1.15em">'+esc(task.title)+'</b><div class="small muted">Shtyp për detajet</div></summary>'+head+detail+'</details>'+(adminMode?adminInfo:workerAction)+'</article>';
  }).join("");
@@ -741,7 +746,7 @@ function renderPriorityTasks(){
 }
 function showPriorityTaskForm(){
  if(!admin())return;const root=$("priorityTaskForm");if(!root)return;
- root.innerHTML='<div class="card"><h3>Ndërhyrje e re teknike prioritare</h3><p class="small muted">Për defekte dhe ndërhyrje në rrjetin GPON. Instalimet e klientëve menaxhohen vetëm te rubrika e veçantë “Instalimet me Prioritet”.</p><form id="priorityTaskCreate" class="formgrid"><div class="field full"><label>Defekti / ndërhyrja *</label><input name="title" maxlength="160" required placeholder="P.sh. Këputje e kabllos optike"></div><div class="field full"><label>Lokacioni i saktë *</label><input name="location" maxlength="300" required placeholder="Fshati, rruga, FDB/ODF ose pika e defektit"></div><div class="field full"><label>Detajet teknike dhe udhëzimet *</label><textarea name="description" maxlength="4000" required placeholder="P.sh. FDB te rruga X, sinjali -28 dBm; kontrollo fibrën, splitterin dhe riparo kabllon..."></textarea></div><div class="field full"><div class="notice">Kjo detyrë u dërgohet të gjithë punëtorëve aktivë dhe shfaqet edhe për punëtorët e rinj kur aktivizohen. Përdore vetëm për defekte, matje dhe ndërhyrje teknike në rrjet.</div><div class="row"><button class="primary" type="submit">Dërgo ndërhyrjen te punëtorët</button><button type="button" onclick="document.getElementById(\'priorityTaskForm\').innerHTML=\'\'">Anulo</button></div></div></form></div>';
+ root.innerHTML='<div class="card"><h3>Detyrë e re prioritare</h3><p class="small muted">Për çdo punë që duhet të merret përsipër nga një punëtor: instalime, shtim FDB-je, defekte ose ndërhyrje në rrjet.</p><form id="priorityTaskCreate" class="formgrid"><div class="field full"><label>Titulli i detyrës *</label><input name="title" maxlength="160" required placeholder="P.sh. Shtimi i FDB-së"></div><div class="field full"><label>Lokacioni *</label><input name="location" maxlength="300" required placeholder="Fshati, rruga, FDB/ODF ose pika e defektit"></div><div class="field full"><label>Përshkrimi dhe udhëzimet *</label><textarea name="description" maxlength="4000" required placeholder="Shkruaj çfarë duhet të kryhet, materialet dhe udhëzimet..."></textarea></div><div class="field full"><div class="notice">Kjo detyrë u dërgohet të gjithë punëtorëve aktivë dhe shfaqet edhe për punëtorët e rinj kur aktivizohen. Përdore për çdo detyrë që duhet të merret përsipër nga një punëtor.</div><div class="row"><button class="primary" type="submit">Dërgo ndërhyrjen te punëtorët</button><button type="button" onclick="document.getElementById(\'priorityTaskForm\').innerHTML=\'\'">Anulo</button></div></div></form></div>';
  $("priorityTaskCreate").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),fd=new FormData(form);button.disabled=true;button.textContent="Duke dërguar...";try{const result=await priorityApi({action:"create",title:fd.get("title"),location:fd.get("location"),description:fd.get("description")});alert("Ndërhyrja iu caktua "+result.assigned+" punëtorëve. Njoftime të dërguara: "+result.sent+". Pa njoftime aktive: "+result.withoutSubscription+".");await refresh();go("priorities")}catch(error){alert(error.message||"Ndërhyrja nuk u dërgua.");button.disabled=false;button.textContent="Dërgo ndërhyrjen te punëtorët"}};
 }
 async function claimPriorityTask(taskId){
@@ -754,7 +759,18 @@ async function claimPriorityTask(taskId){
   throw error;
  }
 }
-async function updatePriorityStatus(taskId,status){await priorityApi({action:"update_status",task_id:taskId,status});await refresh();if(page!=="dashboard")go("priorities")}
+async function updatePriorityStatus(taskId,status,completionComment=""){await priorityApi({action:"update_status",task_id:taskId,status,completion_comment:completionComment});await refresh();if(page!=="dashboard")go("priorities")}
+function showPriorityCompletionForm(taskId){
+ const prior=document.getElementById("priorityCompletionModal");if(prior)prior.remove();
+ const modal=document.createElement("div");modal.id="priorityCompletionModal";
+ modal.style.cssText="position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px";
+ modal.innerHTML='<section class="card" role="dialog" aria-modal="true" aria-labelledby="priorityCompletionTitle" style="width:min(560px,100%);max-height:88dvh;overflow:auto;background:var(--card,#09090d);border:2px solid var(--accent,#e21c2b);padding:20px"><h3 id="priorityCompletionTitle">Përshkruaj punën e kryer</h3><p class="small muted">Shkruaj çfarë u realizua, çfarë materiali u përdor dhe nëse mbeti diçka pa përfunduar.</p><form id="priorityCompletionForm" style="display:grid;gap:12px"><textarea id="priorityCompletionComment" rows="6" maxlength="3000" required minlength="3" placeholder="P.sh. U montua FDB 1x8, u lidh fibra nga spliteri primar dhe u testua sinjali..." style="width:100%;box-sizing:border-box"></textarea><div class="row" style="justify-content:flex-end;gap:10px"><button type="button" id="priorityCompletionCancel">Anulo</button><button class="primary" type="submit">Ruaj dhe përfundo</button></div></form></section>';
+ document.body.appendChild(modal);
+ const form=modal.querySelector("#priorityCompletionForm"),field=modal.querySelector("#priorityCompletionComment"),save=form.querySelector('[type="submit"]');
+ const close=()=>modal.remove();modal.querySelector("#priorityCompletionCancel").addEventListener("click",close);modal.addEventListener("click",e=>{if(e.target===modal)close()});
+ form.addEventListener("submit",async e=>{e.preventDefault();const comment=field.value.trim();if(comment.length<3){alert("Përshkruaj punën e kryer.");field.focus();return}save.disabled=true;save.textContent="Duke ruajtur...";try{await updatePriorityStatus(taskId,"completed",comment);close()}catch(error){save.disabled=false;save.textContent="Ruaj dhe përfundo";alert(error.message||"Komenti nuk u ruajt.")}});
+ field.focus();
+}
 
 function shell(title,desc,action=""){return '<div class="pagehead"><div><h1>'+title+'</h1><div class="muted">'+desc+'</div></div>'+action+'</div>'}
 function stat(label,value,sub="",detailKey=""){
@@ -802,7 +818,7 @@ function financeSummary(){
   const d=daily[date],g=d.primary+d.drop,v=g*18/118,n=g-v,cut=n*.20,day=new Date(date+"T00:00:00Z").getUTCDay(),cost=day>=1&&day<=5?500:0,bal=n-cut-cost;
   return '<tr><td>'+date+'</td><td>'+euro(d.primary)+'</td><td>'+euro(d.drop)+'</td><td>'+euro(g)+'</td><td>'+euro(v)+'</td><td>'+euro(cut)+'</td><td>'+euro(cost)+'</td><td><b>'+euro(bal)+'</b></td></tr>';
  }).join("");
- return '<div class="card"><div class="row" style="justify-content:space-between"><div><h3>Raporti financiar mujor</h3><p class="small muted">Llogaritje vetëm nga raportet e miratuara nga drejtori.</p></div><div class="field" style="min-width:170px"><label>Muaji i raportit</label><input type="month" value="'+selectedFinanceMonth+'" onchange="setFinanceMonth(this.value)"></div></div>'+
+ return '<div class="card"><div class="row" style="justify-content:space-between"><div><h3>Raporti financiar mujor</h3><p class="small muted">Llogaritje vetëm nga raportet e miratuara.</p></div><div class="field" style="min-width:170px"><label>Muaji i raportit</label><input type="month" value="'+selectedFinanceMonth+'" onchange="setFinanceMonth(this.value)"></div></div>'+
  '<div class="grid">'+stat("Zgjerimi i rrjetit",euro(primary),"Pa instalimet Drop")+
  stat("Instalimet Drop",euro(drop),"Të ndara nga rrjeti primar")+
  stat("Bruto gjithsej",euro(gross),"Vlera me TVSH")+
@@ -877,7 +893,7 @@ function render(){
   v.innerHTML=shell("Projektet","Projektet ku regjistrohen realizimet ditore.",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
    (admin()?'<div id="projectform"></div>':"")+'<div class="card tablewrap">'+projectTable()+'</div>';
  }else if(page==="positions"){
-  v.innerHTML=shell("Katalogu i pozicioneve","Katalog qendror me kode, njësi dhe çmime të administruara nga drejtori.",admin()?'<button class="primary" onclick="formPosition()">+ Shto pozicion</button>':"")+
+  v.innerHTML=shell("Katalogu i pozicioneve","Katalog qendror me kode, njësi dhe çmime të menaxhuara në sistem.",admin()?'<button class="primary" onclick="formPosition()">+ Shto pozicion</button>':"")+
    (admin()?'<div id="positionform"></div>':"")+'<div class="card"><div class="field" style="max-width:480px;margin-bottom:14px"><label for="positionSearch">Kërko pozicionin</label><input id="positionSearch" type="search" placeholder="Shkruaj shkronjën e parë ose emrin..." oninput="filterPositions(this.value)" autocomplete="off"></div><div class="tablewrap">'+positionTable()+'</div></div>';
  }else if(page==="workers"){
   if(!admin()){v.innerHTML=msg("Nuk keni leje për këtë faqe.","error");return}
