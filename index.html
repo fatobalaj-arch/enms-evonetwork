@@ -371,15 +371,24 @@ async function completeDirectorNotice(reportId){
 
 function priorityStatus(status){return ({new:"E re",accepted:"E pranuar",in_progress:"Në realizim",completed:"E përfunduar"}[status]||status||"—")}
 function bindPriorityTaskToggles(root){
- if(!root||root.dataset.priorityToggleBound==="true")return;
- root.dataset.priorityToggleBound="true";
- root.addEventListener("click",event=>{
+ if(!root||root.dataset.priorityHandlersBound==="true")return;
+ root.dataset.priorityHandlersBound="true";
+ root.addEventListener("click",async event=>{
+  const action=event.target.closest("[data-priority-action]");
+  if(action&&root.contains(action)){
+   event.preventDefault();
+   if(action.disabled)return;
+   const taskId=action.dataset.taskId,next=action.dataset.nextStatus,original=action.textContent;
+   action.disabled=true;action.textContent="Duke ruajtur...";
+   try{await updatePriorityStatus(taskId,next)}
+   catch(error){action.disabled=false;action.textContent=original;alert(error.message||"Statusi i detyrës nuk u ndryshua.");}
+   return;
+  }
   const button=event.target.closest("button[data-priority-toggle]");
   if(!button||!root.contains(button))return;
   const panel=button.nextElementSibling;
   if(!panel)return;
-  const opening=panel.hidden;
-  panel.hidden=!opening;
+  const opening=panel.hidden;panel.hidden=!opening;
   button.setAttribute("aria-expanded",String(opening));
   const hint=button.querySelector(".small");
   if(hint)hint.textContent=opening?"Shtyp për ta mbyllur ▴":"Shtyp për detajet ▾";
@@ -394,7 +403,7 @@ function workerPriorityPanelHtml(){
   const label=update.status==="new"?"Prano detyrën":update.status==="accepted"?"Fillo punën":"Shëno si të përfunduar";
   const location=task.location?'<div class="small muted">📍 '+esc(task.location)+'</div>':"";
   const description=task.description?'<p class="muted" style="margin:8px 0">'+esc(task.description)+'</p>':'<p class="muted">Nuk ka udhëzime shtesë.</p>';
-  return '<article style="padding:14px 0 4px;border-top:1px solid rgba(226,28,43,.35);margin-top:12px"><button type="button" class="priority-task-open" aria-expanded="false" style="display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:8px 4px;color:inherit" data-priority-toggle="true"><h3 style="display:inline;margin:0 0 6px">'+esc(task.title)+'</h3><div class="small muted">Shtyp për detajet ▾</div></button><div hidden style="padding:10px 8px 10px 14px;border-left:3px solid var(--blue);margin:4px 0 8px">'+location+description+'</div><div class="row" style="justify-content:space-between;margin-top:10px"><span class="pill amber">'+priorityStatus(update.status)+'</span><button class="primary" type="button" onclick="updatePriorityStatus(\''+task.id+'\',\''+next+'\')">'+label+'</button></div></article>';
+  return '<article style="padding:14px 0 4px;border-top:1px solid rgba(226,28,43,.35);margin-top:12px"><button type="button" class="priority-task-open" aria-expanded="false" style="display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:8px 4px;color:inherit" data-priority-toggle="true"><h3 style="display:inline;margin:0 0 6px">'+esc(task.title)+'</h3><div class="small muted">Shtyp për detajet ▾</div></button><div hidden style="padding:10px 8px 10px 14px;border-left:3px solid var(--blue);margin:4px 0 8px">'+location+description+'</div><div class="row" style="justify-content:space-between;margin-top:10px"><span class="pill amber">'+priorityStatus(update.status)+'</span><button class="primary" type="button" data-priority-action="true" data-task-id="'+esc(task.id)+'" data-next-status="'+next+'">'+label+'</button></div></article>';
  }).join("")+'</section>';
 }
 
@@ -634,7 +643,7 @@ function renderPriorityTasks(){
   const detail=task.description?'<p class="muted">'+esc(task.description)+'</p>':"";
   const people=updates.map(u=>{
    const worker=cache.priorityWorkers.find(p=>p.id===u.worker_id);let control="";
-   if(!adminMode){const next=u.status==="new"?"accepted":u.status==="accepted"?"in_progress":u.status==="in_progress"?"completed":null;const label=u.status==="new"?"Prano detyrën":u.status==="accepted"?"Fillo punën":u.status==="in_progress"?"Shëno si të përfunduar":"";if(next)control='<button class="primary" type="button" onclick="updatePriorityStatus(\''+task.id+'\',\''+next+'\')">'+label+'</button>'}
+   if(!adminMode){const next=u.status==="new"?"accepted":u.status==="accepted"?"in_progress":u.status==="in_progress"?"completed":null;const label=u.status==="new"?"Prano detyrën":u.status==="accepted"?"Fillo punën":u.status==="in_progress"?"Shëno si të përfunduar":"";if(next)control='<button class="primary" type="button" data-priority-action="true" data-task-id="'+esc(task.id)+'" data-next-status="'+next+'">'+label+'</button>'}
    return '<div class="row" style="justify-content:space-between;padding:10px 0;border-top:1px solid rgba(226,28,43,.25)"><div><b>'+esc(worker?.full_name||"Punëtor")+'</b><div class="small muted">'+priorityStatus(u.status)+'</div></div>'+control+'</div>';
   }).join("");
   return '<article class="card">'+head+detail+people+'</article>';
@@ -646,7 +655,7 @@ function showPriorityTaskForm(){
  root.innerHTML='<div class="card"><h3>Detyrë e re – duhet të kryhet sot</h3><form id="priorityTaskCreate" class="formgrid"><div class="field full"><label>Puna / titulli *</label><input name="title" maxlength="160" required placeholder="P.sh. Riparimi i kasetës në Gorancë"></div><div class="field"><label>Lokacioni</label><input name="location" maxlength="300" placeholder="Fshati / rruga / pika"></div><div class="field full"><label>Udhëzime shtesë</label><textarea name="description" maxlength="4000" placeholder="Përshkruaj çfarë duhet të kryhet..."></textarea></div><div class="field full"><div class="notice">Detyra u caktohet të gjithë punëtorëve aktivë. Ata pa njoftime Push aktive do ta shohin detyrën brenda EVO-s.</div><div class="row"><button class="primary" type="submit">Dërgo te të gjithë punëtorët</button><button type="button" onclick="document.getElementById(\'priorityTaskForm\').innerHTML=\'\'">Anulo</button></div></div></form></div>';
  $("priorityTaskCreate").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),fd=new FormData(form);button.disabled=true;button.textContent="Duke dërguar...";try{const result=await priorityApi({action:"create",title:fd.get("title"),location:fd.get("location"),description:fd.get("description")});alert("Detyra iu caktua "+result.assigned+" punëtorëve. Njoftime të dërguara: "+result.sent+". Pa njoftime aktive: "+result.withoutSubscription+".");await refresh();go("priorities")}catch(error){alert(error.message||"Detyra nuk u dërgua.");button.disabled=false;button.textContent="Dërgo te të gjithë punëtorët"}};
 }
-async function updatePriorityStatus(taskId,status){try{await priorityApi({action:"update_status",task_id:taskId,status});await refresh();go("priorities")}catch(error){alert(error.message||"Statusi nuk u ndryshua.")}}
+async function updatePriorityStatus(taskId,status){await priorityApi({action:"update_status",task_id:taskId,status});await refresh();if(page!=="dashboard")go("priorities")}
 
 function shell(title,desc,action=""){return '<div class="pagehead"><div><h1>'+title+'</h1><div class="muted">'+desc+'</div></div>'+action+'</div>'}
 function stat(label,value,sub="",detailKey=""){
