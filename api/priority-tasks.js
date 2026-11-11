@@ -17,7 +17,7 @@ module.exports=async function handler(req,res){
   if(action==="list"){
    let tasks=[],updates=[];
    if(p.role==="worker"){
-    const {data:activeTasks,error:ate}=await db.from("evo_priority_tasks").select("id,title,description,location,due_date,created_by,created_at,is_active").eq("is_active",true).order("created_at",{ascending:false});
+    const {data:activeTasks,error:ate}=await db.from("evo_priority_tasks").select("id,title,description,location,due_date,created_by,created_at,is_active,claimed_by,claimed_at").eq("is_active",true).order("created_at",{ascending:false});
     if(ate)throw ate;
     tasks=activeTasks||[];
     const taskIds=tasks.map(x=>x.id);
@@ -39,11 +39,11 @@ module.exports=async function handler(req,res){
     updates=allUpdates||[];
     const ids=[...new Set(updates.map(x=>x.task_id))];
     if(!ids.length)return send(res,200,{tasks:[],updates:[],workers:[]});
-    const {data:adminTasks,error:te}=await db.from("evo_priority_tasks").select("id,title,description,location,due_date,created_by,created_at,is_active").in("id",ids).order("created_at",{ascending:false});
+    const {data:adminTasks,error:te}=await db.from("evo_priority_tasks").select("id,title,description,location,due_date,created_by,created_at,is_active,claimed_by,claimed_at").in("id",ids).order("created_at",{ascending:false});
     if(te)throw te;
     tasks=adminTasks||[];
    }
-   const idsPeople=[...new Set([...tasks.map(x=>x.created_by),...updates.map(x=>x.worker_id)])];
+   const idsPeople=[...new Set([...tasks.map(x=>x.created_by),...tasks.map(x=>x.claimed_by).filter(Boolean),...updates.map(x=>x.worker_id)])];
    const {data:people,error:pe2}=await db.from("profiles").select("id,full_name,role,is_active").in("id",idsPeople);if(pe2)throw pe2;
    return send(res,200,{tasks,updates,workers:people||[]});
   }
@@ -66,14 +66,28 @@ module.exports=async function handler(req,res){
    }
    return send(res,201,{ok:true,task,assigned:workers.length,sent,failed,withoutSubscription});
   }
+  if(action==="claim"){
+   if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtorët mund ta marrin përsipër detyrën."});
+   const id=String(b.task_id||"");
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return send(res,400,{error:"Detyra nuk është e vlefshme."});
+   const {data:claimResult,error:claimError}=await db.rpc("claim_evo_priority_task",{p_task_id:id,p_worker_id:auth.user.id});
+   if(claimError)throw claimError;
+   if(!claimResult?.ok){
+    if(claimResult?.reason==="already_claimed")return send(res,409,{error:"Këtë detyrë e ka marrë tashmë një punëtor tjetër.",claimed_by:claimResult.claimed_by||null});
+    return send(res,409,{error:"Kjo detyrë nuk është më e lirë ose është përfunduar."});
+   }
+   return send(res,200,{ok:true,claim:claimResult});
+  }
   if(action==="update_status"){
    if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtori i caktuar mund ta ndryshojë statusin."});
    const id=String(b.task_id||""),next=String(b.status||"");
    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)||!["accepted","in_progress","completed"].includes(next))return send(res,400,{error:"Statusi nuk është i vlefshëm."});
+   const {data:task,error:taskError}=await db.from("evo_priority_tasks").select("id,claimed_by,is_active").eq("id",id).maybeSingle();if(taskError)throw taskError;if(!task||task.claimed_by!==auth.user.id)return send(res,403,{error:"Vetëm punëtori që e ka marrë përsipër mund ta ndryshojë këtë detyrë."});if(!task.is_active)return send(res,409,{error:"Kjo detyrë është mbyllur."});
    const {data:row,error:re}=await db.from("evo_priority_task_updates").select("id,status").eq("task_id",id).eq("worker_id",auth.user.id).maybeSingle();if(re)throw re;if(!row)return send(res,404,{error:"Detyra nuk të është caktuar."});
    const order={new:0,accepted:1,in_progress:2,completed:3};if(order[next]!==order[row.status]+1)return send(res,409,{error:"Statusi duhet të vazhdojë me radhë. Rifresko detyrën."});
    const now=new Date().toISOString(),patch={status:next,updated_at:now};if(next==="accepted")patch.accepted_at=now;if(next==="in_progress")patch.started_at=now;if(next==="completed")patch.completed_at=now;
    const {data:updated,error:ue}=await db.from("evo_priority_task_updates").update(patch).eq("id",row.id).eq("status",row.status).select("id,status,accepted_at,started_at,completed_at,updated_at").maybeSingle();if(ue)throw ue;if(!updated)return send(res,409,{error:"Statusi ndryshoi në një pajisje tjetër. Rifresko."});
+   if(next==="completed"){const {error:closeError}=await db.from("evo_priority_tasks").update({is_active:false}).eq("id",id).eq("claimed_by",auth.user.id);if(closeError)throw closeError;}
    return send(res,200,{ok:true,update:updated});
   }
   return send(res,400,{error:"Veprimi nuk njihet."});
