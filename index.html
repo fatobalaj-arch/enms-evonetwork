@@ -459,7 +459,9 @@ function workerPriorityPanelHtml(){
   const description=task.description?'<p class="muted" style="margin:8px 0;white-space:pre-wrap">'+esc(task.description)+'</p>':'<p class="muted">Nuk ka udhëzime shtesë.</p>';
   let action="";
   if(!task.claimed_by)action='<button class="primary" type="button" data-priority-claim="true" data-task-id="'+esc(task.id)+'">Merr përsipër</button>';
-  else if(task.claimed_by===session.user.id&&update&&update.status!=="completed"){
+  else if(task.claimed_by===session.user.id&&update&&update.status==="completed"){
+   action='<div class="notice success">✓ Detyra u përfundua'+(update.completion_comment?'<div style="margin-top:8px;white-space:pre-wrap">'+esc(update.completion_comment)+'</div>':"")+'</div>';
+  }else if(task.claimed_by===session.user.id&&update){
    const next=update.status==="accepted"?"in_progress":"completed";
    const label=update.status==="accepted"?"Fillo punën":"Shëno si të përfunduar";
    action='<div class="row" style="justify-content:space-between"><span class="pill amber">'+priorityStatus(update.status)+'</span><button class="primary" type="button" data-priority-action="true" data-task-id="'+esc(task.id)+'" data-next-status="'+next+'">'+label+'</button></div>';
@@ -726,7 +728,9 @@ function renderPriorityTasks(){
   let workerAction="";
   if(!adminMode){
    if(!task.claimed_by&&task.is_active)workerAction='<button class="primary" type="button" data-priority-claim="true" data-task-id="'+esc(task.id)+'">Merr përsipër</button>';
-   else if(task.claimed_by===session.user.id&&ownUpdate&&ownUpdate.status!=="completed"){
+   else if(task.claimed_by===session.user.id&&ownUpdate&&ownUpdate.status==="completed"){
+    workerAction='<div class="notice success">✓ Detyra u përfundua'+(ownUpdate.completion_comment?'<div style="margin-top:8px;white-space:pre-wrap">'+esc(ownUpdate.completion_comment)+'</div>':"")+'</div>';
+   }else if(task.claimed_by===session.user.id&&ownUpdate){
     const next=ownUpdate.status==="accepted"?"in_progress":"completed";
     const label=ownUpdate.status==="accepted"?"Fillo punën":"Shëno si të përfunduar";
     workerAction='<div class="row" style="justify-content:space-between"><span class="pill amber">'+priorityStatus(ownUpdate.status)+'</span><button class="primary" type="button" data-priority-action="true" data-task-id="'+esc(task.id)+'" data-next-status="'+next+'">'+label+'</button></div>';
