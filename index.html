@@ -333,7 +333,7 @@ async function directorNoticeApi(payload){
 let directorNoticeTimer=null;
 async function loadDirectorNotices(force=false){
  const root=$("directorNoticesPanel");if(!root)return;
- // Mos e rindërto panelin gjatë shkrimit: ruaje formularin dhe draftin e drejtorit.
+ // Mos e rindërto panelin gjatë shkrimit: ruaje formularin dhe draftin aktual.
  if(!force&&$("directorNoticeCreate"))return;
  if(!directorNoticeTimer)directorNoticeTimer=setInterval(()=>{if(page==="dashboard"&&$("directorNoticesPanel"))loadDirectorNotices()},30000);
  if(!root.dataset.noticeBound){
@@ -358,7 +358,7 @@ async function loadDirectorNotices(force=false){
   const result=await directorNoticeApi({action:"list"}),notices=result.notices||[];
   if(admin()){
    if(!force&&$("directorNoticeCreate"))return;
-   root.innerHTML='<section class="card"><div class="row" style="justify-content:space-between"><div><h3>📢 Njoftime informuese</h3><p class="small muted">Mesazhe informative; nuk janë detyra për marrje përsipër.</p></div><button class="primary" type="button" onclick="showDirectorNoticeForm()">+ Dërgo njoftim informues</button><button type="button" onclick="go('priorities')">+ Cakto detyrë prioritare</button></div><div id="directorNoticeForm"></div><div id="directorNoticeList"></div></section>';
+   root.innerHTML='<section class="card"><div class="row" style="justify-content:space-between"><div><h3>📢 Njoftime informuese</h3><p class="small muted">Mesazhe informative; nuk janë detyra për marrje përsipër.</p></div><button class="primary" type="button" onclick="showDirectorNoticeForm()">+ Dërgo njoftim informues</button><button type="button" onclick="go(&quot;priorities&quot;)">+ Cakto detyrë prioritare</button></div><div id="directorNoticeForm"></div><div id="directorNoticeList"></div></section>';
    const groups=new Map();
    notices.forEach(x=>{const n=x.notice;if(!n?.id)return;if(!groups.has(n.id))groups.set(n.id,{notice:n,total:0,completed:0,pending:0});const g=groups.get(n.id);g.total++;if(x.status==="completed")g.completed++;else g.pending++;});
    const unique=[...groups.values()];
@@ -395,7 +395,7 @@ async function editDirectorNotice(id,currentTitle,currentBody){
  title.focus();
 }
 async function completeDirectorNotice(reportId){
- if(!confirm("A i ke përfunduar udhëzimet e drejtorit?"))return;
+ if(!confirm("A i ke përfunduar udhëzimet?"))return;
  try{await directorNoticeApi({action:"complete",report_id:reportId});await loadDirectorNotices()}catch(error){alert(error.message||"Njoftimi nuk u përfundua.")}
 }
 
@@ -802,7 +802,7 @@ function financeSummary(){
   const d=daily[date],g=d.primary+d.drop,v=g*18/118,n=g-v,cut=n*.20,day=new Date(date+"T00:00:00Z").getUTCDay(),cost=day>=1&&day<=5?500:0,bal=n-cut-cost;
   return '<tr><td>'+date+'</td><td>'+euro(d.primary)+'</td><td>'+euro(d.drop)+'</td><td>'+euro(g)+'</td><td>'+euro(v)+'</td><td>'+euro(cut)+'</td><td>'+euro(cost)+'</td><td><b>'+euro(bal)+'</b></td></tr>';
  }).join("");
- return '<div class="card"><div class="row" style="justify-content:space-between"><div><h3>Raporti financiar mujor</h3><p class="small muted">Llogaritje vetëm nga raportet e miratuara nga drejtori.</p></div><div class="field" style="min-width:170px"><label>Muaji i raportit</label><input type="month" value="'+selectedFinanceMonth+'" onchange="setFinanceMonth(this.value)"></div></div>'+
+ return '<div class="card"><div class="row" style="justify-content:space-between"><div><h3>Raporti financiar mujor</h3><p class="small muted">Llogaritje vetëm nga raportet e miratuara.</p></div><div class="field" style="min-width:170px"><label>Muaji i raportit</label><input type="month" value="'+selectedFinanceMonth+'" onchange="setFinanceMonth(this.value)"></div></div>'+
  '<div class="grid">'+stat("Zgjerimi i rrjetit",euro(primary),"Pa instalimet Drop")+
  stat("Instalimet Drop",euro(drop),"Të ndara nga rrjeti primar")+
  stat("Bruto gjithsej",euro(gross),"Vlera me TVSH")+
@@ -877,7 +877,7 @@ function render(){
   v.innerHTML=shell("Projektet","Projektet ku regjistrohen realizimet ditore.",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
    (admin()?'<div id="projectform"></div>':"")+'<div class="card tablewrap">'+projectTable()+'</div>';
  }else if(page==="positions"){
-  v.innerHTML=shell("Katalogu i pozicioneve","Katalog qendror me kode, njësi dhe çmime të administruara nga drejtori.",admin()?'<button class="primary" onclick="formPosition()">+ Shto pozicion</button>':"")+
+  v.innerHTML=shell("Katalogu i pozicioneve","Katalog qendror me kode, njësi dhe çmime të menaxhuara në sistem.",admin()?'<button class="primary" onclick="formPosition()">+ Shto pozicion</button>':"")+
    (admin()?'<div id="positionform"></div>':"")+'<div class="card"><div class="field" style="max-width:480px;margin-bottom:14px"><label for="positionSearch">Kërko pozicionin</label><input id="positionSearch" type="search" placeholder="Shkruaj shkronjën e parë ose emrin..." oninput="filterPositions(this.value)" autocomplete="off"></div><div class="tablewrap">'+positionTable()+'</div></div>';
  }else if(page==="workers"){
   if(!admin()){v.innerHTML=msg("Nuk keni leje për këtë faqe.","error");return}
