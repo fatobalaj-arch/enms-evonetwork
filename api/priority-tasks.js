@@ -61,20 +61,6 @@ module.exports=async function handler(req,res){
    if(re)throw re;if(!reopened)return send(res,409,{error:"Detyra ndryshoi gjatë rihapjes. Rifresko panelin."});
    return send(res,200,{ok:true,task:reopened});
   }
-  if(action==="reopen"){
-   if(p.role!=="admin")return send(res,403,{error:"Vetëm administratori mund ta rihapë një detyrë të përfunduar."});
-   const id=String(b.task_id||"");
-   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return send(res,400,{error:"Detyra nuk është e vlefshme."});
-   const {data:task,error:te}=await db.from("evo_priority_tasks").select("id,is_active").eq("id",id).maybeSingle();
-   if(te)throw te;if(!task)return send(res,404,{error:"Detyra nuk u gjet."});
-   if(task.is_active)return send(res,409,{error:"Kjo detyrë është tashmë aktive."});
-   const now=new Date().toISOString();
-   const {error:ue}=await db.from("evo_priority_task_updates").update({status:"new",accepted_at:null,started_at:null,completed_at:null,completion_comment:"",updated_at:now}).eq("task_id",id);
-   if(ue)throw ue;
-   const {data:reopened,error:re}=await db.from("evo_priority_tasks").update({is_active:true,claimed_by:null,claimed_at:null}).eq("id",id).eq("is_active",false).select("id,is_active,claimed_by,claimed_at").maybeSingle();
-   if(re)throw re;if(!reopened)return send(res,409,{error:"Detyra ndryshoi gjatë rihapjes. Rifresko panelin."});
-   return send(res,200,{ok:true,task:reopened});
-  }
   if(action==="edit"){
    if(p.role!=="admin")return send(res,403,{error:"Vetëm administratori mund t'i ndryshojë detyrat prioritare."});
    const id=String(b.task_id||""),title=String(b.title||"").trim(),description=String(b.description||"").trim(),location=String(b.location||"").trim();
@@ -125,6 +111,22 @@ module.exports=async function handler(req,res){
    }
    return send(res,200,{ok:true,claim:claimResult});
   }
+  if(action==="report"){
+   if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtori i caktuar mund të raportojë."});
+   const id=String(b.task_id||""),work=String(b.work||"").trim(),materials=String(b.materials||"").trim(),expense=Number(b.expense);
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12}$/i.test(id)||work.length<3||work.length>2000||materials.length>1000||!Number.isFinite(expense)||expense<0||expense>100000)return send(res,400,{error:"Raporti ose shpenzimet nuk janë të vlefshme."});
+   const {data:task,error:te}=await db.from("evo_priority_tasks").select("id,claimed_by,is_active").eq("id",id).maybeSingle();if(te)throw te;
+   if(!task||!task.is_active||task.claimed_by!==auth.user.id)return send(res,403,{error:"Vetëm punëtori që e ka marrë përsipër detyrën aktive mund të raportojë."});
+   const {data:row,error:re}=await db.from("evo_priority_task_updates").select("id,status,completion_comment").eq("task_id",id).eq("worker_id",auth.user.id).maybeSingle();if(re)throw re;
+   if(!row||row.status==="completed")return send(res,409,{error:"Detyra nuk pranon më raporte."});
+   const stamp=new Date().toLocaleString("sq-AL",{timeZone:"Europe/Belgrade"});
+   const entry="\n\nRaport ("+stamp+")\nPuna: "+work+"\nMaterialet: "+(materials||"Nuk janë shënuar") +"\nShpenzimet: "+expense.toFixed(2)+" €";
+   const combined=String(row.completion_comment||"")+entry;
+   if(combined.length>3000)return send(res,400,{error:"Raporti i përgjithshëm është shumë i gjatë. Shkurto përshkrimin."});
+   const {data:updated,error:ue}=await db.from("evo_priority_task_updates").update({completion_comment:combined,updated_at:new Date().toISOString()}).eq("id",row.id).eq("status",row.status).select("id,status,completion_comment,updated_at").maybeSingle();if(ue)throw ue;
+   if(!updated)return send(res,409,{error:"Detyra ndryshoi në një pajisje tjetër. Rifresko panelin."});
+   return send(res,200,{ok:true,update:updated});
+  }
   if(action==="update_status"){
    if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtori i caktuar mund ta ndryshojë statusin."});
    const id=String(b.task_id||""),next=String(b.status||""),completionComment=String(b.completion_comment||"").trim();
@@ -136,7 +138,7 @@ module.exports=async function handler(req,res){
    if(!task.is_active)return send(res,409,{error:"Kjo detyrë është mbyllur."});
    if(order[next]!==order[row.status]+1)return send(res,409,{error:"Statusi i detyrës ka ndryshuar ose është ruajtur më parë. Rifresko panelin për gjendjen e fundit."});
    if(next==="completed"&&(completionComment.length<3||completionComment.length>3000))return send(res,400,{error:"Shkruaj së paku 3 karaktere për punën e kryer (maksimumi 3000)."});
-   const now=new Date().toISOString(),patch={status:next,updated_at:now};if(next==="completed")patch.completion_comment=completionComment;if(next==="accepted")patch.accepted_at=now;if(next==="in_progress")patch.started_at=now;if(next==="completed")patch.completed_at=now;
+   const now=new Date().toISOString(),patch={status:next,updated_at:now};if(next==="completed")patch.completion_comment=(String(row.completion_comment||"")+(row.completion_comment?"\n\n":"")+"Raporti i përfundimit: "+completionComment).slice(0,3000);if(next==="accepted")patch.accepted_at=now;if(next==="in_progress")patch.started_at=now;if(next==="completed")patch.completed_at=now;
    const {data:updated,error:ue}=await db.from("evo_priority_task_updates").update(patch).eq("id",row.id).eq("status",row.status).select("id,status,accepted_at,started_at,completed_at,completion_comment,updated_at").maybeSingle();if(ue)throw ue;if(!updated)return send(res,409,{error:"Statusi ndryshoi në një pajisje tjetër. Rifresko."});
    if(next==="completed"){const {error:closeError}=await db.from("evo_priority_tasks").update({is_active:false}).eq("id",id).eq("claimed_by",auth.user.id);if(closeError)throw closeError;}
    return send(res,200,{ok:true,update:updated});
