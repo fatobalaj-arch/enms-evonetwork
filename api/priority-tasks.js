@@ -55,11 +55,29 @@ module.exports=async function handler(req,res){
    if(te)throw te;if(!task)return send(res,404,{error:"Detyra nuk u gjet."});
    if(task.is_active){const {data:current,error:ce}=await db.from("evo_priority_tasks").select("claimed_by").eq("id",id).maybeSingle();if(ce)throw ce;if(!current?.claimed_by)return send(res,409,{error:"Detyra është tashmë e lirë për punëtorët."});}
    const now=new Date().toISOString();
-   const {error:ue}=await db.from("evo_priority_task_updates").update({status:"new",accepted_at:null,started_at:null,completed_at:null,completion_comment:"",updated_at:now}).eq("task_id",id);
+   // Preserve the complete work/expense history; only reset the assignment state.
+   const {error:ue}=await db.from("evo_priority_task_updates").update({status:"new",accepted_at:null,started_at:null,completed_at:null,updated_at:now}).eq("task_id",id);
    if(ue)throw ue;
-   const {data:reopened,error:re}=await db.from("evo_priority_tasks").update({is_active:true,claimed_by:null,claimed_at:null}).eq("id",id).eq("is_active",false).select("id,is_active,claimed_by,claimed_at").maybeSingle();
-   if(re)throw re;if(!reopened)return send(res,409,{error:"Detyra ndryshoi gjatë rihapjes. Rifresko panelin."});
-   return send(res,200,{ok:true,task:reopened});
+   const {data:workers,error:we}=await db.from("profiles").select("id,full_name").eq("role","worker").eq("is_active",true);if(we)throw we;
+   const {data:existing,error:xe}=await db.from("evo_priority_task_updates").select("worker_id").eq("task_id",id);if(xe)throw xe;
+   const assigned=new Set((existing||[]).map(x=>x.worker_id));
+   const missing=(workers||[]).filter(w=>!assigned.has(w.id));
+   if(missing.length){const {error:ie}=await db.from("evo_priority_task_updates").insert(missing.map(w=>({task_id:id,worker_id:w.id,status:"new"})));if(ie)throw ie;}
+   const {data:reopened,error:re}=await db.from("evo_priority_tasks").update({is_active:true,claimed_by:null,claimed_at:null}).eq("id",id).select("id,title,location,is_active,claimed_by,claimed_at").maybeSingle();
+   if(re)throw re;if(!reopened)return send(res,404,{error:"Detyra nuk u gjet gjatë rikthimit."});
+   let sent=0,failed=0,withoutSubscription=(workers||[]).length;
+   if(workers?.length&&process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT){
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
+    const {data:subs,error:se}=await db.from("push_subscriptions").select("id,user_id,subscription").in("user_id",workers.map(w=>w.id));
+    if(se){console.error("[EVO priority reopen subscriptions]",se.message);failed=workers.length;}
+    else{
+     const targets=subs||[],has=new Set(targets.map(x=>x.user_id));
+     withoutSubscription=workers.filter(w=>!has.has(w.id)).length;
+     const payload=JSON.stringify({title:"🔴 EVO – Detyrë përsëri prioritare",body:reopened.title+(reopened.location?" · "+reopened.location:"")+" — kërkohet ndërhyrje.",url:"/?page=priorities",tag:"evo-priority-"+id});
+     for(const sub of targets){try{await webpush.sendNotification(sub.subscription,payload);sent++;}catch(e){failed++;if(e.statusCode===404||e.statusCode===410)await db.from("push_subscriptions").delete().eq("id",sub.id);}}
+    }
+   }
+   return send(res,200,{ok:true,task:reopened,assigned:(workers||[]).length,sent,failed,withoutSubscription});
   }
   if(action==="edit"){
    if(p.role!=="admin")return send(res,403,{error:"Vetëm administratori mund t'i ndryshojë detyrat prioritare."});
