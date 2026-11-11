@@ -306,7 +306,19 @@ try{applyEvoTheme(localStorage.getItem("evo-theme")||"midnight")}catch(_){applyE
 $("themeToggle").onclick=()=>{const panel=$("themeChoices"),opening=panel.classList.contains("hidden");panel.classList.toggle("hidden");$("themeToggle").setAttribute("aria-expanded",String(opening));};
 document.querySelectorAll("[data-theme-choice]").forEach(b=>b.addEventListener("click",()=>applyEvoTheme(b.dataset.themeChoice)));
 $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dataset.page)};
-function go(p){
+// Android/iOS PWA Back navigation: keep internal EVO pages in browser history.
+const evoHistoryPages=new Set(["dashboard","reports","priorities","installations","projects","positions","workers","finances"]);
+window.addEventListener("popstate",event=>{
+ const target=event.state?.evoPage;
+ if(evoHistoryPages.has(target)){go(target,true);return;}
+ if(profile&&page!=="dashboard")go("dashboard",true);
+});
+function go(p,fromHistory=false){
+ if(!fromHistory){
+  const currentUrl=location.pathname+location.search+location.hash;
+  if(!evoHistoryPages.has(history.state?.evoPage))history.replaceState({evoPage:page}, "", currentUrl);
+  if(p!==page)history.pushState({evoPage:p}, "", currentUrl);
+ }
  page=p;$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Detyrat prioritare",installations:"Instalimet",projects:"Projektet",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar"};
