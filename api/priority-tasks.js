@@ -11,7 +11,7 @@ module.exports=async function handler(req,res){
   const user=createClient(url,anon,{global:{headers:{Authorization:"Bearer "+token}},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
   const {data:auth,error:ae}=await user.auth.getUser(token);if(ae||!auth.user)return send(res,401,{error:"Sesioni nuk është i vlefshëm."});
   const db=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
-  const {data:p,error:pe}=await db.from("profiles").select("id,role,is_active").eq("id",auth.user.id).maybeSingle();
+  const {data:p,error:pe}=await db.from("profiles").select("id,role,is_active,full_name").eq("id",auth.user.id).maybeSingle();
   if(pe||!p||p.is_active===false||!["admin","worker"].includes(p.role))return send(res,403,{error:"Llogaria nuk është aktive."});
   const b=req.body||{},action=String(b.action||"");
   if(action==="list"){
@@ -138,7 +138,7 @@ module.exports=async function handler(req,res){
    const {data:row,error:re}=await db.from("evo_priority_task_updates").select("id,status,completion_comment").eq("task_id",id).eq("worker_id",auth.user.id).maybeSingle();if(re)throw re;
    if(!row||row.status==="completed")return send(res,409,{error:"Detyra nuk pranon më raporte."});
    const stamp=new Date().toLocaleString("sq-AL",{timeZone:"Europe/Belgrade"});
-   const entry="\n\nRaport ("+stamp+")\nPuna: "+work+"\nMaterialet: "+(materials||"Nuk janë shënuar") +"\nShpenzimet: "+expense.toFixed(2)+" €";
+   const entry="\n\nRaport ("+stamp+")\nPunëtori: "+String(p.full_name||"Punëtor")+"\nPuna: "+work+"\nMaterialet: "+(materials||"Nuk janë shënuar") +"\nShpenzimet: "+expense.toFixed(2)+" €";
    const combined=String(row.completion_comment||"")+entry;
    if(combined.length>3000)return send(res,400,{error:"Raporti i përgjithshëm është shumë i gjatë. Shkurto përshkrimin."});
    const {data:updated,error:ue}=await db.from("evo_priority_task_updates").update({completion_comment:combined,updated_at:new Date().toISOString()}).eq("id",row.id).eq("status",row.status).select("id,status,completion_comment,updated_at").maybeSingle();if(ue)throw ue;
