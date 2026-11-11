@@ -348,6 +348,8 @@ async function loadDirectorNotices(force=false){
     if(hint)hint.textContent=panel.hidden?"Shtyp për ta lexuar ▾":"Shtyp për ta mbyllur ▴";
     return;
    }
+   const edit=event.target.closest("[data-notice-edit]");
+   if(edit&&root.contains(edit)){const groupId=edit.dataset.noticeEdit;const item=[...root.querySelectorAll("[data-notice-edit]")].find(x=>x.dataset.noticeEdit===groupId);const title=item?.closest("article")?.querySelector("b")?.textContent;const body=item?.closest("article")?.querySelector(".muted[style*='white-space']")?.textContent;editDirectorNotice(groupId,title,body);return;}
    const complete=event.target.closest("[data-notice-complete]");
    if(complete&&root.contains(complete))completeDirectorNotice(complete.dataset.noticeComplete);
   });
@@ -365,7 +367,7 @@ async function loadDirectorNotices(force=false){
     if(item.status==="completed")group.completed++;else group.pending++;
    });
    const uniqueNotices=[...grouped.values()].sort((a,b)=>new Date(b.notice.published_at||b.notice.created_at||0)-new Date(a.notice.published_at||a.notice.created_at||0));
-   $("directorNoticeList").innerHTML=uniqueNotices.length?uniqueNotices.map(group=>'<article style="padding:14px 0;border-top:1px solid var(--line)"><b>'+esc(group.notice.title)+'</b><div class="small muted">'+group.total+' punëtorë · '+group.completed+' përfunduar · '+group.pending+' në pritje</div><div class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">'+esc(group.notice.body)+'</div></article>').join(""):'<p class="muted">Nuk ka njoftime të publikuara.</p>';
+   $("directorNoticeList").innerHTML=uniqueNotices.length?uniqueNotices.map(group=>'<article style="padding:14px 0;border-top:1px solid var(--line)"><b>'+esc(group.notice.title)+'</b><div class="small muted">'+group.total+' punëtorë · '+group.completed+' përfunduar · '+group.pending+' në pritje</div><div class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">'+esc(group.notice.body)+'</div><div class="actions" style="margin-top:10px"><button type="button" data-notice-edit="'+esc(group.notice.id)+'">✏️ Ndrysho njoftimin</button></div></article>').join(""):'<p class="muted">Nuk ka njoftime të publikuara.</p>';
   }else{
    if(!notices.length){root.innerHTML="";return;}
    root.innerHTML='<section class="card" style="border-width:2px"><h3>📢 Njoftime me prioritet nga drejtori</h3><p class="small muted">Shtyp mbi secilin subjekt për ta lexuar të gjithë mesazhin dhe udhëzimet.</p>'+notices.map(x=>'<article style="padding:14px 0;border-top:1px solid var(--line)"><button type="button" data-notice-toggle="true" aria-expanded="false" style="display:block;width:100%;text-align:left;background:transparent;border:0;padding:8px 4px;color:inherit"><b>'+esc(x.notice.title)+'</b><div class="small muted">Shtyp për ta lexuar ▾</div></button><div hidden style="padding:12px 10px;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid var(--blue);margin:4px 0 10px">'+esc(x.notice.body)+'</div><button class="primary" type="button" style="margin-top:8px" data-notice-complete="'+esc(x.report_id)+'">Shëno si të përfunduar</button></article>').join("")+'</section>';
@@ -382,6 +384,14 @@ function showDirectorNoticeForm(){
  form.addEventListener("input",saveDraft);
  form.addEventListener("change",saveDraft);
  form.onsubmit=async e=>{e.preventDefault();const button=form.querySelector('button[type="submit"]'),fd=new FormData(form);button.disabled=true;button.textContent="Duke dërguar...";saveDraft();try{const result=await directorNoticeApi({action:"create",title:fd.get("title"),body:fd.get("body")});try{localStorage.removeItem(draftKey)}catch(_){}alert("Njoftimi iu dërgua "+result.assigned+" punëtorëve.");await loadDirectorNotices(true)}catch(error){alert(error.message||"Njoftimi nuk u dërgua. Drafti është ruajtur.");button.disabled=false;button.textContent="Dërgo njoftimin"}};
+}
+async function editDirectorNotice(id,currentTitle,currentBody){
+ if(!admin()||!id)return;
+ const title=prompt("Ndrysho subjektin e njoftimit:",currentTitle||"");if(title===null)return;
+ const body=prompt("Ndrysho mesazhin / udhëzimet:",currentBody||"");if(body===null)return;
+ if(title.trim().length<2||!body.trim()){alert("Subjekti dhe mesazhi janë të detyrueshëm.");return;}
+ try{await directorNoticeApi({action:"update",report_id:id,title:title.trim(),body:body.trim()});alert("Njoftimi u ndryshua me sukses. Punëtorët do ta shohin versionin e përditësuar.");await loadDirectorNotices(true);}
+ catch(error){alert(error.message||"Njoftimi nuk u ndryshua.");}
 }
 async function completeDirectorNotice(reportId){
  if(!confirm("A i ke përfunduar udhëzimet e drejtorit?"))return;
@@ -1212,7 +1222,7 @@ async function reviewReport(id,statusValue){
 }
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
- syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,setInstallStatus,addInstallEntry,reopenInstall,formPosition,formReport,filterPositions,filterReportPosition,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,togglePriorityTaskDetails,handlePriorityTaskAction,
+ editDirectorNotice,syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,setInstallStatus,addInstallEntry,reopenInstall,formPosition,formReport,filterPositions,filterReportPosition,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,togglePriorityTaskDetails,handlePriorityTaskAction,
  editPositionPrice,togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resetWorkReports,setFinanceMonth
 });
 async function syncWorkerPush(){
