@@ -263,6 +263,7 @@ async function rows(table,order="created_at"){
  for(let pageIndex=0;pageIndex<maxPages;pageIndex++){
   let query=db.from(table).select("*");
   query=query.order(order||"created_at",{ascending:order?false:true});
+  query=query.order(table==="work_position_prices"?"position_id":"id",{ascending:true});
   const {data,error}=await query.range(pageIndex*pageSize,(pageIndex+1)*pageSize-1);
   if(error)throw error;
   const batch=data||[];
