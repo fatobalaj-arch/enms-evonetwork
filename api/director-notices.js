@@ -7,7 +7,7 @@ module.exports=async function handler(req,res){
  const url=process.env.VITE_SUPABASE_URL,anon=process.env.VITE_SUPABASE_ANON_KEY,secret=process.env.SUPABASE_SERVICE_ROLE_KEY||process.env.SUPABASE_SECRET_KEY;
  if(!url||!anon||!secret)return send(res,503,{error:"Konfigurimi i EVO nuk është i plotë."});
  try{
-  const token=(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
+  const token=(req.headers.authorization||"").replace(/^Bearer\\s+/i,"");
   if(!token)return send(res,401,{error:"Duhet të jeni të kyçur."});
   const authClient=createClient(url,anon,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
   const {data:auth,error:ae}=await authClient.auth.getUser(token);
@@ -17,14 +17,30 @@ module.exports=async function handler(req,res){
   if(pe||!profile||profile.is_active===false||!["admin","worker"].includes(profile.role))return send(res,403,{error:"Llogaria nuk është aktive."});
   const body=req.body||{},action=String(body.action||"");
   if(action==="list"){
-   let q=db.from("evo_director_daily_report_status").select("id,report_id,worker_id,status,completed_at,updated_at");
-   if(profile.role==="worker")q=q.eq("worker_id",auth.user.id).eq("status","pending");
-   const {data:statuses,error:se}=await q.order("updated_at",{ascending:false});if(se)throw se;
-   const ids=[...new Set((statuses||[]).map(x=>x.report_id))];
-   if(!ids.length)return send(res,200,{notices:[]});
-   const {data:reports,error:re}=await db.from("evo_director_daily_reports").select("id,title,body,created_by,created_at,published_at,is_published").in("id",ids).eq("is_published",true).order("published_at",{ascending:false});
+   const {data:reports,error:re}=await db.from("evo_director_daily_reports").select("id,title,body,created_by,created_at,published_at,is_published").eq("is_published",true).order("published_at",{ascending:false});
    if(re)throw re;
-   const byId=new Map((reports||[]).map(x=>[x.id,x]));
+   const published=reports||[];
+   if(profile.role==="admin"){
+    const ids=published.map(x=>x.id);
+    if(!ids.length)return send(res,200,{notices:[]});
+    const {data:statuses,error:se}=await db.from("evo_director_daily_report_status").select("id,report_id,worker_id,status,completed_at,updated_at").in("report_id",ids).order("updated_at",{ascending:false});
+    if(se)throw se;
+    const byId=new Map(published.map(x=>[x.id,x]));
+    return send(res,200,{notices:(statuses||[]).filter(x=>byId.has(x.report_id)).map(x=>({...x,notice:byId.get(x.report_id)}))});
+   }
+   if(!published.length)return send(res,200,{notices:[]});
+   const ids=published.map(x=>x.id);
+   const {data:existing,error:xe}=await db.from("evo_director_daily_report_status").select("id,report_id,worker_id,status,completed_at,updated_at").eq("worker_id",auth.user.id).in("report_id",ids);
+   if(xe)throw xe;
+   const have=new Set((existing||[]).map(x=>x.report_id));
+   const missing=ids.filter(id=>!have.has(id));
+   if(missing.length){
+    const {error:ie}=await db.from("evo_director_daily_report_status").upsert(missing.map(report_id=>({report_id,worker_id:auth.user.id,status:"pending"})),{onConflict:"report_id,worker_id",ignoreDuplicates:true});
+    if(ie)throw ie;
+   }
+   const {data:statuses,error:se}=await db.from("evo_director_daily_report_status").select("id,report_id,worker_id,status,completed_at,updated_at").eq("worker_id",auth.user.id).eq("status","pending").in("report_id",ids).order("updated_at",{ascending:false});
+   if(se)throw se;
+   const byId=new Map(published.map(x=>[x.id,x]));
    const notices=(statuses||[]).filter(x=>byId.has(x.report_id)).map(x=>({...x,notice:byId.get(x.report_id)}));
    return send(res,200,{notices});
   }
@@ -36,7 +52,7 @@ module.exports=async function handler(req,res){
    if(!workers?.length)return send(res,409,{error:"Nuk ka punëtorë aktivë."});
    const {data:notice,error:ne}=await db.from("evo_director_daily_reports").insert({title,body:content,created_by:auth.user.id,is_published:true}).select("id,title,body,created_by,created_at,published_at,is_published").single();
    if(ne||!notice)throw ne||new Error("Njoftimi nuk u ruajt.");
-   const {error:ie}=await db.from("evo_director_daily_report_status").insert(workers.map(w=>({report_id:notice.id,worker_id:w.id,status:"pending"})));
+   const {error:ie}=await db.from("evo_director_daily_report_status").upsert(workers.map(w=>({report_id:notice.id,worker_id:w.id,status:"pending"})),{onConflict:"report_id,worker_id",ignoreDuplicates:true});
    if(ie){await db.from("evo_director_daily_reports").delete().eq("id",notice.id);throw ie;}
    return send(res,201,{ok:true,notice,assigned:workers.length});
   }
