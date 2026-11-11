@@ -273,6 +273,8 @@ async function rows(table,order="created_at"){
  throw new Error("Tabela "+table+" ka më shumë se 50,000 rreshta. Për të shmangur raport financiar jo të plotë, kërkohet arkivim ose ndarje e historikut.");
 }
 async function refresh(){
+ // Administratori po shkruan njoftim: mos e rifresko/rindërto dashboard-in dhe mos humb draftin.
+ if(page==="dashboard"&&$("directorNoticeCreate"))return;
  try{
   const [projects,positions,reports,items]=await Promise.all([
    rows("projects"),rows("work_positions","name"),rows("work_reports","created_at"),rows("work_report_items")
@@ -297,13 +299,13 @@ async function refresh(){
   }
   try{const pd=await priorityApi({action:"list"});cache.priorityTasks=pd.tasks||[];cache.priorityUpdates=pd.updates||[];cache.priorityWorkers=pd.workers||[];cache.priorityError=null}catch(pe){cache.priorityError=pe.message||"Detyrat nuk u lexuan.";console.error("[EVO priority refresh]",pe)}
   try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationError=null}catch(x){cache.installationError=x.message||"Gabim";console.error("[EVO installations]",x)}
-  render();
+  if(!(page==="dashboard"&&$("directorNoticeCreate")))render();
  }catch(e){
   // Keep the application usable, but never hide a failed workers API request.
   cache.workerDiagnostic={error:String(e?.message||e||"Gabim i panjohur gjatë ngarkimit.")};
   cache.profiles=profile?[profile]:[];
   console.error("[ENMS refresh]",e);
-  render();
+  if(!(page==="dashboard"&&$("directorNoticeCreate")))render();
  }
 }
 
@@ -783,7 +785,7 @@ function render(){
    (!admin()?workerPriorityPanelHtml():"")+
    (admin()?'<section class="card recent-reports-section"><div class="recent-section-heading"><div><h3>Raportet e fundit</h3><p class="muted small">Përmbledhje e raporteve më të reja të punëtorëve</p></div><button type="button" onclick="go(\'reports\')">Shiko të gjitha <span aria-hidden="true">→</span></button></div>'+recentReportCards(mine.slice(0,6))+'</section>':"");
   if(adminInboxTimer)clearInterval(adminInboxTimer);
-  if(admin())adminInboxTimer=setInterval(()=>{if(page==="dashboard")refresh().catch(e=>console.error("[EVO inbox]",e))},30000);
+  if(admin())adminInboxTimer=setInterval(()=>{if(page==="dashboard"&&!$("directorNoticeCreate"))refresh().catch(e=>console.error("[EVO inbox]",e))},30000);
   if(!admin())bindPriorityTaskToggles(v);
   loadDirectorNotices();
  }else if(page==="priorities"){
