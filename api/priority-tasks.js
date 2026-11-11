@@ -88,7 +88,7 @@ module.exports=async function handler(req,res){
    if(p.role!=="admin")return send(res,403,{error:"Vetëm administratori mund të krijojë detyra."});
    const title=String(b.title||"").trim(),description=String(b.description||"").trim(),location=String(b.location||"").trim();
    if(title.length<2||title.length>160||location.length<3||location.length>300||description.length<5||description.length>4000)return send(res,400,{error:"Plotëso titullin e ndërhyrjes, lokacionin e saktë dhe detajet teknike."});
-   const {data:workers,error:we}=await db.from("profiles").select("id").eq("role","worker").eq("is_active",true);if(we)throw we;
+   const {data:workers,error:we}=await db.from("profiles").select("id,full_name").eq("role","worker").eq("is_active",true);if(we)throw we;
    if(!workers?.length)return send(res,409,{error:"Nuk ka punëtorë aktivë."});
    const due=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
    const {data:task,error:ce}=await db.from("evo_priority_tasks").insert({title,description,location,due_date:due,created_by:auth.user.id}).select("*").single();if(ce||!task)throw ce||new Error("Detyra nuk u krijua.");
@@ -101,7 +101,8 @@ module.exports=async function handler(req,res){
     if(se){console.error("[EVO priority push subscriptions]",se.message)}
     else{const targets=subs||[],has=new Set(targets.map(x=>x.user_id));withoutSubscription=workers.filter(w=>!has.has(w.id)).length;const payload=JSON.stringify({title:"🔴 EVO – Detyrë prioritare",body:title+(location?" · "+location:"")+" — duhet të kryhet sot.",url:"/?page=priorities",tag:"evo-priority-"+task.id});for(const s of targets){try{await webpush.sendNotification(s.subscription,payload);sent++}catch(e){failed++;if(e.statusCode===404||e.statusCode===410)await db.from("push_subscriptions").delete().eq("id",s.id)}}}
    }
-   return send(res,201,{ok:true,task,assigned:workers.length,sent,failed,withoutSubscription});
+   const withoutSubscriptionNames=workers.filter(w=>!((subs||[]).some(s=>s.user_id===w.id))).map(w=>w.full_name||"Punëtor");
+   return send(res,201,{ok:true,task,assigned:workers.length,sent,failed,withoutSubscription,withoutSubscriptionNames});
   }
   if(action==="claim"){
    if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtorët mund ta marrin përsipër detyrën."});
