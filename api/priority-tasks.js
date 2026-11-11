@@ -50,7 +50,7 @@ module.exports=async function handler(req,res){
   if(action==="create"){
    if(p.role!=="admin")return send(res,403,{error:"Vetëm administratori mund të krijojë detyra."});
    const title=String(b.title||"").trim(),description=String(b.description||"").trim(),location=String(b.location||"").trim();
-   if(title.length<2||title.length>160||description.length>4000||location.length>300)return send(res,400,{error:"Kontrollo titullin, lokacionin dhe përshkrimin."});
+   if(title.length<2||title.length>160||location.length<3||location.length>300||description.length<5||description.length>4000)return send(res,400,{error:"Plotëso titullin e ndërhyrjes, lokacionin e saktë dhe detajet teknike."});
    const {data:workers,error:we}=await db.from("profiles").select("id").eq("role","worker").eq("is_active",true);if(we)throw we;
    if(!workers?.length)return send(res,409,{error:"Nuk ka punëtorë aktivë."});
    const due=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
