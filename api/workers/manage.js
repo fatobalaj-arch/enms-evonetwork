@@ -40,9 +40,20 @@ module.exports = async function handler(req, res) {
         }
         email=String(matches[0].email).trim().toLowerCase();
       }
-      const loginClient=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
-      const {data:loginData,error:loginError}=await loginClient.auth.signInWithPassword({email,password});
-      if(loginError||!loginData.session) {
+      const loginClient=createClient(url,key,{
+        global:{fetch:(input,init={})=>fetch(input,{...init,signal:AbortSignal.timeout(12000)})},
+        auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}
+      });
+      const loginStartedAt=Date.now();
+      let loginData=null,loginError=null;
+      try {
+        const result=await loginClient.auth.signInWithPassword({email,password});
+        loginData=result.data;loginError=result.error;
+      } catch(authRequestError) {
+        console.error("[EVO login auth request failed]",{name:authRequestError?.name||"Error",message:authRequestError?.message||String(authRequestError),elapsedMs:Date.now()-loginStartedAt});
+        return res.status(503).json({error:"Shërbimi i autentikimit nuk u përgjigj. Provo përsëri pas pak."});
+      }
+      if(loginError||!loginData?.session) {
         console.warn("[EVO login rejected]",{code:loginError?.code||loginError?.status||"NO_SESSION",message:loginError?.message||"Auth returned no session"});
         return res.status(401).json({error:"Emri/emaili ose fjalëkalimi nuk përputhet me llogarinë."});
       }
