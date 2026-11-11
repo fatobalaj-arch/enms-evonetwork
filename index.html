@@ -412,7 +412,7 @@ async function handlePriorityTaskAction(button){
 function workerPriorityPanelHtml(){
  const active=cache.priorityTasks.map(task=>({task,update:cache.priorityUpdates.find(x=>x.task_id===task.id&&x.worker_id===session.user.id)})).filter(x=>x.update&&x.update.status!=="completed");
  if(cache.priorityError)return '<section class="card"><h3>🔴 Ndërhyrjet teknike prioritare nga drejtori</h3>'+msg("Nuk u arrit ngarkimi i detyrave: "+esc(cache.priorityError),"error")+'</section>';
- if(!active.length)return "";
+ if(!active.length)return '<section class="card" style="border-width:2px"><h3>🔴 Ndërhyrjet teknike prioritare nga drejtori</h3><div class="small muted">Këtu shfaqen defektet dhe ndërhyrjet në rrjet që cakton drejtori. Instalimet e klientëve janë në rubrikë të veçantë.</div><div class="pill" style="margin-top:12px">0 aktive</div><p class="muted">Për momentin nuk ka ndërhyrje teknike të caktuara.</p></section>';
  return '<section class="card" style="border-width:2px"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 5px">🔴 Ndërhyrjet teknike prioritare nga drejtori</h3><div class="small muted">Hap secilën ndërhyrje për lokacionin, defektin dhe udhëzimet teknike.</div></div><span class="pill amber">'+active.length+' aktive</span></div>'+active.map(({task,update})=>{
   const next=update.status==="new"?"accepted":update.status==="accepted"?"in_progress":"completed";
   const label=update.status==="new"?"Prano detyrën":update.status==="accepted"?"Fillo punën":"Shëno si të përfunduar";
