@@ -919,14 +919,13 @@ async function formReport(){
  if(!reportForm)return;
  reportForm.innerHTML=msg("Duke ngarkuar projektet dhe pozicionet...","info");
  try{
-  const [projectResult,positionResult]=await Promise.all([
-   db.from("projects").select("*").eq("status","active").order("name",{ascending:true}),
-   db.from("work_positions").select("*").order("name",{ascending:true})
-  ]);
-  if(projectResult.error)throw new Error("Projektet nuk u lexuan: "+projectResult.error.message);
-  if(positionResult.error)throw new Error("Pozicionet nuk u lexuan: "+positionResult.error.message);
-  cache.projects=projectResult.data||[];
-  cache.positions=positionResult.data||[];
+  const {data:authState,error:sessionError}=await db.auth.getSession();
+  if(sessionError||!authState?.session?.access_token)throw new Error("Sesioni ka skaduar. Hyr përsëri.");
+  const optionsResponse=await fetch("/api/reports/options",{method:"GET",cache:"no-store",headers:{"Authorization":"Bearer "+authState.session.access_token}});
+  const options=await optionsResponse.json().catch(()=>({}));
+  if(!optionsResponse.ok||!options.ok)throw new Error(options.error||"Projektet dhe pozicionet nuk u ngarkuan. Kodi HTTP: "+optionsResponse.status);
+  cache.projects=options.projects||[];
+  cache.positions=options.positions||[];
  }catch(error){
   reportForm.innerHTML=msg("Formulari nuk mund të ngarkojë të dhënat. "+(error?.message||"Kontrollo lidhjen dhe provo përsëri."),"error")+'<button type="button" onclick="formReport()">Provo përsëri</button>';
   console.error("[EVO report form load]",error);
