@@ -210,6 +210,33 @@ html[data-evo-theme="light"] .brand-mark{width:100%;height:100%;object-fit:cover
 <div id="app" class="app hidden"><aside id="sidebar" class="side"><div class="brand"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><div class="navlabel">PUNA</div><nav class="nav" id="nav"><button data-page="dashboard" class="active"><i class="navicon">▦</i><span>Paneli kryesor</span></button><button data-page="reports"><i class="navicon">▤</i><span>Raportet e punës</span></button><button data-page="priorities"><i class="navicon">!</i><span>Detyrat prioritare</span></button><button data-page="installations"><i class="navicon">⌂</i><span>Instalimet</span></button><button data-page="projects"><i class="navicon">⌂</i><span>Projektet</span></button><button id="positionsNav" data-page="positions"><i class="navicon">▣</i><span>Katalogu i pozicioneve</span></button><div id="adminnav"><div class="navlabel">ADMINISTRIMI</div><button data-page="workers"><i class="navicon">♙</i><span>Punëtorët</span></button><button data-page="finances"><i class="navicon">€</i><span>Raportet Financiare</span></button></div></nav><section class="theme-switcher"><div class="navlabel">PERSONALIZIMI</div><button type="button" id="themeToggle" class="theme-toggle" aria-expanded="false"><span class="theme-toggle-icon">◐</span><span>Ndrysho themes</span><span class="theme-chevron">⌄</span></button><div id="themeChoices" class="theme-choices hidden"><button type="button" class="theme-option" data-theme-choice="midnight"><span class="theme-swatch midnight-swatch"></span><span><b>EVO Fiber</b><small>Blu e thellë · cyan · e kuqe</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="light"><span class="theme-swatch light-swatch"></span><span><b>EVO Light</b><small>Variantë e ndritshme me ngjyrat EVO</small></span><span class="theme-check"></span></button></div></section><div class="sidefoot"><div id="who" class="small muted"></div><button type="button" id="changePasswordNav" style="width:100%;margin-top:12px" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button><button id="logout" style="width:100%;margin-top:8px">Dil nga llogaria</button></div></aside><main class="main"><header class="top"><div class="row"><button class="mobilemenu" id="menuBtn">☰</button><b id="topTitle">Paneli kryesor</b></div><div class="row"><span id="rolepill" class="pill"></span><span id="topUser" class="small muted"></span><span class="evo-top-signature">by: fatos balaj</span><button id="enablePushBtn" type="button" class="hidden" style="padding:8px 10px" onclick="enablePushNotifications()">🔔 Aktivizo njoftimet</button></div></header><section class="content" id="view"></section></main></div>
 <script>
 const bootEvoApp=()=>{
+ // Automatic PWA updates: check on every app launch, activate new worker,
+ // then reload once so installed phones receive the latest EVO interface.
+ if("serviceWorker" in navigator){
+  const registerEvoUpdates=async()=>{
+   try{
+    const registration=await navigator.serviceWorker.register("/public-sw.js",{scope:"/",updateViaCache:"none"});
+    const hadController=!!navigator.serviceWorker.controller;
+    let reloaded=false;
+    navigator.serviceWorker.addEventListener("controllerchange",()=>{
+     if(hadController&&!reloaded){reloaded=true;window.location.reload();}
+    });
+    const activateUpdate=()=>{if(registration.waiting)registration.waiting.postMessage({type:"EVO_SKIP_WAITING"});};
+    activateUpdate();
+    registration.addEventListener("updatefound",()=>{
+     const installing=registration.installing;
+     if(!installing)return;
+     installing.addEventListener("statechange",()=>{
+      if(installing.state==="installed"&&navigator.serviceWorker.controller)activateUpdate();
+     });
+    });
+    await registration.update();
+    activateUpdate();
+   }catch(error){console.warn("[EVO auto-update] Kontrolli automatik dështoi; aplikacioni vazhdon normalisht.",error);}
+  };
+  registerEvoUpdates();
+ }
+
  // Keep the login screen visible while the authentication library loads.
  const initialAuth=document.getElementById("auth"),initialApp=document.getElementById("app");
  if(initialAuth&&initialApp&&initialApp.classList.contains("hidden"))initialAuth.classList.remove("hidden");
