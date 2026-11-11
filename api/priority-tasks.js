@@ -53,7 +53,7 @@ module.exports=async function handler(req,res){
    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return send(res,400,{error:"Detyra nuk është e vlefshme."});
    const {data:task,error:te}=await db.from("evo_priority_tasks").select("id,is_active").eq("id",id).maybeSingle();
    if(te)throw te;if(!task)return send(res,404,{error:"Detyra nuk u gjet."});
-   if(task.is_active)return send(res,409,{error:"Kjo detyrë është tashmë aktive."});
+   if(task.is_active){const {data:current,error:ce}=await db.from("evo_priority_tasks").select("claimed_by").eq("id",id).maybeSingle();if(ce)throw ce;if(!current?.claimed_by)return send(res,409,{error:"Detyra është tashmë e lirë për punëtorët."});}
    const now=new Date().toISOString();
    const {error:ue}=await db.from("evo_priority_task_updates").update({status:"new",accepted_at:null,started_at:null,completed_at:null,completion_comment:"",updated_at:now}).eq("task_id",id);
    if(ue)throw ue;
