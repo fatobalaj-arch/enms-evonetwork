@@ -914,7 +914,24 @@ function filterReportPosition(input){
  results.style.display="block";
 }
 
-function formReport(){
+async function formReport(){
+ const reportForm=$("reportform");
+ if(!reportForm)return;
+ reportForm.innerHTML=msg("Duke ngarkuar projektet dhe pozicionet...","info");
+ try{
+  const [projectResult,positionResult]=await Promise.all([
+   db.from("projects").select("*").eq("status","active").order("name",{ascending:true}),
+   db.from("work_positions").select("*").order("name",{ascending:true})
+  ]);
+  if(projectResult.error)throw new Error("Projektet nuk u lexuan: "+projectResult.error.message);
+  if(positionResult.error)throw new Error("Pozicionet nuk u lexuan: "+positionResult.error.message);
+  cache.projects=projectResult.data||[];
+  cache.positions=positionResult.data||[];
+ }catch(error){
+  reportForm.innerHTML=msg("Formulari nuk mund të ngarkojë të dhënat. "+(error?.message||"Kontrollo lidhjen dhe provo përsëri."),"error")+'<button type="button" onclick="formReport()">Provo përsëri</button>';
+  console.error("[EVO report form load]",error);
+  return;
+ }
  const projects=cache.projects.filter(p=>p.status==="active");
  if(!projects.length){$("reportform").innerHTML=msg("Nuk ka projekte aktive. Administratori duhet të regjistrojë projektin e parë.","error");return}
  const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
@@ -923,7 +940,7 @@ function formReport(){
  const projectOpts=projects.map(p=>'<option value="'+p.id+'">'+esc(p.name)+(p.location?" — "+esc(p.location):"")+'</option>').join("");
  const positionOpts=pos.map(p=>'<option value="'+p.id+'" data-unit="'+esc(p.unit||"")+'">'+esc(p.code?p.code+" — ":"")+esc(admin()?p.name:shortWorkerPositionName(p.name))+'</option>').join("");
  const itemRow='<div class="row reportitem" style="align-items:end;margin-bottom:10px"><div class="field"><label>Pozicioni *</label><input class="ri-search" type="search" placeholder="Kërko pozicionin..." oninput="filterReportPosition(this)" onfocus="filterReportPosition(this)" autocomplete="off"><select class="ri-position" required><option value="">Zgjidh pozicionin</option>'+positionOpts+'</select></div><div class="field"><label>Sasia *</label><input class="ri-quantity" type="number" min="0.001" step="0.001" inputmode="decimal" placeholder="0" required></div><div class="field"><label>Njësia *</label><input class="ri-unit" maxlength="40" placeholder="p.sh. m, copë" required></div><button type="button" class="ri-remove" onclick="this.closest(\'.reportitem\').remove()">Hiq</button></div>';
- $("reportform").innerHTML='<div class="card"><h3>Raport ditor i punës</h3><p class="small muted">Plotëso projektin, datën dhe së paku një pozicion me sasi dhe njësi. Raporti ruhet vetëm pasi serveri ta konfirmojë.</p><form id="fr" class="formgrid" novalidate><div class="field full"><label>Projekti *</label><select name="project_id" required><option value="">Zgjidh projektin</option>'+projectOpts+'</select><small class="muted">Zgjedh projektin ku është kryer puna.</small></div><div class="field"><label>Data e punës *</label><input type="date" name="report_date" value="'+today+'" required></div><div class="field full"><label>Përshkrimi i përgjithshëm</label><textarea name="description" maxlength="5000" placeholder="Shënime për realizimin e ditës..."></textarea></div><div class="field full"><label>Pozicionet e realizuara</label><div id="reportitems">'+itemRow+'</div><button type="button" id="addReportItem">+ Shto pozicion tjetër</button></div><div id="reportFeedback" class="field full" role="status" aria-live="polite"></div><div class="field full"><button class="primary" type="submit" id="submitWorkReport">Dërgo raportin për miratim</button></div></form></div>';
+ $("reportform").innerHTML='<div class="card"><h3>Raport i ri i punës</h3><p class="small muted">Mund të krijosh disa raporte edhe për të njëjtën ditë. Çdo raport ruhet veçmas dhe nuk kufizohet nga raportet e mëparshme. Plotëso projektin, datën dhe pozicionet e realizuara.</p><form id="fr" class="formgrid" novalidate><div class="field full"><label>Projekti *</label><select name="project_id" required><option value="">Zgjidh projektin</option>'+projectOpts+'</select><small class="muted">Zgjedh projektin ku është kryer puna.</small></div><div class="field"><label>Data e punës *</label><input type="date" name="report_date" value="'+today+'" required></div><div class="field full"><label>Përshkrimi i përgjithshëm</label><textarea name="description" maxlength="5000" placeholder="Shënime për realizimin e ditës..."></textarea></div><div class="field full"><label>Pozicionet e realizuara</label><div id="reportitems">'+itemRow+'</div><button type="button" id="addReportItem">+ Shto pozicion tjetër</button></div><div id="reportFeedback" class="field full" role="status" aria-live="polite"></div><div class="field full"><button class="primary" type="submit" id="submitWorkReport">Dërgo raportin për miratim</button></div></form></div>';
  const feedback=$("reportFeedback");
  const showFeedback=(message,isError)=>{feedback.innerHTML='<div class="notice '+(isError?"error":"success")+'" style="margin:0">'+esc(message)+'</div>';};
  $("addReportItem").onclick=()=>{$("reportitems").insertAdjacentHTML("beforeend",itemRow)};
