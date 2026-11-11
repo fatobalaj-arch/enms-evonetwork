@@ -394,6 +394,21 @@ function bindPriorityTaskToggles(root){
   if(hint)hint.textContent=opening?"Shtyp për ta mbyllur ▴":"Shtyp për detajet ▾";
  });
 }
+function togglePriorityTaskDetails(button){
+ const panel=button?.nextElementSibling;if(!panel)return;
+ const opening=panel.hidden;panel.hidden=!opening;
+ button.setAttribute("aria-expanded",String(opening));
+ const hint=button.querySelector(".small");
+ if(hint)hint.textContent=opening?"Shtyp për ta mbyllur ▴":"Shtyp për detajet ▾";
+}
+async function handlePriorityTaskAction(button){
+ if(!button||button.disabled)return;
+ const taskId=button.dataset.taskId,status=button.dataset.nextStatus;
+ if(!taskId||!["accepted","in_progress","completed"].includes(status)){alert("Veprimi i detyrës nuk është i vlefshëm.");return;}
+ const original=button.textContent;button.disabled=true;button.textContent="Duke ruajtur...";
+ try{await updatePriorityStatus(taskId,status)}
+ catch(error){button.disabled=false;button.textContent=original;alert(error?.message||"Statusi nuk u ndryshua. Provo përsëri.");}
+}
 function workerPriorityPanelHtml(){
  const pending=cache.priorityTasks.map(task=>({task,update:cache.priorityUpdates.find(x=>x.task_id===task.id&&x.worker_id===session.user.id)})).filter(x=>x.update&&x.update.status!=="completed");
  if(cache.priorityError)return '<section class="card"><h3>Detyrat prioritare</h3>'+msg("Nuk u arrit ngarkimi i detyrave: "+esc(cache.priorityError),"error")+'</section>';
@@ -403,7 +418,7 @@ function workerPriorityPanelHtml(){
   const label=update.status==="new"?"Prano detyrën":update.status==="accepted"?"Fillo punën":"Shëno si të përfunduar";
   const location=task.location?'<div class="small muted">📍 '+esc(task.location)+'</div>':"";
   const description=task.description?'<p class="muted" style="margin:8px 0">'+esc(task.description)+'</p>':'<p class="muted">Nuk ka udhëzime shtesë.</p>';
-  return '<article style="padding:14px 0 4px;border-top:1px solid rgba(226,28,43,.35);margin-top:12px"><button type="button" class="priority-task-open" aria-expanded="false" style="display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:8px 4px;color:inherit" data-priority-toggle="true"><h3 style="display:inline;margin:0 0 6px">'+esc(task.title)+'</h3><div class="small muted">Shtyp për detajet ▾</div></button><div hidden style="padding:10px 8px 10px 14px;border-left:3px solid var(--blue);margin:4px 0 8px">'+location+description+'</div><div class="row" style="justify-content:space-between;margin-top:10px"><span class="pill amber">'+priorityStatus(update.status)+'</span><button class="primary" type="button" data-priority-action="true" data-task-id="'+esc(task.id)+'" data-next-status="'+next+'">'+label+'</button></div></article>';
+  return '<article style="padding:14px 0 4px;border-top:1px solid rgba(226,28,43,.35);margin-top:12px"><button type="button" class="priority-task-open" aria-expanded="false" style="display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:8px 4px;color:inherit" onclick="togglePriorityTaskDetails(this)"><h3 style="display:inline;margin:0 0 6px">'+esc(task.title)+'</h3><div class="small muted">Shtyp për detajet ▾</div></button><div hidden style="padding:10px 8px 10px 14px;border-left:3px solid var(--blue);margin:4px 0 8px">'+location+description+'</div><div class="row" style="justify-content:space-between;margin-top:10px"><span class="pill amber">'+priorityStatus(update.status)+'</span><button class="primary" type="button" onclick="handlePriorityTaskAction(this)" data-task-id="'+esc(task.id)+'" data-next-status="'+next+'">'+label+'</button></div></article>';
  }).join("")+'</section>';
 }
 
@@ -643,7 +658,7 @@ function renderPriorityTasks(){
   const detail=task.description?'<p class="muted">'+esc(task.description)+'</p>':"";
   const people=updates.map(u=>{
    const worker=cache.priorityWorkers.find(p=>p.id===u.worker_id);let control="";
-   if(!adminMode){const next=u.status==="new"?"accepted":u.status==="accepted"?"in_progress":u.status==="in_progress"?"completed":null;const label=u.status==="new"?"Prano detyrën":u.status==="accepted"?"Fillo punën":u.status==="in_progress"?"Shëno si të përfunduar":"";if(next)control='<button class="primary" type="button" data-priority-action="true" data-task-id="'+esc(task.id)+'" data-next-status="'+next+'">'+label+'</button>'}
+   if(!adminMode){const next=u.status==="new"?"accepted":u.status==="accepted"?"in_progress":u.status==="in_progress"?"completed":null;const label=u.status==="new"?"Prano detyrën":u.status==="accepted"?"Fillo punën":u.status==="in_progress"?"Shëno si të përfunduar":"";if(next)control='<button class="primary" type="button" onclick="handlePriorityTaskAction(this)" data-task-id="'+esc(task.id)+'" data-next-status="'+next+'">'+label+'</button>'}
    return '<div class="row" style="justify-content:space-between;padding:10px 0;border-top:1px solid rgba(226,28,43,.25)"><div><b>'+esc(worker?.full_name||"Punëtor")+'</b><div class="small muted">'+priorityStatus(u.status)+'</div></div>'+control+'</div>';
   }).join("");
   return '<article class="card">'+head+detail+people+'</article>';
@@ -1124,7 +1139,7 @@ async function reviewReport(id,statusValue){
 }
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
- syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,setInstallStatus,addInstallEntry,reopenInstall,formPosition,formReport,filterPositions,filterReportPosition,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,
+ syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,setInstallStatus,addInstallEntry,reopenInstall,formPosition,formReport,filterPositions,filterReportPosition,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,togglePriorityTaskDetails,handlePriorityTaskAction,
  editPositionPrice,togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resetWorkReports,setFinanceMonth
 });
 async function syncWorkerPush(){
