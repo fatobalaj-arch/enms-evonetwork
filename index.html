@@ -161,6 +161,18 @@ html[data-evo-theme="light"] .recent-report{background:#f8fafc;border-color:#d6d
 html[data-evo-theme="light"] .recent-report-detail{color:#34445a}
 html[data-evo-theme="light"] .theme-toggle,html[data-evo-theme="light"] .theme-option{background:#f5f7fa;border-color:#d6dee8;color:#182333}
 
+
+/* Daily report form: readable touch targets and stacked fields on phones. */
+.reportitem{display:grid;grid-template-columns:minmax(0,3fr) minmax(90px,1fr) minmax(90px,1fr) auto;gap:10px;align-items:end}
+.reportitem>.field{min-width:0}
+.reportitem .ri-search-results{max-height:220px;overflow:auto}
+@media(max-width:850px){
+ .reportitem{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(105px,.7fr)!important;gap:10px!important;padding:12px;border:1px solid rgba(226,28,43,.28);border-radius:12px;background:rgba(10,10,14,.5)}
+ .reportitem>.field:first-child{grid-column:1/-1}
+ .reportitem>.field{min-width:0!important}
+ .reportitem .ri-remove{grid-column:1/-1;width:100%;min-height:44px}
+ #submitWorkReport{width:100%;min-height:50px}
+}
 </style></head><body>
 <div id="auth" class="auth"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div class="logo">E</div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><h1>Hyr në EVO</h1><p class="muted">Menaxhimi i projekteve dhe raporteve të punës.</p><div id="authmsg"></div><form id="loginform"><div class="field"><label>Emaili ose emri dhe mbiemri</label><input id="email" type="text" required autocomplete="username" placeholder="p.sh. fatobalaj@gmail.com"></div><div class="field"><label>Fjalëkalimi</label><input id="password" type="password" required autocomplete="current-password"></div><button class="primary" style="width:100%">Hyr në sistem</button></form><p class="loginhint">Hyr me emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p><button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button><form id="signupform" class="hidden"><div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div><div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div><button class="primary" style="width:100%">Krijo llogarinë</button><button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button></form></div></div>
 <div id="app" class="app hidden"><aside id="sidebar" class="side"><div class="brand"><div class="logo">E</div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><div class="navlabel">PUNA</div><nav class="nav" id="nav"><button data-page="dashboard" class="active"><i class="navicon">▦</i><span>Paneli kryesor</span></button><button data-page="reports"><i class="navicon">▤</i><span>Raportet e punës</span></button><button data-page="priorities"><i class="navicon">!</i><span>Detyrat prioritare</span></button><button data-page="installations"><i class="navicon">⌂</i><span>Instalimet</span></button><button data-page="projects"><i class="navicon">⌂</i><span>Projektet</span></button><button id="positionsNav" data-page="positions"><i class="navicon">▣</i><span>Katalogu i pozicioneve</span></button><div id="adminnav"><div class="navlabel">ADMINISTRIMI</div><button data-page="workers"><i class="navicon">♙</i><span>Punëtorët</span></button><button data-page="finances"><i class="navicon">€</i><span>Raportet Financiare</span></button></div></nav><section class="theme-switcher"><div class="navlabel">PERSONALIZIMI</div><button type="button" id="themeToggle" class="theme-toggle" aria-expanded="false"><span class="theme-toggle-icon">◐</span><span>Ndrysho themes</span><span class="theme-chevron">⌄</span></button><div id="themeChoices" class="theme-choices hidden"><button type="button" class="theme-option" data-theme-choice="classic"><span class="theme-swatch classic-swatch"></span><span><b>EVO Classic</b><small>E zezë & e kuqe</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="midnight"><span class="theme-swatch midnight-swatch"></span><span><b>Midnight Blue</b><small>Profesional & modern</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="light"><span class="theme-swatch light-swatch"></span><span><b>Clean Light</b><small>E bardhë & elegante</small></span><span class="theme-check"></span></button></div></section><div class="sidefoot"><div id="who" class="small muted"></div><button type="button" id="changePasswordNav" style="width:100%;margin-top:12px" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button><button id="logout" style="width:100%;margin-top:8px">Dil nga llogaria</button></div></aside><main class="main"><header class="top"><div class="row"><button class="mobilemenu" id="menuBtn">☰</button><b id="topTitle">Paneli kryesor</b></div><div class="row"><span id="rolepill" class="pill"></span><span id="topUser" class="small muted"></span><span class="evo-top-signature">by: fatos balaj</span><button id="enablePushBtn" type="button" class="hidden" style="padding:8px 10px" onclick="enablePushNotifications()">🔔 Aktivizo njoftimet</button></div></header><section class="content" id="view"></section></main></div>
@@ -247,9 +259,18 @@ function go(p){
  }
 }
 async function rows(table,order="created_at"){
- const q=db.from(table).select("*");
- const res=order?q.order(order,{ascending:false}):q;
- const {data,error}=await res;if(error)throw error;return data||[];
+ const all=[],pageSize=500,maxPages=100;
+ for(let pageIndex=0;pageIndex<maxPages;pageIndex++){
+  let query=db.from(table).select("*");
+  query=query.order(order||"created_at",{ascending:order?false:true});
+  query=query.order(table==="work_position_prices"?"position_id":"id",{ascending:true});
+  const {data,error}=await query.range(pageIndex*pageSize,(pageIndex+1)*pageSize-1);
+  if(error)throw error;
+  const batch=data||[];
+  all.push(...batch);
+  if(batch.length<pageSize)return all;
+ }
+ throw new Error("Tabela "+table+" ka më shumë se 50,000 rreshta. Për të shmangur raport financiar jo të plotë, kërkohet arkivim ose ndarje e historikut.");
 }
 async function refresh(){
  try{
@@ -307,16 +328,34 @@ async function directorNoticeApi(payload){
  if(!response.ok)throw new Error(result.error||"Veprimi me njoftimin dështoi.");
  return result;
 }
+let directorNoticeTimer=null;
 async function loadDirectorNotices(){
  const root=$("directorNoticesPanel");if(!root)return;
+ if(!directorNoticeTimer)directorNoticeTimer=setInterval(()=>{if(page==="dashboard"&&$("directorNoticesPanel"))loadDirectorNotices()},30000);
+ if(!root.dataset.noticeBound){
+  root.dataset.noticeBound="true";
+  root.addEventListener("click",event=>{
+   const toggle=event.target.closest("[data-notice-toggle]");
+   if(toggle&&root.contains(toggle)){
+    const panel=toggle.nextElementSibling;if(!panel)return;
+    panel.hidden=!panel.hidden;
+    toggle.setAttribute("aria-expanded",String(!panel.hidden));
+    const hint=toggle.querySelector(".small");
+    if(hint)hint.textContent=panel.hidden?"Shtyp për ta lexuar ▾":"Shtyp për ta mbyllur ▴";
+    return;
+   }
+   const complete=event.target.closest("[data-notice-complete]");
+   if(complete&&root.contains(complete))completeDirectorNotice(complete.dataset.noticeComplete);
+  });
+ }
  try{
   const result=await directorNoticeApi({action:"list"}),notices=result.notices||[];
   if(admin()){
    root.innerHTML='<section class="card"><div class="row" style="justify-content:space-between"><div><h3>📢 Njoftimet e ditës nga drejtori</h3><p class="small muted">Mesazhe të ndara nga detyrat prioritare.</p></div><button class="primary" type="button" onclick="showDirectorNoticeForm()">+ Dërgo njoftim</button></div><div id="directorNoticeForm"></div><div id="directorNoticeList"></div></section>';
-   $("directorNoticeList").innerHTML=notices.length?notices.map(x=>'<article style="padding:12px 0;border-top:1px solid var(--line)"><b>'+esc(x.notice.title)+'</b><div class="small muted">'+(x.status==="completed"?"E përfunduar":"Në pritje")+'</div></article>').join(""):'<p class="muted">Nuk ka njoftime aktive.</p>';
+   $("directorNoticeList").innerHTML=notices.length?notices.map(x=>'<article style="padding:12px 0;border-top:1px solid var(--line)"><b>'+esc(x.notice.title)+'</b><div class="small muted">'+(x.status==="completed"?"E përfunduar":"Në pritje")+'</div><div class="muted" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">'+esc(x.notice.body)+'</div></article>').join(""):'<p class="muted">Nuk ka njoftime të publikuara.</p>';
   }else{
    if(!notices.length){root.innerHTML="";return;}
-   root.innerHTML='<section class="card"><h3>📢 Njoftime nga drejtori</h3><p class="small muted">Shtyp mbi subjektin për të parë mesazhin e plotë. Pasi ta kryesh, shënoje si të përfunduar.</p>'+notices.map(x=>'<article style="padding:14px 0;border-top:1px solid var(--line)"><button type="button" class="director-notice-open" style="display:block;width:100%;text-align:left;background:transparent;border:0;padding:8px 4px;color:inherit" onclick="const panel=this.nextElementSibling;panel.hidden=!panel.hidden;this.setAttribute(\'aria-expanded\',String(!panel.hidden))"><b>'+esc(x.notice.title)+'</b><div class="small muted">Shtyp për ta lexuar ▾</div></button><div hidden style="padding:12px 8px;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid var(--blue);margin:4px 0 10px">'+esc(x.notice.body)+'</div><button class="primary" type="button" style="margin-top:8px" onclick="completeDirectorNotice(&quot;'+x.report_id+'&quot;)">Shëno si të përfunduar</button></article>').join("")+'</section>';
+   root.innerHTML='<section class="card" style="border-width:2px"><h3>📢 Njoftime me prioritet nga drejtori</h3><p class="small muted">Shtyp mbi secilin subjekt për ta lexuar të gjithë mesazhin dhe udhëzimet.</p>'+notices.map(x=>'<article style="padding:14px 0;border-top:1px solid var(--line)"><button type="button" data-notice-toggle="true" aria-expanded="false" style="display:block;width:100%;text-align:left;background:transparent;border:0;padding:8px 4px;color:inherit"><b>'+esc(x.notice.title)+'</b><div class="small muted">Shtyp për ta lexuar ▾</div></button><div hidden style="padding:12px 10px;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid var(--blue);margin:4px 0 10px">'+esc(x.notice.body)+'</div><button class="primary" type="button" style="margin-top:8px" data-notice-complete="'+esc(x.report_id)+'">Shëno si të përfunduar</button></article>').join("")+'</section>';
   }
  }catch(error){root.innerHTML='<div class="card">'+msg("Njoftimet nuk u ngarkuan: "+error.message,"error")+'</div>';}
 }
@@ -332,30 +371,54 @@ async function completeDirectorNotice(reportId){
 
 function priorityStatus(status){return ({new:"E re",accepted:"E pranuar",in_progress:"Në realizim",completed:"E përfunduar"}[status]||status||"—")}
 function bindPriorityTaskToggles(root){
- if(!root||root.dataset.priorityToggleBound==="true")return;
- root.dataset.priorityToggleBound="true";
- root.addEventListener("click",event=>{
+ if(!root||root.dataset.priorityHandlersBound==="true")return;
+ root.dataset.priorityHandlersBound="true";
+ root.addEventListener("click",async event=>{
+  const action=event.target.closest("[data-priority-action]");
+  if(action&&root.contains(action)){
+   event.preventDefault();
+   if(action.disabled)return;
+   const taskId=action.dataset.taskId,next=action.dataset.nextStatus,original=action.textContent;
+   action.disabled=true;action.textContent="Duke ruajtur...";
+   try{await updatePriorityStatus(taskId,next)}
+   catch(error){action.disabled=false;action.textContent=original;alert(error.message||"Statusi i detyrës nuk u ndryshua.");}
+   return;
+  }
   const button=event.target.closest("button[data-priority-toggle]");
   if(!button||!root.contains(button))return;
   const panel=button.nextElementSibling;
   if(!panel)return;
-  const opening=panel.hidden;
-  panel.hidden=!opening;
+  const opening=panel.hidden;panel.hidden=!opening;
   button.setAttribute("aria-expanded",String(opening));
   const hint=button.querySelector(".small");
   if(hint)hint.textContent=opening?"Shtyp për ta mbyllur ▴":"Shtyp për detajet ▾";
  });
 }
+function togglePriorityTaskDetails(button){
+ const panel=button?.nextElementSibling;if(!panel)return;
+ const opening=panel.hidden;panel.hidden=!opening;
+ button.setAttribute("aria-expanded",String(opening));
+ const hint=button.querySelector(".small");
+ if(hint)hint.textContent=opening?"Shtyp për ta mbyllur ▴":"Shtyp për detajet ▾";
+}
+async function handlePriorityTaskAction(button){
+ if(!button||button.disabled)return;
+ const taskId=button.dataset.taskId,status=button.dataset.nextStatus;
+ if(!taskId||!["accepted","in_progress","completed"].includes(status)){alert("Veprimi i detyrës nuk është i vlefshëm.");return;}
+ const original=button.textContent;button.disabled=true;button.textContent="Duke ruajtur...";
+ try{await updatePriorityStatus(taskId,status)}
+ catch(error){button.disabled=false;button.textContent=original;alert(error?.message||"Statusi nuk u ndryshua. Provo përsëri.");}
+}
 function workerPriorityPanelHtml(){
- const pending=cache.priorityTasks.map(task=>({task,update:cache.priorityUpdates.find(x=>x.task_id===task.id&&x.worker_id===session.user.id)})).filter(x=>x.update&&x.update.status!=="completed");
- if(cache.priorityError)return '<section class="card"><h3>Detyrat prioritare</h3>'+msg("Nuk u arrit ngarkimi i detyrave: "+esc(cache.priorityError),"error")+'</section>';
- if(!pending.length)return "";
- return '<section class="card" style="border-width:2px"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 5px">🔴 Detyrat prioritare nga drejtori</h3><div class="small muted">Shtyp mbi titullin për të hapur përshkrimin dhe udhëzimet e drejtorit.</div></div><span class="pill amber">'+pending.length+' aktive</span></div>'+pending.map(({task,update})=>{
+ const active=cache.priorityTasks.map(task=>({task,update:cache.priorityUpdates.find(x=>x.task_id===task.id&&x.worker_id===session.user.id)})).filter(x=>x.update&&x.update.status!=="completed");
+ if(cache.priorityError)return '<section class="card"><h3>🔴 Ndërhyrjet teknike prioritare nga drejtori</h3>'+msg("Nuk u arrit ngarkimi i detyrave: "+esc(cache.priorityError),"error")+'</section>';
+ if(!active.length)return '<section class="card" style="border-width:2px"><h3>🔴 Ndërhyrjet teknike prioritare nga drejtori</h3><div class="small muted">Këtu shfaqen defektet dhe ndërhyrjet në rrjet që cakton drejtori. Instalimet e klientëve janë në rubrikë të veçantë.</div><div class="pill" style="margin-top:12px">0 aktive</div><p class="muted">Për momentin nuk ka ndërhyrje teknike të caktuara.</p></section>';
+ return '<section class="card" style="border-width:2px"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 5px">🔴 Ndërhyrjet teknike prioritare nga drejtori</h3><div class="small muted">Hap secilën ndërhyrje për lokacionin, defektin dhe udhëzimet teknike.</div></div><span class="pill amber">'+active.length+' aktive</span></div>'+active.map(({task,update})=>{
   const next=update.status==="new"?"accepted":update.status==="accepted"?"in_progress":"completed";
   const label=update.status==="new"?"Prano detyrën":update.status==="accepted"?"Fillo punën":"Shëno si të përfunduar";
   const location=task.location?'<div class="small muted">📍 '+esc(task.location)+'</div>':"";
-  const description=task.description?'<p class="muted" style="margin:8px 0">'+esc(task.description)+'</p>':'<p class="muted">Nuk ka udhëzime shtesë.</p>';
-  return '<article style="padding:14px 0 4px;border-top:1px solid rgba(226,28,43,.35);margin-top:12px"><button type="button" class="priority-task-open" aria-expanded="false" style="display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:8px 4px;color:inherit" data-priority-toggle="true"><h3 style="display:inline;margin:0 0 6px">'+esc(task.title)+'</h3><div class="small muted">Shtyp për detajet ▾</div></button><div hidden style="padding:10px 8px 10px 14px;border-left:3px solid var(--blue);margin:4px 0 8px">'+location+description+'</div><div class="row" style="justify-content:space-between;margin-top:10px"><span class="pill amber">'+priorityStatus(update.status)+'</span><button class="primary" type="button" onclick="updatePriorityStatus(\''+task.id+'\',\''+next+'\')">'+label+'</button></div></article>';
+  const description=task.description?'<p class="muted" style="margin:8px 0;white-space:pre-wrap">'+esc(task.description)+'</p>':'<p class="muted">Nuk ka udhëzime shtesë.</p>';
+  return '<article style="padding:14px 0 4px;border-top:1px solid rgba(226,28,43,.35);margin-top:12px"><details class="priority-task-details"><summary style="cursor:pointer;padding:8px 4px;text-align:left"><b style="font-size:1.15em">'+esc(task.title)+'</b><div class="small muted">Shtyp për detajet</div></summary><div style="padding:10px 8px 10px 14px;border-left:3px solid var(--blue);margin:4px 0 8px">'+location+description+'</div></details><div class="row" style="justify-content:space-between;margin-top:10px"><span class="pill amber">'+priorityStatus(update.status)+'</span><button class="primary" type="button" data-priority-action="true" data-task-id="'+esc(task.id)+'" data-next-status="'+next+'">'+label+'</button></div></article>';
  }).join("")+'</section>';
 }
 
@@ -585,29 +648,27 @@ async function reopenInstall(id){if(!confirm("Riktheje instalimin në listën e 
 
 function renderPriorityTasks(){
  const v=$("view"),adminMode=admin();
- v.innerHTML=shell("Detyrat prioritare",adminMode?"Cakto punë që duhet të kryhen sot dhe përcill statusin e secilit punëtor.":"Punët prioritare të caktuara nga drejtori. Përditëso statusin gjatë realizimit.",adminMode?'<button class="primary" type="button" onclick="showPriorityTaskForm()">+ Cakto punë prioritare</button>':"")+(adminMode?'<div id="priorityTaskForm"></div>':"")+(cache.priorityError?msg(cache.priorityError,"error"):"")+'<div id="priorityTaskList"></div>';
+ v.innerHTML=shell("Detyrat prioritare",adminMode?"Cakto defekte dhe ndërhyrje teknike në rrjetin GPON; instalimet e klientëve janë në rubrikë të veçantë.":"Ndërhyrjet teknike në rrjet të caktuara nga drejtori. Instalimet e klientëve nuk shfaqen në këtë rubrikë.",adminMode?'<button class="primary" type="button" onclick="showPriorityTaskForm()">+ Cakto punë prioritare</button>':"")+(adminMode?'<div id="priorityTaskForm"></div>':"")+(cache.priorityError?msg(cache.priorityError,"error"):"")+'<div id="priorityTaskList"></div>';
  const root=$("priorityTaskList");
  const visibleTasks=adminMode?cache.priorityTasks:cache.priorityTasks.filter(task=>cache.priorityUpdates.some(x=>x.task_id===task.id&&x.worker_id===session.user.id&&x.status!=="completed"));
  if(!visibleTasks.length){root.innerHTML='<div class="card">'+empty(adminMode?"Nuk ka detyra prioritare të caktuara.":"Nuk ke detyra prioritare aktive. Detyrat e përfunduara hiqen automatikisht nga paneli.")+'</div>';return}
  root.innerHTML=visibleTasks.map(task=>{
-  const updates=cache.priorityUpdates.filter(x=>x.task_id===task.id),done=updates.filter(x=>x.status==="completed").length;
-  const head='<div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 6px">'+esc(task.title)+'</h3><div class="small muted">'+esc(task.due_date||"Sot")+(task.location?" · "+esc(task.location):"")+'</div></div><span class="pill '+(done===updates.length?"green":"amber")+'">'+done+'/'+updates.length+' të përfunduara</span></div>';
-  const detail=task.description?'<p class="muted">'+esc(task.description)+'</p>':"";
-  const people=updates.map(u=>{
-   const worker=cache.priorityWorkers.find(p=>p.id===u.worker_id);let control="";
-   if(!adminMode){const next=u.status==="new"?"accepted":u.status==="accepted"?"in_progress":u.status==="in_progress"?"completed":null;const label=u.status==="new"?"Prano detyrën":u.status==="accepted"?"Fillo punën":u.status==="in_progress"?"Shëno si të përfunduar":"";if(next)control='<button class="primary" type="button" onclick="updatePriorityStatus(\''+task.id+'\',\''+next+'\')">'+label+'</button>'}
-   return '<div class="row" style="justify-content:space-between;padding:10px 0;border-top:1px solid rgba(226,28,43,.25)"><div><b>'+esc(worker?.full_name||"Punëtor")+'</b><div class="small muted">'+priorityStatus(u.status)+'</div></div>'+control+'</div>';
-  }).join("");
-  return '<article class="card">'+head+detail+people+'</article>';
+  const updates=cache.priorityUpdates.filter(x=>x.task_id===task.id),ownUpdate=updates.find(x=>x.worker_id===session.user.id);
+  const done=updates.filter(x=>x.status==="completed").length;
+  const head='<div class="row" style="justify-content:space-between"><div><b>'+esc(task.due_date||"Sot")+(task.location?" · "+esc(task.location):"")+'</b></div><span class="pill '+(done===updates.length?"green":"amber")+'">'+done+'/'+updates.length+' të përfunduara</span></div>';
+  const detail=task.description?'<p class="muted" style="white-space:pre-wrap">'+esc(task.description)+'</p>':'<p class="muted">Nuk ka udhëzime shtesë.</p>';
+  const ownAction=ownUpdate&&ownUpdate.status!=="completed"?'<div class="row" style="justify-content:space-between;margin-top:10px"><span class="pill amber">'+priorityStatus(ownUpdate.status)+'</span><button class="primary" type="button" data-priority-action="true" data-task-id="'+esc(task.id)+'" data-next-status="'+(ownUpdate.status==="new"?"accepted":ownUpdate.status==="accepted"?"in_progress":"completed")+'">'+(ownUpdate.status==="new"?"Prano detyrën":ownUpdate.status==="accepted"?"Fillo punën":"Shëno si të përfunduar")+'</button></div>':"";
+  const people=adminMode?updates.map(u=>{const worker=cache.priorityWorkers.find(p=>p.id===u.worker_id);return '<div class="row" style="justify-content:space-between;padding:10px 0;border-top:1px solid rgba(226,28,43,.25)"><div><b>'+esc(worker?.full_name||"Punëtor")+'</b><div class="small muted">'+priorityStatus(u.status)+'</div></div></div>'}).join(""):ownAction;
+  return '<article class="card"><details class="priority-task-details"><summary style="cursor:pointer;padding:8px 4px;text-align:left"><b style="font-size:1.15em">'+esc(task.title)+'</b><div class="small muted">Shtyp për detajet</div></summary>'+head+detail+'</details>'+people+'</article>';
  }).join("");
  bindPriorityTaskToggles(v);
 }
 function showPriorityTaskForm(){
  if(!admin())return;const root=$("priorityTaskForm");if(!root)return;
- root.innerHTML='<div class="card"><h3>Detyrë e re – duhet të kryhet sot</h3><form id="priorityTaskCreate" class="formgrid"><div class="field full"><label>Puna / titulli *</label><input name="title" maxlength="160" required placeholder="P.sh. Riparimi i kasetës në Gorancë"></div><div class="field"><label>Lokacioni</label><input name="location" maxlength="300" placeholder="Fshati / rruga / pika"></div><div class="field full"><label>Udhëzime shtesë</label><textarea name="description" maxlength="4000" placeholder="Përshkruaj çfarë duhet të kryhet..."></textarea></div><div class="field full"><div class="notice">Detyra u caktohet të gjithë punëtorëve aktivë. Ata pa njoftime Push aktive do ta shohin detyrën brenda EVO-s.</div><div class="row"><button class="primary" type="submit">Dërgo te të gjithë punëtorët</button><button type="button" onclick="document.getElementById(\'priorityTaskForm\').innerHTML=\'\'">Anulo</button></div></div></form></div>';
- $("priorityTaskCreate").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),fd=new FormData(form);button.disabled=true;button.textContent="Duke dërguar...";try{const result=await priorityApi({action:"create",title:fd.get("title"),location:fd.get("location"),description:fd.get("description")});alert("Detyra iu caktua "+result.assigned+" punëtorëve. Njoftime të dërguara: "+result.sent+". Pa njoftime aktive: "+result.withoutSubscription+".");await refresh();go("priorities")}catch(error){alert(error.message||"Detyra nuk u dërgua.");button.disabled=false;button.textContent="Dërgo te të gjithë punëtorët"}};
+ root.innerHTML='<div class="card"><h3>Ndërhyrje e re teknike prioritare</h3><p class="small muted">Për defekte dhe ndërhyrje në rrjetin GPON. Instalimet e klientëve menaxhohen vetëm te rubrika e veçantë “Instalimet me Prioritet”.</p><form id="priorityTaskCreate" class="formgrid"><div class="field full"><label>Defekti / ndërhyrja *</label><input name="title" maxlength="160" required placeholder="P.sh. Këputje e kabllos optike"></div><div class="field full"><label>Lokacioni i saktë *</label><input name="location" maxlength="300" required placeholder="Fshati, rruga, FDB/ODF ose pika e defektit"></div><div class="field full"><label>Detajet teknike dhe udhëzimet *</label><textarea name="description" maxlength="4000" required placeholder="P.sh. FDB te rruga X, sinjali -28 dBm; kontrollo fibrën, splitterin dhe riparo kabllon..."></textarea></div><div class="field full"><div class="notice">Kjo detyrë u dërgohet të gjithë punëtorëve aktivë dhe shfaqet edhe për punëtorët e rinj kur aktivizohen. Përdore vetëm për defekte, matje dhe ndërhyrje teknike në rrjet.</div><div class="row"><button class="primary" type="submit">Dërgo ndërhyrjen te punëtorët</button><button type="button" onclick="document.getElementById(\'priorityTaskForm\').innerHTML=\'\'">Anulo</button></div></div></form></div>';
+ $("priorityTaskCreate").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),fd=new FormData(form);button.disabled=true;button.textContent="Duke dërguar...";try{const result=await priorityApi({action:"create",title:fd.get("title"),location:fd.get("location"),description:fd.get("description")});alert("Ndërhyrja iu caktua "+result.assigned+" punëtorëve. Njoftime të dërguara: "+result.sent+". Pa njoftime aktive: "+result.withoutSubscription+".");await refresh();go("priorities")}catch(error){alert(error.message||"Ndërhyrja nuk u dërgua.");button.disabled=false;button.textContent="Dërgo ndërhyrjen te punëtorët"}};
 }
-async function updatePriorityStatus(taskId,status){try{await priorityApi({action:"update_status",task_id:taskId,status});await refresh();go("priorities")}catch(error){alert(error.message||"Statusi nuk u ndryshua.")}}
+async function updatePriorityStatus(taskId,status){await priorityApi({action:"update_status",task_id:taskId,status});await refresh();if(page!=="dashboard")go("priorities")}
 
 function shell(title,desc,action=""){return '<div class="pagehead"><div><h1>'+title+'</h1><div class="muted">'+desc+'</div></div>'+action+'</div>'}
 function stat(label,value,sub="",detailKey=""){
@@ -619,8 +680,11 @@ function pill(s){const c=s==="approved"||s===true?"green":s==="rejected"||s===fa
 function priceFor(id){const x=cache.prices.find(p=>p.position_id===id);return x&&x.price!=null?Number(x.price):null}
 
 function isDropPosition(p){
- const s=((p?.name||"")+" "+(p?.category||"")+" "+(p?.code||"")).toLowerCase();
- return /\bdrop\b|ftth.?drop|instalim klient|instalime klient/.test(s);
+ const name=String(p?.name||"").trim().toLowerCase();
+ const s=(name+" "+String(p?.category||"")+" "+String(p?.code||"")).toLowerCase();
+ return /\bdrop\b|ftth.?drop/.test(s)
+  || name==="instalime"
+  || /\binstalim(?:i|e)?\s+(?:i\s+)?klient(?:it|eve)?\b/.test(s);
 }
 let selectedFinanceMonth=new Date().toISOString().slice(0,7);
 function setFinanceMonth(value){if(/^\d{4}-\d{2}$/.test(value)){selectedFinanceMonth=value;render()}}
@@ -833,8 +897,27 @@ function recentReportCards(list){
 function formProject(projectId=null){
  const project=projectId?cache.projects.find(p=>p.id===projectId):null;
  const val=k=>esc(project?.[k]||"");
- $("projectform").innerHTML='<div class="card"><h3>'+(project?"Ndrysho projektin":"Projekt i ri")+'</h3><form id="fproject" class="formgrid"><div class="field"><label>Emri i projektit *</label><input name="name" required value="'+val("name")+'" placeholder="Zgjerimi GPON – Talinoc"></div><div class="field"><label>Klienti</label><input name="client_name" value="'+val("client_name")+'" placeholder="Vala / IPKO / tjetër"></div><div class="field"><label>Lokacioni</label><input name="location" value="'+val("location")+'" placeholder="Fshati / zona"></div><div class="field"><label>Statusi</label><select name="status"><option value="active" '+(project?.status==="active"||!project?"selected":"")+'>Aktiv</option><option value="paused" '+(project?.status==="paused"?"selected":"")+'>Pezulluar</option><option value="completed" '+(project?.status==="completed"?"selected":"")+'>Përfunduar</option></select></div><div class="field full"><label>Përshkrimi</label><textarea name="description">'+val("description")+'</textarea></div><div class="field"><button class="primary">'+(project?"Ruaj ndryshimet":"Ruaj projektin")+'</button> <button type="button" onclick="go(\'projects\')">Anulo</button></div></form></div>';
- $("fproject").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const payload={name:f.get("name").trim(),client_name:f.get("client_name"),location:f.get("location"),status:f.get("status"),description:f.get("description")};const query=project?db.from("projects").update(payload).eq("id",project.id):db.from("projects").insert(payload);const {error}=await query;if(error)alert("Projekti nuk u ruajt: "+error.message);else{await refresh();go("projects")}};
+ $("projectform").innerHTML='<div class="card"><h3>'+(project?"Ndrysho projektin":"Projekt i ri")+'</h3><form id="fproject" class="formgrid"><div class="field"><label>Emri i projektit *</label><input name="name" required maxlength="160" value="'+val("name")+'" placeholder="Zgjerimi GPON – Talinoc"></div><div class="field"><label>Klienti</label><input name="client_name" maxlength="160" value="'+val("client_name")+'" placeholder="Vala / IPKO / tjetër"></div><div class="field"><label>Lokacioni</label><input name="location" maxlength="200" value="'+val("location")+'" placeholder="Fshati / zona"></div><div class="field"><label>Statusi</label><select name="status"><option value="active" '+(project?.status==="active"||!project?"selected":"")+'>Aktiv</option><option value="paused" '+(project?.status==="paused"?"selected":"")+'>Pezulluar</option><option value="completed" '+(project?.status==="completed"?"selected":"")+'>Përfunduar</option></select></div><div class="field full"><label>Përshkrimi</label><textarea name="description" maxlength="2000">'+val("description")+'</textarea></div><div class="field"><button class="primary" type="submit">'+(project?"Ruaj ndryshimet":"Ruaj projektin")+'</button> <button type="button" onclick="go(\'projects\')">Anulo</button></div></form></div>';
+ const form=$("fproject");
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  const button=form.querySelector('button[type="submit"]');
+  if(!button||button.disabled)return;
+  const values=new FormData(form);
+  const payload={name:String(values.get("name")||"").trim(),client_name:String(values.get("client_name")||"").trim()||null,location:String(values.get("location")||"").trim()||null,status:String(values.get("status")||"active"),description:String(values.get("description")||"").trim()||null};
+  if(payload.name.length<2){alert("Emri i projektit duhet të ketë së paku 2 karaktere.");return}
+  const norm=value=>String(value||"").trim().toLocaleLowerCase("sq");
+  const duplicate=cache.projects.find(p=>p.id!==project?.id&&norm(p.name)===norm(payload.name)&&norm(p.location)===norm(payload.location));
+  if(duplicate){alert("Ekziston tashmë projekti “"+duplicate.name+"” në këtë lokacion. Hape projektin ekzistues për të shtuar raportet e reja.");return}
+  button.disabled=true;button.textContent="Duke ruajtur...";
+  try{
+   const query=project?db.from("projects").update(payload).eq("id",project.id):db.from("projects").insert(payload);
+   const {error}=await query;
+   if(error)throw error;
+   await refresh();go("projects");
+  }catch(error){alert("Projekti nuk u ruajt: "+(error?.message||"Gabim i panjohur."))}
+  finally{if(button.isConnected){button.disabled=false;button.textContent=project?"Ruaj ndryshimet":"Ruaj projektin"}}
+ };
 }
 async function toggleProject(id,active){
  const {error}=await db.from("projects").update({status:active?"active":"paused"}).eq("id",id);
@@ -902,33 +985,60 @@ function filterReportPosition(input){
  results.style.display="block";
 }
 
-function formReport(){
+async function formReport(){
+ const reportForm=$("reportform");
+ if(!reportForm)return;
+ reportForm.innerHTML=msg("Duke ngarkuar projektet dhe pozicionet...","info");
+ try{
+  const {data:authState,error:sessionError}=await db.auth.getSession();
+  if(sessionError||!authState?.session?.access_token)throw new Error("Sesioni ka skaduar. Hyr përsëri.");
+  const optionsResponse=await fetch("/api/reports/options",{method:"GET",cache:"no-store",headers:{"Authorization":"Bearer "+authState.session.access_token}});
+  const options=await optionsResponse.json().catch(()=>({}));
+  if(!optionsResponse.ok||!options.ok)throw new Error(options.error||"Projektet dhe pozicionet nuk u ngarkuan. Kodi HTTP: "+optionsResponse.status);
+  cache.projects=options.projects||[];
+  cache.positions=options.positions||[];
+ }catch(error){
+  reportForm.innerHTML=msg("Formulari nuk mund të ngarkojë të dhënat. "+(error?.message||"Kontrollo lidhjen dhe provo përsëri."),"error")+'<button type="button" onclick="formReport()">Provo përsëri</button>';
+  console.error("[EVO report form load]",error);
+  return;
+ }
  const projects=cache.projects.filter(p=>p.status==="active");
  if(!projects.length){$("reportform").innerHTML=msg("Nuk ka projekte aktive. Administratori duhet të regjistrojë projektin e parë.","error");return}
  const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
  const pos=cache.positions.filter(p=>p.is_active!==false);
+ if(!pos.length){$("reportform").innerHTML=msg("Nuk ka pozicione aktive në katalog. Aktivizo ose regjistro pozicionet përpara krijimit të raportit.","error");return}
  const projectOpts=projects.map(p=>'<option value="'+p.id+'">'+esc(p.name)+(p.location?" — "+esc(p.location):"")+'</option>').join("");
  const positionOpts=pos.map(p=>'<option value="'+p.id+'" data-unit="'+esc(p.unit||"")+'">'+esc(p.code?p.code+" — ":"")+esc(admin()?p.name:shortWorkerPositionName(p.name))+'</option>').join("");
- $("reportform").innerHTML='<div class="card"><h3>Raport ditor i punës</h3><form id="fr" class="formgrid"><div class="field full"><label>Projekti *</label><select name="project_id" required><option value="">Zgjidh projektin</option>'+projectOpts+'</select></div><div class="field"><label>Data e punës *</label><input type="date" name="report_date" value="'+today+'" required></div><div class="field full"><label>Përshkrimi i përgjithshëm</label><textarea name="description" placeholder="Shënime për realizimin e ditës..."></textarea></div><div class="field full"><label>Pozicionet e realizuara</label><div id="reportitems"><div class="row reportitem" style="align-items:end;margin-bottom:10px"><div class="field" style="flex:3"><label>Pozicioni</label><input class="ri-search" type="search" placeholder="Kërko pozicionin..." oninput="filterReportPosition(this)" onfocus="filterReportPosition(this)" autocomplete="off"><select class="ri-position" required><option value="">Zgjidh pozicionin</option>'+positionOpts+'</select></div><div class="field" style="flex:1;min-width:90px"><label>Sasia</label><input class="ri-quantity" type="number" min="0.001" step="0.001" required></div><div class="field" style="flex:1;min-width:90px"><label>Njësia</label><input class="ri-unit" required></div><button type="button" onclick="this.closest(\'.reportitem\').remove()">Hiq</button></div></div><button type="button" id="addReportItem">+ Shto pozicion tjetër</button></div><div class="field"><button class="primary">Dërgo raportin për miratim</button></div></form></div>';
- $("addReportItem").onclick=()=>{const row=document.createElement("div");row.className="row reportitem";row.style.cssText="align-items:end;margin-bottom:10px";row.innerHTML='<div class="field" style="flex:3"><label>Pozicioni</label><input class="ri-search" type="search" placeholder="Kërko pozicionin..." oninput="filterReportPosition(this)" autocomplete="off"><select class="ri-position" required><option value="">Zgjidh pozicionin</option>'+positionOpts+'</select></div><div class="field" style="flex:1;min-width:90px"><label>Sasia</label><input class="ri-quantity" type="number" min="0.001" step="0.001" required></div><div class="field" style="flex:1;min-width:90px"><label>Njësia</label><input class="ri-unit" required></div><button type="button" onclick="this.closest(\'.reportitem\').remove()">Hiq</button>'; $("reportitems").appendChild(row)};
+ const itemRow='<div class="row reportitem" style="align-items:end;margin-bottom:10px"><div class="field"><label>Pozicioni *</label><input class="ri-search" type="search" placeholder="Kërko pozicionin..." oninput="filterReportPosition(this)" onfocus="filterReportPosition(this)" autocomplete="off"><select class="ri-position" required><option value="">Zgjidh pozicionin</option>'+positionOpts+'</select></div><div class="field"><label>Sasia *</label><input class="ri-quantity" type="number" min="0.001" step="0.001" inputmode="decimal" placeholder="0" required></div><div class="field"><label>Njësia *</label><input class="ri-unit" maxlength="40" placeholder="p.sh. m, copë" required></div><button type="button" class="ri-remove" onclick="this.closest(\'.reportitem\').remove()">Hiq</button></div>';
+ $("reportform").innerHTML='<div class="card"><h3>Raport i ri i punës</h3><p class="small muted">Mund të krijosh disa raporte edhe për të njëjtën ditë. Çdo raport ruhet veçmas dhe nuk kufizohet nga raportet e mëparshme. Plotëso projektin, datën dhe pozicionet e realizuara.</p><form id="fr" class="formgrid" novalidate><div class="field full"><label>Projekti *</label><select name="project_id" required><option value="">Zgjidh projektin</option>'+projectOpts+'</select><small class="muted">Zgjedh projektin ku është kryer puna.</small></div><div class="field"><label>Data e punës *</label><input type="date" name="report_date" value="'+today+'" required></div><div class="field full"><label>Përshkrimi i përgjithshëm</label><textarea name="description" maxlength="5000" placeholder="Shënime për realizimin e ditës..."></textarea></div><div class="field full"><label>Pozicionet e realizuara</label><div id="reportitems">'+itemRow+'</div><button type="button" id="addReportItem">+ Shto pozicion tjetër</button></div><div id="reportFeedback" class="field full" role="status" aria-live="polite"></div><div class="field full"><button class="primary" type="submit" id="submitWorkReport">Dërgo raportin për miratim</button></div></form></div>';
+ const feedback=$("reportFeedback");
+ const showFeedback=(message,isError)=>{feedback.innerHTML='<div class="notice '+(isError?"error":"success")+'" style="margin:0">'+esc(message)+'</div>';};
+ $("addReportItem").onclick=()=>{$("reportitems").insertAdjacentHTML("beforeend",itemRow)};
  $("reportitems").addEventListener("change",e=>{if(e.target.classList.contains("ri-position")){const opt=e.target.selectedOptions[0];const unit=opt?.dataset.unit||"";const input=e.target.closest(".reportitem").querySelector(".ri-unit");if(unit&&!input.value)input.value=unit}});
- $("fr").onsubmit=async e=>{
-  e.preventDefault();const f=new FormData(e.target);
-  const itemRows=[...document.querySelectorAll(".reportitem")].map(row=>({position_id:row.querySelector(".ri-position").value,quantity:Number(row.querySelector(".ri-quantity").value),unit:row.querySelector(".ri-unit").value,description:""}));
-  if(!itemRows.length||itemRows.some(i=>!i.position_id||!Number.isFinite(i.quantity)||i.quantity<=0||!i.unit)){alert("Plotëso së paku një pozicion me sasi dhe njësi.");return}
+ $("fr").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const form=e.currentTarget;
+  const projectId=String(new FormData(form).get("project_id")||"").trim();
+  const reportDate=String(new FormData(form).get("report_date")||"").trim();
+  if(!projectId){showFeedback("Zgjidh projektin përpara dërgimit të raportit.",true);form.querySelector('[name="project_id"]').focus();return}
+  if(!reportDate){showFeedback("Zgjidh datën e punës.",true);form.querySelector('[name="report_date"]').focus();return}
+  const itemRows=[...form.querySelectorAll(".reportitem")].map(row=>({position_id:row.querySelector(".ri-position").value,quantity:Number(row.querySelector(".ri-quantity").value),unit:row.querySelector(".ri-unit").value.trim(),description:""}));
+  if(!itemRows.length||itemRows.some(i=>!i.position_id||!Number.isFinite(i.quantity)||i.quantity<=0||!i.unit)){showFeedback("Plotëso së paku një pozicion: pozicionin, sasinë më të madhe se zero dhe njësinë. Kontrollo edhe rreshtat e tjerë.",true);return}
   const {data:authData,error:authError}=await db.auth.getSession();
-  if(authError||!authData.session){alert("Sesioni ka skaduar. Hyr përsëri.");return}
-  const submitButton=e.target.querySelector('button[type="submit"],button.primary');
-  if(submitButton){submitButton.disabled=true;submitButton.textContent="Duke ruajtur..."}
+  if(authError||!authData.session){showFeedback("Sesioni ka skaduar. Hyr përsëri dhe provo ruajtjen.",true);return}
+  const submitButton=$("submitWorkReport");
+  if(submitButton){submitButton.disabled=true;submitButton.textContent="Duke ruajtur raportin..."}
+  showFeedback("Raporti po dërgohet në databazë. Mos e mbyll këtë faqe.",false);
   try{
-   const response=await fetch("/api/reports/submit",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authData.session.access_token},body:JSON.stringify({project_id:f.get("project_id"),report_date:f.get("report_date"),description:f.get("description"),items:itemRows})});
-   let result={};try{result=await response.json()}catch(_){}
-   if(!response.ok){alert(result.error||"Raporti nuk u ruajt.");return}
-   alert(admin()?"Raporti u ruajt.":"Raporti u dërgua me sukses te administratori. Ai nuk shfaqet më në profilin tënd dhe nuk mund të ndryshohet.");
+   const response=await fetch("/api/reports/submit",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authData.session.access_token},body:JSON.stringify({project_id:projectId,report_date:reportDate,description:String(new FormData(form).get("description")||""),items:itemRows})});
+   const raw=await response.text();let result={};try{result=raw?JSON.parse(raw):{}}catch(_){}
+   if(!response.ok){const diagnostic=result.diagnostic_code?" (Kodi: "+result.diagnostic_code+")":"";showFeedback((result.error||"Serveri nuk e ruajti raportin. Kodi HTTP: "+response.status)+diagnostic,true);return}
+   if(!result.ok||!result.report_id){showFeedback("Serveri nuk dha konfirmim të vlefshëm. Raporti nuk konsiderohet i ruajtur; rifresko listën për verifikim.",true);return}
+   alert(admin()?"Raporti u ruajt me sukses.":"Raporti u dërgua me sukses te administratori.");
    await refresh();go("reports");
-  }catch(error){alert("Nuk u arrit lidhja me serverin. Raporti nuk u konfirmua si i ruajtur.");}
-  finally{if(submitButton){submitButton.disabled=false;submitButton.textContent="Dërgo raportin për miratim"}}
- };
+  }catch(error){console.error("[EVO report submit]",error);showFeedback("Nuk u arrit lidhja me serverin. Raporti nuk u konfirmua si i ruajtur. Kontrollo lidhjen dhe provo përsëri.",true)}
+  finally{if(submitButton&&submitButton.isConnected){submitButton.disabled=false;submitButton.textContent="Dërgo raportin për miratim"}}
+ });
 }
 function formWorker(){
  $("workerform").innerHTML='<div class="card"><h3>Krijo llogari të re për punëtor</h3><form id="fw" class="formgrid"><div class="field full"><label>Emri dhe mbiemri *</label><input name="full_name" required autocomplete="off"></div><div class="field full"><label>Fjalëkalimi fillestar *</label><input name="password" type="password" minlength="8" required autocomplete="new-password"></div><div class="field"><button class="primary">Krijo llogarinë</button></div></form><p class="small muted">Punëtori hyn me emrin dhe fjalëkalimin. Mund ta ndryshojë vetë fjalëkalimin pas hyrjes.</p></div>';
@@ -1027,7 +1137,7 @@ async function reviewReport(id,statusValue){
 }
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
- syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,setInstallStatus,addInstallEntry,reopenInstall,formPosition,formReport,filterPositions,filterReportPosition,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,
+ syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,setInstallStatus,addInstallEntry,reopenInstall,formPosition,formReport,filterPositions,filterReportPosition,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,togglePriorityTaskDetails,handlePriorityTaskAction,
  editPositionPrice,togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resetWorkReports,setFinanceMonth
 });
 async function syncWorkerPush(){

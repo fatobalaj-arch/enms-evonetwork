@@ -96,7 +96,8 @@ module.exports = async function handler(req, res) {
       .select("position_id,price")
       .in("position_id", positionIds);
     if (pricesError) {
-      return res.status(500).json({ error: "Çmimet e pozicioneve nuk mund të lexohen; raporti nuk u ruajt." });
+      console.error("[ENMS report prices lookup]", { code: pricesError.code, message: pricesError.message, details: pricesError.details, hint: pricesError.hint });
+      return res.status(500).json({ error: "Çmimet e pozicioneve nuk mund të lexohen; raporti nuk u ruajt.", diagnostic_code: pricesError.code || "PRICE_LOOKUP_FAILED" });
     }
     const priceByPosition = new Map((positionPrices || []).map(row => [row.position_id, Number(row.price)]));
 
@@ -111,7 +112,8 @@ module.exports = async function handler(req, res) {
       })
       .select("id").single();
     if (reportError || !report) {
-      return res.status(400).json({ error: "Raporti nuk u ruajt. Kontrollo projektin dhe të dhënat." });
+      console.error("[ENMS report insert]", { code: reportError?.code, message: reportError?.message, details: reportError?.details, hint: reportError?.hint, user_id: authData.user.id, project_id: projectId, report_date: reportDate });
+      return res.status(400).json({ error: "Raporti nuk u ruajt. Kontrollo projektin dhe të dhënat.", diagnostic_code: reportError?.code || "REPORT_INSERT_FAILED" });
     }
 
     const rows = cleanItems.map(item => ({
@@ -122,14 +124,16 @@ module.exports = async function handler(req, res) {
     const { error: itemsError } = await admin.from("work_report_items").insert(rows);
     if (itemsError) {
       const { error: rollbackError } = await admin.from("work_reports").delete().eq("id", report.id);
+      console.error("[ENMS report items insert]", { code: itemsError.code, message: itemsError.message, details: itemsError.details, hint: itemsError.hint, report_id: report.id, item_count: rows.length, rollback_error: rollbackError ? { code: rollbackError.code, message: rollbackError.message } : null });
       if (rollbackError) {
-        return res.status(500).json({ error: "Pozicionet nuk u ruajtën dhe raporti nuk u anulua automatikisht. Kontakto administratorin me ID: " + report.id });
+        return res.status(500).json({ error: "Pozicionet nuk u ruajtën dhe raporti nuk u anulua automatikisht. Kontakto administratorin me ID: " + report.id, diagnostic_code: rollbackError.code || itemsError.code || "REPORT_ROLLBACK_FAILED" });
       }
-      return res.status(400).json({ error: "Pozicionet nuk u ruajtën; raporti u anulua pa lënë raport bosh." });
+      return res.status(400).json({ error: "Pozicionet nuk u ruajtën; raporti u anulua pa lënë raport bosh.", diagnostic_code: itemsError.code || "REPORT_ITEMS_INSERT_FAILED" });
     }
 
     return res.status(201).json({ ok: true, report_id: report.id });
   } catch (error) {
-    return res.status(500).json({ error: "Gabim i brendshëm gjatë ruajtjes së raportit." });
+    console.error("[ENMS report submit unexpected]", { message: error?.message, stack: error?.stack });
+    return res.status(500).json({ error: "Gabim i brendshëm gjatë ruajtjes së raportit. Provo përsëri; nëse përsëritet, njofto administratorin.", diagnostic_code: "REPORT_SUBMIT_UNEXPECTED" });
   }
 };
