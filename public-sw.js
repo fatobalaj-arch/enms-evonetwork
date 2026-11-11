@@ -1,8 +1,8 @@
 self.addEventListener("push",event=>{let data={};try{data=event.data?event.data.json():{}}catch(_){}
  event.waitUntil(self.registration.showNotification(data.title||"EvoNetwork",{
   body:data.body||"Dërgo raportin e punës.",
-  icon:"/evo-icon.svg",
-  badge:"/evo-icon.svg",
+  icon:"/evo-icon-v2.svg",
+  badge:"/evo-icon-v2.svg",
   data:{url:data.url||"/"},
   tag:data.tag||"evonetwork-daily-report",
   renotify:false
