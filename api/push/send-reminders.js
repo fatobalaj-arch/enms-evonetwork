@@ -24,7 +24,7 @@ module.exports=async function handler(req,res){
   const sentWorkers=new Set((reports||[]).map(x=>x.worker_id));
   const pending=new Set((workers||[]).filter(w=>!sentWorkers.has(w.id)).map(w=>w.id));
   const targets=(subs||[]).filter(s=>pending.has(s.user_id));
-  const payload=JSON.stringify({title:"EvoNetwork – Rikujtim",body:"Dërgo raportin e punës së sotme. Në fund të muajit, kjo ditë do të zbritet nga paga nëse nuk e dërgon raportin.",url:"/"});let sent=0,removed=0,failed=0;
+  const payload=JSON.stringify({title:"EvoNetwork – Rikujtim",body:"Dërgo raportin e punës për sot. Nëse ke kryer disa punë, mund të dërgosh disa raporte veçmas.",url:"/"});let sent=0,removed=0,failed=0;
   for(const s of targets){try{await webpush.sendNotification(s.subscription,payload);sent++;}catch(e){failed++;if(e.statusCode===404||e.statusCode===410){await db.from("push_subscriptions").delete().eq("id",s.id);removed++;}}}
   return res.status(200).json({ok:true,date:today,eligible:pending.size,notifications:targets.length,sent,failed,removed});
  }catch(e){console.error("[ENMS push cron]",e);return res.status(500).json({error:"Dërgimi i rikujtimeve dështoi."});}
