@@ -331,20 +331,14 @@ async function completeDirectorNotice(reportId){
 }
 
 function priorityStatus(status){return ({new:"E re",accepted:"E pranuar",in_progress:"Në realizim",completed:"E përfunduar"}[status]||status||"—")}
-function bindPriorityTaskToggles(root){
- if(!root||root.dataset.priorityToggleBound==="true")return;
- root.dataset.priorityToggleBound="true";
- root.addEventListener("click",event=>{
-  const button=event.target.closest("button[data-priority-toggle]");
-  if(!button||!root.contains(button))return;
-  const panel=button.nextElementSibling;
-  if(!panel)return;
-  const opening=panel.hidden;
-  panel.hidden=!opening;
-  button.setAttribute("aria-expanded",String(opening));
-  const hint=button.querySelector(".small");
-  if(hint)hint.textContent=opening?"Shtyp për ta mbyllur ▴":"Shtyp për detajet ▾";
- });
+function togglePriorityDetails(button){
+ const panel=button?.nextElementSibling;
+ if(!panel)return;
+ const opening=panel.hidden;
+ panel.hidden=!opening;
+ button.setAttribute("aria-expanded",String(opening));
+ const hint=button.querySelector(".small");
+ if(hint)hint.textContent=opening?"Shtyp për ta mbyllur ▴":"Shtyp për detajet ▾";
 }
 function workerPriorityPanelHtml(){
  const pending=cache.priorityTasks.map(task=>({task,update:cache.priorityUpdates.find(x=>x.task_id===task.id&&x.worker_id===session.user.id)})).filter(x=>x.update&&x.update.status!=="completed");
@@ -355,7 +349,7 @@ function workerPriorityPanelHtml(){
   const label=update.status==="new"?"Prano detyrën":update.status==="accepted"?"Fillo punën":"Shëno si të përfunduar";
   const location=task.location?'<div class="small muted">📍 '+esc(task.location)+'</div>':"";
   const description=task.description?'<p class="muted" style="margin:8px 0">'+esc(task.description)+'</p>':'<p class="muted">Nuk ka udhëzime shtesë.</p>';
-  return '<article style="padding:14px 0 4px;border-top:1px solid rgba(226,28,43,.35);margin-top:12px"><button type="button" class="priority-task-open" aria-expanded="false" style="display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:8px 4px;color:inherit" data-priority-toggle="true"><h3 style="display:inline;margin:0 0 6px">'+esc(task.title)+'</h3><div class="small muted">Shtyp për detajet ▾</div></button><div hidden style="padding:10px 8px 10px 14px;border-left:3px solid var(--blue);margin:4px 0 8px">'+location+description+'</div><div class="row" style="justify-content:space-between;margin-top:10px"><span class="pill amber">'+priorityStatus(update.status)+'</span><button class="primary" type="button" onclick="updatePriorityStatus(\''+task.id+'\',\''+next+'\')">'+label+'</button></div></article>';
+  return '<article style="padding:14px 0 4px;border-top:1px solid rgba(226,28,43,.35);margin-top:12px"><button type="button" class="priority-task-open" aria-expanded="false" onclick="togglePriorityDetails(this)" style="display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;padding:8px 4px;color:inherit"><h3 style="display:inline;margin:0 0 6px">'+esc(task.title)+'</h3><div class="small muted">Shtyp për detajet ▾</div></button><div hidden style="padding:10px 8px 10px 14px;border-left:3px solid var(--blue);margin:4px 0 8px">'+location+description+'</div><div class="row" style="justify-content:space-between;margin-top:10px"><span class="pill amber">'+priorityStatus(update.status)+'</span><button class="primary" type="button" onclick="updatePriorityStatus(\''+task.id+'\',\''+next+'\')">'+label+'</button></div></article>';
  }).join("")+'</section>';
 }
 
@@ -717,7 +711,7 @@ function render(){
    (admin()?'<section class="card recent-reports-section"><div class="recent-section-heading"><div><h3>Raportet e fundit</h3><p class="muted small">Përmbledhje e raporteve më të reja të punëtorëve</p></div><button type="button" onclick="go(\'reports\')">Shiko të gjitha <span aria-hidden="true">→</span></button></div>'+recentReportCards(mine.slice(0,6))+'</section>':"");
   if(adminInboxTimer)clearInterval(adminInboxTimer);
   if(admin())adminInboxTimer=setInterval(()=>{if(page==="dashboard")refresh().catch(e=>console.error("[EVO inbox]",e))},30000);
-  if(!admin())bindPriorityTaskToggles(v);
+  /* Details are opened directly by the task button. */
   loadDirectorNotices();
  }else if(page==="priorities"){
   renderPriorityTasks();
@@ -1035,7 +1029,7 @@ async function reviewReport(id,statusValue){
 }
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
- syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,setInstallStatus,addInstallEntry,reopenInstall,formPosition,formReport,filterPositions,filterReportPosition,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,
+ syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,setInstallStatus,addInstallEntry,reopenInstall,formPosition,formReport,filterPositions,filterReportPosition,togglePriorityDetails,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,
  editPositionPrice,togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resetWorkReports,setFinanceMonth
 });
 async function syncWorkerPush(){
