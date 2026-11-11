@@ -47,6 +47,20 @@ module.exports=async function handler(req,res){
    const {data:people,error:pe2}=await db.from("profiles").select("id,full_name,role,is_active").in("id",idsPeople);if(pe2)throw pe2;
    return send(res,200,{tasks,updates,workers:people||[]});
   }
+  if(action==="reopen"){
+   if(p.role!=="admin")return send(res,403,{error:"Vetëm administratori mund ta rihapë një detyrë të përfunduar."});
+   const id=String(b.task_id||"");
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return send(res,400,{error:"Detyra nuk është e vlefshme."});
+   const {data:task,error:te}=await db.from("evo_priority_tasks").select("id,is_active").eq("id",id).maybeSingle();
+   if(te)throw te;if(!task)return send(res,404,{error:"Detyra nuk u gjet."});
+   if(task.is_active)return send(res,409,{error:"Kjo detyrë është tashmë aktive."});
+   const now=new Date().toISOString();
+   const {error:ue}=await db.from("evo_priority_task_updates").update({status:"new",accepted_at:null,started_at:null,completed_at:null,completion_comment:"",updated_at:now}).eq("task_id",id);
+   if(ue)throw ue;
+   const {data:reopened,error:re}=await db.from("evo_priority_tasks").update({is_active:true,claimed_by:null,claimed_at:null}).eq("id",id).eq("is_active",false).select("id,is_active,claimed_by,claimed_at").maybeSingle();
+   if(re)throw re;if(!reopened)return send(res,409,{error:"Detyra ndryshoi gjatë rihapjes. Rifresko panelin."});
+   return send(res,200,{ok:true,task:reopened});
+  }
   if(action==="create"){
    if(p.role!=="admin")return send(res,403,{error:"Vetëm administratori mund të krijojë detyra."});
    const title=String(b.title||"").trim(),description=String(b.description||"").trim(),location=String(b.location||"").trim();
