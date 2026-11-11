@@ -333,7 +333,7 @@ async function directorNoticeApi(payload){
 let directorNoticeTimer=null;
 async function loadDirectorNotices(force=false){
  const root=$("directorNoticesPanel");if(!root)return;
- // Mos e rindërto panelin gjatë shkrimit: ruaje formularin dhe draftin e drejtorit.
+ // Mos e rindërto panelin gjatë shkrimit: ruaje formularin dhe draftin aktual.
  if(!force&&$("directorNoticeCreate"))return;
  if(!directorNoticeTimer)directorNoticeTimer=setInterval(()=>{if(page==="dashboard"&&$("directorNoticesPanel"))loadDirectorNotices()},30000);
  if(!root.dataset.noticeBound){
