@@ -219,7 +219,7 @@ const bootEvoApp=()=>{
     const hadController=!!navigator.serviceWorker.controller;
     let reloaded=false;
     navigator.serviceWorker.addEventListener("controllerchange",()=>{
-     if(hadController&&!reloaded){reloaded=true;window.location.reload();}
+     if(!reloaded){reloaded=true;window.location.reload();}
     });
     const activateUpdate=()=>{if(registration.waiting)registration.waiting.postMessage({type:"EVO_SKIP_WAITING"});};
     activateUpdate();
