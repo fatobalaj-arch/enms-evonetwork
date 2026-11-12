@@ -963,7 +963,10 @@ function render(){
    '<div class="grid">'+stat("Projekte aktive",cache.projects.filter(x=>x.status==="active").length,"Projektet e regjistruara",admin()?"projects":"")+
    (admin()?stat("Pozicione në katalog",cache.positions.filter(x=>x.is_active!==false).length,"Katalogu qendror","positions"):"")+
    stat(admin()?"Punëtorë":"Raportet e mia",admin()?cache.profiles.filter(x=>x.role==="worker").length:mine.length,admin()?"Llogari punëtorësh":"Raportet e dërguara")+
-   (admin()?stat("Raporte në pritje",cache.reports.filter(r=>r.status==="pending").length,"Kërkojnë shqyrtim","reports"):"")+'</div>'+dashboardDetailHtml()+
+   (admin()?stat("Raporte në pritje",cache.reports.filter(r=>r.status==="pending").length,"Kërkojnë shqyrtim","reports"):"")+
+   (admin()?stat("Instalime të lira",cache.installations.filter(x=>x.status==="available").length,"Porosi për t’u marrë","installations"):"")+
+   (admin()?stat("Instalime në proces",cache.installations.filter(x=>["claimed","in_progress"].includes(x.status)).length,"Të marra nga punëtorët","installations"):"")+
+   (admin()?stat("Detyra prioritare aktive",cache.priorityTasks.filter(x=>x.is_active&&x.status!=="completed").length,"Ndërhyrje në rrjet","priorities"):"")+'</div>'+dashboardDetailHtml()+
    '<div class="card"><h3>Mirë se erdhe, '+esc(profile.full_name||session.user.email)+'</h3><p class="muted">'+(admin()?"Menaxho projektet, katalogun, punëtorët dhe miratimin e raporteve.":"Zgjidh projektin dhe pozicionet e realizuara për raportin ditor.")+'</p><button class="primary" onclick="go(\'reports\')">Hap raportet e punës</button></div>'+
 
    '<div id="directorNoticesPanel"></div>'+
