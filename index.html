@@ -987,7 +987,7 @@ function render(){
  }else if(page==="workers"){
   if(!admin()){v.innerHTML=msg("Nuk keni leje për këtë faqe.","error");return}
   v.innerHTML=shell("Punëtorët","Lista e plotë e punëtorëve aktivë dhe joaktivë. Mund t’i shtosh, ndryshosh ose çaktivizosh.",'<div class="row"><button type="button" id="workerRefreshBtn">↻ Rifresko listën</button><button type="button" class="primary" id="workerRegisterBtn">+ Regjistro punëtor</button></div>')+
-   '<div id="workerform"></div><div class="card tablewrap">'+workerTable()+'</div>';
+   '<div id="workerform"></div><div class="card worker-card">'+workerTable()+'</div>';
   $("workerRegisterBtn").addEventListener("click",()=>formWorker());
   $("workerRefreshBtn").addEventListener("click",async()=>{await refresh();go("workers")});
  }else if(page==="reports"){
@@ -1037,8 +1037,8 @@ function workerTable(){
  const active=workers.filter(x=>x.is_active!==false).length;
  const inactive=workers.length-active;
  if(!workers.length){const d=cache.workerDiagnostic||{};if(d.error)return empty("Gabim gjatë leximit të listës së punëtorëve: "+esc(d.error)+". Asnjë llogari nuk është fshirë. Ky është mesazhi real i serverit.");const detail=d.profile_count!==null&&d.profile_count!==undefined?" API lexoi "+d.profile_count+" profile dhe "+(d.worker_count??0)+" punëtorë. Rolet: "+JSON.stringify(d.role_counts||{}):" API nuk dha numër diagnostik.";return empty("Nuk ka punëtorë në listën e marrë nga API."+detail+" Kjo na tregon nëse problemi është te leximi nga databaza apo te shfaqja.");}
- return '<div class="row" style="justify-content:space-between;margin:4px 0 14px"><span class="muted">Gjithsej: <b>'+workers.length+'</b> · Aktivë: <b>'+active+'</b> · Joaktivë: <b>'+inactive+'</b></span><span class="small muted">Llogaritë ruhen edhe kur çaktivizohen.</span></div><table><thead><tr><th>Emri dhe mbiemri</th><th>Statusi</th><th>Veprime</th></tr></thead><tbody>'+
- workers.map(x=>'<tr><td><b>'+esc(x.full_name||"—")+'</b></td><td>'+pill(x.is_active!==false)+'</td><td><div class="actions"><button onclick="editWorker(\''+x.id+'\')">Ndrysho emrin</button><button onclick="resetWorkerPassword(\''+x.id+'\')">Ndrysho fjalëkalimin</button><button onclick="toggleWorker(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Rikthe në listë":"Hiq nga lista")+'</button><button class="danger" onclick="deleteWorker(\''+x.id+'\',\''+esc(x.full_name||"Punëtori")+'\')">Fshij përgjithmonë</button></div></td></tr>').join("")+'</tbody></table>';
+ return '<div class="row worker-summary" style="justify-content:space-between;margin:4px 0 14px"><span class="muted">Gjithsej: <b>'+workers.length+'</b> · Aktivë: <b>'+active+'</b> · Joaktivë: <b>'+inactive+'</b></span><span class="small muted">Llogaritë ruhen edhe kur çaktivizohen.</span></div><div class="worker-table"><table><thead><tr><th>Emri dhe mbiemri</th><th>Statusi</th><th>Veprime</th></tr></thead><tbody>'+
+ workers.map(x=>'<tr><td><b>'+esc(x.full_name||"—")+'</b></td><td>'+pill(x.is_active!==false)+'</td><td><div class="actions"><button onclick="editWorker(\''+x.id+'\')">Ndrysho emrin</button><button onclick="resetWorkerPassword(\''+x.id+'\')">Ndrysho fjalëkalimin</button><button onclick="toggleWorker(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Rikthe në listë":"Hiq nga lista")+'</button><button class="danger" onclick="deleteWorker(\''+x.id+'\',\''+esc(x.full_name||"Punëtori")+'\')">Fshij përgjithmonë</button></div></td></tr>').join("")+'</tbody></table></div>';
 }
 function shortWorkerPositionName(name){
  let s=String(name||"Pozicion").trim();
@@ -1464,3 +1464,23 @@ async function start(s){
 };
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bootEvoApp,{once:true});else bootEvoApp();
 </script></body></html>
+
+/* Mobile-first worker administration table: render each worker as a readable card */
+.worker-card{min-width:0;overflow:visible}
+.worker-table{width:100%;min-width:0;overflow-x:auto}
+.worker-table table{width:100%;min-width:650px}
+@media(max-width:850px){
+ .worker-card{padding:12px;overflow:visible}
+ .worker-summary{align-items:flex-start;gap:7px;flex-direction:column}
+ .worker-table{overflow:visible}
+ .worker-table table{display:block;width:100%;min-width:0;border-collapse:separate;border-spacing:0}
+ .worker-table thead{display:none}
+ .worker-table tbody{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+ .worker-table tr{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:14px;border:1px solid var(--line);border-radius:13px;background:rgba(5,14,29,.72);min-width:0}
+ .worker-table td{display:block;width:100%;min-width:0;padding:0;border:0;overflow-wrap:anywhere}
+ .worker-table td:first-child{font-size:16px;padding-bottom:5px}
+ .worker-table td:nth-child(2){display:flex;align-items:center}
+ .worker-table .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+ .worker-table .actions button{width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:11px 8px;font-size:13px;line-height:1.25}
+ .worker-table .actions button.danger{grid-column:1/-1}
+}
