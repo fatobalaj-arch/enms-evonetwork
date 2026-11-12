@@ -259,13 +259,26 @@ const bootEvoApp=()=>{
  if("serviceWorker" in navigator){
   const registerEvoUpdates=async()=>{
    try{
+    // Do not reload on the very first service-worker installation.
+    // A first controller claim is not an app update and must never clear a login form.
+    const hadController=!!navigator.serviceWorker.controller;
     const registration=await navigator.serviceWorker.register("/public-sw.js",{scope:"/",updateViaCache:"none"});
     let reloaded=false,checking=false;
+    const loginHasUnsavedInput=()=>{
+     const email=document.getElementById("email"),password=document.getElementById("password");
+     const active=document.activeElement;
+     return !!((email&&email.value)||(password&&password.value)||
+       (active&&(active.id==="email"||active.id==="password"||active.closest?.("#loginform"))));
+    };
     const activateUpdate=()=>{
      if(registration.waiting)registration.waiting.postMessage({type:"EVO_SKIP_WAITING"});
     };
     navigator.serviceWorker.addEventListener("controllerchange",()=>{
-     if(!reloaded){reloaded=true;window.location.reload();}
+     // Only reload for a genuine update to an already-controlled app.
+     // If credentials are being entered, let the current page finish safely;
+     // the new worker will serve the update on the next normal app opening.
+     if(!hadController||reloaded||loginHasUnsavedInput())return;
+     reloaded=true;window.location.reload();
     });
     registration.addEventListener("updatefound",()=>{
      const installing=registration.installing;
