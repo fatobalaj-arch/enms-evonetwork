@@ -1,0 +1,92 @@
+name: EVO quality gate
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+      - production-stable-*
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evo-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-checks:
+    name: Validate application files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate JSON configuration
+        run: |
+          set -euo pipefail
+          node -e "for (const f of ['package.json','manifest.json','vercel.json']) { JSON.parse(require('fs').readFileSync(f,'utf8')); console.log('Valid JSON:', f); }"
+
+      - name: Check API JavaScript syntax
+        run: |
+          set -euo pipefail
+          find api -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+
+      - name: Check inline application JavaScript syntax
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import subprocess
+          import tempfile
+
+          class InlineScripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.scripts = []
+                  self.current = None
+
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() == "script":
+                      attrs = dict(attrs)
+                      script_type = (attrs.get("type") or "").split(";", 1)[0].strip().lower()
+                      is_javascript = script_type in ("", "module", "text/javascript", "application/javascript")
+                      self.current = [] if is_javascript and not attrs.get("src") else None
+
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current.append(data)
+
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script" and self.current is not None:
+                      source = "".join(self.current)
+                      if source.strip():
+                          self.scripts.append(source)
+                      self.current = None
+
+          parser = InlineScripts()
+          parser.feed(Path("index.html").read_text(encoding="utf-8"))
+          if not parser.scripts:
+              raise SystemExit("No inline JavaScript found in index.html")
+          with tempfile.TemporaryDirectory() as directory:
+              for index, source in enumerate(parser.scripts, start=1):
+                  script = Path(directory) / f"inline-{index}.js"
+                  script.write_text(source, encoding="utf-8")
+                  subprocess.run(["node", "--check", str(script)], check=True)
+          print(f"Validated {len(parser.scripts)} inline JavaScript block(s).")
+          PY
+
+      - name: Check service worker JavaScript syntax
+        run: node --check public-sw.js
+
+      - name: Check patch whitespace
+        run: git diff --check
