@@ -96,7 +96,8 @@ module.exports=async function handler(req,res){
    const {data:row,error:re}=await db.from("evo_director_daily_report_status").select("id,status").eq("report_id",id).eq("worker_id",auth.user.id).maybeSingle();
    if(re)throw re;if(!row)return send(res,404,{error:"Njoftimi nuk u gjet për llogarinë tënde."});
    if(row.status==="completed")return send(res,200,{ok:true});
-   const {data:done,error:de}=await db.from("evo_director_daily_report_status").update({status:"completed",completed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",row.id).in("status",["pending","accepted"]).select("id").maybeSingle();
+   if(row.status!=="accepted")return send(res,409,{error:"Së pari duhet ta marrësh përsipër njoftimin."});
+   const {data:done,error:de}=await db.from("evo_director_daily_report_status").update({status:"completed",completed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",row.id).eq("status","accepted").select("id").maybeSingle();
    if(de)throw de;if(!done)return send(res,409,{error:"Njoftimi është ndryshuar. Rifresko panelin."});
    return send(res,200,{ok:true});
   }
