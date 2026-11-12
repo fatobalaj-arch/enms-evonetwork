@@ -83,8 +83,11 @@ module.exports=async function handler(req,res){
     if(!claimed)return send(res,409,{error:"Një punëtor tjetër e mori i pari. Rifresko njoftimet."});
    }
    const {data:accepted,error:statusError}=await db.from("evo_director_daily_report_status").update({status:"accepted",updated_at:new Date().toISOString()}).eq("id",assignment.id).in("status",["pending","accepted"]).select("id").maybeSingle();
-   if(statusError)throw statusError;
-   if(!accepted)return send(res,409,{error:"Njoftimi u mor përsipër, por statusi nuk u përditësua. Rifresko panelin."});
+   if(statusError||!accepted){
+    await db.from("evo_director_daily_reports").update({claimed_by:null,claimed_at:null}).eq("id",id).eq("claimed_by",auth.user.id);
+    if(statusError)throw statusError;
+    return send(res,409,{error:"Njoftimi nuk u përditësua. Rifresko panelin dhe provo përsëri."});
+   }
    return send(res,200,{ok:true,claimed_by:auth.user.id});
   }
   if(action==="complete"){
