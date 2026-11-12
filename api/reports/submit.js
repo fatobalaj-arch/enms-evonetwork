@@ -1,4 +1,5 @@
 const { createClient } = require("@supabase/supabase-js");
+const webpush = require("web-push");
 
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -131,7 +132,60 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: "Pozicionet nuk u ruajtën; raporti u anulua pa lënë raport bosh.", diagnostic_code: itemsError.code || "REPORT_ITEMS_INSERT_FAILED" });
     }
 
-    return res.status(201).json({ ok: true, report_id: report.id });
+    // Notify every active director immediately after the complete report is saved.
+    // Push delivery is best-effort: a notification failure must never undo a valid report.
+    let pushSent = 0, pushFailed = 0, directorsWithoutSubscription = 0;
+    if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT) {
+      try {
+        webpush.setVapidDetails(process.env.VAPID_SUBJECT, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+        const [{ data: workerProfile }, { data: directors, error: directorsError }] = await Promise.all([
+          admin.from("profiles").select("full_name").eq("id", authData.user.id).maybeSingle(),
+          admin.from("profiles").select("id").eq("role", "admin").eq("is_active", true)
+        ]);
+        if (directorsError) throw directorsError;
+        const directorIds = (directors || []).map(d => d.id);
+        if (directorIds.length) {
+          const { data: subscriptions, error: subscriptionsError } = await admin
+            .from("push_subscriptions").select("id,user_id,subscription").in("user_id", directorIds);
+          if (subscriptionsError) throw subscriptionsError;
+          const targets = subscriptions || [];
+          const subscribed = new Set(targets.map(s => s.user_id));
+          directorsWithoutSubscription = directorIds.filter(id => !subscribed.has(id)).length;
+          const workerName = workerProfile?.full_name || authData.user.email || "Punëtori";
+          const payload = JSON.stringify({
+            title: "EVO – Raport i ri i punës",
+            body: workerName + " dërgoi raportin për " + reportDate + (project.name ? " · " + project.name : ""),
+            url: "/?page=reports",
+            tag: "evo-report-" + report.id
+          });
+          for (const target of targets) {
+            try {
+              await webpush.sendNotification(target.subscription, payload);
+              pushSent++;
+            } catch (pushError) {
+              pushFailed++;
+              if (pushError.statusCode === 404 || pushError.statusCode === 410) {
+                await admin.from("push_subscriptions").delete().eq("id", target.id);
+              }
+              console.error("[ENMS report push delivery]", { statusCode: pushError.statusCode, message: pushError.message });
+            }
+          }
+        }
+      } catch (pushError) {
+        pushFailed++;
+        console.error("[ENMS report push]", { message: pushError?.message, code: pushError?.code });
+      }
+    } else {
+      console.error("[ENMS report push] VAPID environment variables are missing.");
+    }
+
+    return res.status(201).json({
+      ok: true,
+      report_id: report.id,
+      notifications_sent: pushSent,
+      notifications_failed: pushFailed,
+      directors_without_subscription: directorsWithoutSubscription
+    });
   } catch (error) {
     console.error("[ENMS report submit unexpected]", { message: error?.message, stack: error?.stack });
     return res.status(500).json({ error: "Gabim i brendshëm gjatë ruajtjes së raportit. Provo përsëri; nëse përsëritet, njofto administratorin.", diagnostic_code: "REPORT_SUBMIT_UNEXPECTED" });
