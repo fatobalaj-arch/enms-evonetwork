@@ -1302,7 +1302,7 @@ Object.assign(window,{
  editPositionPrice,togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resetWorkReports,setFinanceMonth
 });
 async function syncWorkerPush(){
- if(!profile||profile.role!=="worker")return;
+ if(!profile||!["worker","admin"].includes(profile.role))return;
  const pushButton=$("enablePushBtn");if(pushButton){pushButton.classList.remove("hidden");pushButton.disabled=false;pushButton.textContent="🔔 Aktivizo njoftimet"}
  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)||Notification.permission!=="granted")return;
  try{
@@ -1361,11 +1361,11 @@ async function startSession(s){
   $("who").textContent=admin()?s.user.email:"";
   $("topUser").textContent=data.full_name||(admin()?s.user.email:"");
   $("rolepill").textContent=data.role==="admin"?"ADMINISTRATOR":"PUNËTOR";
-  $("enablePushBtn").classList.toggle("hidden",data.role!=="worker");
+  $("enablePushBtn").classList.remove("hidden");
   $("adminnav").classList.toggle("hidden",!admin());$("positionsNav").classList.toggle("hidden",!admin());
   go(evoLandingPage());
   refresh().catch(error=>console.error("[EVO session refresh]",error));
-  if(data.role==="worker")syncWorkerPush().catch(error=>console.error("[EVO push]",error));
+  syncWorkerPush().catch(error=>console.error("[EVO push]",error));
  }catch(err){console.error("[EVO startSession]",err);
   if(profile){
    $("auth").classList.add("hidden");$("app").classList.remove("hidden");
