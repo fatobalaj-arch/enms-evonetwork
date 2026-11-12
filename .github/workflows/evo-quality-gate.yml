@@ -1,0 +1,47 @@
+name: EVO quality gate
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+      - production-stable-*
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evo-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-checks:
+    name: Validate application files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate JSON configuration
+        run: |
+          set -euo pipefail
+          node -e "for (const f of ['package.json','manifest.json','vercel.json']) { JSON.parse(require('fs').readFileSync(f,'utf8')); console.log('Valid JSON:', f); }"
+
+      - name: Check API JavaScript syntax
+        run: |
+          set -euo pipefail
+          find api -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+
+      - name: Check service worker JavaScript syntax
+        run: node --check public-sw.js
+
+      - name: Check patch whitespace
+        run: git diff --check
