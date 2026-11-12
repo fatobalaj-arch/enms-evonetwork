@@ -237,9 +237,18 @@ html[data-evo-theme="light"] .brand-mark{width:100%;height:100%;object-fit:cover
  .worker-table .actions button{width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:11px 8px;font-size:13px;line-height:1.25}
  .worker-table .actions button.danger{grid-column:1/-1}
 }
+
+.report-archive-title,.report-archive-result-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.report-archive-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 12px}
+.report-archive-filters .field{min-width:0}
+.report-archive-filters input,.report-archive-filters select{width:100%;min-width:0}
+.report-archive-quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.report-archive-result-head{align-items:center;margin:12px 0}
+@media(max-width:850px){.report-archive-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.report-archive-title{flex-direction:column}}
+@media(max-width:480px){.report-archive-filters{grid-template-columns:minmax(0,1fr)}.report-archive-quick button{flex:1 1 100%}.report-archive-result-head{align-items:flex-start;flex-direction:column}}
 </style></head><body>
 <div id="auth" class="auth"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><h1>Hyr në EVO</h1><p class="muted">Menaxhimi i projekteve dhe raporteve të punës.</p><div id="authmsg"></div><form id="loginform"><div class="field"><label>Emaili ose emri dhe mbiemri</label><input id="email" type="text" required autocomplete="username" placeholder="p.sh. fatobalaj@gmail.com"></div><div class="field"><label>Fjalëkalimi</label><input id="password" type="password" required autocomplete="current-password"></div><button class="primary" style="width:100%">Hyr në sistem</button></form><p class="loginhint">Hyr me emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p><button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button><form id="signupform" class="hidden"><div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div><div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div><button class="primary" style="width:100%">Krijo llogarinë</button><button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button></form></div></div>
-<div id="app" class="app hidden"><aside id="sidebar" class="side"><div class="brand"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><div class="navlabel">PUNA</div><nav class="nav" id="nav"><button data-page="dashboard" class="active"><i class="navicon">▦</i><span>Paneli kryesor</span></button><button data-page="reports"><i class="navicon">▤</i><span>Raportet e punës</span></button><button data-page="priorities"><i class="navicon">!</i><span>Detyrat prioritare</span></button><button data-page="installations"><i class="navicon">⌂</i><span>Instalimet</span></button><button data-page="projects"><i class="navicon">⌂</i><span>Projektet</span></button><button id="positionsNav" data-page="positions"><i class="navicon">▣</i><span>Katalogu i pozicioneve</span></button><div id="adminnav"><div class="navlabel">ADMINISTRIMI</div><button data-page="workers"><i class="navicon">♙</i><span>Punëtorët</span></button><button data-page="finances"><i class="navicon">€</i><span>Raportet Financiare</span></button></div></nav><section class="theme-switcher"><div class="navlabel">PERSONALIZIMI</div><button type="button" id="themeToggle" class="theme-toggle" aria-expanded="false"><span class="theme-toggle-icon">◐</span><span>Ndrysho themes</span><span class="theme-chevron">⌄</span></button><div id="themeChoices" class="theme-choices hidden"><button type="button" class="theme-option" data-theme-choice="midnight"><span class="theme-swatch midnight-swatch"></span><span><b>EVO Fiber</b><small>Blu e thellë · cyan · e kuqe</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="light"><span class="theme-swatch light-swatch"></span><span><b>EVO Light</b><small>Variantë e ndritshme me ngjyrat EVO</small></span><span class="theme-check"></span></button></div></section><div class="sidefoot"><div id="who" class="small muted"></div><button type="button" id="changePasswordNav" style="width:100%;margin-top:12px" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button><button id="logout" style="width:100%;margin-top:8px">Dil nga llogaria</button></div></aside><main class="main"><header class="top"><div class="row"><button class="mobilemenu" id="menuBtn">☰</button><b id="topTitle">Paneli kryesor</b></div><div class="row"><span id="rolepill" class="pill"></span><span id="topUser" class="small muted"></span><span class="evo-top-signature">by: fatos balaj</span><button id="enablePushBtn" type="button" class="hidden" style="padding:8px 10px" onclick="enablePushNotifications()">🔔 Aktivizo njoftimet</button></div></header><section class="content" id="view"></section></main></div>
+<div id="app" class="app hidden"><aside id="sidebar" class="side"><div class="brand"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><div class="navlabel">PUNA</div><nav class="nav" id="nav"><button data-page="dashboard" class="active"><i class="navicon">▦</i><span>Paneli kryesor</span></button><button data-page="reports"><i class="navicon">▤</i><span>Arkivi i raporteve</span></button><button data-page="priorities"><i class="navicon">!</i><span>Detyrat prioritare</span></button><button data-page="installations"><i class="navicon">⌂</i><span>Instalimet</span></button><button data-page="projects"><i class="navicon">⌂</i><span>Projektet</span></button><button id="positionsNav" data-page="positions"><i class="navicon">▣</i><span>Katalogu i pozicioneve</span></button><div id="adminnav"><div class="navlabel">ADMINISTRIMI</div><button data-page="workers"><i class="navicon">♙</i><span>Punëtorët</span></button><button data-page="finances"><i class="navicon">€</i><span>Raportet Financiare</span></button></div></nav><section class="theme-switcher"><div class="navlabel">PERSONALIZIMI</div><button type="button" id="themeToggle" class="theme-toggle" aria-expanded="false"><span class="theme-toggle-icon">◐</span><span>Ndrysho themes</span><span class="theme-chevron">⌄</span></button><div id="themeChoices" class="theme-choices hidden"><button type="button" class="theme-option" data-theme-choice="midnight"><span class="theme-swatch midnight-swatch"></span><span><b>EVO Fiber</b><small>Blu e thellë · cyan · e kuqe</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="light"><span class="theme-swatch light-swatch"></span><span><b>EVO Light</b><small>Variantë e ndritshme me ngjyrat EVO</small></span><span class="theme-check"></span></button></div></section><div class="sidefoot"><div id="who" class="small muted"></div><button type="button" id="changePasswordNav" style="width:100%;margin-top:12px" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button><button id="logout" style="width:100%;margin-top:8px">Dil nga llogaria</button></div></aside><main class="main"><header class="top"><div class="row"><button class="mobilemenu" id="menuBtn">☰</button><b id="topTitle">Paneli kryesor</b></div><div class="row"><span id="rolepill" class="pill"></span><span id="topUser" class="small muted"></span><span class="evo-top-signature">by: fatos balaj</span><button id="enablePushBtn" type="button" class="hidden" style="padding:8px 10px" onclick="enablePushNotifications()">🔔 Aktivizo njoftimet</button></div></header><section class="content" id="view"></section></main></div>
 <script>
 const bootEvoApp=()=>{
  // EVO automatic PWA updates:
@@ -988,7 +997,7 @@ function render(){
 
    '<div id="directorNoticesPanel"></div>'+
    (!admin()?workerPriorityPanelHtml():"")+
-   (admin()?'<section class="card recent-reports-section"><div class="recent-section-heading"><div><h3>Raportet e fundit</h3><p class="muted small">Përmbledhje e raporteve më të reja të punëtorëve</p></div><button type="button" onclick="go(\'reports\')">Shiko të gjitha <span aria-hidden="true">→</span></button></div>'+recentReportCards(mine.slice(0,6))+'</section>':"");
+   "");
   if(dashboardRefreshTimer)clearInterval(dashboardRefreshTimer);
   // Keep dashboard counters and recent reports fresh without a duplicate inbox card.
   if(admin())dashboardRefreshTimer=setInterval(()=>{if(page==="dashboard"&&!$("directorNoticeCreate"))refresh().catch(e=>console.error("[EVO dashboard refresh]",e))},30000);
@@ -1011,8 +1020,9 @@ function render(){
   $("workerRegisterBtn").addEventListener("click",()=>formWorker());
   $("workerRefreshBtn").addEventListener("click",async()=>{await refresh();go("workers")});
  }else if(page==="reports"){
-  v.innerHTML=shell("Raportet e punës",admin()?"Shqyrto dhe mirato raportet e ekipeve.":"Regjistro realizimet ditore. Pas dërgimit, raporti kalon te administratori dhe nuk shfaqet më në profilin tënd.",admin()?'<div class="row"><button class="primary" onclick="formReport()">+ Raport i ri</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':'<button class="primary" onclick="formReport()">+ Raport i ri</button>')+
-   '<div id="reportform"></div>'+(admin()?'<div class="card tablewrap">'+reportTable(cache.reports)+'</div>':'<div class="card"><h3>Raportet e dërguara</h3><p class="muted">Raportet e konfirmuara dërgohen drejtpërdrejt te administratori. Pas dërgimit hiqen nga kjo rubrikë dhe nuk mund të ndryshohen nga punëtori. Për historikun dhe miratimin, kontakto administratorin.</p></div>');
+  v.innerHTML=shell(admin()?"Arkivi i raporteve ditore":"Raportet e punës",admin()?"Kërko raportet sipas datës, punëtorit ose projektit. Historiku ruhet dhe nuk zë panelin kryesor.":"Regjistro realizimet ditore. Pas dërgimit, raporti kalon te administratori.",admin()?'<div class="row"><button class="primary" onclick="formReport()">+ Raport i ri</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':'<button class="primary" onclick="formReport()">+ Raport i ri</button>')+
+   '<div id="reportform"></div>'+(admin()?reportArchiveHtml():'<div class="card"><h3>Raportet e dërguara</h3><p class="muted">Raportet e konfirmuara dërgohen te administratori. Për historikun dhe miratimin, kontakto administratorin.</p></div>');
+  if(admin())renderReportArchive();
  }else if(page==="finances"){
   if(!admin()){v.innerHTML=msg("Raporti financiar është vetëm për administratorin.","error");return}
   v.innerHTML=shell("Raporti financiar","Përmbledhja mujore e të hyrave, TVSH-së, marrëveshjes dhe shpenzimeve.")+financeSummary();
@@ -1081,6 +1091,39 @@ function shortWorkerPositionName(name){
  s=s.replace(/\s+/g," ").trim();
  if(s.length>46)s=s.slice(0,43).replace(/[\s,;:.\-]+$/,"")+"…";
  return s;
+}
+
+let reportArchiveFrom="",reportArchiveTo="",reportArchiveWorker="",reportArchiveQuery="";
+function reportArchiveHtml(){
+ const workers=cache.profiles.filter(p=>p.role==="worker").sort((a,b)=>String(a.full_name||a.email||"").localeCompare(String(b.full_name||b.email||""),"sq"));
+ return '<section class="card report-archive-card"><div class="report-archive-title"><div><h3>📁 Arkivi i raporteve</h3><p class="muted small">Raportet ruhen sipas datës dhe punëtorit. Zgjidh periudhën për të parë historikun.</p></div><span class="pill green">'+cache.reports.length+' raporte</span></div><div class="report-archive-filters"><div class="field"><label for="reportArchiveFrom">Nga data</label><input id="reportArchiveFrom" type="date" value="'+esc(reportArchiveFrom)+'" onchange="reportArchiveFrom=this.value;renderReportArchive()"></div><div class="field"><label for="reportArchiveTo">Deri më</label><input id="reportArchiveTo" type="date" value="'+esc(reportArchiveTo)+'" onchange="reportArchiveTo=this.value;renderReportArchive()"></div><div class="field"><label for="reportArchiveWorker">Punëtori</label><select id="reportArchiveWorker" onchange="reportArchiveWorker=this.value;renderReportArchive()"><option value="">Të gjithë punëtorët</option>'+workers.map(w=>'<option value="'+esc(w.id)+'" '+(reportArchiveWorker===w.id?'selected':'')+'>'+esc(w.full_name||w.email||"Punëtor")+'</option>').join("")+'</select></div><div class="field"><label for="reportArchiveQuery">Kërko projekt / pozicion</label><input id="reportArchiveQuery" type="search" value="'+esc(reportArchiveQuery)+'" placeholder="p.sh. Rahovica, ADSS..." oninput="reportArchiveQuery=this.value;renderReportArchive()"></div></div><div class="report-archive-quick"><button type="button" onclick="setReportArchiveRange(7)">7 ditët e fundit</button><button type="button" onclick="setReportArchiveRange(30)">30 ditët e fundit</button><button type="button" onclick="clearReportArchiveFilters()">Pastro filtrat</button></div><div id="reportArchiveResults" aria-live="polite"></div></section>';
+}
+function reportArchiveToday(){
+ return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+}
+function setReportArchiveRange(days){
+ const end=reportArchiveToday(),d=new Date(end+"T12:00:00+01:00");d.setDate(d.getDate()-Math.max(0,days-1));
+ reportArchiveFrom=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+ reportArchiveTo=end;renderReportArchive();
+}
+function clearReportArchiveFilters(){reportArchiveFrom="";reportArchiveTo="";reportArchiveWorker="";reportArchiveQuery="";renderReportArchive()}
+function renderReportArchive(){
+ const root=document.getElementById("reportArchiveResults");if(!root)return;
+ const q=reportArchiveQuery.trim().toLocaleLowerCase("sq");
+ const filtered=cache.reports.filter(r=>{
+  const date=String(r.report_date||"");
+  if(reportArchiveFrom&&date<reportArchiveFrom)return false;
+  if(reportArchiveTo&&date>reportArchiveTo)return false;
+  if(reportArchiveWorker&&r.worker_id!==reportArchiveWorker)return false;
+  if(q){
+   const worker=cache.profiles.find(p=>p.id===r.worker_id),project=cache.projects.find(p=>p.id===r.project_id);
+   const details=cache.items.filter(i=>i.report_id===r.id).map(i=>cache.positions.find(p=>p.id===i.position_id)?.name||"").join(" ");
+   const hay=[worker?.full_name,worker?.email,project?.name,r.description,details,r.report_date].join(" ").toLocaleLowerCase("sq");
+   if(!hay.includes(q))return false;
+  }
+  return true;
+ }).sort((a,b)=>String(b.report_date||"").localeCompare(String(a.report_date||""))||String(b.created_at||"").localeCompare(String(a.created_at||"")));
+ root.innerHTML='<div class="report-archive-result-head"><b>'+filtered.length+' raport(e) të gjetura</b><span class="small muted">'+(reportArchiveFrom||"Fillimi")+' – '+(reportArchiveTo||"Sot")+'</span></div>'+reportTable(filtered);
 }
 function reportTable(list){
  if(!list.length)return empty("Nuk ka raporte ende.");
