@@ -103,6 +103,18 @@ th,td{border-bottom-color:rgba(226,28,43,.6)}
 .recent-report-worker span{font-size:10px;letter-spacing:.8px;font-weight:800;color:var(--muted)}
 .recent-report-worker b{font-size:13px}
 .recent-report-detail{font-size:13px;line-height:1.5;color:#d3d8e0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.recent-report-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.recent-report-actions button{font-size:12px;padding:9px 11px}
+.evo-report-modal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.78);backdrop-filter:blur(5px)}
+.evo-report-modal-panel{width:min(620px,100%);max-height:min(88dvh,850px);overflow:auto;background:#080d18;border:1px solid var(--cyan);border-radius:16px;padding:19px;box-shadow:0 18px 60px rgba(0,0,0,.55)}
+.evo-report-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.evo-report-modal-head h3{margin:0 0 5px}
+.evo-report-modal-items{display:grid;gap:8px;margin:14px 0}
+.evo-report-modal-item{padding:11px;border:1px solid rgba(120,160,190,.25);border-radius:10px;background:rgba(255,255,255,.035)}
+.evo-report-modal-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+.evo-report-modal-actions button{flex:1 1 130px}
+@media(max-width:850px){.recent-report-actions button{flex:1 1 100%}.evo-report-modal{padding:10px}.evo-report-modal-panel{padding:15px}}
+
 @media(max-width:850px){
  .recent-reports-section{padding:16px}
  .recent-section-heading{align-items:flex-start}
@@ -1062,6 +1074,27 @@ function reportTable(list){
  }).join("")+'</tbody></table></div>';
 }
 
+function showRecentReport(id){
+ const r=cache.reports.find(x=>x.id===id);
+ if(!r){alert("Raporti nuk u gjet. Rifresko listën dhe provo përsëri.");return}
+ const items=cache.items.filter(i=>i.report_id===r.id);
+ const project=cache.projects.find(p=>p.id===r.project_id);
+ const worker=cache.profiles.find(p=>p.id===r.worker_id);
+ const rows=items.map(i=>{const p=cache.positions.find(x=>x.id===i.position_id);return '<div class="evo-report-modal-item"><b>'+esc(p?.name||"Pozicion")+'</b><div class="muted small">'+esc(String(i.quantity??"—"))+' '+esc(i.unit||p?.unit||"")+'</div></div>'}).join("");
+ document.getElementById("evoRecentReportModal")?.remove();
+ const modal=document.createElement("div");modal.id="evoRecentReportModal";modal.className="evo-report-modal";
+ modal.innerHTML='<section class="evo-report-modal-panel" role="dialog" aria-modal="true" aria-labelledby="evoRecentReportTitle"><div class="evo-report-modal-head"><div><h3 id="evoRecentReportTitle">Detajet e raportit</h3><div class="muted small">'+esc(r.report_date||"—")+' · '+esc(project?.name||"Pa projekt")+'</div></div><button type="button" aria-label="Mbyll" id="evoRecentReportClose">✕</button></div><div class="recent-report-worker"><span>PUNËTORI</span><b>'+esc(worker?.full_name||worker?.email||"—")+'</b></div><div><b>Statusi:</b> '+pill(r.status||"pending")+'</div><h4>Pozicionet e realizuara</h4><div class="evo-report-modal-items">'+(rows||'<p class="muted">Nuk ka pozicione të regjistruara.</p>')+'</div>'+(r.description?'<h4>Përshkrimi / shënimi</h4><p>'+esc(r.description)+'</p>':"")+'<div class="evo-report-modal-actions">'+(admin()&&r.status==="pending"?'<button type="button" class="primary" id="evoRecentApprove">Mirato raportin</button><button type="button" class="danger" id="evoRecentReject">Refuzo raportin</button>':"")+'<button type="button" id="evoRecentReportDone">Mbyll</button></div></section>';
+ document.body.appendChild(modal);
+ const close=()=>modal.remove();
+ modal.querySelector("#evoRecentReportClose").onclick=close;modal.querySelector("#evoRecentReportDone").onclick=close;
+ modal.addEventListener("click",e=>{if(e.target===modal)close()});
+ modal.querySelector("#evoRecentApprove")?.addEventListener("click",()=>reviewRecentReport(id,"approved"));
+ modal.querySelector("#evoRecentReject")?.addEventListener("click",()=>reviewRecentReport(id,"rejected"));
+}
+function reviewRecentReport(id,statusValue){
+ document.getElementById("evoRecentReportModal")?.remove();
+ reviewReport(id,statusValue);
+}
 function recentReportCards(list){
  if(!list.length)return empty("Nuk ka raporte të fundit.");
  return '<div class="recent-reports">'+list.map(r=>{
@@ -1069,7 +1102,8 @@ function recentReportCards(list){
   const project=cache.projects.find(p=>p.id===r.project_id);
   const worker=cache.profiles.find(p=>p.id===r.worker_id);
   const detail=items.map(i=>{const p=cache.positions.find(x=>x.id===i.position_id);return (p?.name||"Pozicion")+": "+i.quantity+" "+(i.unit||p?.unit||"");}).join(" • ");
-  return '<article class="recent-report"><div class="recent-report-head"><div><div class="recent-report-date">'+esc(r.report_date||"—")+'</div><div class="recent-report-project">'+esc(project?.name||"Pa projekt")+'</div></div>'+pill(r.status||"pending")+'</div><div class="recent-report-worker"><span>PUNËTORI</span><b>'+esc(worker?.full_name||worker?.email||"—")+'</b></div><div class="recent-report-detail">'+esc(detail||r.description||"Pa përshkrim")+'</div></article>';
+  const actions='<div class="recent-report-actions"><button type="button" onclick="showRecentReport(\''+r.id+'\')">Lexo raportin</button>'+(admin()&&r.status==="pending"?'<button type="button" class="primary" onclick="reviewRecentReport(\''+r.id+'\',\'approved\')">Mirato</button><button type="button" class="danger" onclick="reviewRecentReport(\''+r.id+'\',\'rejected\')">Refuzo</button>':"")+'</div>';
+  return '<article class="recent-report"><div class="recent-report-head"><div><div class="recent-report-date">'+esc(r.report_date||"—")+'</div><div class="recent-report-project">'+esc(project?.name||"Pa projekt")+'</div></div>'+pill(r.status||"pending")+'</div><div class="recent-report-worker"><span>PUNËTORI</span><b>'+esc(worker?.full_name||worker?.email||"—")+'</b></div><div class="recent-report-detail">'+esc(detail||r.description||"Pa përshkrim")+'</div>'+actions+'</article>';
  }).join("")+'</div>';
 }
 
@@ -1317,7 +1351,7 @@ async function reviewReport(id,statusValue){
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
  syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,setInstallStatus,addInstallEntry,reopenInstall,formPosition,formReport,filterPositions,filterReportPosition,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,togglePriorityTaskDetails,handlePriorityTaskAction,
- editPositionPrice,togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resetWorkReports,setFinanceMonth
+ editPositionPrice,togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,showRecentReport,reviewRecentReport,resetWorkReports,setFinanceMonth
 });
 async function syncWorkerPush(){
  if(!profile||!["worker","admin"].includes(profile.role))return;
