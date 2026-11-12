@@ -17,7 +17,7 @@ The GitHub Actions workflow `.github/workflows/evo-quality-gate.yml` runs on pul
 - JavaScript syntax for API handlers and the service worker;
 - patch whitespace.
 
-These are static checks. They do not replace browser testing, worker-account testing, permission testing, or end-to-end checks against a separate test database.
+The workflow also checks inline JavaScript blocks embedded in `index.html`. These are static checks. They do not replace browser testing, worker-account testing, permission testing, or end-to-end checks against a separate test database.
 
 ## Existing monthly database export
 
@@ -50,6 +50,14 @@ The workflow currently sends the archive to the address configured inside that w
 - Test director and worker journeys on phones, including installation claims, priority tasks, daily reports, and navigation.
 - Confirm the installed PWA receives the new version and does not keep stale cached assets.
 - Keep the previous production deployment available for rollback.
+
+## Read-only production audit (2026-11-12)
+
+- The live Supabase project reports 16 applied migration-history entries, while the current stable Git branch contains 9 migration SQL files. The repository and database migration histories are not aligned. Do not run `db push`, apply migrations, or rewrite migration history until every missing migration is recovered or otherwise accounted for and reviewed.
+- The Supabase security advisor reports 14 public tables with RLS enabled and no policies. A read-only grant audit showed those tables currently have privileges only for `postgres` and `service_role`, not `authenticated`. This appears consistent with server-only access, so do not add client grants or broad policies just to silence the advisor.
+- The advisor flags `public.evo_reset_work_reports(text)` and `public.is_admin()` as SECURITY DEFINER functions executable by authenticated users. Their current function bodies were inspected: both check the signed-in user's active admin profile; the report-reset function archives current reports before deleting them. Keep these internal checks intact. Consider restricting direct RPC execution only after confirming the app's legitimate call paths, especially if the app uses `is_admin()` in RLS policies.
+- Supabase Auth leaked-password protection is currently disabled. Enable it in the Supabase Auth password/security settings after confirming the intended password policy and user impact.
+- The performance advisor reports unused indexes. Do not drop them based only on this snapshot; usage statistics may reset and some indexes may support infrequent but important workflows.
 
 ## Current known follow-up work
 
