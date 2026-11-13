@@ -22,7 +22,7 @@ const identityKey=o=>{
 const prepareRows=(orders,batchId,uid,publishedAt)=>{
  const seen=new Set(),rows=[],withinDuplicates=[];
  for(const o of orders){
-  const row={batch_id:batchId||null,customer_name:clean(o.customer_name,200),address:clean(o.address,500),area:clean(o.area,200),phone:clean(o.phone,60),ott_username:clean(o.ott_username,200)||null,ott_code:clean(o.ott_code,200)||null,modem_code:clean(o.modem_code,100)||null,created_by:uid,published_at:publishedAt||null};
+  const row={batch_id:batchId||null,external_order_no:clean(o.external_order_no,120)||null,customer_name:clean(o.customer_name,200),address:clean(o.address,500),area:clean(o.area,200),phone:clean(o.phone,60),service_type:clean(o.service_type,120)||"Internet + TV",ott_username:clean(o.ott_username,200)||null,ott_code:clean(o.ott_code,200)||null,modem_code:clean(o.modem_code,100)||null,lc:clean(o.lc,200)||null,username:clean(o.username,200)||null,created_by:uid,published_at:publishedAt||null};
   if(row.customer_name.length<2)throw new Error("Çdo porosi duhet të ketë emrin e klientit.");
   row.identity_key=identityKey(row);
   if(seen.has(row.identity_key)){withinDuplicates.push(row.customer_name);continue}
@@ -124,13 +124,14 @@ module.exports=async function handler(req,res){
    if(!admin)return send(res,403,{error:"Vetëm drejtori mund të ndryshojë instalimin."});
    const id=clean(b.installation_id,60);
    if(!/^[0-9a-f-]{36}$/i.test(id))return send(res,400,{error:"Instalimi nuk është i vlefshëm."});
-   const next={customer_name:clean(b.customer_name,200),area:clean(b.area,200),address:clean(b.address,500),phone:clean(b.phone,60),modem_code:clean(b.modem_code,100)||null,ott_username:clean(b.ott_username,200)||null,ott_code:clean(b.ott_code,200)||null};
+   const next={external_order_no:clean(b.external_order_no,120)||null,customer_name:clean(b.customer_name,200),area:clean(b.area,200),address:clean(b.address,500),phone:clean(b.phone,60),service_type:clean(b.service_type,120)||"Internet + TV",modem_code:clean(b.modem_code,100)||null,ott_username:clean(b.ott_username,200)||null,ott_code:clean(b.ott_code,200)||null,lc:clean(b.lc,200)||null,username:clean(b.username,200)||null};
    if(next.customer_name.length<2)return send(res,400,{error:"Emri i klientit duhet të ketë së paku 2 karaktere."});
    const nextIdentity=identityKey(next);
    const {data:updated,error}=await db.rpc("evo_admin_edit_installation",{
     p_installation_id:id,p_admin_id:uid,p_customer_name:next.customer_name,p_area:next.area,
     p_address:next.address,p_phone:next.phone,p_modem_code:next.modem_code,
-    p_ott_username:next.ott_username,p_ott_code:next.ott_code,p_identity_key:nextIdentity
+    p_ott_username:next.ott_username,p_ott_code:next.ott_code,p_identity_key:nextIdentity,
+    p_external_order_no:next.external_order_no,p_service_type:next.service_type,p_lc:next.lc,p_username:next.username
    });
    if(error)return send(res,error.message?.includes("identifikojnë")?409:400,{error:error.message||"Ndryshimi nuk u ruajt."});
    return send(res,200,{order:updated,history_saved:true});
