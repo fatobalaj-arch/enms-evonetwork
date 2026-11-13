@@ -165,7 +165,6 @@ async function refresh(){
   cache.projects=projects;cache.positions=positions;cache.reports=reports;cache.items=items;
   if(profile?.role==="worker"){try{localStorage.setItem("evo_report_options_v1:"+session.user.id,JSON.stringify({projects:projects.filter(p=>p.status==="active"),positions:positions.filter(p=>p.is_active!==false),saved_at:new Date().toISOString()}))}catch(_){} }
   if(admin()){
-   // Load only the datasets used by EVO; team and vehicle modules are retired.
    const {data:authSession}=await db.auth.getSession();
    if(!authSession?.session?.access_token)throw new Error("Sesioni i administratorit skadoi. Hyr përsëri.");
    const headers={"Content-Type":"application/json","Authorization":"Bearer "+authSession.session.access_token};
