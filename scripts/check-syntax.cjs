@@ -55,7 +55,7 @@ for (const relative of ["package.json", "manifest.json", "vercel.json"]) {
 const htmlPath = path.join(root, "index.html");
 if (fs.existsSync(htmlPath)) {
   const html = fs.readFileSync(htmlPath, "utf8");
-  const pattern = /<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi;
+  const pattern = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
   let match;
   let inlineCount = 0;
   let externalCount = 0;
@@ -63,10 +63,10 @@ if (fs.existsSync(htmlPath)) {
   while ((match = pattern.exec(html)) !== null) {
     const attributes = match[1] || "";
     const source = match[2] || "";
-    const srcMatch = attributes.match(/\\bsrc\\s*=\\s*(["'])(.*?)\\1/i);
+    const srcMatch = attributes.match(/\bsrc\s*=\s*(["'])(.*?)\1/i);
     if (srcMatch) {
       const src = srcMatch[2];
-      if (/^(https?:)?\\/\\//i.test(src) || src.startsWith("data:")) continue;
+      if (/^(https?:)?\/\//i.test(src) || src.startsWith("data:")) continue;
       const localPath = path.resolve(root, "." + (src.startsWith("/") ? src : "/" + src).split(/[?#]/)[0]);
       if (!localPath.startsWith(root + path.sep) && localPath !== root) {
         fail("script path escapes repository: " + src);
@@ -80,8 +80,8 @@ if (fs.existsSync(htmlPath)) {
       continue;
     }
     if (!source.trim()) continue;
-    const type = (attributes.match(/\\btype\\s*=\\s*["']?([^\\s"'/>]+)/i) || [])[1] || "";
-    if (type && !/^(text|application)\\/(javascript|ecmascript)$|^module$/i.test(type)) continue;
+    const type = (attributes.match(/\btype\s*=\s*["']?([^\s"'/>]+)/i) || [])[1] || "";
+    if (type && !/^(text|application)\/(javascript|ecmascript)$|^module$/i.test(type)) continue;
     const filename = "index.html inline script #" + (++inlineCount);
     if (type.toLowerCase() === "module") {
       const result = spawnSync(process.execPath, ["--check", "--input-type=module"], { input: source, encoding: "utf8" });
