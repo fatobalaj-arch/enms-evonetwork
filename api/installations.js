@@ -1,0 +1,174 @@
+const { createClient } = require("@supabase/supabase-js");
+const webpush = require("web-push");
+const send=(res,status,body)=>res.status(status).json(body);
+const clean=(v,max=500)=>String(v??"").trim().slice(0,max);
+const crypto=require("crypto");
+const norm=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const identityKey=o=>{
+ const name=norm(o.customer_name),area=norm(o.area),address=norm(o.address),phone=String(o.phone||"").replace(/\D/g,"");
+ const modem=norm(o.modem_code).replace(/[^a-z0-9]/g,"");
+ const ott=norm(o.ott_code).replace(/[^a-z0-9]/g,"");
+ const usernames=String(o.ott_username||"").split(",").map(norm).filter(Boolean).sort();
+ let identity="";
+ // Distinct service contracts for the same person must remain separate.
+ // Modem and OTT identifiers take precedence over shared name/phone/address.
+ if(modem.length>=3||ott.length>=4)identity="contract:modem:"+modem+"|ott:"+ott;
+ else if(usernames.length&&name.length>=2)identity="contract:user:"+usernames[0]+"|name:"+name;
+ else if(phone.length>=8&&name.length>=2)identity="person:"+name+"|"+phone;
+ else if(name.length>=2&&address.length>=3&&area.length>=2)identity="address:"+name+"|"+address+"|"+area;
+ if(!identity){const error=new Error("Ky rresht nuk ka identifikues të mjaftueshëm. Plotëso kodin e modemit, kodin OTT ose OTT username.");error.code="IDENTITY_REQUIRED";throw error;}
+ return crypto.createHash("sha256").update(identity).digest("hex");
+};
+const prepareRows=(orders,batchId,uid,publishedAt)=>{
+ const seen=new Set(),rows=[],withinDuplicates=[];
+ for(const o of orders){
+  const row={batch_id:batchId||null,customer_name:clean(o.customer_name,200),address:clean(o.address,500),area:clean(o.area,200),phone:clean(o.phone,60),ott_username:clean(o.ott_username,200)||null,ott_code:clean(o.ott_code,200)||null,modem_code:clean(o.modem_code,100)||null,created_by:uid,published_at:publishedAt||null};
+  if(row.customer_name.length<2)throw new Error("Çdo porosi duhet të ketë emrin e klientit.");
+  row.identity_key=identityKey(row);
+  if(seen.has(row.identity_key)){withinDuplicates.push(row.customer_name);continue}
+  seen.add(row.identity_key);rows.push(row);
+ }
+ return {rows,withinDuplicates};
+};
+
+module.exports=async function handler(req,res){
+ res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
+ if(req.method!=="POST"){res.setHeader("Allow","POST");return send(res,405,{error:"Method not allowed"})}
+ const url=process.env.VITE_SUPABASE_URL,anon=process.env.VITE_SUPABASE_ANON_KEY,secret=process.env.SUPABASE_SERVICE_ROLE_KEY||process.env.SUPABASE_SECRET_KEY;
+ if(!url||!anon||!secret)return send(res,503,{error:"Konfigurimi i EVO nuk është i plotë."});
+ try{
+  const token=(req.headers.authorization||"").replace(/^Bearer\s+/i,"");if(!token)return send(res,401,{error:"Duhet të jeni të kyçur."});
+  const user=createClient(url,anon,{global:{headers:{Authorization:"Bearer "+token}},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+  const {data:auth,error:ae}=await user.auth.getUser(token);if(ae||!auth.user)return send(res,401,{error:"Sesioni nuk është i vlefshëm."});
+  const db=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+  const {data:profile,error:pe}=await db.from("profiles").select("id,role,is_active,full_name").eq("id",auth.user.id).maybeSingle();
+  if(pe||!profile||profile.is_active===false||!["admin","worker"].includes(profile.role))return send(res,403,{error:"Llogaria nuk është aktive."});
+  const admin=profile.role==="admin",b=req.body||{},action=clean(b.action,40),uid=auth.user.id;
+  if(action==="list"){
+   let q=db.from("evo_installations").select("*").order("created_at",{ascending:false});
+   if(!admin)q=q.or("status.eq.available,claimed_by.eq."+uid).not("published_at","is",null);
+   const orders=[];let page=0,queryError=null;
+   while(page<10){
+    const {data,error}=await q.range(page*1000,page*1000+999);
+    if(error){queryError=error;break}
+    orders.push(...(data||[]));
+    if(!data||data.length<1000)break;
+    page++;
+   }
+   if(queryError)throw queryError;
+   const ids=(orders||[]).map(x=>x.id);
+   const [{data:batches,error:be},{data:entries,error:ee},{data:events,error:ve}]=await Promise.all([
+    db.from("evo_installation_batches").select("id,title,source,received_on,created_at,published_at,is_published").order("created_at",{ascending:false}).limit(120),
+    ids.length?db.from("evo_installation_entries").select("*").in("installation_id",ids).order("created_at"):Promise.resolve({data:[],error:null}),
+    admin&&ids.length?db.from("evo_installation_events").select("*").in("installation_id",ids).order("created_at",{ascending:false}):Promise.resolve({data:[],error:null})
+   ]);
+   if(be||ee||ve)throw be||ee||ve;
+   const workerIds=[...new Set((orders||[]).map(x=>x.claimed_by).filter(Boolean))];
+   const {data:workers,error:we}=workerIds.length?await db.from("profiles").select("id,full_name").in("id",workerIds):{data:[],error:null};if(we)throw we;
+   const safeOrders=orders||[];
+   return send(res,200,{orders:safeOrders,batches:batches||[],entries:entries||[],events:events||[],workers:workers||[]});
+  }
+  if(action==="create_batch"){
+   if(!admin)return send(res,403,{error:"Vetëm drejtori mund të krijojë lista."});
+   const title=clean(b.title||"Instalimet e ditës",160),source=clean(b.source||"Telekomi",120),received=clean(b.received_on,10);
+   if(title.length<2||source.length<2||(received&&!/^\d{4}-\d{2}-\d{2}$/.test(received)))return send(res,400,{error:"Të dhënat e listës nuk janë të vlefshme."});
+   const {data,error}=await db.from("evo_installation_batches").insert({title,source,received_on:received||undefined,created_by:uid}).select("*").single();if(error)throw error;
+   return send(res,201,{batch:data});
+  }
+  if(action==="check_duplicates"){
+   if(!admin)return send(res,403,{error:"Vetëm drejtori mund të kontrollojë listat."});
+   const orders=Array.isArray(b.orders)?b.orders:[];
+   if(!orders.length||orders.length>300)return send(res,400,{error:"Dërgo 1–300 instalime për kontroll."});
+   const prepared=prepareRows(orders,null,uid,null),keys=prepared.rows.map(x=>x.identity_key);
+   const {data:existing,error}=await db.from("evo_installations").select("identity_key,customer_name").in("identity_key",keys);if(error)throw error;
+   const oldKeys=new Set((existing||[]).map(x=>x.identity_key));
+   const duplicate_count=prepared.withinDuplicates.length+(existing||[]).length;
+   return send(res,200,{total:orders.length,new_count:prepared.rows.filter(x=>!oldKeys.has(x.identity_key)).length,duplicate_count,duplicate_names:[...prepared.withinDuplicates,...(existing||[]).map(x=>x.customer_name)]});
+  }
+  if(action==="add_orders"){
+   if(!admin)return send(res,403,{error:"Vetëm drejtori mund të shtojë instalime."});
+   const batchId=clean(b.batch_id,60),orders=Array.isArray(b.orders)?b.orders:[];
+   if(!/^[0-9a-f-]{36}$/i.test(batchId)||!orders.length||orders.length>300)return send(res,400,{error:"Zgjidh listën dhe dërgo 1–300 instalime."});
+   const {data:batch,error:be}=await db.from("evo_installation_batches").select("id,is_published").eq("id",batchId).maybeSingle();if(be)throw be;if(!batch)return send(res,404,{error:"Lista nuk u gjet."});
+   const publishedAt=batch.is_published?new Date().toISOString():null;
+   const prepared=prepareRows(orders,batchId,uid,publishedAt),keys=prepared.rows.map(x=>x.identity_key);
+   const {data:existing,error:xe}=await db.from("evo_installations").select("identity_key,customer_name").in("identity_key",keys);if(xe)throw xe;
+   const existingKeys=new Set((existing||[]).map(x=>x.identity_key));
+   const fresh=prepared.rows.filter(x=>!existingKeys.has(x.identity_key));
+   let inserted=[];
+   if(fresh.length){
+    const {data,error}=await db.from("evo_installations").upsert(fresh,{onConflict:"identity_key",ignoreDuplicates:true}).select("id,customer_name");
+    if(error)throw error;inserted=data||[];
+   }
+   const skipped=orders.length-inserted.length;
+   return send(res,201,{inserted:inserted.length,skipped,duplicate_names:[...prepared.withinDuplicates,...(existing||[]).map(x=>x.customer_name)],orders:inserted});
+  }
+  if(action==="publish"){
+   if(!admin)return send(res,403,{error:"Vetëm drejtori mund të publikojë instalimet."});
+   const id=clean(b.batch_id,60);const {data:batch,error:be}=await db.from("evo_installation_batches").select("id,is_published").eq("id",id).maybeSingle();if(be)throw be;if(!batch)return send(res,404,{error:"Lista nuk u gjet."});
+   const {data:publishedCount,error:publishError}=await db.rpc("evo_publish_installation_batch",{p_batch_id:id,p_admin_id:uid});if(publishError)throw publishError;
+   const published=Number(publishedCount)||0;
+   let sent=0,failed=0;
+   if(published&&process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT){
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
+    const {data:workers,error:we}=await db.from("profiles").select("id").eq("role","worker").eq("is_active",true);
+    if(!we&&workers?.length){
+     const {data:subs,error:se}=await db.from("push_subscriptions").select("id,user_id,subscription").in("user_id",workers.map(w=>w.id));
+     if(!se)for(const sub of (subs||[])){try{await webpush.sendNotification(sub.subscription,JSON.stringify({title:"EVO – Instalime të reja",body:published+" porosi të reja nga Telekomi janë publikuar.",url:"/?page=installations",tag:"evo-installations-"+id}));sent++}catch(err){failed++;if(err.statusCode===404||err.statusCode===410)await db.from("push_subscriptions").delete().eq("id",sub.id)}}
+    }
+   }
+   return send(res,200,{published:published,sent,failed});
+  }
+  if(action==="update_order"){
+   if(!admin)return send(res,403,{error:"Vetëm drejtori mund të ndryshojë instalimin."});
+   const id=clean(b.installation_id,60);
+   if(!/^[0-9a-f-]{36}$/i.test(id))return send(res,400,{error:"Instalimi nuk është i vlefshëm."});
+   const {data:old,error:oe}=await db.from("evo_installations").select("*").eq("id",id).maybeSingle();
+   if(oe)throw oe;if(!old)return send(res,404,{error:"Instalimi nuk u gjet."});
+   const next={
+    customer_name:clean(b.customer_name,200),area:clean(b.area,200),address:clean(b.address,500),
+    phone:clean(b.phone,60),modem_code:clean(b.modem_code,100)||null,
+    ott_username:clean(b.ott_username,200)||null,ott_code:clean(b.ott_code,200)||null
+   };
+   if(next.customer_name.length<2)return send(res,400,{error:"Emri i klientit duhet të ketë së paku 2 karaktere."});
+   const nextIdentity=identityKey(next);
+   const {data:collision,error:ce}=await db.from("evo_installations").select("id,customer_name").eq("identity_key",nextIdentity).neq("id",id).maybeSingle();
+   if(ce)throw ce;
+   if(collision)return send(res,409,{error:"Këto të dhëna identifikojnë një instalim tjetër ekzistues ("+collision.customer_name+"). Kontrollo kodin e modemit dhe OTT."});
+   const {data:updated,error:ue}=await db.from("evo_installations").update({...next,identity_key:nextIdentity,updated_at:new Date().toISOString()}).eq("id",id).select("*").single();
+   if(ue)throw ue;
+   const changed=["customer_name","area","address","phone","modem_code","ott_username","ott_code"].filter(k=>(old[k]||"")!==(updated[k]||""));
+   const {error:he}=await db.from("evo_installation_events").insert({installation_id:id,actor_id:uid,event_type:"edited",old_status:old.status,new_status:updated.status,comment:"U korrigjuan fushat: "+changed.join(", ")});
+   if(he)console.error("[EVO installation edit history]",he.message);
+   return send(res,200,{order:updated,history_saved:!he});
+  }
+  if(action==="claim"){
+   if(admin||profile.role!=="worker")return send(res,403,{error:"Vetëm punëtori mund të marrë instalimin."});
+   const id=clean(b.installation_id,60);if(!/^[0-9a-f-]{36}$/i.test(id))return send(res,400,{error:"Instalimi nuk është i vlefshëm."});
+   const {data,error}=await db.rpc("evo_claim_installation",{p_installation_id:id,p_worker_id:uid});if(error)return send(res,409,{error:error.message||"Porosia u mor nga një punëtor tjetër."});
+   return send(res,200,{order:data});
+  }
+  if(action==="update_status"){
+   if(profile.role!=="worker")return send(res,403,{error:"Vetëm punëtori mund ta ndryshojë statusin."});
+   const id=clean(b.installation_id,60),next=clean(b.status,30),comment=clean(b.comment,4000);
+   if(!/^[0-9a-f-]{36}$/i.test(id)||!["in_progress","completed","not_possible"].includes(next))return send(res,400,{error:"Statusi nuk është i vlefshëm."});
+   if(next==="not_possible"&&!comment)return send(res,400,{error:"Shkruaj arsyen pse instalimi nuk bëhet."});
+   const {data:updated,error:ue}=await db.rpc("evo_update_installation_status",{p_installation_id:id,p_worker_id:uid,p_status:next,p_comment:comment});if(ue)return send(res,409,{error:ue.message||"Statusi nuk u ndryshua."});
+   return send(res,200,{order:updated});
+  }
+  if(action==="add_entry"){
+   const id=clean(b.installation_id,60),description=clean(b.description,300),unit=clean(b.unit||"copë",40),entryType=clean(b.entry_type||"material",20),quantity=Number(b.quantity),amount=b.amount==null||b.amount===""?null:Number(b.amount);
+   if(!/^[0-9a-f-]{36}$/i.test(id)||description.length<2||!Number.isFinite(quantity)||quantity<=0||!["material","expense","work"].includes(entryType)||(amount!==null&&(!Number.isFinite(amount)||amount<0)))return send(res,400,{error:"Pozicioni ose shpenzimi nuk është i vlefshëm."});
+   const {data:order,error:oe}=await db.from("evo_installations").select("id,claimed_by,status").eq("id",id).maybeSingle();if(oe)throw oe;if(!order||(!admin&&order.claimed_by!==uid)||(!admin&&["completed","not_possible"].includes(order.status)))return send(res,403,{error:"Nuk ke leje për këtë instalim."});
+   const {data,error}=await db.from("evo_installation_entries").insert({installation_id:id,created_by:uid,entry_type:entryType,description,quantity,unit,amount}).select("*").single();if(error)throw error;
+   return send(res,201,{entry:data});
+  }
+  if(action==="reopen"){
+   if(!admin)return send(res,403,{error:"Vetëm drejtori mund të rihapë porosinë."});
+   const id=clean(b.installation_id,60);if(!/^[0-9a-f-]{36}$/i.test(id))return send(res,400,{error:"Porosia nuk është e vlefshme."});
+   const {data:updated,error}=await db.rpc("evo_reopen_installation",{p_installation_id:id,p_admin_id:uid});if(error)return send(res,409,{error:error.message||"Porosia nuk u rihap."});
+   return send(res,200,{order:updated});
+  }
+  return send(res,400,{error:"Veprimi nuk njihet."});
+ }catch(e){console.error("[EVO installations]",{message:e?.message,code:e?.code});return send(res,e?.code==="IDENTITY_REQUIRED"?400:500,{error:e?.code==="IDENTITY_REQUIRED"?e.message:"Veprimi me instalimet dështoi. Të dhënat ekzistuese nuk u prekën."})}
+};
