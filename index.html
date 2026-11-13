@@ -367,9 +367,12 @@ const bootEvoApp=()=>{
  const supabaseSources=[
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"
  ];
- const showLibraryError=()=>{
-  const box=document.getElementById("authmsg");
-  if(box)box.innerHTML="<div class=\"notice error\">Nuk u ngarkua biblioteka e hyrjes. Kontrollo lidhjen dhe rifresko faqen.</div>";
+ const showLibraryError=(error)=>{
+  const auth=document.getElementById("auth"),app=document.getElementById("app"),box=document.getElementById("authmsg");
+  if(app)app.classList.add("hidden");
+  if(auth)auth.classList.remove("hidden");
+  if(box)box.innerHTML="<div class=\"notice error\">Aplikacioni nuk arriti të inicializohet. Rifresko faqen; nëse problemi vazhdon, njofto administratorin. Kodi: EVO-STARTUP</div>";
+  console.error("[ENMS startup failure]",error||"Supabase library unavailable");
  };
  const loadSupabaseLibrary=()=>{
   if(supabaseSource>=supabaseSources.length){showLibraryError();return;}
@@ -380,7 +383,7 @@ const bootEvoApp=()=>{
   loader.onload=()=>{
    clearLibraryTimer();
    if(!window.supabase){loadSupabaseLibrary();return;}
-   try{startEnms();}catch(error){showLibraryError();console.error("[ENMS startup]",error);}
+   try{startEnms();}catch(error){showLibraryError(error);}
   };
   libraryTimer=setTimeout(()=>{
    // Keep the script element attached. Removing it here made the fallback
@@ -1567,8 +1570,16 @@ async function start(s){
   authMessage("Nuk u verifikua sesioni. Kontrollo lidhjen dhe provo përsëri.",true);
  });
  };
- // Startup failsafe: show a recoverable message instead of leaving a blank screen.
- setTimeout(()=>{const auth=document.getElementById("auth"),app=document.getElementById("app"),box=document.getElementById("authmsg");if(auth&&app&&app.classList.contains("hidden")&&!window.supabase){auth.classList.remove("hidden");if(box&&!box.textContent.trim())box.textContent="Shërbimi i hyrjes ende po ngarkohet. Kontrollo lidhjen dhe rifresko faqen.";}},7000);
+ // Startup failsafe: never leave the installed app stuck on its splash screen.
+ setTimeout(()=>{
+  const auth=document.getElementById("auth"),app=document.getElementById("app"),box=document.getElementById("authmsg");
+  if(auth&&app&&app.classList.contains("hidden")&&auth.classList.contains("hidden")){
+   auth.classList.remove("hidden");
+   if(box&&!box.textContent.trim())box.innerHTML="<div class=\"notice error\">Aplikacioni nuk u inicializua plotësisht. Rifresko faqen dhe provo përsëri. Kodi: EVO-STARTUP-TIMEOUT</div>";
+  }else if(auth&&app&&app.classList.contains("hidden")&&!window.supabase&&box&&!box.textContent.trim()){
+   box.innerHTML="<div class=\"notice error\">Biblioteka e hyrjes ende nuk u ngarkua. Kontrollo lidhjen dhe rifresko faqen.</div>";
+  }
+ },7000);
  document.head.appendChild(loader);
  loadSupabaseLibrary();
 };
