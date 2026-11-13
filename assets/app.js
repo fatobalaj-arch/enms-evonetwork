@@ -385,7 +385,7 @@ function workerPriorityPanelHtml(){
   return '<article style="padding:14px 0 4px;border-top:1px solid rgba(226,28,43,.35);margin-top:12px"><details class="priority-task-details"><summary style="cursor:pointer;padding:8px 4px;text-align:left"><b style="font-size:1.15em">'+esc(task.title)+'</b><div class="small muted">Shtyp për detajet</div></summary><div style="padding:10px 8px 10px 14px;border-left:3px solid var(--blue);margin:4px 0 8px">'+location+description+'</div></details><div style="margin-top:10px">'+action+'</div></article>';
  }).join("")+'</section>';
 }
-function installationStatus(s){return ({available:"E lirë",claimed:"E marrë",in_progress:"Në proces",completed:"E kryer",not_possible:"S'bëhet instalimi"}[s]||s)}
+function installationStatus(s){return ({available:"E lirë",claimed:"E marrë",in_progress:"Në proces",completed:"E kryer",not_possible:"S’bëhet instalimi"}[s]||s)}
 let installationRefreshTimer=null;
 function renderInstallations(){
  if(installationRefreshTimer)clearInterval(installationRefreshTimer);
