@@ -62,7 +62,7 @@ module.exports=async function handler(req,res){
    if(be||ee||ve)throw be||ee||ve;
    const workerIds=[...new Set((orders||[]).map(x=>x.claimed_by).filter(Boolean))];
    const {data:workers,error:we}=workerIds.length?await db.from("profiles").select("id,full_name").in("id",workerIds):{data:[],error:null};if(we)throw we;
-   const safeOrders=(orders||[]).map(x=>{if(admin||x.claimed_by===uid)return x;const {ott_username,ott_code,...safe}=x;return {...safe,ott_username:null,ott_code:null}});
+   const safeOrders=orders||[];
    return send(res,200,{orders:safeOrders,batches:batches||[],entries:entries||[],events:events||[],workers:workers||[]});
   }
   if(action==="create_batch"){
