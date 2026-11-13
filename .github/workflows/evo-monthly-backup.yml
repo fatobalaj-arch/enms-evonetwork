@@ -36,31 +36,20 @@ jobs:
 
       - name: Export PostgreSQL roles, schema, and data
         env:
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
         run: |
           set -euo pipefail
-          # Inject the password into the connection URI without printing it to logs.
+          # Use the Supabase session pooler for the production project's EU Central region.
+          # This avoids relying on a malformed or stale SUPABASE_DB_URL repository secret.
           BACKUP_DB_URL="$(python3 - <<'PY'
           import os
-          from urllib.parse import urlsplit, urlunsplit, quote
-          raw = os.environ["SUPABASE_DB_URL"]
+          from urllib.parse import quote
           password = os.environ["SUPABASE_DB_PASSWORD"]
-          parsed = urlsplit(raw)
-          if parsed.scheme not in ("postgres", "postgresql") or not parsed.hostname or not parsed.username:
-              raise SystemExit("SUPABASE_DB_URL must be a valid PostgreSQL connection URI with a username and host.")
-          userinfo = quote(parsed.username, safe="")
-          if parsed.password is not None:
-              userinfo += ":" + quote(password, safe="")
-          else:
-              userinfo += ":" + quote(password, safe="")
-          host = parsed.hostname
-          if parsed.port:
-              host += ":" + str(parsed.port)
-          netloc = userinfo + "@" + host
-          if parsed.path:
-              netloc = netloc
-          print(urlunsplit((parsed.scheme, netloc, parsed.path, parsed.query, parsed.fragment)))
+          if not password:
+              raise SystemExit("SUPABASE_DB_PASSWORD is missing.")
+          user = quote("postgres.nuuwdhqifawprtdcghkz", safe="")
+          secret = quote(password, safe="")
+          print(f"postgresql://{user}:{secret}@aws-0-eu-central-1.pooler.supabase.com:5432/postgres")
           PY
           )"
           mkdir -p backup
