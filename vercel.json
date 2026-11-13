@@ -87,5 +87,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/workers/manage.js": {
+      "maxDuration": 30
+    }
+  }
 }
