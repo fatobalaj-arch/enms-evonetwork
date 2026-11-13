@@ -1195,7 +1195,7 @@ async function render(){
  }else if(page==="materials"){
   renderMaterialManagement();
  }else if(page==="gis"){
-  renderEvoGIS();
+  await renderEvoGIS();
  }else if(page==="projects"){
   v.innerHTML=shell("Projektet","Projektet ku regjistrohen realizimet ditore.",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
    (admin()?'<div id="projectform"></div>':"")+'<div class="card tablewrap">'+projectTable()+'</div>';
