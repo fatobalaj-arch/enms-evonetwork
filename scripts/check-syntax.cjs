@@ -37,7 +37,7 @@ for (const relative of jsonFiles) {
   if (!fs.existsSync(full)) continue;
   try {
     JSON.parse(fs.readFileSync(full, "utf8"));
-    process.stdout.write("OK JSON " + relative + "\\n");
+    process.stdout.write("OK JSON " + relative + "\n");
   } catch (error) {
     console.error("FAIL JSON " + relative + ": " + error.message);
     process.exitCode = 1;
