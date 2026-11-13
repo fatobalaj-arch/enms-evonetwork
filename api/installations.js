@@ -64,7 +64,8 @@ module.exports=async function handler(req,res){
    ]);
    if(be||ee||ve)throw be||ee||ve;
    const workerIds=[...new Set((orders||[]).map(x=>x.claimed_by).filter(Boolean))];
-   const {data:workers,error:we}=workerIds.length?await db.from("profiles").select("id,full_name").in("id",workerIds):{data:[],error:null};if(we)throw we;
+   // Admin-only dispatch roster; workers never receive other workers' profile data.
+   const {data:workers,error:we}=admin?await db.from("profiles").select("id,full_name").eq("role","worker").eq("is_active",true).order("full_name"):(workerIds.length?await db.from("profiles").select("id,full_name").in("id",workerIds):{data:[],error:null});if(we)throw we;
    const safeOrders=orders||[];
    return send(res,200,{orders:safeOrders,batches:batches||[],entries:entries||[],events:events||[],workers:workers||[]});
   }
