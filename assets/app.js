@@ -1481,7 +1481,19 @@ async function startSession(s){
  session=s;
  if(!s){profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
  try{
-  const response=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+s.access_token},body:JSON.stringify({action:"get_my_profile"})});
+  let response=null,lastFetchError=null;
+  for(let attempt=0;attempt<3;attempt++){
+   const controller=new AbortController();
+   const timeout=setTimeout(()=>controller.abort(),15000);
+   try{
+    response=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+s.access_token},body:JSON.stringify({action:"get_my_profile"}),cache:"no-store",signal:controller.signal});
+    clearTimeout(timeout);
+    if(response.status!==502&&response.status!==503&&response.status!==504)break;
+    lastFetchError=new Error("HTTP "+response.status);
+   }catch(fetchError){clearTimeout(timeout);lastFetchError=fetchError;response=null;}
+   if(attempt<2)await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));
+  }
+  if(!response)throw new Error("Shërbimi i profilit nuk u përgjigj pas 3 tentimeve: "+(lastFetchError?.message||"rrjeti nuk u përgjigj"));
   let result={};let rawResponse="";
   try{rawResponse=await response.clone().text();result=JSON.parse(rawResponse)}catch(_){}
   if(!response.ok||!result.profile){
