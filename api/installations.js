@@ -146,15 +146,9 @@ module.exports=async function handler(req,res){
    if(!/^[0-9a-f-]{36}$/i.test(id))return send(res,400,{error:"Instalimi nuk është i vlefshëm."});
    const fields={customer_name:clean(b.customer_name,200),address:clean(b.address,500),area:clean(b.area,200),phone:clean(b.phone,60),modem_code:clean(b.modem_code,100)||null,ott_username:clean(b.ott_username,200)||null,ott_code:clean(b.ott_code,200)||null};
    if(fields.customer_name.length<2)return send(res,400,{error:"Emri i klientit duhet të ketë së paku 2 karaktere."});
-   const {data:old,error:oe}=await db.from("evo_installations").select("id,customer_name,address,area,phone,modem_code,ott_username,ott_code,status").eq("id",id).maybeSingle();
-   if(oe)throw oe;if(!old)return send(res,404,{error:"Instalimi nuk u gjet."});
-   const changed={};for(const key of Object.keys(fields)){const before=old[key]??null,after=fields[key]??null;if(before!==after)changed[key]={old:before,new:after};}
-   if(!Object.keys(changed).length)return send(res,200,{order:old,changed_fields:[]});
-   const {data:updated,error:ue}=await db.from("evo_installations").update({...fields,updated_at:new Date().toISOString()}).eq("id",id).select("*").single();
-   if(ue)throw ue;
-   const {error:he}=await db.from("evo_installation_events").insert({installation_id:id,actor_id:uid,event_type:"details_edited",old_status:old.status,new_status:old.status,comment:"Drejtori korrigjoi të dhënat e klientit.",details:changed});
-   if(he)throw he;
-   return send(res,200,{order:updated,changed_fields:Object.keys(changed)});
+   const {data:updated,error:ue}=await db.rpc("evo_admin_edit_installation",{p_installation_id:id,p_admin_id:uid,p_changes:fields});
+   if(ue)return send(res,409,{error:ue.message||"Të dhënat nuk u korrigjuan."});
+   return send(res,200,{order:updated,changed_fields:Object.keys(fields)});
   }
   if(action==="reopen"){
    if(!admin)return send(res,403,{error:"Vetëm drejtori mund të rihapë porosinë."});
