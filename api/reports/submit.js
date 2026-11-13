@@ -41,7 +41,19 @@ module.exports = async function handler(req, res) {
     const projectId = String(body.project_id || "");
     const reportDate = String(body.report_date || "");
     const description = String(body.description || "").slice(0, 5000);
+    const clientSubmissionId = String(body.client_submission_id || "");
     const items = body.items;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientSubmissionId)) {
+      return res.status(400).json({ error: "Identifikuesi i raportit nuk është i vlefshëm." });
+    }
+    const { data: existingReport, error: existingReportError } = await admin
+      .from("work_reports").select("id").eq("client_submission_id", clientSubmissionId)
+      .eq("worker_id", authData.user.id).maybeSingle();
+    if (existingReportError) {
+      console.error("[ENMS report idempotency lookup]", { code: existingReportError.code, message: existingReportError.message });
+      return res.status(500).json({ error: "Nuk u verifikua nëse raporti është regjistruar më parë.", diagnostic_code: existingReportError.code || "IDEMPOTENCY_LOOKUP_FAILED" });
+    }
+    if (existingReport) return res.status(200).json({ ok: true, report_id: existingReport.id, duplicate_prevented: true });
 
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     if (!uuid.test(projectId)) {
@@ -109,9 +121,15 @@ module.exports = async function handler(req, res) {
         project_id: projectId,
         report_date: reportDate,
         description,
-        status: "pending"
+        status: "pending",
+        client_submission_id: clientSubmissionId
       })
       .select("id").single();
+    if (reportError && reportError.code === "23505") {
+      const { data: duplicateReport } = await admin.from("work_reports").select("id")
+        .eq("client_submission_id", clientSubmissionId).eq("worker_id", authData.user.id).maybeSingle();
+      if (duplicateReport) return res.status(200).json({ ok: true, report_id: duplicateReport.id, duplicate_prevented: true });
+    }
     if (reportError || !report) {
       console.error("[ENMS report insert]", { code: reportError?.code, message: reportError?.message, details: reportError?.details, hint: reportError?.hint, user_id: authData.user.id, project_id: projectId, report_date: reportDate });
       return res.status(400).json({ error: "Raporti nuk u ruajt. Kontrollo projektin dhe të dhënat.", diagnostic_code: reportError?.code || "REPORT_INSERT_FAILED" });
