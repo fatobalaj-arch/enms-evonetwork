@@ -18,6 +18,7 @@ function walk(dir) {
 }
 
 walk(path.join(root, "api"));
+files.push(path.join(root, "public-sw.js"));
 
 for (const file of files) {
   const source = fs.readFileSync(file, "utf8");
@@ -26,6 +27,19 @@ for (const file of files) {
     process.stdout.write("OK API " + path.relative(root, file) + "\n");
   } catch (error) {
     console.error("FAIL API " + path.relative(root, file) + ": " + error.message);
+    process.exitCode = 1;
+  }
+}
+
+const jsonFiles = ["package.json", "manifest.json", "vercel.json"];
+for (const relative of jsonFiles) {
+  const full = path.join(root, relative);
+  if (!fs.existsSync(full)) continue;
+  try {
+    JSON.parse(fs.readFileSync(full, "utf8"));
+    process.stdout.write("OK JSON " + relative + "\\n");
+  } catch (error) {
+    console.error("FAIL JSON " + relative + ": " + error.message);
     process.exitCode = 1;
   }
 }
