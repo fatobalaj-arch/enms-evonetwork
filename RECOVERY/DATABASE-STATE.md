@@ -1,0 +1,78 @@
+# Database recovery manifest
+
+Snapshot date: 2026-11-13
+Project ref: nuuwdhqifawprtdcghkz
+Region: eu-central-1 (Frankfurt)
+Project status: ACTIVE_HEALTHY
+PostgreSQL: 17.11
+Public tables: 25
+Applied migration records: 30
+Git repository SQL migration files: 18
+Auth users: 8
+Storage buckets: 0
+Storage objects: 0
+
+## Applied migration versions
+20261108204040 retire_teams_and_vehicles
+20261109090405 allow_admin_manage_work_position_prices_without_gps
+20261109090444 fix_admin_work_position_catalog_rls
+20261109094755 revoke_unsafe_public_table_privileges
+20261109094826 separate_admin_and_worker_rls_policies
+20261109113932 restore_service_role_public_grants
+20261109174445 add_director_notice_worker_completion
+20261109211824 evo_installations
+20261110080107 evo_installation_deduplication
+20261110080113 evo_installation_identity_key_required
+20261110081105 add_installation_modem_code
+20261110161313 evo_security_hardening_20261110
+20261110223125 atomic_installation_history_and_publish
+20261111134753 evo_priority_task_exclusive_claim
+20261111221951 evo_performance_foreign_key_indexes_20261111
+20261112161633 add_director_notice_claim_tracking
+20261113154918 evo_priority_task_release_with_history
+20261113171611 evo_professional_installation_controls
+20261113174831 evo_material_management_v1
+20261113174840 lock_down_material_movement_trigger
+20261113190904 fix_evo_gis_source_key_conflict_target
+20261113193735 evo_google_drive_connection
+20261113203908 add_missing_fk_indexes_reliability_20261113
+20261113203956 security_revoke_unsafe_table_grants_and_optimize_gis_rls_20261113
+20261113204009 optimize_remaining_material_rls_initplans_20261113
+20261113204106 consolidate_gis_select_policy_and_restrict_anon_rpc_20261113
+20261113221008 installation_extra_fields_and_safe_edit
+20261113221217 remove_remaining_daily_report_gps_coordinates
+20261113221609 remove_obsolete_installation_edit_rpc_overload
+20261113222431 harden_material_movement_search_path
+
+## Table inventory and approximate rows
+profiles 8
+projects 3
+work_positions 187
+work_reports 7
+work_report_items 15
+work_position_prices 32
+positions 153
+push_subscriptions 7
+push_reminder_runs 6
+evo_director_daily_reports 2
+evo_daily_report_opens 0
+work_reports_archive 2
+evo_priority_tasks 2
+evo_priority_task_updates 14
+evo_director_daily_report_status 14
+evo_installation_batches 1
+evo_installations 3
+evo_installation_entries 0
+evo_installation_events 4
+evo_priority_task_events 1
+evo_materials 0
+evo_material_movements 0
+evo_gis_assets 1011
+evo_gis_change_requests 0
+evo_google_drive_connections 0
+
+## Important drift
+Database migration history has 30 records; only 18 migration SQL files were present in the repository snapshot. Reconcile before rebuilding from scratch. The Git snapshot is not a substitute for the database's native backup.
+
+## Security notes
+RLS is enabled on all 25 public tables. 30 policies exist. 15 RLS-enabled tables have no policies but no direct anon/authenticated table grants. Leaked Password Protection is disabled in Supabase Auth and must be enabled in project Auth security settings. SECURITY DEFINER function warnings must be reviewed in context; is_admin is used by RLS and should not be revoked blindly.
