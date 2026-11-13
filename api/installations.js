@@ -6,14 +6,17 @@ const crypto=require("crypto");
 const norm=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const identityKey=o=>{
  const name=norm(o.customer_name),area=norm(o.area),address=norm(o.address),phone=String(o.phone||"").replace(/\D/g,"");
+ const modem=norm(o.modem_code).replace(/[^a-z0-9]/g,"");
  const ott=norm(o.ott_code).replace(/[^a-z0-9]/g,"");
  const usernames=String(o.ott_username||"").split(",").map(norm).filter(Boolean).sort();
  let identity="";
- if(phone.length>=8&&name.length>=2)identity="person:"+name+"|"+phone;
- else if(ott.length>=4)identity="ott:"+ott;
+ // Distinct service contracts for the same person must remain separate.
+ // Modem and OTT identifiers take precedence over shared name/phone/address.
+ if(modem.length>=3||ott.length>=4)identity="contract:modem:"+modem+"|ott:"+ott;
+ else if(usernames.length&&name.length>=2)identity="contract:user:"+usernames[0]+"|name:"+name;
+ else if(phone.length>=8&&name.length>=2)identity="person:"+name+"|"+phone;
  else if(name.length>=2&&address.length>=3&&area.length>=2)identity="address:"+name+"|"+address+"|"+area;
- else if(name.length>=2&&area.length>=2&&usernames.length)identity="user:"+name+"|"+area+"|"+usernames[0];
- if(!identity){const error=new Error("Ky rresht nuk ka identifikues të mjaftueshëm për kontrollin e dublikatës. Plotëso telefonin, kodin OTT ose adresën.");error.code="IDENTITY_REQUIRED";throw error;}
+ if(!identity){const error=new Error("Ky rresht nuk ka identifikues të mjaftueshëm. Plotëso kodin e modemit, kodin OTT ose OTT username.");error.code="IDENTITY_REQUIRED";throw error;}
  return crypto.createHash("sha256").update(identity).digest("hex");
 };
 const prepareRows=(orders,batchId,uid,publishedAt)=>{
