@@ -92,5 +92,8 @@
     "api/workers/manage.js": {
       "maxDuration": 30
     }
-  }
+  },
+  "regions": [
+    "fra1"
+  ]
 }
