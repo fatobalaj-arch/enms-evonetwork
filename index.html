@@ -363,9 +363,9 @@ const bootEvoApp=()=>{
  let supabaseSource=0, libraryTimer=null;
  const clearLibraryTimer=()=>{if(libraryTimer){clearTimeout(libraryTimer);libraryTimer=null;}};
  const loadTimeoutMs=9000;
+ // Single, pinned Supabase SDK source. Do not fall back to a second CDN.
  const supabaseSources=[
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js",
-  "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"
  ];
  const showLibraryError=()=>{
   const box=document.getElementById("authmsg");
