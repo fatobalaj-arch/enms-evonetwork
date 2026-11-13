@@ -422,12 +422,12 @@ try{applyEvoTheme(localStorage.getItem("evo-theme")||"midnight")}catch(_){applyE
 $("themeToggle").onclick=()=>{const panel=$("themeChoices"),opening=panel.classList.contains("hidden");panel.classList.toggle("hidden");$("themeToggle").setAttribute("aria-expanded",String(opening));};
 document.querySelectorAll("[data-theme-choice]").forEach(b=>b.addEventListener("click",()=>applyEvoTheme(b.dataset.themeChoice)));
 $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dataset.page)};
-function go(p){
+async function go(p){
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);history.replaceState({evoPage:p},"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Detyrat prioritare",installations:"Instalimet",projects:"Projektet",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja",gis:"GIS / Harta GPON"};
  $("topTitle").textContent=names[p]||p;
- try{render()}catch(error){
+ try{await render()}catch(error){
   console.error("[EVO render]",error);
   const view=$("view");
   if(view)view.innerHTML='<section class="card"><h2>Paneli nuk u ngarkua plotësisht</h2><p class="muted">U kap një gabim gjatë shfaqjes së faqes. Sesioni dhe të dhënat ruhen.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;color:#fca5a5">'+esc(error?.message||String(error))+'</pre><button class="primary" type="button" onclick="refresh().then(()=>go(page))">Provo ngarkimin përsëri</button></section>';
@@ -1169,7 +1169,7 @@ function dashboardDetailHtml(){
  return '<section class="card dashboard-detail"><div class="dashboard-detail-head"><h3>'+headings[key]+'</h3><button type="button" onclick="toggleDashboardDetail(this.dataset.detail)" data-detail="'+key+'" aria-label="Mbyll detajet">Mbyll ✕</button></div>'+body+'</section>';
 }
 let dashboardRefreshTimer=null;
-function render(){
+async function render(){
  if(!profile)return;const v=$("view");
  if(page==="dashboard"){
   const mine=cache.reports.filter(r=>admin()||r.worker_id===session.user.id);
