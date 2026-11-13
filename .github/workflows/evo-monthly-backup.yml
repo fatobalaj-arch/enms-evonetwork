@@ -25,12 +25,10 @@ jobs:
 
       - name: Verify required secrets exist
         env:
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
         run: |
           set -euo pipefail
-          test -n "$SUPABASE_DB_URL" || { echo "::error::SUPABASE_DB_URL is missing"; exit 1; }
           test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::SUPABASE_DB_PASSWORD is missing. Add it in repository Actions secrets."; exit 1; }
           test -n "$GMAIL_APP_PASSWORD" || { echo "::error::GMAIL_APP_PASSWORD is missing"; exit 1; }
 
