@@ -15,13 +15,15 @@ module.exports=async function(req,res){
   const data=JSON.parse(Buffer.from(payload,"base64url").toString("utf8"));
   if(!data.uid||data.exp<Date.now())return html(res,400,"Autorizimi skadoi","Niseni lidhjen përsëri nga EVO.");
   if(req.query.error)return html(res,400,"Autorizimi u anulua","Google nuk e autorizoi lidhjen.");
+  const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+  const {data:profile,error:profileError}=await db.from("profiles").select("role,is_active").eq("id",data.uid).maybeSingle();
+  if(profileError||!profile||profile.role!=="admin"||profile.is_active===false)return html(res,403,"Qasja u refuzua","Llogaria e drejtorit nuk është më aktive ose nuk ka leje për Google Drive.");
   const code=String(req.query.code||"");if(!code)return html(res,400,"Kodi mungon","Google nuk ktheu kod autorizimi.");
   const tokenRes=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({code,client_id:id,client_secret:secret,redirect_uri:"https://evonetwork.vercel.app/api/google-drive/callback",grant_type:"authorization_code"})});
   const tokens=await tokenRes.json();if(!tokenRes.ok||!tokens.refresh_token)throw new Error(tokens.error_description||tokens.error||"Google nuk ktheu refresh token.");
   const infoRes=await fetch("https://www.googleapis.com/oauth2/v2/userinfo",{headers:{Authorization:"Bearer "+tokens.access_token}}),info=await infoRes.json();
   const key=Buffer.from(encKey,"base64");if(key.length!==32)throw new Error("GOOGLE_TOKEN_ENCRYPTION_KEY duhet të jetë 32 byte në Base64.");
   const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv("aes-256-gcm",key,iv);let encrypted=cipher.update(tokens.refresh_token,"utf8","base64");encrypted+=cipher.final("base64");
-  const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   const {error}=await db.from("evo_google_drive_connections").upsert({connected_by:data.uid,google_email:info.email||null,encrypted_refresh_token:encrypted,token_iv:iv.toString("base64"),token_tag:cipher.getAuthTag().toString("base64"),scopes:String(tokens.scope||"").split(" "),updated_at:new Date().toISOString()},{onConflict:"connected_by"});
   if(error)throw error;
   res.setHeader("Set-Cookie","evo_google_oauth=; HttpOnly; Secure; SameSite=Lax; Path=/api/google-drive; Max-Age=0");
