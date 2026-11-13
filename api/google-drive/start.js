@@ -27,6 +27,6 @@ module.exports=async function(req,res){
   redirect.searchParams.set("access_type","offline");
   redirect.searchParams.set("prompt","consent");
   redirect.searchParams.set("state",state);
-  return res.redirect(302,redirect.toString());
+  return send(res,200,{url:redirect.toString()});
  }catch(e){return send(res,500,{error:"Nuk u nis autorizimi Google.",detail:String(e.message||e).slice(0,250)});}
 };
