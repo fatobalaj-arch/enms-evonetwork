@@ -1,0 +1,68 @@
+# ENMS – auditimi i qëndrueshmërisë dhe plani i forcimit
+
+Përditësuar: 2026-11-13
+
+## Përmbledhje ekzekutive
+
+ENMS është aplikacion aktiv me frontend statik, API serverless në Vercel dhe PostgreSQL/Supabase. Publikimi i suksesshëm nuk është provë e funksionimit të të gjitha rrjedhave. Ky dokument ndan kontrollet e kryera nga punët që ende kërkojnë zbatim ose verifikim.
+
+## Gjetje të verifikuara
+
+| Fusha | Gjendja | Evidenca / kufizimi |
+|---|---|---|
+| Publikimi | READY në kontrollin e fundit | Vercel deployment status; kërkon test funksional pas publikimit |
+| Frontend | Ende një bundle i madh | `assets/app.js` rreth 200 KB; nxjerrja nga HTML nuk është modularizim i plotë |
+| API | Endpoint-e të ndara | Duhet auditim endpoint-për-endpoint i roleve, validimit dhe kufijve |
+| Database | RLS aktive në tabelat kryesore të kontrolluara | RLS aktive nuk provon vetvetiu se çdo policy është e saktë |
+| Backup | Jo disaster recovery i plotë | Workflow aktual eksporton roles/schema/data; shënon shprehimisht se Auth dhe Storage nuk përfshihen |
+| CI | Kontroll sintakse | Më parë nuk kontrollonte `assets/app.js`; ky boshllëk adresohet në këtë ndryshim |
+| Runtime | Një grup gabimesh në 24 orët e kontrolluara | `IDENTITY_REQUIRED` në `/api/installations`; ky është refuzim validimi për rresht pa identifikues të mjaftueshëm |
+| Dependencies | Pa lockfile në depo në kontrollin e kryer | Duhet vendosur menaxher paketash dhe lockfile pas testimit të instalimit/build-it |
+
+## Ndryshimi i sigurt në këtë fazë
+
+- Zgjeron kontrollin CI që të kontrollojë të gjithë JavaScript-in në `api/` dhe `assets/`, përfshirë bundle-in e browser-it dhe service worker.
+- Kontrollon që skriptet lokale të referuara nga `index.html` ekzistojnë.
+- Kontrollon JSON konfigurimet dhe skriptet inline.
+- Nuk prek skemën, të dhënat, llogaritë, instalimet, raportet apo hartën.
+
+## Plan i detyrueshëm i zbatimit
+
+### 1. Siguria dhe autorizimi
+- Inventarizo çdo endpoint dhe çdo veprim të tij.
+- Verifiko JWT, statusin aktiv, rolin dhe pronësinë e rekordit për çdo veprim.
+- Verifiko politikat RLS me role anon/authenticated dhe përdorues testues të ndarë admin/worker.
+- Kontrollo CORS, headers, input validation, rate limits, log redaction dhe sekretet.
+- Mos e ekspozo service-role key në browser ose logje.
+
+### 2. Backup dhe rikthim
+- Mbaj dump-in ekzistues PostgreSQL si një shtresë, jo si kopje të plotë.
+- Shto eksport të Supabase Auth users dhe backup të objekteve Storage me metadata, duke përdorur kredenciale server-side të kufizuara.
+- Ruaj backup-et të enkriptuara në lokacion të pavarur nga projekti primar; mos i vendos në Git.
+- Dokumento rikthimin e DB, Auth dhe Storage në projekt të izoluar.
+- Provo restore dhe verifiko numrat/checksum-et para se të quhet backup i vlefshëm.
+- Mos ruaj apo dërgo fjalëkalime të përdoruesve; rikthimi i Auth duhet të ndjekë mekanizmin e mbështetur nga Supabase dhe procesin e rivendosjes së fjalëkalimit.
+
+### 3. Modularizimi i frontend-it
+- Ruaj sjelljen aktuale si baseline.
+- Nxirr modulet një nga një: auth/session, dashboard, installations, reports, priority tasks, GIS.
+- Përdor kontrata të qarta për state dhe API; mos krijo globals të reja pa nevojë.
+- Çdo modul të kalojë kontrollet para bashkimit; mos bëj rishkrim të plotë në një hap.
+
+### 4. Testet dhe performanca
+- Shto teste unit/integration për validimin dhe logjikën e API-së.
+- Shto E2E për login/logout, rolet, krijim/publikim/claim/edit/status të instalimeve, raportet dhe GIS.
+- Testo konfliktin e dy punëtorëve që tentojnë të marrin të njëjtën porosi.
+- Testo listat me volum realistik, paginimin, indekset dhe kohët e përgjigjes.
+- Testet me të dhëna sintetike në projekt testues; jo në prodhim.
+
+### 5. Publikimi
+- PR dhe preview për çdo ndryshim.
+- CI green para merge.
+- Verifiko Preview, pastaj Production READY.
+- Smoke test me llogari testuese; nuk mjafton HTTP 200.
+- Migrime vetëm përmes migration files, me kontroll të gjendjes dhe plan rikthimi.
+
+## Kufizime të auditimit
+
+Ky është auditim teknik i kodit dhe konfigurimit të dukshëm, jo penetration test i certifikuar. Nuk u krye test i plotë E2E me kredenciale reale dhe nuk u krye restore në mjedis të izoluar. Nuk duhet të pretendohet se këto fusha janë të përfunduara derisa provat përkatëse të ekzistojnë.
