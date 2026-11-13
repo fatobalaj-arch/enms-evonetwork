@@ -2,7 +2,7 @@
 Project: nuuwdhqifawprtdcghkz | Frankfurt eu-central-1 | PostgreSQL 17.11
 Status: ACTIVE_HEALTHY
 Public tables: 25 | RLS enabled: 25 | RLS policies: 30
-Applied migrations: 30 | Git SQL migration files: 18
+Applied migrations: 31 | Git SQL migration files: 19
 Auth users: 8 | Storage buckets: 0 | Storage objects: 0
 
 Applied migration versions:
@@ -36,6 +36,7 @@ Applied migration versions:
 20261113221217 remove_remaining_daily_report_gps_coordinates
 20261113221609 remove_obsolete_installation_edit_rpc_overload
 20261113222431 harden_material_movement_search_path
+20261113224500 verified_evonetwork_tariff_corrections
 
 Approximate table row counts:
 profiles 8; projects 3; work_positions 187; work_reports 7; work_report_items 15; work_position_prices 32; positions 153; push_subscriptions 7; push_reminder_runs 6; evo_director_daily_reports 2; evo_daily_report_opens 0; work_reports_archive 2; evo_priority_tasks 2; evo_priority_task_updates 14; evo_director_daily_report_status 14; evo_installation_batches 1; evo_installations 3; evo_installation_entries 0; evo_installation_events 4; evo_priority_task_events 1; evo_materials 0; evo_material_movements 0; evo_gis_assets 1011; evo_gis_change_requests 0; evo_google_drive_connections 0.
