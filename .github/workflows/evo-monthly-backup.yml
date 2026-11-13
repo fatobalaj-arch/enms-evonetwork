@@ -49,7 +49,7 @@ jobs:
               raise SystemExit("SUPABASE_DB_PASSWORD is missing.")
           user = quote("postgres.nuuwdhqifawprtdcghkz", safe="")
           secret = quote(password, safe="")
-          print(f"postgresql://{user}:{secret}@aws-0-eu-central-1.pooler.supabase.com:5432/postgres")
+          print(f"postgresql://{user}:{secret}@aws-1-eu-central-1.pooler.supabase.com:5432/postgres")
           PY
           )"
           mkdir -p backup
