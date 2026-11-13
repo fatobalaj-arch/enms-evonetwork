@@ -123,19 +123,24 @@ module.exports=async function handler(req,res){
    if(!admin)return send(res,403,{error:"Vetëm drejtori mund të ndryshojë instalimin."});
    const id=clean(b.installation_id,60);
    if(!/^[0-9a-f-]{36}$/i.test(id))return send(res,400,{error:"Instalimi nuk është i vlefshëm."});
-   const {data:old,error:oe}=await db.from("evo_installations").select("*").eq("id",id).maybeSingle();
-   if(oe)throw oe;if(!old)return send(res,404,{error:"Instalimi nuk u gjet."});
    const next={customer_name:clean(b.customer_name,200),area:clean(b.area,200),address:clean(b.address,500),phone:clean(b.phone,60),modem_code:clean(b.modem_code,100)||null,ott_username:clean(b.ott_username,200)||null,ott_code:clean(b.ott_code,200)||null};
    if(next.customer_name.length<2)return send(res,400,{error:"Emri i klientit duhet të ketë së paku 2 karaktere."});
    const nextIdentity=identityKey(next);
-   const {data:collision,error:ce}=await db.from("evo_installations").select("id,customer_name").eq("identity_key",nextIdentity).neq("id",id).maybeSingle();
-   if(ce)throw ce;if(collision)return send(res,409,{error:"Këto të dhëna identifikojnë një instalim tjetër ekzistues ("+collision.customer_name+"). Kontrollo kodin e modemit dhe OTT."});
-   const {data:updated,error:ue}=await db.from("evo_installations").update({...next,identity_key:nextIdentity,updated_at:new Date().toISOString()}).eq("id",id).select("*").single();
-   if(ue)throw ue;
-   const changed=["customer_name","area","address","phone","modem_code","ott_username","ott_code"].filter(k=>(old[k]||"")!==(updated[k]||""));
-   const {error:he}=await db.from("evo_installation_events").insert({installation_id:id,actor_id:uid,event_type:"edited",old_status:old.status,new_status:updated.status,comment:"U korrigjuan fushat: "+changed.join(", ")});
-   if(he)console.error("[EVO installation edit history]",he.message);
-   return send(res,200,{order:updated,history_saved:!he});
+   const {data:updated,error}=await db.rpc("evo_admin_edit_installation",{
+    p_installation_id:id,p_admin_id:uid,p_customer_name:next.customer_name,p_area:next.area,
+    p_address:next.address,p_phone:next.phone,p_modem_code:next.modem_code,
+    p_ott_username:next.ott_username,p_ott_code:next.ott_code,p_identity_key:nextIdentity
+   });
+   if(error)return send(res,error.message?.includes("identifikojnë")?409:400,{error:error.message||"Ndryshimi nuk u ruajt."});
+   return send(res,200,{order:updated,history_saved:true});
+  }
+  if(action==="release"){
+   if(!admin)return send(res,403,{error:"Vetëm drejtori mund ta lirojë instalimin."});
+   const id=clean(b.installation_id,60);
+   if(!/^[0-9a-f-]{36}$/i.test(id))return send(res,400,{error:"Instalimi nuk është i vlefshëm."});
+   const {data:updated,error}=await db.rpc("evo_release_installation",{p_installation_id:id,p_admin_id:uid,p_note:clean(b.note,1000)});
+   if(error)return send(res,409,{error:error.message||"Instalimi nuk u lirua."});
+   return send(res,200,{order:updated,status:"available"});
   }
   if(action==="claim"){
    if(admin||profile.role!=="worker")return send(res,403,{error:"Vetëm punëtori mund të marrë instalimin."});
