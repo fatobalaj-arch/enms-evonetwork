@@ -209,33 +209,21 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ok:true});
     }
     if(body.action==="delete_worker") {
+      // Preserve worker identity and all linked operational history.
+      // "Delete" is intentionally implemented as deactivation (soft delete).
       const id=String(body.user_id||"");
       if(!id) return res.status(400).json({error:"Punëtori nuk u identifikua."});
-      const {data:target,error:targetError}=await admin.from("profiles").select("id,role,full_name").eq("id",id).maybeSingle();
-      if(targetError) return res.status(500).json({error:"Gabim gjatë leximit të profilit: "+targetError.message,diagnostic_code:targetError.code||null});
-      if(!target||target.role!=="worker") return res.status(404).json({error:"Punëtori nuk u gjet ose nuk është llogari punëtori."});
-      const checks=await Promise.all([
-        admin.from("work_reports").select("id",{count:"exact",head:true}).eq("worker_id",id),
-        admin.from("work_reports").select("id",{count:"exact",head:true}).eq("reviewed_by",id)
-      ]);
-      const labels=["work_reports.worker_id","work_reports.reviewed_by"];
-      const failedIndex=checks.findIndex(x=>x.error);
-      if(failedIndex>=0) {
-        const failure=checks[failedIndex].error;
-        return res.status(500).json({error:"Kontrolli i lidhjes dështoi te "+labels[failedIndex]+": "+(failure.message||"Gabim databaze"),diagnostic_code:failure.code||null,diagnostic_details:failure.details||null,diagnostic_hint:failure.hint||null});
-      }
-      const linkedLabels=["raporte pune","raporte të shqyrtuara"];
-      const linked=checks.map((x,i)=>({label:linkedLabels[i],count:x.count||0})).filter(x=>x.count>0);
-      if(linked.length) return res.status(409).json({error:"Punëtori ka ende të dhëna të lidhura ("+linked.map(x=>x.count+" "+x.label).join(", ")+"). Për të ruajtur historikun, hiqi caktimet ose lidhjet para fshirjes."});
-      const {error:deleteError}=await admin.auth.admin.deleteUser(id);
-      if(deleteError) return res.status(500).json({error:"Llogaria Auth nuk u fshi: "+deleteError.message});
-      const {data:remaining,error:checkError}=await admin.from("profiles").select("id").eq("id",id).maybeSingle();
-      if(checkError) return res.status(500).json({error:"Llogaria u fshi nga Auth, por nuk u verifikua fshirja e profilit. Kontrollo profiles."});
-      if(remaining) {
-        const {error:profileDeleteError}=await admin.from("profiles").delete().eq("id",id);
-        if(profileDeleteError) return res.status(500).json({error:"Llogaria Auth u fshi, por profili mbeti: "+profileDeleteError.message});
-      }
-      return res.status(200).json({ok:true,deleted_user_id:id});
+      const {data:target,error:targetError}=await admin.from("profiles")
+        .select("id,role,is_active,full_name").eq("id",id).maybeSingle();
+      if(targetError) return res.status(500).json({error:"Profili nuk u verifikua."});
+      if(!target||target.role!=="worker") return res.status(404).json({error:"Punëtori nuk u gjet."});
+      if(target.is_active===false) return res.status(200).json({ok:true,already_deactivated:true,deactivated_user_id:id});
+      const {data:updated,error:updateError}=await admin.from("profiles")
+        .update({is_active:false}).eq("id",id).eq("role","worker").eq("is_active",true)
+        .select("id").maybeSingle();
+      if(updateError) return res.status(500).json({error:"Llogaria nuk u çaktivizua: "+updateError.message});
+      if(!updated) return res.status(409).json({error:"Statusi i llogarisë ndryshoi njëkohësisht. Rifresko listën."});
+      return res.status(200).json({ok:true,deactivated_user_id:id,history_preserved:true});
     }
     if(body.action==="reset") {
       const id=String(body.user_id||""),password=String(body.password||"");
