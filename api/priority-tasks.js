@@ -17,22 +17,18 @@ module.exports=async function handler(req,res){
   if(action==="list"){
    let tasks=[],updates=[];
    if(p.role==="worker"){
-    const {data:activeTasks,error:ate}=await db.from("evo_priority_tasks").select("id,title,description,location,due_date,created_by,created_at,is_active,claimed_by,claimed_at").eq("is_active",true).order("created_at",{ascending:false});
-    if(ate)throw ate;
-    tasks=activeTasks||[];
-    const taskIds=tasks.map(x=>x.id);
-    if(!taskIds.length)return send(res,200,{tasks:[],updates:[],workers:[]});
-    const {data:existing,error:xe}=await db.from("evo_priority_task_updates").select("task_id,worker_id,status").eq("worker_id",auth.user.id).in("task_id",taskIds);
-    if(xe)throw xe;
-    const assigned=new Set((existing||[]).map(x=>x.task_id));
-    const missing=taskIds.filter(id=>!assigned.has(id));
-    if(missing.length){
-     const {error:ie}=await db.from("evo_priority_task_updates").upsert(missing.map(task_id=>({task_id,worker_id:auth.user.id,status:"new"})),{onConflict:"task_id,worker_id",ignoreDuplicates:true});
-     if(ie)throw ie;
-    }
-    const {data:workerUpdates,error:we}=await db.from("evo_priority_task_updates").select("id,task_id,worker_id,status,accepted_at,started_at,completed_at,completion_comment,updated_at").eq("worker_id",auth.user.id).in("task_id",taskIds).order("updated_at",{ascending:false});
+    // Workers may see only tasks for which an explicit assignment row exists.
+    // Never auto-enrol a worker while listing tasks.
+    const {data:workerUpdates,error:we}=await db.from("evo_priority_task_updates").select("id,task_id,worker_id,status,accepted_at,started_at,completed_at,completion_comment,updated_at").eq("worker_id",auth.user.id).order("updated_at",{ascending:false});
     if(we)throw we;
     updates=workerUpdates||[];
+    const taskIds=[...new Set(updates.map(x=>x.task_id))];
+    if(!taskIds.length)return send(res,200,{tasks:[],updates:[],workers:[]});
+    const {data:assignedTasks,error:ate}=await db.from("evo_priority_tasks").select("id,title,description,location,due_date,created_by,created_at,is_active,claimed_by,claimed_at").eq("is_active",true).in("id",taskIds).order("created_at",{ascending:false});
+    if(ate)throw ate;
+    tasks=assignedTasks||[];
+    const activeIds=new Set(tasks.map(x=>x.id));
+    updates=updates.filter(x=>activeIds.has(x.task_id));
    }else{
     const {data:allUpdates,error:ue}=await db.from("evo_priority_task_updates").select("id,task_id,worker_id,status,accepted_at,started_at,completed_at,completion_comment,updated_at").order("updated_at",{ascending:false});
     if(ue)throw ue;
