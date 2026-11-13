@@ -148,7 +148,7 @@ jobs:
           set -euo pipefail
           date -u +"%Y-%m-%dT%H:%M:%SZ" > backup/created_at_utc.txt
           printf '%s\n' 'Auth users/identity metadata and Storage bucket configuration/object files are included. Auth password hashes are not exported; restored users may need password resets. A tested restore is still required before this can be called a complete disaster-recovery plan.' > backup/SCOPE.txt
-          sha256sum backup/*.sql > backup/SHA256SUMS
+          find backup -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > backup/SHA256SUMS
 
       - name: Package backup
         run: |
