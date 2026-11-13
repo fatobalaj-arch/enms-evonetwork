@@ -27,10 +27,12 @@ jobs:
         env:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           set -euo pipefail
           test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::SUPABASE_DB_PASSWORD is missing. Add it in repository Actions secrets."; exit 1; }
           test -n "$GMAIL_APP_PASSWORD" || { echo "::error::GMAIL_APP_PASSWORD is missing"; exit 1; }
+          test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "::error::SUPABASE_SERVICE_ROLE_KEY is missing"; exit 1; }
 
       - name: Export PostgreSQL roles, schema, and data
         env:
@@ -58,11 +60,94 @@ jobs:
           test -s backup/schema.sql
           test -s backup/data.sql
 
+      - name: Export Supabase Auth users and Storage buckets/objects
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.parse
+          from pathlib import Path
+
+          base = "https://nuuwdhqifawprtdcghkz.supabase.co"
+          key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+          headers = {"apikey": key, "Authorization": "Bearer " + key}
+          root = Path("backup")
+          (root / "auth").mkdir(parents=True, exist_ok=True)
+          (root / "storage").mkdir(parents=True, exist_ok=True)
+
+          def request(path, method="GET", payload=None):
+              data = None if payload is None else json.dumps(payload).encode()
+              h = dict(headers)
+              if data is not None:
+                  h["Content-Type"] = "application/json"
+              req = urllib.request.Request(base + path, data=data, headers=h, method=method)
+              with urllib.request.urlopen(req, timeout=90) as response:
+                  return response.read()
+
+          # Export all Auth user records, including app/user metadata and identities.
+          users, page = [], 1
+          while True:
+              raw = request(f"/auth/v1/admin/users?page={page}&per_page=500")
+              parsed = json.loads(raw)
+              batch = parsed.get("users", []) if isinstance(parsed, dict) else parsed
+              users.extend(batch)
+              if len(batch) < 500:
+                  break
+              page += 1
+          (root / "auth" / "users.json").write_text(json.dumps(users, indent=2), encoding="utf-8")
+          print(f"Exported {len(users)} Auth user records.")
+
+          # Export bucket configuration and recursively download every stored object.
+          buckets = json.loads(request("/storage/v1/bucket"))
+          (root / "storage" / "buckets.json").write_text(json.dumps(buckets, indent=2), encoding="utf-8")
+          total = 0
+          for bucket in buckets:
+              bucket_id = bucket["id"]
+              bucket_dir = root / "storage" / "objects" / bucket_id
+              bucket_dir.mkdir(parents=True, exist_ok=True)
+              pending, seen = [""], set()
+              while pending:
+                  prefix = pending.pop()
+                  if prefix in seen:
+                      continue
+                  seen.add(prefix)
+                  offset = 0
+                  while True:
+                      payload = {"prefix": prefix, "limit": 1000, "offset": offset,
+                                 "sortBy": {"column": "name", "order": "asc"}}
+                      encoded = urllib.parse.quote(bucket_id, safe="")
+                      listing = json.loads(request("/storage/v1/object/list/" + encoded, "POST", payload))
+                      if not listing:
+                          break
+                      for item in listing:
+                          name = item.get("name", "")
+                          if not name:
+                              continue
+                          full = prefix + name
+                          if item.get("id") is None:
+                              pending.append(full.rstrip("/") + "/")
+                              continue
+                          object_path = urllib.parse.quote(full, safe="/")
+                          data = request("/storage/v1/object/authenticated/" + encoded + "/" + object_path)
+                          target = bucket_dir / full
+                          target.parent.mkdir(parents=True, exist_ok=True)
+                          target.write_bytes(data)
+                          total += 1
+                      if len(listing) < 1000:
+                          break
+                      offset += len(listing)
+          (root / "storage" / "object_count.txt").write_text(str(total) + "\\n", encoding="utf-8")
+          print(f"Downloaded {total} Storage objects across {len(buckets)} buckets.")
+          PY
+          test -s backup/auth/users.json
+          test -s backup/storage/buckets.json
+
       - name: Add metadata and checksums
         run: |
           set -euo pipefail
           date -u +"%Y-%m-%dT%H:%M:%SZ" > backup/created_at_utc.txt
-          printf '%s\n' 'IMPORTANT: This Supabase CLI database dump does not include Supabase Auth-managed data or Storage objects. Do not treat it as a complete disaster-recovery backup until those are backed up separately and a restore test succeeds.' > backup/SCOPE.txt
+          printf '%s\n' 'Auth users/identity metadata and Storage bucket configuration/object files are included. Auth password hashes are not exported; restored users may need password resets. A tested restore is still required before this can be called a complete disaster-recovery plan.' > backup/SCOPE.txt
           sha256sum backup/*.sql > backup/SHA256SUMS
 
       - name: Package backup
@@ -104,9 +189,9 @@ jobs:
           msg["To"] = recipient
           msg.set_content(
               "Attached is the scheduled EvoNetwork PostgreSQL database dump.\n"
-              "IMPORTANT: this dump does not include Supabase Auth-managed data or Storage objects. "
-              "It is not a complete disaster-recovery backup until those components are handled "
-              "separately and a restore test succeeds."
+              "This archive includes PostgreSQL, Auth user/identity metadata, and Storage bucket/object files. "
+              "Auth password hashes are not exported; restored users may need password resets. "
+              "A restore test is still required before declaring disaster recovery complete."
           )
           msg.add_attachment(archive.read_bytes(), maintype="application", subtype="gzip", filename=archive.name)
           password = os.environ["GMAIL_APP_PASSWORD"].replace(" ", "")
