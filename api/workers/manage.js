@@ -1,6 +1,13 @@
 const { createClient } = require("@supabase/supabase-js");
 const { randomUUID } = require("crypto");
 
+function supabaseFetch(timeoutMs) {
+  return (input, init = {}) => fetch(input, {
+    ...init,
+    signal: init.signal || AbortSignal.timeout(timeoutMs)
+  });
+}
+
 function applyMobileCors(res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -25,7 +32,7 @@ module.exports = async function handler(req, res) {
       if(!identity||!password) return res.status(400).json({error:"Plotëso emrin/emailin dhe fjalëkalimin."});
       let email=identity.toLowerCase();
       if(!identity.includes("@")) {
-        const adminClient=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+        const adminClient=createClient(url,secret,{global:{fetch:supabaseFetch(18000)},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
         const {data:matches,error:lookupError}=await adminClient.from("profiles")
           .select("email,is_active,role")
           .ilike("full_name",identity)
@@ -41,7 +48,7 @@ module.exports = async function handler(req, res) {
         email=String(matches[0].email).trim().toLowerCase();
       }
       const loginClient=createClient(url,key,{
-        global:{fetch:(input,init={})=>fetch(input,{...init,signal:AbortSignal.timeout(12000)})},
+        global:{fetch:supabaseFetch(12000)},
         auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}
       });
       const loginStartedAt=Date.now();
@@ -61,7 +68,7 @@ module.exports = async function handler(req, res) {
     }
     const token=(req.headers.authorization||"").replace(/^Bearer /,"");
     if(!token) return res.status(401).json({error:"Duhet të jeni të kyçur."});
-    const userClient=createClient(url,key,{global:{headers:{Authorization:"Bearer "+token}},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+    const userClient=createClient(url,key,{global:{headers:{Authorization:"Bearer "+token},fetch:supabaseFetch(12000)},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
     const {data:userData,error:userError}=await userClient.auth.getUser(token);
     if(userError||!userData.user) return res.status(401).json({error:"Sesioni nuk është i vlefshëm."});
     if(body.action==="get_my_profile") {
@@ -69,7 +76,7 @@ module.exports = async function handler(req, res) {
       // service-role client for the profile lookup so login is not blocked by
       // client-role table grants or RLS policy configuration.
       if(!secret) return res.status(503).json({error:"Mungon SUPABASE_SERVICE_ROLE_KEY në Vercel."});
-      const profileClient=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+      const profileClient=createClient(url,secret,{global:{fetch:supabaseFetch(12000)},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
       const {data:profile,error:profileError}=await profileClient.from("profiles").select("*").eq("id",userData.user.id).maybeSingle();
       if(profileError) {
         console.error("[ENMS get_my_profile]",{code:profileError.code,message:profileError.message,details:profileError.details,hint:profileError.hint});
@@ -81,7 +88,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({profile});
     }
     if(!secret) return res.status(503).json({error:"Mungon çelësi server-side i Supabase në Vercel."});
-    const admin=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+    const admin=createClient(url,secret,{global:{fetch:supabaseFetch(12000)},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
     const {data:profile,error:profileError}=await admin.from("profiles").select("*").eq("id",userData.user.id).maybeSingle();
     if(profileError||!profile||profile.role!=="admin"||profile.is_active===false) return res.status(403).json({error:"Autorizimi i administratorit dështoi: "+(profileError?.message||"Profili nuk është administrator aktiv.")});
     if(req.method!=="POST") {res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed"});}
