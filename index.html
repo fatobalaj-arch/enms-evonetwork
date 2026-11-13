@@ -1795,6 +1795,24 @@ async function start(s){
   authBootstrapped=true;console.error("[EVO auth bootstrap]",error);start(null);
   authMessage("Nuk u verifikua sesioni. Kontrollo lidhjen dhe provo përsëri.",true);
  });
+ // GIS and other secondary panels are declared outside startEnms(). Expose
+ // only their shared application dependencies, keeping live session state in
+ // getters so updates are never copied into stale global values.
+ Object.defineProperties(window,{
+  $:{value:$,configurable:true},
+  db:{value:db,configurable:true},
+  admin:{value:admin,configurable:true},
+  esc:{value:esc,configurable:true},
+  msg:{value:msg,configurable:true},
+  shell:{value:shell,configurable:true},
+  stat:{value:stat,configurable:true},
+  go:{value:go,configurable:true},
+  refresh:{value:refresh,configurable:true},
+  session:{configurable:true,get:()=>session},
+  profile:{configurable:true,get:()=>profile},
+  cache:{configurable:true,get:()=>cache},
+  page:{configurable:true,get:()=>page}
+ });
  };
  // Startup failsafe: never leave the installed app stuck on its splash screen.
  setTimeout(()=>{
