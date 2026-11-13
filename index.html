@@ -1819,7 +1819,7 @@ function loadEvoLeaflet(){
  return new Promise((resolve,reject)=>{let script=document.querySelector('script[data-evo-leaflet]');if(script){script.addEventListener("load",resolve,{once:true});script.addEventListener("error",reject,{once:true});return}script=document.createElement("script");script.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";script.dataset.evoLeaflet="1";script.onload=resolve;script.onerror=()=>reject(new Error("Harta Leaflet nuk u ngarkua. Kontrollo internetin."));document.head.appendChild(script)});
 }
 const evoGisTypes={olt:"OLT",fdb:"FDB / ODB",splitter:"Splitter",joint:"Nyje / Splice",cable:"Kabllo optike",coverage:"Zonë e mbuluar",unknown:"Të paklasifikuara"};
-const evoGisColors={olt:"#eab308",fdb:"#ef4444",splitter:"#22c55e",joint:"#a855f7",cable:"#38bdf8",coverage:"#f97316"};
+const evoGisColors={olt:"#eab308",fdb:"#ef4444",splitter:"#22c55e",joint:"#a855f7",cable:"#38bdf8",coverage:"#f97316",unknown:"#9ca3af"};
 async function loadEvoZip(){if(window.JSZip)return;await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";s.onload=resolve;s.onerror=()=>reject(new Error("Nuk u ngarkua lexuesi KMZ. Kontrollo internetin."));document.head.appendChild(s)})}
 function evoKmlText(node,tag){const x=node.getElementsByTagNameNS("http://www.opengis.net/kml/2.2",tag)[0];return x?(x.textContent||"").trim():""}
 function evoKmlCoords(raw){return raw.trim().split(/\s+/).map(t=>{const p=t.split(",").map(Number);if(p.length<2||!Number.isFinite(p[0])||!Number.isFinite(p[1]))return null;return p.length>2&&Number.isFinite(p[2])?[p[0],p[1],p[2]]:[p[0],p[1]]}).filter(Boolean)}
