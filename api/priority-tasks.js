@@ -78,6 +78,14 @@ module.exports=async function handler(req,res){
    }
    return send(res,200,{ok:true,claim:claimResult});
   }
+  if(action==="release"){
+   if(p.role!=="admin")return send(res,403,{error:"Vetëm drejtori mund ta lirojë detyrën."});
+   const id=String(b.task_id||"");
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return send(res,400,{error:"Detyra nuk është e vlefshme."});
+   const {data:released,error:releaseError}=await db.rpc("release_evo_priority_task",{p_task_id:id,p_admin_id:auth.user.id});
+   if(releaseError)return send(res,409,{error:releaseError.message||"Detyra nuk u lirua."});
+   return send(res,200,{ok:true,release:released});
+  }
   if(action==="update_status"){
    if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtori i caktuar mund ta ndryshojë statusin."});
    const id=String(b.task_id||""),next=String(b.status||""),completionComment=String(b.completion_comment||"").trim();
