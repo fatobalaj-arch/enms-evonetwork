@@ -155,11 +155,12 @@ module.exports=async function(req,res){
     reportRows.push([r.report_date,r.submitter_name,r.location||"",r.status,items.length,r.description||"",r.reviewed_at||"",r.review_note||""]);
     for(const x of items)detailRows.push([r.report_date,r.submitter_name,r.location||"",x.position_name,x.category||"",x.unit,Number(x.quantity)||0,x.offered_quantity??"",Number(x.approved_quantity??0)||0,x.approved_unit_price??x.unit_price??"",x.approved_unit_price==null&&x.unit_price==null?"":Number((Number(x.approved_quantity??0)*Number(x.approved_unit_price??x.unit_price)).toFixed(4)),x.note||""]);
    }
-   const known=new Set((lines||[]).map(x=>[x.position_name,x.category||"",x.unit].join("|")));
+   const normKey=(name,category,unit)=>[String(name||"").trim().toLocaleLowerCase("sq-AL").replace(/\\s+/g," "),String(category||"").trim().toLocaleLowerCase("sq-AL").replace(/\\s+/g," "),String(unit||"").trim().toLocaleLowerCase("sq-AL")].join("|");
+   const known=new Set((lines||[]).map(x=>normKey(x.position_name,x.category,x.unit)));
    const missingCatalog=await admin.from("project_positions").select("code,name,category,unit").eq("project_id",project.id).eq("is_active",true).order("sort_order");
    if(missingCatalog.error)return res.status(500).json({error:"Katalogu i pozicioneve nuk u lexua për Excel."});
    let serial=(lines||[]).length;
-   for(const p of missingCatalog.data||[])if(!known.has([p.name,p.category||"",p.unit].join("|")))positionRows.push([++serial,p.code||"",p.name,p.category||"",p.unit,0,0,"","",0]);
+   for(const p of missingCatalog.data||[])if(!known.has(normKey(p.name,p.category,p.unit)))positionRows.push([++serial,p.code||"",p.name,p.category||"",p.unit,0,0,"","",0]);
    const pricedTotal=(lines||[]).reduce((n,x)=>n+(x.total==null?0:Number(x.total)),0);
    const pricedCount=(lines||[]).filter(x=>x.total!=null).length;
    const summaryRows=[["KOLAUDIMI FINAL – RAHOVICA GPON"],["Data e kolaudimit",f.finalized_at],["Raporte të aprovuara",f.report_count],["Pozicione në katalog",missingCatalog.data?.length||0],["Pozicione në kolaudim",(lines||[]).length],["Pozicione me çmim",pricedCount],["Vlera e llogaritur (€)",pricedTotal],["Shënim","Vlera financiare përfshin vetëm pozicionet me çmim të regjistruar; pozicionet pa çmim mbeten bosh."]];
