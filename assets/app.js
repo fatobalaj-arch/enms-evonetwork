@@ -2068,7 +2068,14 @@ async function renderEvoEarth(){
   const sourceFilter=$("earthMapFilter");
   const files=[...new Set(assets.map(a=>a.source_file).filter(Boolean))].sort();
   sourceFilter.innerHTML='<option value="all">Të gjitha objektet</option>'+files.map(file=>'<optgroup label="'+esc(file)+'"><option value="'+esc("file:"+file)+'">Të gjitha nga ky skedar</option>'+[...new Set(assets.filter(a=>a.source_file===file).map(a=>a.source_folder).filter(Boolean))].sort().map(folder=>'<option value="'+esc("folder:"+file+"::"+folder)+'">'+esc(folder)+'</option>').join("")+'</optgroup>').join("");
-  const filtered=()=>assets.filter(a=>{const v=sourceFilter.value;if(v==="all")return true;if(v.startsWith("file:"))return a.source_file===v.slice(5);if(v.startsWith("folder:")){const i=v.indexOf("::");return i>0&&a.source_file===v.slice(7,i)&&a.source_folder===v.slice(i+2)}return true}).filter(a=>a.is_active&&a.geometry&&evoKosovoContainsGeometry(a.geometry));
+  const inKosovoMapBounds=geometry=>{
+   if(!geometry)return false;const coords=[];
+   const walk=value=>{if(!Array.isArray(value))return;if(value.length>=2&&typeof value[0]==="number"&&typeof value[1]==="number"){coords.push(value);return}value.forEach(walk)};
+   const collect=g=>{if(!g)return;if(g.type==="GeometryCollection"){(g.geometries||[]).forEach(collect);return}walk(g.coordinates)};
+   collect(geometry);
+   return coords.length>0&&coords.every(c=>c[0]>=19.95&&c[0]<=21.80&&c[1]>=41.85&&c[1]<=43.27);
+  };
+  const filtered=()=>assets.filter(a=>{const v=sourceFilter.value;if(v==="all")return true;if(v.startsWith("file:"))return a.source_file===v.slice(5);if(v.startsWith("folder:")){const i=v.indexOf("::");return i>0&&a.source_file===v.slice(7,i)&&a.source_folder===v.slice(i+2)}return true}).filter(a=>a.is_active&&inKosovoMapBounds(a.geometry));
   const drawEarthAssets=()=>{
    shapes.clearLayers();points.clearLayers();
    const visible=filtered(),bounds=L.latLngBounds([]);
@@ -2089,7 +2096,7 @@ async function renderEvoEarth(){
     }catch(e){/* Ignore malformed geometry; keep the original database record untouched. */}
    });
    const total=visible.length;
-   mapStatus.textContent=total+" objekte aktive të shfaqura në hartë. Pamje vetëm për lexim; asnjë rekord nuk u ndryshua.";
+   mapStatus.textContent=total+" nga "+assets.length+" objekte aktive të arkivit shfaqen në hartë brenda Kosovës. "+(assets.length-total)+" jashtë kufijve të hartës ose joaktive. Pamje vetëm për lexim; asnjë rekord nuk u ndryshua.";
    $("earthMapLegend").innerHTML=Object.entries(evoGisTypes).map(([k,n])=>'<span class="pill" style="border-left:4px solid '+evoGisColors[k]+'">'+esc(n)+'</span>').join("");
    if(bounds.isValid())earthMap.fitBounds(bounds,{padding:[28,28],maxZoom:15});else earthMap.fitBounds(kosovoBounds,{padding:[18,18]});
   };
