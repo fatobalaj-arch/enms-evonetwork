@@ -53,7 +53,7 @@
         },
         {
           "key": "Permissions-Policy",
-          "value": "geolocation=(), camera=(), microphone=()"
+          "value": "geolocation=(self), camera=(), microphone=()"
         },
         {
           "key": "Strict-Transport-Security",
@@ -95,5 +95,15 @@
   },
   "regions": [
     "fra1"
+  ],
+  "rewrites": [
+    {
+      "source": "/api/workers/list",
+      "destination": "/api/workers/manage?legacy=list"
+    },
+    {
+      "source": "/api/workers/invite",
+      "destination": "/api/workers/manage?legacy=invite"
+    }
   ]
 }
