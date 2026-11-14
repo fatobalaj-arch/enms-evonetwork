@@ -24,6 +24,11 @@ module.exports = async function handler(req, res) {
   const secret=process.env.SUPABASE_SERVICE_ROLE_KEY||process.env.SUPABASE_SECRET_KEY;
   if(!url||!key) return res.status(503).json({error:"Konfigurimi publik i Supabase në Vercel nuk është i plotë."});
   const body=req.body||{};
+  if(!body.action){
+    const legacy=new URL(req.url||"/","http://localhost").searchParams.get("legacy");
+    if(legacy==="list")body.action="list_workers";
+    if(legacy==="invite")body.action="invite_worker";
+  }
   try {
     if(req.method==="POST" && body.action==="login") {
       if(!secret) return res.status(503).json({error:"Shërbimi i hyrjes nuk është konfiguruar."});
@@ -133,6 +138,16 @@ module.exports = async function handler(req, res) {
       }
       const workers=[...workerMap.values()].sort((a,b)=>String(a.full_name||"").localeCompare(String(b.full_name||""),"sq"));
       return res.status(200).json({workers,worker_count:workers.length,profile_count:(profiles||[]).length,source:"profiles+auth"});
+    }
+    if(body.action==="invite_worker") {
+      const email=String(body.email||"").trim().toLowerCase(),fullName=String(body.full_name||"").trim(),phone=String(body.phone||"").trim();
+      if(!email||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||!fullName)return res.status(400).json({error:"Emri dhe emaili i vlefshëm janë të detyrueshëm."});
+      const {count:workerCount,error:countError}=await admin.from("profiles").select("id",{count:"exact",head:true}).eq("role","worker");
+      if(countError)return res.status(500).json({error:"Nuk mund të verifikohet kufiri i llogarive të punëtorëve."});
+      if((workerCount||0)>=20)return res.status(409).json({error:"Është arritur kufiri fillestar prej 20 llogarive të punëtorëve."});
+      const {data:invitedUser,error:inviteError}=await admin.auth.admin.inviteUserByEmail(email,{data:{full_name:fullName,phone}});
+      if(inviteError){const status=/already|exists|registered/i.test(inviteError.message)?409:400;return res.status(status).json({error:inviteError.message});}
+      return res.status(200).json({ok:true,user_id:invitedUser.user?.id||null,email:invitedUser.user?.email||email});
     }
     if(body.action==="create") {
       const name=String(body.full_name||"").trim(), password=String(body.password||"");
