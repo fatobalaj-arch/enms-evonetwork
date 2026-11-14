@@ -967,7 +967,7 @@ async function render(){
    '<div class="grid">'+stat("Projekte aktive",cache.projects.filter(x=>x.status==="active").length,"Projektet e regjistruara",admin()?"projects":"")+
    (admin()?stat("Pozicione në katalog",cache.positions.filter(x=>x.is_active!==false).length,"Katalogu qendror","positions"):"")+
    stat(admin()?"Punëtorë":"Raportet e mia",admin()?cache.profiles.filter(x=>x.role==="worker").length:mine.length,admin()?"Llogari punëtorësh":"Raportet e dërguara")+
-   (admin()?stat("Raporte në pritje",cache.reports.filter(r=>r.status==="pending").length,"Kërkojnë shqyrtim","reports"):"")+'</div>'+(admin()?performanceAnalyticsHtml()+qualityControlHtml():"")+dashboardDetailHtml()+
+   (admin()?stat("Raporte në pritje",cache.reports.filter(r=>r.status==="pending").length,"Kërkojnë shqyrtim","reports"):"")+'</div>'+(admin()?performanceAnalyticsHtml():"")+dashboardDetailHtml()+
    '<div class="card"><h3>Mirë se erdhe, '+esc(profile.full_name||session.user.email)+'</h3><p class="muted">'+(admin()?"Menaxho projektet, katalogun, punëtorët dhe miratimin e raporteve.":"Zgjidh projektin dhe pozicionet e realizuara për raportin ditor.")+'</p><button class="primary" onclick="go(\'reports\')">Hap raportet e punës</button></div>'+
 
    '<div id="directorNoticesPanel"></div>'+
@@ -1249,46 +1249,6 @@ function reportTable(list){
   const detail=items.map(i=>{const p=cache.positions.find(x=>x.id===i.position_id);const rawName=p?.name||"Pozicion";const shownName=admin()?rawName:shortWorkerPositionName(rawName);return shownName+": "+i.quantity+" "+(i.unit||p?.unit||"");}).join("; ");
   return '<tr class="report-row"><td data-label="Data">'+esc(r.report_date||"—")+'</td><td data-label="Punëtori">'+esc(worker?.full_name||worker?.email||"—")+'</td><td data-label="Projekti">'+esc(project?.name||"—")+'</td><td data-label="Përshkrimi / pozicionet" class="report-detail">'+esc(detail||r.description||"—")+'</td><td data-label="Statusi">'+pill(r.status||"pending")+'</td><td data-label="Veprime"><div class="actions">'+(admin()&&r.status==="pending"?'<button onclick="reviewReport(\''+r.id+'\',\'approved\')">Mirato</button><button class="danger" onclick="reviewReport(\''+r.id+'\',\'rejected\')">Refuzo</button>':"")+'</div></td></tr>';
  }).join("")+'</tbody></table></div>';
-}
-
-function qualityControlHtml(){
- if(!admin())return "";
- const now=new Date(),month=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
- const reports=(cache.reports||[]).filter(r=>String(r.report_date||"").slice(0,7)===month&&r.status!=="rejected");
- const reportIds=new Set(reports.map(r=>r.id));
- const items=(cache.items||[]).filter(i=>reportIds.has(i.report_id));
- const positions=new Map((cache.positions||[]).map(p=>[p.id,p]));
- const projects=new Map((cache.projects||[]).map(p=>[p.id,p]));
- const workers=new Map((cache.profiles||[]).map(p=>[p.id,p.full_name||"Punëtor"]));
- const byReport=new Map();
- items.forEach(i=>byReport.set(i.report_id,(byReport.get(i.report_id)||0)+1));
- const alerts=[];
- reports.forEach(r=>{
-  const who=workers.get(r.worker_id)||"Punëtor i panjohur";
-  const project=projects.get(r.project_id);
-  if(!r.project_id||!project)alerts.push({type:"Projekt",detail:who+" · "+(r.report_date||"Pa datë")+" · Raporti nuk ka projekt të lidhur",key:"project"});
-  if(!(byReport.get(r.id)>0))alerts.push({type:"Pa pozicione",detail:who+" · "+(r.report_date||"Pa datë")+" · Raporti nuk ka pozicione pune",key:"empty"});
- });
- const repeated=new Map();
- items.forEach(i=>{
-  const p=positions.get(i.position_id),qty=Number(i.quantity),unit=String(i.unit||p?.unit||"").trim();
-  const who=workers.get((reports.find(r=>r.id===i.report_id)||{}).worker_id)||"Punëtor";
-  const report=reports.find(r=>r.id===i.report_id)||{};
-  if(!Number.isFinite(qty)||qty<=0)alerts.push({type:"Sasi për kontroll",detail:(p?.name||i.description||"Pozicion")+" · "+who+" · Sasia: "+String(i.quantity??"bosh"),key:"quantity"});
-  if(!p)alerts.push({type:"Pozicion",detail:(i.description||"Pa përshkrim")+" · Pozicioni nuk gjendet në katalog",key:"position"});
-  if(!unit)alerts.push({type:"Njësi",detail:(p?.name||i.description||"Pozicion")+" · Njësia mungon",key:"unit"});
-  const signature=[report.worker_id||"",report.report_date||"",report.project_id||"",i.position_id||"",String(i.quantity??""),unit.toLowerCase(),String(i.description||"").trim().toLowerCase()].join("|");
-  if(!repeated.has(signature))repeated.set(signature,{worker:who,date:report.report_date||"Pa datë",project:projects.get(report.project_id)?.name||"Pa projekt",position:p?.name||i.description||"Pozicion",quantity:i.quantity,unit,reports:new Set()});
-  repeated.get(signature).reports.add(i.report_id);
- });
- let repeatGroups=0;
- repeated.forEach(x=>{if(x.reports.size>1){repeatGroups++;alerts.push({type:"Përsëritje e mundshme",detail:x.worker+" · "+x.date+" · "+x.project+" · "+x.position+" · "+x.quantity+" "+x.unit+" · "+x.reports.size+" raporte",key:"repeat"})}});
- const counts={project:0,empty:0,quantity:0,position:0,unit:0,repeat:0};
- alerts.forEach(a=>counts[a.key]++);
- const labels={project:"Pa projekt",empty:"Pa pozicione",quantity:"Sasi për kontroll",position:"Pozicion jashtë katalogut",unit:"Njësi që mungon",repeat:"Përsëritje të mundshme"};
- const rows=alerts.slice(0,10).map(a=>'<tr><td><b>'+esc(a.type)+'</b></td><td>'+esc(a.detail)+'</td></tr>').join("");
- const countCards=Object.entries(labels).map(([key,label])=>'<div class="stat"><b>'+counts[key]+'</b><span>'+label+'</span></div>').join("");
- return '<section class="card" id="qualityControlPanel"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><h3 style="margin:0">🛡️ EVO Quality Control</h3><span class="pill">Vetëm drejtori · Kontroll vetëm-lexim</span></div><p class="small muted">Kontroll i raporteve të këtij muaji ('+esc(month)+'). Këto janë sinjale për verifikim, jo akuza për gabim.</p><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px;margin:12px 0">'+countCards+'</div><h4 style="margin-bottom:8px">Rastet që meritojnë kontroll ('+alerts.length+')</h4>'+(alerts.length?'<div class="tablewrap"><table><thead><tr><th>Kontrolli</th><th>Detajet</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="small muted">Nuk u gjetën sinjale për kontroll në raportet e këtij muaji. 👍</div>')+'<p class="small muted" style="margin-bottom:0">Përsëritjet krahasohen vetëm mes raporteve të ndryshme me të njëjtin punëtor, datë, projekt, pozicion, sasi dhe njësi. Punët e shumta në të njëjtën ditë nuk shënohen vetvetiu si gabim. Asgjë nuk ndryshohet ose fshihet automatikisht.</p></section>';
 }
 
 function showRecentReport(id){
