@@ -7,7 +7,7 @@ module.exports=async function(req,res){
  const {VITE_SUPABASE_URL:url,VITE_SUPABASE_ANON_KEY:anon,SUPABASE_SERVICE_ROLE_KEY:service,GOOGLE_CLIENT_ID:id,GOOGLE_CLIENT_SECRET:secret,GOOGLE_TOKEN_ENCRYPTION_KEY:encKey}=process.env;
  if(!url||!anon||!service||!id||!secret||!encKey)return reply(res,503,{error:"Google Drive nuk është konfiguruar plotësisht në server."});
  try{
-  const bearer=String(req.headers.authorization||"").replace(/^Bearer\\s+/i,"");
+  const bearer=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
   if(!bearer)return reply(res,401,{error:"Duhet të kyçeni si drejtor."});
   const auth=createClient(url,anon,{global:{headers:{Authorization:"Bearer "+bearer}},auth:{persistSession:false,autoRefreshToken:false}});
   const {data:{user},error:authError}=await auth.auth.getUser(bearer);
