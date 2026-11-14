@@ -370,6 +370,74 @@ p{line-height:1.55}
  .gpon-summary-grid tbody td:before{content:attr(data-label);font-size:10px;font-weight:800;letter-spacing:.35px;line-height:1.4;color:var(--muted);text-transform:uppercase}
  .gpon-summary-grid tbody td:last-child{border-bottom:0}
 }
+
+/* EVO responsive header + page spacing: phones, tablets, laptops and desktops */
+:root{--evo-safe-top:env(safe-area-inset-top,0px);--evo-safe-bottom:env(safe-area-inset-bottom,0px)}
+html,body{min-width:320px;width:100%;max-width:100%;scroll-padding-top:calc(76px + var(--evo-safe-top))}
+body{overflow-x:hidden}
+#app,.app,.main,#view,.content{min-width:0;max-width:100%}
+.top{height:auto;min-height:70px;gap:12px;flex-wrap:wrap;padding:12px clamp(14px,2.5vw,32px);padding-top:max(12px,var(--evo-safe-top));}
+.top>.row{min-width:0;gap:10px}
+.top #topTitle{min-width:0;overflow-wrap:anywhere}
+.top .evo-top-signature{margin-left:0}
+.content{width:100%;padding:clamp(16px,2.5vw,30px);padding-bottom:calc(clamp(20px,3vw,36px) + var(--evo-safe-bottom))}
+.pagehead{min-width:0;flex-wrap:wrap;align-items:flex-start}
+.pagehead>div{min-width:0;max-width:100%}
+.pagehead h1{overflow-wrap:anywhere}
+.pagehead .muted{line-height:1.55;overflow-wrap:anywhere}
+.pagehead> :last-child{max-width:100%}
+#view .card,#view .notice,#view .tablewrap{min-width:0;max-width:100%}
+#view button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+@media(min-width:851px){
+ .top{position:sticky;top:0;z-index:30;min-height:72px}
+ .pagehead{align-items:center}
+}
+@media(max-width:850px){
+ .top{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;min-height:68px;gap:8px;padding:10px 14px;padding-top:max(10px,var(--evo-safe-top))}
+ .top>.row{flex:1 1 auto}
+ .top>.row:last-child{justify-content:flex-end;gap:7px}
+ .top #topTitle{font-size:14px;line-height:1.3}
+ .top #topUser{display:none}
+ .top .evo-top-signature{font-size:9px;letter-spacing:.8px}
+ .top #rolepill{font-size:10px}
+ .top #enablePushBtn{font-size:11px;padding:8px!important}
+ .mobilemenu{flex:0 0 42px;width:42px;height:42px;padding:0;display:grid;place-items:center}
+ .content{padding:18px 14px calc(22px + var(--evo-safe-bottom))}
+ .pagehead{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin:0 0 20px}
+ .pagehead h1{font-size:clamp(22px,5.8vw,29px);line-height:1.18;margin:0 0 8px}
+ .pagehead .muted{font-size:14px;line-height:1.55}
+ .pagehead> :last-child{width:100%}
+ .pagehead> :last-child button{width:auto;max-width:100%;min-height:44px}
+}
+@media(max-width:520px){
+ .top{min-height:64px;padding-left:10px;padding-right:10px;gap:5px}
+ .top>.row{gap:7px}
+ .top>.row:last-child{flex:0 1 auto}
+ .top #topTitle{font-size:12px;max-width:34vw}
+ .top .evo-top-signature{font-size:8px;letter-spacing:.35px}
+ .top #rolepill{display:none}
+ .content{padding-left:12px;padding-right:12px}
+ .pagehead{margin-bottom:17px}
+ .pagehead> :last-child{width:100%}
+ .pagehead> :last-child button{width:100%}
+ .grid{grid-template-columns:minmax(0,1fr)}
+ .formgrid{grid-template-columns:minmax(0,1fr)}
+ .row{min-width:0}
+ .actions{width:100%}
+ .actions button{flex:1 1 125px}
+}
+@media(max-width:360px){
+ .top .evo-top-signature{display:none}
+ .top #topTitle{max-width:48vw}
+ .content{padding-left:10px;padding-right:10px}
+}
+@media(min-width:851px) and (max-width:1100px){
+ .app{grid-template-columns:220px minmax(0,1fr)}
+ .side{padding:18px 12px}
+ .content{padding:22px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
 </style></head><body>
 <div id="auth" class="auth"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><h1>Hyr në EVO</h1><p class="muted">Menaxhimi i projekteve dhe raporteve të punës.</p><div id="authmsg" role="status" aria-live="polite"></div><form id="loginform" autocomplete="on"><div class="field"><label for="email">Emaili ose emri dhe mbiemri</label><input id="email" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="p.sh. fatobalaj@gmail.com"></div><div class="field"><label for="password">Fjalëkalimi</label><input id="password" name="password" type="password" required autocomplete="current-password"></div><button id="loginSubmit" class="primary login-submit" type="submit" style="width:100%">Hyr në sistem <span aria-hidden="true">→</span></button></form><p class="loginhint">Hyr me emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p><button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button><form id="signupform" class="hidden"><div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div><div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div><button class="primary" style="width:100%">Krijo llogarinë</button><button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button></form></div></div>
 <div id="app" class="app hidden"><aside id="sidebar" class="side"><div class="brand"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><div class="navlabel">PUNA</div><nav class="nav" id="nav"><button data-page="dashboard" class="active"><i class="navicon">▦</i><span>Paneli kryesor</span></button><button data-page="reports"><i class="navicon">▤</i><span>Arkivi i raporteve</span></button><button data-page="priorities"><i class="navicon">!</i><span>Detyrat prioritare</span></button><button data-page="installations"><i class="navicon">⌂</i><span>Instalimet</span></button><button data-page="projects"><i class="navicon">⌂</i><span>Projektet</span></button><button data-page="gpon"><i class="navicon">⌁</i><span>Rahovica GPON</span></button><button id="positionsNav" data-page="positions"><i class="navicon">▣</i><span>Katalogu i pozicioneve</span></button><button data-page="earth"><i class="navicon">🌍</i><span>Google Earth</span></button><div id="adminnav"><div class="navlabel">ADMINISTRIMI</div><button data-page="workers"><i class="navicon">♙</i><span>Punëtorët</span></button><button data-page="finances"><i class="navicon">€</i><span>Raportet Financiare</span></button><button data-page="materials"><i class="navicon">▤</i><span>Materialet / Depoja</span></button></div></nav><section class="theme-switcher"><div class="navlabel">PERSONALIZIMI</div><button type="button" id="themeToggle" class="theme-toggle" aria-expanded="false"><span class="theme-toggle-icon">◐</span><span>Ndrysho themes</span><span class="theme-chevron">⌄</span></button><div id="themeChoices" class="theme-choices hidden"><button type="button" class="theme-option" data-theme-choice="midnight"><span class="theme-swatch midnight-swatch"></span><span><b>EVO Fiber</b><small>Blu e thellë · cyan · e kuqe</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="light"><span class="theme-swatch light-swatch"></span><span><b>EVO Light</b><small>Variantë e ndritshme me ngjyrat EVO</small></span><span class="theme-check"></span></button></div></section><div class="sidefoot"><div id="who" class="small muted"></div><button type="button" id="changePasswordNav" style="width:100%;margin-top:12px" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button><button id="logout" style="width:100%;margin-top:8px">Dil nga llogaria</button></div></aside><main class="main"><header class="top"><div class="row"><button class="mobilemenu" id="menuBtn">☰</button><b id="topTitle">Paneli kryesor</b></div><div class="row"><span id="rolepill" class="pill"></span><span id="topUser" class="small muted"></span><span class="evo-top-signature">by: fatos balaj</span><button id="enablePushBtn" type="button" class="hidden" style="padding:8px 10px" onclick="enablePushNotifications()">🔔 Aktivizo njoftimet</button></div></header><section class="content" id="view"></section></main></div>
