@@ -6,7 +6,7 @@ module.exports=async function(req,res){
  res.setHeader("Cache-Control","no-store");
  if(req.method==="GET"&&String(req.query?.maps||"")==="1"){
   const {VITE_SUPABASE_URL:url,VITE_SUPABASE_ANON_KEY:anon,GOOGLE_MAPS_API_KEY:apiKey}=process.env;
-  const bearer=(req.headers.authorization||"").replace(/^Bearer\\s+/i,"");
+  const bearer=(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
   if(!url||!anon)return send(res,503,{error:"Autentifikimi EvoNetwork nuk është konfiguruar."});
   if(!bearer)return send(res,401,{error:"Duhet të kyçeni në EvoNetwork."});
   try{
