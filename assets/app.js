@@ -2043,9 +2043,15 @@ async function renderEvoEarth(){
   }catch(error){summary.textContent="Analiza dështoi: "+(error?.message||"Gabim i panjohur")}
   finally{button.disabled=false}
  };
- const {data,error}=await db.from("evo_gis_assets").select("id,name,asset_type,source_file,source_folder,geometry,created_at,is_active").order("created_at",{ascending:false}).limit(5000);
+ const pageSize=1000,assets=[];
+ let error=null;
+ for(let from=0;from<100000;from+=pageSize){
+  const page=await db.from("evo_gis_assets").select("id,name,asset_type,source_file,source_folder,geometry,created_at,is_active").order("created_at",{ascending:false}).range(from,from+pageSize-1);
+  if(page.error){error=page.error;break}
+  const batch=page.data||[];assets.push(...batch);
+  if(batch.length<pageSize)break;
+ }
  if(error){status.textContent="Arkivi nuk u lexua: "+error.message;return}
- const assets=data||[];
  $("earthStats").innerHTML=stat("Objekte të ruajtura",assets.length,"Nga databaza ekzistuese")+stat("Aktive",assets.filter(x=>x.is_active).length,"Pa fshirje")+stat("Me gjeometri",assets.filter(x=>x.geometry).length,"Të eksportueshme");
  status.textContent="U lexuan "+assets.length+" objekte nga arkivi ekzistues. Asnjë rekord nuk u ndryshua.";
  const mapStatus=$("earthMapStatus");
