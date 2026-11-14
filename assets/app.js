@@ -133,7 +133,7 @@ $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dat
 async function go(p){
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);history.replaceState({evoPage:p},"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Detyrat prioritare",installations:"Instalimet",projects:"Projektet",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja",earth:"Google Earth · Punimet"};
+ const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Detyrat prioritare",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja",earth:"Google Earth · Punimet"};
  $("topTitle").textContent=names[p]||p;
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -879,6 +879,57 @@ function dashboardDetailHtml(){
  return '<section class="card dashboard-detail"><div class="dashboard-detail-head"><h3>'+headings[key]+'</h3><button type="button" onclick="toggleDashboardDetail(this.dataset.detail)" data-detail="'+key+'" aria-label="Mbyll detajet">Mbyll ✕</button></div>'+body+'</section>';
 }
 let dashboardRefreshTimer=null;
+
+async function gponApi(payload){
+ const {data,error}=await db.auth.getSession();
+ if(error||!data?.session?.access_token)throw new Error("Sesioni ka skaduar. Hyr përsëri.");
+ const r=await fetch("/api/gpon/reports",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify(payload)});
+ if(payload.action==="export"&&r.ok)return r.blob();
+ let x={};try{x=await r.json()}catch(_){}
+ if(!r.ok)throw new Error(x.error||"Veprimi GPON dështoi.");
+ return x;
+}
+async function renderGponPage(){
+ const v=$("view");v.innerHTML=shell("Rahovica – Zgjerimi GPON","Raporte të veçanta nga terreni · Aprovim administrativ · Kolaudim final");
+ try{
+  const data=await gponApi({action:"list"}),reports=data.reports||[],positions=data.positions||[];
+  const statuses={submitted:"Në pritje",approved:"Aprovuar",returned:"Kthyer për korrigjim"};
+  let html='<div class="grid"><div class="card"><div class="stat">'+reports.length+'</div><div class="statlabel">Raporte të dorëzuara</div></div><div class="card"><div class="stat">'+reports.filter(x=>x.status==="submitted").length+'</div><div class="statlabel">Në pritje të aprovimit</div></div><div class="card"><div class="stat">'+reports.filter(x=>x.status==="approved").length+'</div><div class="statlabel">Të aprovuara</div></div><div class="card"><div class="stat">'+(data.finalization?"Përfunduar":"Në vazhdim")+'</div><div class="statlabel">Kolaudimi final</div></div></div>';
+  if(!admin()){
+   html+='<div class="card"><h3>Dërgo raportin e realizimit</h3><p class="muted">Raporti regjistrohet me emrin tënd dhe i dërgohet administratorit për aprovim.</p><form id="gponReportForm"><div class="formgrid"><div class="field"><label>Data e punimeve</label><input name="report_date" type="date" required value="'+new Date().toISOString().slice(0,10)+'"></div><div class="field"><label>Lokacioni / fshati</label><input name="location" placeholder="Rahovicë, Talinoc, Sazli..." required></div><div class="field full"><label>Vërejtje</label><textarea name="description" placeholder="Shënime për punimet..."></textarea></div></div><div id="gponItemRows"></div><div class="row"><button type="button" id="gponAddItem">+ Shto pozicion</button><button type="submit" class="primary">Dërgo raportin si të dorëzuar</button></div><div id="gponFormMsg"></div></form></div>';
+  }else{
+   html+='<div class="card"><h3>Kontrolli i raporteve</h3><p class="muted">Mund t’i aprovosh të gjitha sasitë ose t’i ndryshosh para aprovimit. Raportet e aprovuara ruhen të pandryshueshme.</p></div>';
+  }
+  if(data.finalization&&admin())html+='<div class="card"><h3>Kolaudimi final është krijuar</h3><p class="muted">Raporte të përfshira: '+data.finalization.report_count+' · '+new Date(data.finalization.finalized_at).toLocaleString("sq-AL")+'</p><button type="button" class="primary" id="gponExport">Eksporto Excel – UB 21</button></div>';
+  else if(admin())html+='<div class="card"><h3>Kolaudimi final</h3><p class="muted">Butoni aktivizohet vetëm kur të gjitha raportet janë aprovuar. Krijon një përmbledhje të vetme, pa dublikuar raportet.</p><button type="button" class="primary" id="gponFinalize" '+(!reports.length||reports.some(x=>x.status!=="approved")?"disabled":"")+'>Kryej kolaudimin final me një klikim</button><div id="gponFinalizeMsg"></div></div>';
+  html+='<div class="card"><h3>Raportet e Arianitit dhe ekipit</h3>';
+  if(!reports.length)html+='<p class="muted">Ende nuk ka raporte të dorëzuara.</p>';
+  for(const r of reports){
+   html+='<article class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between"><div><b>'+esc(r.submitter_name)+'</b><div class="muted small">'+esc(r.report_date)+' · '+esc(r.location||"Lokacion i papërcaktuar")+'</div></div><span class="pill '+(r.status==="approved"?"green":r.status==="returned"?"red":"amber")+'">'+statuses[r.status]+'</span></div><p>'+esc(r.description||"")+'</p><div class="tablewrap"><table><thead><tr><th>Pozicioni</th><th>Njësia</th><th>Sasia raportuar</th>'+(admin()&&r.status!=="approved"&&r.status!=="returned"?'<th>Sasia për aprovim</th>':'<th>Sasia e aprovuar</th>')+'</tr></thead><tbody>';
+   for(const it of r.evo_gpon_report_items||[])html+='<tr><td>'+esc(it.position_code?it.position_code+" · ":"")+esc(it.position_name)+'</td><td>'+esc(it.unit)+'</td><td>'+Number(it.quantity)+'</td><td>'+(admin()&&r.status!=="approved"&&r.status!=="returned"?'<input type="number" min="0" step="0.001" value="'+Number(it.approved_quantity??it.quantity)+'" data-gpon-qty="'+it.id+'" style="min-width:100px">':Number(it.approved_quantity??it.quantity))+'</td></tr>';
+   html+='</tbody></table></div>';
+   if(admin()&&r.status!=="approved")html+='<div class="row" style="margin-top:12px"><button type="button" class="primary" data-gpon-approve="'+r.id+'">Aprovo raportin</button><button type="button" data-gpon-return="'+r.id+'">Kthe për korrigjim</button></div>';
+   if(r.review_note)html+='<p class="notice">'+esc(r.review_note)+'</p>';
+   html+='</article>';
+  }
+  html+='</div>';v.insertAdjacentHTML("beforeend",html);
+  if(!admin()){
+   const list=$("gponItemRows"),add=()=>{const row=document.createElement("div");row.className="card";row.style.margin="10px 0";row.innerHTML='<div class="formgrid"><div class="field"><label>Pozicioni</label><select class="gpon-position"><option value="">Zgjedh nga katalogu ose shkruaj vetë</option>'+positions.map(p=>'<option value="'+esc(p.id)+'" data-code="'+esc(p.code||"")+'" data-name="'+esc(p.name)+'" data-cat="'+esc(p.category||"")+'" data-unit="'+esc(p.unit)+'">'+esc((p.code?p.code+" · ":"")+p.name)+'</option>').join("")+'</select><input class="gpon-custom-name" placeholder="Pozicion tjetër (nëse nuk gjendet)"></div><div class="field"><label>Sasia e realizuar</label><input class="gpon-quantity" type="number" min="0.001" step="0.001" required></div><div class="field"><label>Njësia</label><input class="gpon-unit" value="copë" required></div><div class="field"><label>Kategoria</label><input class="gpon-category" placeholder="Kabllo, xhunta, spajsime..."></div></div><button type="button" class="danger gpon-remove">Hiq pozicionin</button>';list.appendChild(row);
+    row.querySelector(".gpon-position").onchange=e=>{const o=e.target.selectedOptions[0];if(o.value){row.querySelector(".gpon-custom-name").value="";row.querySelector(".gpon-unit").value=o.dataset.unit||"copë";row.querySelector(".gpon-category").value=o.dataset.cat||"";}};
+    row.querySelector(".gpon-remove").onclick=()=>row.remove();
+   };
+   $("gponAddItem").onclick=add;add();
+   $("gponReportForm").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,items=[...list.children].map(row=>{const o=row.querySelector(".gpon-position").selectedOptions[0],custom=row.querySelector(".gpon-custom-name").value.trim();return {position_id:o?.value||null,position_code:o?.dataset.code||"",position_name:custom||o?.dataset.name||"",unit:row.querySelector(".gpon-unit").value.trim(),category:row.querySelector(".gpon-category").value.trim(),quantity:Number(row.querySelector(".gpon-quantity").value)}});if(items.some(x=>!x.position_name||!x.unit||!x.quantity)){ $("gponFormMsg").innerHTML=msg("Plotëso të gjitha pozicionet dhe sasitë.","error");return;}const b=form.querySelector('button[type="submit"]');b.disabled=true;try{const fd=new FormData(form);await gponApi({action:"submit",report_date:fd.get("report_date"),location:fd.get("location"),description:fd.get("description"),items});$("gponFormMsg").innerHTML=msg("Raporti u dërgua me sukses për aprovim.");await renderGponPage();}catch(err){$("gponFormMsg").innerHTML=msg(err.message,"error");}finally{b.disabled=false;}};
+  }
+  if(admin()){
+   document.querySelectorAll("[data-gpon-approve]").forEach(b=>b.onclick=async()=>{if(!confirm("A t’i aprovosh sasitë e këtij raporti?"))return;b.disabled=true;try{const items=[...document.querySelectorAll("[data-gpon-qty]")].filter(x=>x.closest("article").querySelector('[data-gpon-approve="'+b.dataset.gponApprove+'"]')).map(x=>({id:x.dataset.gponQty,approved_quantity:Number(x.value)}));await gponApi({action:"review",report_id:b.dataset.gponApprove,status:"approved",items});await renderGponPage();}catch(e){alert(e.message);b.disabled=false;}});
+   document.querySelectorAll("[data-gpon-return]").forEach(b=>b.onclick=async()=>{const note=prompt("Arsyeja e kthimit për korrigjim:");if(!note?.trim())return;try{await gponApi({action:"review",report_id:b.dataset.gponReturn,status:"returned",note});await renderGponPage();}catch(e){alert(e.message);}});
+   const fin=$("gponFinalize");if(fin)fin.onclick=async()=>{if(!confirm("Konfirmo kolaudimin final të të gjitha raporteve të aprovuara? Ky veprim krijon snapshot final."))return;fin.disabled=true;try{await gponApi({action:"finalize"});await renderGponPage();}catch(e){$("gponFinalizeMsg").innerHTML=msg(e.message,"error");fin.disabled=false;}};
+   const ex=$("gponExport");if(ex)ex.onclick=async()=>{try{const blob=await gponApi({action:"export"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Rahovica-GPON-Kolaudimi.xls";a.click();URL.revokeObjectURL(url);}catch(e){alert(e.message);}};
+  }
+ }catch(e){v.insertAdjacentHTML("beforeend",msg(e.message,"error"));}
+}
+
 async function render(){
  if(!profile)return;const v=$("view");
  if(page==="dashboard"){
@@ -906,6 +957,8 @@ async function render(){
   renderMaterialManagement();
  }else if(page==="earth"){
   await renderEvoEarth();
+ }else if(page==="gpon"){
+  await renderGponPage();
  }else if(page==="projects"){
   v.innerHTML=shell("Projektet","Projektet ku regjistrohen realizimet ditore.",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
    (admin()?'<div id="projectform"></div>':"")+'<div class="card tablewrap">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
