@@ -470,7 +470,10 @@ function installMapRecords(rows){
   address:["adresa e instalimit","adresa","address","rruga","lokacioni","installation address"],
   area:["fshati","zona","qyteti","vendbanimi","area","region","municipality","komuna"],
   phone:["nr telefoni","nr tel","telefoni","telefon","phone","mobile","contact","kontakt","msisdn"],
-  ott_username:["ott username","username ott","ott user","ott user name","username","user name","user","ott login","ott account","ott email","email ott","login"],
+  external_order_no:["id e porosise","id porosise","nr porosise","numri i porosise","order id","order number","order no","external order no","reference"],
+  lc:["lc","lc code","kodi lc","kod lc","contract lc"],
+  username:["username","user name","user","login","account username"],
+  ott_username:["ott username","username ott","ott user","ott user name","ott login","ott account","ott email","email ott"],
   ott_code:["kodi ott","ott code","ott password","password ott","password","pin","activation code","activation pin","kodi"],
   modem_code:["modemi","modem","modem code","serial modem","model modem","router code"]
  };
