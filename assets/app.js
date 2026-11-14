@@ -1743,7 +1743,7 @@ async function importEvoKmz(file){if(!file||!file.size)throw Error("Skedari ësh
  const walk=(node,path)=>{for(const child of Array.from(node.children)){const tag=child.localName;if(tag==="Folder"){const nm=evoKmlText(child,"name")||"Folder pa emër";walk(child,[...path,nm])}else if(tag==="Document"||tag==="kml"){walk(child,path)}else if(tag==="Placemark"){placemarkCount++;const name=evoKmlText(child,"name")||"Objekt pa emër";const desc=evoKmlText(child,"description");const geomNode=Array.from(child.children).find(x=>["Point","LineString","Polygon","MultiGeometry"].includes(x.localName));const geom=geomNode?evoKmlGeometry(geomNode):null;if(!geom)return;const kind=geom.type;const folder=path.join(" / ");const sig=evoGeometryDedupKey(geom);if(!groups.has(sig))groups.set(sig,{geometry:geom,kind,name,description:desc,folder,aliases:[]});const g=groups.get(sig);g.aliases.push({name,folder,description:desc});if((desc.length+name.length)>(g.description.length+g.name.length)){g.name=name;g.description=desc;g.folder=folder}}}};walk(xml.documentElement,[]);
  let outsideKosovo=0;const rows=[];for(const g of groups.values()){if(!evoKosovoContainsGeometry(g.geometry)){outsideKosovo++;continue}const aliases=[];const seen=new Set();for(const a of g.aliases){const k=[a.name,a.folder,a.description].join("|");if(!seen.has(k)){seen.add(k);aliases.push(a)}}const folderList=[...new Set(aliases.map(a=>a.folder).filter(Boolean))];const description=(g.description||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,1900);const sig=await evoSha256(JSON.stringify(g.geometry));const assetType=evoClassifyGis(g.name,description,folderList.join(" "),g.kind);const rawName=String(g.name||"").trim();const safeName=rawName.length>=2?rawName:("Pa emër · "+(evoGisTypes[assetType]||"Objekt")+" · "+sig.slice(0,6));rows.push({asset_type:assetType,name:safeName.slice(0,160),code:null,description,geometry:g.geometry,is_active:true,created_by:session.user.id,source_folder:folderList.join(" | ").slice(0,2000),source_names:aliases,source_file:file.name,source_key:sig,updated_at:new Date().toISOString()})}
  const tally=rows.reduce((o,r)=>(o[r.asset_type]=(o[r.asset_type]||0)+1,o),{});$("gisImportSummary").innerHTML='<b>Analiza përfundoi</b><div class="small">Placemark: '+placemarkCount+' · Folderë: '+folderCount+' · Brenda Kosovës: '+rows.length+' · Jashtë Kosovës / pa koordinata: '+outsideKosovo+' · Dublikata të bashkuara: '+(placemarkCount-rows.length-outsideKosovo)+'</div><div class="small">'+Object.entries(tally).map(([k,v])=>(evoGisTypes[k]||k)+": "+v).join(" · ")+'</div><button type="button" class="primary" id="gisImportConfirm">Importo '+rows.length+' objekte unike</button><div class="small muted">Emrat dhe folderët alternativë ruhen si metadata. Objektet e paidentifikuara ruhen si “Të paklasifikuara”. Koordinatat nuk ndryshohen.</div>';
- $("gisImportConfirm").onclick=async()=>{const btn=$("gisImportConfirm");btn.disabled=true;let inserted=0,completed=0;const chunkSize=25;try{for(let i=0;i<rows.length;i+=chunkSize){const batch=rows.slice(i,i+chunkSize);let lastError=null,ok=false;for(let attempt=1;attempt<=3&&!ok;attempt++){const {data,error}=await db.from("evo_gis_assets").upsert(batch,{onConflict:"source_key",ignoreDuplicates:true}).select("id");if(!error){inserted+=(data||[]).length;ok=true}else{lastError=error;if(attempt<3)await new Promise(resolve=>setTimeout(resolve,700*attempt))}}if(!ok)throw new Error("Blloku "+(i+1)+"–"+Math.min(i+chunkSize,rows.length)+": "+(lastError?.message||"Gabim i panjohur"));completed=Math.min(i+chunkSize,rows.length);btn.textContent="Importuar/verifikuar "+completed+"/"+rows.length+" · të reja: "+inserted}$("gisImportSummary").insertAdjacentHTML("beforeend",'<p><b>Importi përfundoi.</b> U shtuan '+inserted+' objekte të reja; objektet ekzistuese u anashkaluan pa dublikim.</p>');await renderEvoGIS()}catch(err){btn.disabled=false;alert("Importi u ndal pas kontrollit të "+completed+"/"+rows.length+" objekteve. Të dhënat e ruajtura mbeten të sigurta; shtyp përsëri Importo për të vazhduar pa dublikata. Detaji: "+(err.message||"Gabim"));}};
+ $("gisImportConfirm").onclick=async()=>{const btn=$("gisImportConfirm");btn.disabled=true;let inserted=0,completed=0;const chunkSize=25;try{for(let i=0;i<rows.length;i+=chunkSize){const batch=rows.slice(i,i+chunkSize);let lastError=null,ok=false;for(let attempt=1;attempt<=3&&!ok;attempt++){const {data,error}=await db.from("evo_gis_assets").upsert(batch,{onConflict:"source_key",ignoreDuplicates:true}).select("id");if(!error){inserted+=(data||[]).length;ok=true}else{lastError=error;if(attempt<3)await new Promise(resolve=>setTimeout(resolve,700*attempt))}}if(!ok)throw new Error("Blloku "+(i+1)+"–"+Math.min(i+chunkSize,rows.length)+": "+(lastError?.message||"Gabim i panjohur"));completed=Math.min(i+chunkSize,rows.length);btn.textContent="Importuar/verifikuar "+completed+"/"+rows.length+" · të reja: "+inserted}$("gisImportSummary").insertAdjacentHTML("beforeend",'<p><b>Importi përfundoi.</b> U shtuan '+inserted+' objekte të reja; objektet ekzistuese u anashkaluan pa dublikim.</p>');await renderEvoEarth()}catch(err){btn.disabled=false;alert("Importi u ndal pas kontrollit të "+completed+"/"+rows.length+" objekteve. Të dhënat e ruajtura mbeten të sigurta; shtyp përsëri Importo për të vazhduar pa dublikata. Detaji: "+(err.message||"Gabim"));}};
 }
 async function renderEvoGISWorker(){
  const v=$("view");
@@ -1851,8 +1851,36 @@ async function renderEvoEarth(){
  v.innerHTML=shell("Google Earth","Google Earth është burimi i vetëm i hartës për punimet EvoNetwork.",'<a class="primary" href="https://earth.google.com/web/" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;padding:10px 14px;border-radius:9px;text-decoration:none;color:white">🌍 Hap Google Earth</a><button type="button" id="earthExportKmz">⇩ Eksporto punimet në KMZ</button><button type="button" id="earthRefresh">↻ Rifresko</button>')+
  '<section class="card"><h3>Arkivi i objekteve të ruajtura</h3><p class="small muted">Të dhënat e mëparshme ruhen në databazë. Ky panel nuk i fshin dhe nuk i ndryshon objektet ekzistuese.</p><div id="earthStats" class="grid"></div><div id="earthStatus" class="small muted">Duke lexuar arkivin…</div></section>'+
  '<section class="card"><h3>Përdorimi në kompjuter dhe telefon</h3><p>Hape Google Earth në shfletues. Në telefon, lidhja mund të hapë aplikacionin Google Earth nëse është i instaluar; përndryshe hapet versioni web.</p><a href="https://earth.google.com/web/" target="_blank" rel="noopener noreferrer">Google Earth Web</a></section>'+
- '<section class="card"><h3>Importi KMZ / KML</h3><p class="small muted">Importi i ri dhe sinkronizimi automatik nuk aktivizohen ende në këtë version. Nuk do të ruaj skedarë në mënyrë të pasigurt ose të krijoj dublikata. Kjo pjesë kërkon përfundimin e arkivimit dhe testimit të importit.</p></section>';
+ '<section class="card"><h3>Importo punimet nga Google Earth</h3><p class="small muted">Zgjidh skedarin KML ose KMZ të eksportuar nga Google Earth. Fillimisht analizohet dhe shfaqet përmbledhja; databaza ndryshohet vetëm pasi të konfirmosh importin.</p><div class="row"><input type="file" id="earthKmlFile" accept=".kml,.kmz,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz"><button type="button" id="earthKmlAnalyze" class="primary">Analizo skedarin</button></div><div id="earthImportSummary" class="small" style="margin-top:12px"></div></section>';
  const status=$("earthStatus");
+ $("earthKmlAnalyze").onclick=async()=>{
+  const file=$("earthKmlFile").files?.[0];
+  if(!file){alert("Zgjidh një skedar KML ose KMZ.");return}
+  const button=$("earthKmlAnalyze"),summary=$("earthImportSummary");
+  button.disabled=true;summary.textContent="Duke kontrolluar skedarin dhe kufirin e Kosovës…";
+  try{
+   await evoLoadKosovoBoundary();
+   // Reuse the existing validated KML/KMZ parser and explicit confirmation step.
+   const originalSummary=$("gisImportSummary");
+   const host=document.createElement("div");host.id="gisImportSummary";
+   host.style.cssText="position:fixed;left:-10000px;top:0;width:1px;height:1px;overflow:hidden";
+   document.body.appendChild(host);
+   try{
+    await importEvoKmz(file);
+    summary.innerHTML=host.innerHTML;
+    const confirm=host.querySelector("#gisImportConfirm");
+    const visibleConfirm=summary.querySelector("#gisImportConfirm");
+    if(confirm&&visibleConfirm){
+     visibleConfirm.onclick=async()=>{
+      visibleConfirm.disabled=true;
+      confirm.click();
+      visibleConfirm.textContent="Importi u nis…";
+     };
+    }
+   }finally{host.remove()}
+  }catch(error){summary.textContent="Analiza dështoi: "+(error?.message||"Gabim i panjohur")}
+  finally{button.disabled=false}
+ };
  const {data,error}=await db.from("evo_gis_assets").select("id,name,asset_type,source_file,source_folder,geometry,created_at,is_active").order("created_at",{ascending:false}).limit(5000);
  if(error){status.textContent="Arkivi nuk u lexua: "+error.message;return}
  const assets=data||[];
