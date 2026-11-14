@@ -1795,6 +1795,42 @@ async function exportEvoGisKmz(assets){
  const zip=new JSZip();zip.file("doc.kml",kml);const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE"});
  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="EvoNetwork-GIS-"+new Date().toISOString().slice(0,10)+".kmz";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
+let evoKosovoBoundary=null,evoKosovoBoundaryPromise=null;
+async function evoLoadKosovoBoundary(){
+ if(evoKosovoBoundary)return evoKosovoBoundary;
+ if(!evoKosovoBoundaryPromise)evoKosovoBoundaryPromise=fetch("https://raw.githubusercontent.com/Learti82/GeoJSON-Kosova/33fb6bcae9001bcdeb63b4b9db9a774816cacd8b/kosovo_38_municipalities.geojson",{cache:"force-cache"}).then(r=>{if(!r.ok)throw Error("Nuk u ngarkua kufiri zyrtar i Kosovës.");return r.json()}).then(g=>{if(g.type!=="FeatureCollection"||g.features?.length!==38)throw Error("Kufiri i Kosovës nuk kaloi verifikimin e 38 komunave.");evoKosovoBoundary=g;return g});
+ return evoKosovoBoundaryPromise;
+}
+function evoPointInRing(point,ring){
+ const x=point[0],y=point[1];let inside=false;
+ for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+  const xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];
+  const cross=(y-yi)*(xj-xi)-(x-xi)*(yj-yi);
+  if(Math.abs(cross)<1e-10&&x>=Math.min(xi,xj)-1e-10&&x<=Math.max(xi,xj)+1e-10&&y>=Math.min(yi,yj)-1e-10&&y<=Math.max(yi,yj)+1e-10)return true;
+  if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))inside=!inside;
+ }
+ return inside;
+}
+function evoPointInKosovo(point){
+ if(!evoKosovoBoundary)return false;
+ return evoKosovoBoundary.features.some(feature=>{
+  const g=feature.geometry;if(!g)return false;
+  const polys=g.type==="Polygon"?[g.coordinates]:g.type==="MultiPolygon"?g.coordinates:[];
+  return polys.some(poly=>poly.length&&evoPointInRing(point,poly[0])&&!poly.slice(1).some(hole=>evoPointInRing(point,hole)));
+ });
+}
+function evoKosovoContainsGeometry(geometry){
+ if(!geometry||!evoKosovoBoundary)return false;
+ const points=[];
+ const walk=value=>{
+  if(!Array.isArray(value))return;
+  if(value.length>=2&&typeof value[0]==="number"&&typeof value[1]==="number"){points.push([value[0],value[1]]);return}
+  value.forEach(walk);
+ };
+ if(geometry.type==="GeometryCollection"){(geometry.geometries||[]).forEach(g=>{if(!evoKosovoContainsGeometry(g))points.push(null)});}
+ else walk(geometry.coordinates);
+ return points.length>0&&points.every(p=>p&&evoPointInKosovo(p));
+}
 async function renderEvoGIS(){
  const v=$("view");if(!admin()){await renderEvoGISWorker();return}
  v.innerHTML=shell("GIS / Harta GPON","Regjistro pikat reale dhe gjurmët e rrjetit. Kliko hartën për të vendosur koordinatat.",'<button type="button" id="gisHaniView">📍 Hani i Elezit</button><button type="button" id="gisKosovoView">🌐 Krejt rrjeti</button><button type="button" id="gisSatelliteView">🛰 Pamja satelitore</button><button type="button" id="gisExportKmz">⇩ Eksporto KMZ</button><button type="button" id="gisGoogleDrive">☁ Lidh Google Drive</button><button type="button" id="gisRefresh">↻ Rifresko</button>')+
@@ -1802,9 +1838,10 @@ async function renderEvoGIS(){
  '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px"><section class="card"><h3 id="gisFormTitle">+ Regjistro objekt GPON</h3><form id="gisAssetForm"><div class="field"><label>Lloji i objektit</label><select name="asset_type" id="gisAssetType">'+Object.entries(evoGisTypes).map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join("")+'</select></div><div class="field"><label>Emri *</label><input name="name" required maxlength="160" placeholder="p.sh. FDB Talinoc 01"></div><div class="field"><label>Kodi / ID</label><input name="code" maxlength="100" placeholder="p.sh. FDB-001"></div><div class="field"><label>Projekti</label><select name="project_id"><option value="">Pa projekt</option>'+cache.projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("")+'</select></div><div class="field"><label>Përshkrimi</label><textarea name="description" maxlength="2000" placeholder="Kapaciteti, fibrat, splitter ratio, shënime..."></textarea></div><div class="row"><button class="primary" type="submit" id="gisSave">Ruaj objektin</button><button type="button" id="gisClear">Pastro</button></div></form><p class="small muted">Koordinatat ruhen si GeoJSON. Asnjë pikë nuk krijohet automatikisht ose me hamendje.</p></section>'+
  '<section class="card"><h3>Objektet e regjistruara</h3><div class="field"><input id="gisSearch" type="search" placeholder="Kërko emër, kod ose projekt..."></div><div id="gisAssetList" style="display:grid;gap:8px;max-height:560px;overflow:auto"></div></section></div>';
  try{await loadEvoLeaflet()}catch(error){$("evoGisMap").innerHTML=msg(error.message,"error");return}
+ await evoLoadKosovoBoundary();
  const {data,error}=await evoFetchAllGisAssets(false);
  if(error){$("evoGisMap").innerHTML=msg("Nuk u lexuan objektet GIS: "+error.message,"error");return}
- evoGisAssets=data||[];
+ evoGisAssets=(data||[]).filter(a=>evoKosovoContainsGeometry(a.geometry));
  const sourceSelect=$("gisSourceFilter");
  const sourceOptions=[...new Set(evoGisAssets.map(a=>a.source_file).filter(Boolean))].sort().map(file=>'<option value="'+esc("file:"+file)+'">Skedari: '+esc(file)+'</option>'+[...new Set(evoGisAssets.filter(a=>a.source_file===file).map(a=>a.source_folder).filter(Boolean))].sort().map(folder=>'<option value="'+esc("folder:"+file+"::"+folder)+'">↳ '+esc(folder)+' ('+evoGisAssets.filter(a=>a.source_file===file&&a.source_folder===folder).length+')</option>').join("")).join("");
  sourceSelect.innerHTML='<option value="all">Të gjitha zonat dhe projektet</option>'+sourceOptions;
@@ -1815,7 +1852,7 @@ async function renderEvoGIS(){
  const updateGisStats=()=>{const scoped=sourceFilteredAssets().filter(a=>a.is_active);const counts=Object.fromEntries(Object.keys(evoGisTypes).map(k=>[k,scoped.filter(a=>a.asset_type===k).length]));$("gisStats").innerHTML=stat("Objekte aktive",scoped.length,"Në filtrin aktual")+stat("FDB / ODB / FTB",counts.fdb,"Pika të regjistruara")+stat("Splitterë",counts.splitter,"Pika të regjistruara")+stat("Kabllo / zona",counts.cable+counts.coverage,"Gjurmë dhe poligone")+stat("Të paklasifikuara",counts.unknown,"Të ruajtura, pa humbje")};
  updateGisStats();
  evoGisAddStyles();
- const map=L.map("evoGisMap",{preferCanvas:true});const evoKosovoBounds=L.latLngBounds([[41.85,19.95],[43.27,21.80]]);map.fitBounds(evoKosovoBounds,{padding:[18,18]});
+ const map=L.map("evoGisMap",{preferCanvas:true});const evoKosovoBounds=L.latLngBounds([[41.85,19.95],[43.27,21.80]]);map.setMaxBounds(evoKosovoBounds.pad(0.015));map.options.maxBoundsViscosity=1;map.fitBounds(evoKosovoBounds,{padding:[18,18]});
  evoGisMap=map;const gisBaseLayers=evoAddBaseLayers(map);evoEnableGoogleBasemap(map,gisBaseLayers,"evoGisMap");$("gisGoogleDrive").onclick=async()=>{const b=$("gisGoogleDrive");b.disabled=true;try{const {data:{session:authSession}}=await db.auth.getSession();if(!authSession?.access_token)throw Error("Sesioni ka skaduar. Kyçu përsëri.");const response=await fetch("/api/google-drive/start",{method:"POST",headers:{Authorization:"Bearer "+authSession.access_token}});const result=await response.json().catch(()=>({}));if(!response.ok||!result.url)throw Error(result.error||"Nuk u nis lidhja Google Drive.");window.location.assign(result.url)}catch(err){alert("Google Drive: "+(err.message||"Gabim"));b.disabled=false}};$("gisSatelliteView").onclick=()=>{if(!map.hasLayer(gisBaseLayers.satellite)){map.removeLayer(gisBaseLayers.osm);map.removeLayer(gisBaseLayers.carto);gisBaseLayers.satellite.addTo(map)}map.fitBounds(evoKosovoBounds,{padding:[18,18]})};$("gisExportKmz").onclick=async()=>{const b=$("gisExportKmz");b.disabled=true;try{await exportEvoGisKmz(evoGisAssets.filter(a=>a.is_active));alert("KMZ u përgatit. Mund ta hapësh në Google Earth.")}catch(err){alert("Eksporti KMZ dështoi: "+(err.message||"Gabim"))}finally{b.disabled=false}};
  evoGisLayer=L.featureGroup().addTo(map);evoGisDraftLayer=L.featureGroup().addTo(map);$("gisKosovoView").onclick=()=>map.fitBounds(evoKosovoBounds,{padding:[18,18]});$("gisKmzAnalyze").onclick=async()=>{const file=$("gisKmzFile").files[0];if(!file){alert("Zgjidh skedarin KMZ ose KML.");return}const b=$("gisKmzAnalyze");b.disabled=true;try{await importEvoKmz(file)}catch(err){alert("Analiza dështoi: "+(err.message||"Gabim"))}finally{b.disabled=false}};evoGisDraftPoints=[];evoGisSelected=null;evoGisGeometry=null;
  $("gisLegend").innerHTML=Object.entries(evoGisTypes).map(([k,n])=>'<span class="pill" style="border-left:4px solid '+evoGisColors[k]+'">'+n+'</span>').join("");
@@ -1869,6 +1906,6 @@ async function renderEvoGIS(){
  $("gisAssetList").onclick=async e=>{const pick=e.target.closest("[data-gis-select]"),disable=e.target.closest("[data-gis-disable]");if(pick){const a=evoGisAssets.find(x=>x.id===pick.dataset.gisSelect);if(a)selectAsset(a)}if(disable){const id=disable.dataset.gisDisable;if(!confirm("A dëshiron ta çaktivizosh këtë objekt në hartë? Historiku ruhet."))return;const {error:upError}=await db.from("evo_gis_assets").update({is_active:false,updated_at:new Date().toISOString()}).eq("id",id);if(upError){alert("Nuk u çaktivizua: "+upError.message);return}await renderEvoGIS()}};
  $("gisClear").onclick=()=>{evoGisSelected=null;evoGisGeometry=null;evoGisDraftPoints=[];$("gisAssetForm").reset();$("gisFormTitle").textContent="+ Regjistro objekt GPON";$("gisCoordinateHint").textContent="Zgjidh llojin e objektit dhe kliko në hartë.";drawDraft()};
  $("gisAssetForm").onsubmit=async e=>{e.preventDefault();const b=$("gisSave");b.disabled=true;try{const fd=new FormData(e.currentTarget),type=String(fd.get("asset_type"));let geometry=evoGisGeometry;if(evoGisDraftPoints.length){const coords=evoGisDraftPoints.map(p=>[p[1],p[0]]);if(type==="cable"){if(coords.length<2)throw Error("Kablloja kërkon së paku 2 pika në hartë.");geometry={type:"LineString",coordinates:coords}}else if(type==="coverage"){if(coords.length<3)throw Error("Zona kërkon së paku 3 pika në hartë.");const ring=[...coords,coords[0]];geometry={type:"Polygon",coordinates:[ring]}}else geometry={type:"Point",coordinates:coords[coords.length-1]}}if(!geometry||!["Point","LineString","Polygon","MultiPolygon"].includes(geometry.type))throw Error("Vendos koordinatat duke klikuar në hartë.");const values={asset_type:type,name:String(fd.get("name")||"").trim(),code:String(fd.get("code")||"").trim()||null,project_id:String(fd.get("project_id")||"")||null,description:String(fd.get("description")||"").trim(),geometry,updated_at:new Date().toISOString()};const result=evoGisSelected?await db.from("evo_gis_assets").update(values).eq("id",evoGisSelected):await db.from("evo_gis_assets").insert({...values,created_by:session.user.id});if(result.error)throw result.error;await renderEvoGIS()}catch(error){alert("Objekti GIS nuk u ruajt: "+(error.message||"Gabim"))}finally{b.disabled=false}};
- const getVisibleAssetBounds=()=>{const bounds=L.latLngBounds([]);sourceFilteredAssets().filter(a=>a.is_active&&a.geometry).forEach(a=>{try{const layer=L.geoJSON(a.geometry);const b=layer.getBounds();if(b.isValid())bounds.extend(b)}catch(e){}});return bounds};$("gisSourceFilter").onchange=()=>{updateGisStats();drawAssets();const b=getVisibleAssetBounds();if(b.isValid())map.fitBounds(b,{padding:[28,28],maxZoom:17});else map.fitBounds(evoKosovoBounds,{padding:[18,18]})};$("gisHaniView").onclick=()=>{if($("gisSourceFilter").value!=="all"){$("gisSourceFilter").value="all";updateGisStats();drawAssets()}map.setView([42.15,21.30],14)};$("gisKosovoView").onclick=()=>{if($("gisSourceFilter").value!=="all"){$("gisSourceFilter").value="all";updateGisStats();drawAssets()}const b=getVisibleAssetBounds();if(b.isValid())map.fitBounds(b,{padding:[28,28],maxZoom:14});else map.fitBounds(evoKosovoBounds,{padding:[18,18]})};$("gisRefresh").onclick=()=>renderEvoGIS();drawAssets();map.setView([42.15,21.30],14);setTimeout(()=>{map.invalidateSize();map.setView([42.15,21.30],14)},300);setTimeout(()=>map.invalidateSize(),1000);
+ const getVisibleAssetBounds=()=>{const bounds=L.latLngBounds([]);sourceFilteredAssets().filter(a=>a.is_active&&a.geometry).forEach(a=>{try{const layer=L.geoJSON(a.geometry);const b=layer.getBounds();if(b.isValid())bounds.extend(b)}catch(e){}});return bounds};$("gisSourceFilter").onchange=()=>{updateGisStats();drawAssets();const b=getVisibleAssetBounds();if(b.isValid())map.fitBounds(b,{padding:[28,28],maxZoom:17});else map.fitBounds(evoKosovoBounds,{padding:[18,18]})};$("gisHaniView").onclick=()=>{if($("gisSourceFilter").value!=="all"){$("gisSourceFilter").value="all";updateGisStats();drawAssets()}map.setView([42.15,21.30],14)};$("gisKosovoView").onclick=()=>{if($("gisSourceFilter").value!=="all"){$("gisSourceFilter").value="all";updateGisStats();drawAssets()}const b=getVisibleAssetBounds();if(b.isValid())map.fitBounds(b,{padding:[28,28],maxZoom:14});else map.fitBounds(evoKosovoBounds,{padding:[18,18]})};$("gisRefresh").onclick=()=>renderEvoGIS();drawAssets();const workBounds=getVisibleAssetBounds();if(workBounds.isValid())map.fitBounds(workBounds,{padding:[32,32],maxZoom:14});else map.fitBounds(evoKosovoBounds,{padding:[18,18]});setTimeout(()=>{map.invalidateSize();const activeBounds=getVisibleAssetBounds();if(activeBounds.isValid())map.fitBounds(activeBounds,{padding:[32,32],maxZoom:14)},300);setTimeout(()=>map.invalidateSize(),1000);
 }
 
