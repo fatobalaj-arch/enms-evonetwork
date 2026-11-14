@@ -8,15 +8,20 @@ const identityKey=o=>{
  const name=norm(o.customer_name),area=norm(o.area),address=norm(o.address),phone=String(o.phone||"").replace(/\D/g,"");
  const modem=norm(o.modem_code).replace(/[^a-z0-9]/g,"");
  const ott=norm(o.ott_code).replace(/[^a-z0-9]/g,"");
- const usernames=String(o.ott_username||"").split(",").map(norm).filter(Boolean).sort();
+ const ottUser=norm(o.ott_username).replace(/[^a-z0-9]/g,"");
+ const username=norm(o.username).replace(/[^a-z0-9]/g,"");
+ const lc=norm(o.lc).replace(/[^a-z0-9]/g,"");
+ const orderNo=norm(o.external_order_no).replace(/[^a-z0-9]/g,"");
  let identity="";
- // Distinct service contracts for the same person must remain separate.
- // Modem and OTT identifiers take precedence over shared name/phone/address.
+ // Contract identifiers take precedence over shared customer details.
  if(modem.length>=3||ott.length>=4)identity="contract:modem:"+modem+"|ott:"+ott;
- else if(usernames.length&&name.length>=2)identity="contract:user:"+usernames[0]+"|name:"+name;
+ else if(ottUser.length>=3)identity="contract:ott-user:"+ottUser+"|name:"+name;
+ else if(username.length>=3)identity="contract:user:"+username+"|name:"+name;
+ else if(lc.length>=3)identity="contract:lc:"+lc+"|name:"+name;
+ else if(orderNo.length>=2)identity="order:"+orderNo;
  else if(phone.length>=8&&name.length>=2)identity="person:"+name+"|"+phone;
  else if(name.length>=2&&address.length>=3&&area.length>=2)identity="address:"+name+"|"+address+"|"+area;
- if(!identity){const error=new Error("Ky rresht nuk ka identifikues të mjaftueshëm. Plotëso kodin e modemit, kodin OTT ose OTT username.");error.code="IDENTITY_REQUIRED";throw error;}
+ if(!identity){const error=new Error("Ky rresht nuk ka identifikues të mjaftueshëm. Plotëso kodin e modemit, kodin OTT, OTT username, username, LC, ID e porosisë ose telefon/adresë të mjaftueshme.");error.code="IDENTITY_REQUIRED";throw error;}
  return crypto.createHash("sha256").update(identity).digest("hex");
 };
 const prepareRows=(orders,batchId,uid,publishedAt)=>{
