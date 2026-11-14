@@ -78,7 +78,7 @@ module.exports=async function(req,res){
    for(const x of items||[]){
     const qty=Number(x.approved_quantity??x.quantity),price=x.approved_unit_price??x.unit_price;
     const k=[x.position_code||"",x.position_name,x.category||"",x.unit].join("|");
-    const g=grouped.get(k)||{position_code:x.position_code,position_name:x.position_name,category:x.category,unit:x.unit,approved_quantity:0,offered_quantity:x.offered_quantity==null?null:Number(x.offered_quantity),unit_price:price==null?null:Number(price),source_report_ids:[]};
+    const g=grouped.get(k)||{position_code:x.position_code,position_name:x.position_name,category:x.category,unit:x.unit,approved_quantity:0,offered_quantity:null,unit_price:price==null?null:Number(price),source_report_ids:[]};
     g.approved_quantity+=qty;if(x.offered_quantity!=null)g.offered_quantity=(g.offered_quantity||0)+Number(x.offered_quantity);if(price!=null){if(g.unit_price!=null&&Number(g.unit_price)!==Number(price))return res.status(409).json({error:"Çmimet për të njëjtin pozicion nuk përputhen. Korrigjo raportet para kolaudimit."});g.unit_price=Number(price);}if(!g.source_report_ids.includes(x.report_id))g.source_report_ids.push(x.report_id);grouped.set(k,g);
    }
    const {data:f,error:fe}=await admin.from("evo_gpon_finalizations").insert({project_id:project.id,finalized_by:a.user.id,report_count:reports.length}).select("*").single();
