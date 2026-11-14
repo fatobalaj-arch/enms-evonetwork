@@ -1635,8 +1635,31 @@ function evoAddBaseLayers(map){
  const satellite=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Imagery © Esri",crossOrigin:true});
  const labels=L.tileLayer("https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Labels © Esri",opacity:.95,crossOrigin:true});
  satellite.addTo(map);labels.addTo(map);
- L.control.layers({"Satelitore":satellite,"Rrugore":osm,"E lehtë":carto},{"Emrat e vendeve":labels},{position:"topright",collapsed:true}).addTo(map);
- return {osm,carto,satellite,labels};
+ const control=L.control.layers({"Satelitore Esri":satellite,"Rrugore":osm,"E lehtë":carto},{"Emrat e vendeve":labels},{position:"topright",collapsed:true}).addTo(map);
+ return {osm,carto,satellite,labels,control};
+}
+async function evoEnableGoogleBasemap(map,baseLayers,mapId){
+ const notice=document.createElement("div");notice.className="small muted";notice.style.cssText="margin-top:6px;padding:7px 10px;border:1px solid #38506b;border-radius:8px;background:#0b1b30";
+ const host=document.getElementById(mapId);if(host?.parentElement)host.insertAdjacentElement("afterend",notice);
+ const say=t=>{if(notice.isConnected)notice.textContent=t};
+ try{
+  const auth=await db.auth.getSession();const token=auth?.data?.session?.access_token;
+  if(!token){say("Google Maps nuk u aktivizua: sesioni mungon. Pamja satelitore Esri mbetet aktive.");return}
+  const response=await fetch("/api/google-maps-config",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+  const config=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(config.error||"Konfigurimi Google Maps nuk u lexua.");
+  if(!config.configured||!config.apiKey){say("Google Maps pret çelësin API. Esri Satellite është aktiv përkohësisht; shto GOOGLE_MAPS_API_KEY në Vercel për Google Hybrid/Satellite.");return}
+  const loadScript=(src)=>new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src;s.async=true;s.onload=resolve;s.onerror=()=>reject(Error("Nuk u ngarkua komponenti Google Maps."));document.head.appendChild(s)});
+  if(!window.google?.maps)await loadScript("https://maps.googleapis.com/maps/api/js?key="+encodeURIComponent(config.apiKey)+"&loading=async&v=weekly");
+  if(!L.gridLayer?.googleMutant)await loadScript("https://unpkg.com/leaflet.gridlayer.googlemutant@0.13.0/Leaflet.GoogleMutant.js");
+  if(!L.gridLayer?.googleMutant)throw Error("Google basemap plugin nuk u inicializua.");
+  const googleSatellite=L.gridLayer.googleMutant({type:"satellite",maxZoom:21,attribution:"Google"});
+  const googleHybrid=L.gridLayer.googleMutant({type:"hybrid",maxZoom:21,attribution:"Google"});
+  baseLayers.control.addBaseLayer(googleHybrid,"Google Hybrid");
+  baseLayers.control.addBaseLayer(googleSatellite,"Google Satellite");
+  map.removeLayer(baseLayers.satellite);map.removeLayer(baseLayers.labels);googleHybrid.addTo(map);
+  say("Google Hybrid aktiv: imazhe satelitore dhe emra rrugësh. Objektet GPON ruhen si shtresa të ndara.");
+ }catch(err){say("Google Maps nuk u ngarkua: "+(err.message||"Gabim")+". Esri Satellite mbetet aktiv.");}
 }
 function evoGisPointIcon(color){
  return L.divIcon({className:"evo-gis-pin-wrap",html:'<span class="evo-gis-pin" style="--pin:'+color+'"></span>',iconSize:[20,28],iconAnchor:[10,27]});
@@ -1670,8 +1693,8 @@ async function renderEvoGISWorker(){
  if(assetRes.error){$("evoGisWorkerMap").innerHTML=msg("Nuk u lexua harta: "+assetRes.error.message,"error");return}
  if(reqRes.error){$("gisWorkerRequests").innerHTML=msg("Nuk u lexuan propozimet: "+reqRes.error.message,"error")}
  const assets=assetRes.data||[],requests=reqRes.data||[];
- evoGisAddStyles();const map=L.map("evoGisWorkerMap",{preferCanvas:true});const bounds=L.latLngBounds([[41.85,19.95],[43.27,21.80]]);map.fitBounds(bounds,{padding:[18,18]});evoAddBaseLayers(map);
- const layer=L.featureGroup().addTo(map),draft=L.featureGroup().addTo(map);let selected=null,points=[],geometry=null;
+ evoGisAddStyles();const map=L.map("evoGisWorkerMap",{preferCanvas:true});const bounds=L.latLngBounds([[41.85,19.95],[43.27,21.80]]);map.fitBounds(bounds,{padding:[18,18]});const evoBaseLayers=evoAddBaseLayers(map);
+ const layer=L.featureGroup().addTo(map),draft=L.featureGroup().addTo(map);evoEnableGoogleBasemap(map,evoBaseLayers,"evoGisWorkerMap");let selected=null,points=[],geometry=null;
  const typeLabel=k=>evoGisTypes[k]||k;
  const selectedWorkerProject=()=>$("gisWorkerProjectFilter").value||"all";const filteredWorkerAssets=()=>assets.filter(a=>{const p=selectedWorkerProject();return p==="all"||(p==="none"?!a.project_id:a.project_id===p)});
  const draw=()=>{layer.clearLayers();filteredWorkerAssets().forEach(a=>{const color=evoGisColors[a.asset_type]||"#ddd";const l=L.geoJSON(a.geometry,{style:{color,weight:3,fillOpacity:.14},pointToLayer:(f,ll)=>L.marker(ll,{icon:evoGisPointIcon(color)})});l.bindTooltip(esc(a.name)+(a.code?" · "+esc(a.code):""),{permanent:a.geometry?.type==="Point",direction:"top",offset:[0,-22],className:"evo-gis-tooltip"});l.on("click",()=>choose(a));l.addTo(layer)});};
@@ -1735,7 +1758,7 @@ async function renderEvoGIS(){
  const updateGisStats=()=>{const scoped=projectFilteredAssets().filter(a=>a.is_active);const counts=Object.keys(evoGisTypes).map(k=>scoped.filter(a=>a.asset_type===k).length);$("gisStats").innerHTML=stat("Objekte aktive",scoped.length,"Në filtrin aktual")+stat("FDB / ODB",counts[1],"Pika të regjistruara")+stat("Splitterë",counts[2],"Pika të regjistruara")+stat("Kabllo / zona",counts[4]+counts[5],"Gjurmë dhe poligone")};
  updateGisStats();
  const map=L.map("evoGisMap",{preferCanvas:true});const evoKosovoBounds=L.latLngBounds([[41.85,19.95],[43.27,21.80]]);map.fitBounds(evoKosovoBounds,{padding:[18,18]});
- evoGisMap=map;const gisBaseLayers=evoAddBaseLayers(map);$("gisGoogleDrive").onclick=async()=>{const b=$("gisGoogleDrive");b.disabled=true;try{const {data:{session:authSession}}=await db.auth.getSession();if(!authSession?.access_token)throw Error("Sesioni ka skaduar. Kyçu përsëri.");const response=await fetch("/api/google-drive/start",{method:"POST",headers:{Authorization:"Bearer "+authSession.access_token}});const result=await response.json().catch(()=>({}));if(!response.ok||!result.url)throw Error(result.error||"Nuk u nis lidhja Google Drive.");window.location.assign(result.url)}catch(err){alert("Google Drive: "+(err.message||"Gabim"));b.disabled=false}};$("gisSatelliteView").onclick=()=>{if(!map.hasLayer(gisBaseLayers.satellite)){map.removeLayer(gisBaseLayers.osm);map.removeLayer(gisBaseLayers.carto);gisBaseLayers.satellite.addTo(map)}map.fitBounds(evoKosovoBounds,{padding:[18,18]})};$("gisExportKmz").onclick=async()=>{const b=$("gisExportKmz");b.disabled=true;try{await exportEvoGisKmz(evoGisAssets.filter(a=>a.is_active));alert("KMZ u përgatit. Mund ta hapësh në Google Earth.")}catch(err){alert("Eksporti KMZ dështoi: "+(err.message||"Gabim"))}finally{b.disabled=false}};
+ evoGisMap=map;const gisBaseLayers=evoAddBaseLayers(map);evoEnableGoogleBasemap(map,gisBaseLayers,"evoGisMap");$("gisGoogleDrive").onclick=async()=>{const b=$("gisGoogleDrive");b.disabled=true;try{const {data:{session:authSession}}=await db.auth.getSession();if(!authSession?.access_token)throw Error("Sesioni ka skaduar. Kyçu përsëri.");const response=await fetch("/api/google-drive/start",{method:"POST",headers:{Authorization:"Bearer "+authSession.access_token}});const result=await response.json().catch(()=>({}));if(!response.ok||!result.url)throw Error(result.error||"Nuk u nis lidhja Google Drive.");window.location.assign(result.url)}catch(err){alert("Google Drive: "+(err.message||"Gabim"));b.disabled=false}};$("gisSatelliteView").onclick=()=>{if(!map.hasLayer(gisBaseLayers.satellite)){map.removeLayer(gisBaseLayers.osm);map.removeLayer(gisBaseLayers.carto);gisBaseLayers.satellite.addTo(map)}map.fitBounds(evoKosovoBounds,{padding:[18,18]})};$("gisExportKmz").onclick=async()=>{const b=$("gisExportKmz");b.disabled=true;try{await exportEvoGisKmz(evoGisAssets.filter(a=>a.is_active));alert("KMZ u përgatit. Mund ta hapësh në Google Earth.")}catch(err){alert("Eksporti KMZ dështoi: "+(err.message||"Gabim"))}finally{b.disabled=false}};
  evoGisLayer=L.featureGroup().addTo(map);evoGisDraftLayer=L.featureGroup().addTo(map);$("gisKosovoView").onclick=()=>map.fitBounds(evoKosovoBounds,{padding:[18,18]});$("gisKmzAnalyze").onclick=async()=>{const file=$("gisKmzFile").files[0];if(!file){alert("Zgjidh skedarin KMZ ose KML.");return}const b=$("gisKmzAnalyze");b.disabled=true;try{await importEvoKmz(file)}catch(err){alert("Analiza dështoi: "+(err.message||"Gabim"))}finally{b.disabled=false}};evoGisDraftPoints=[];evoGisSelected=null;evoGisGeometry=null;
  $("gisLegend").innerHTML=Object.entries(evoGisTypes).map(([k,n])=>'<span class="pill" style="border-left:4px solid '+evoGisColors[k]+'">'+n+'</span>').join("");
  const renderList=(query="")=>{const q=query.trim().toLowerCase();const list=projectFilteredAssets().filter(a=>(a.name+" "+(a.code||"")+" "+(cache.projects.find(p=>p.id===a.project_id)?.name||"")+" "+evoGisTypes[a.asset_type]).toLowerCase().includes(q));$("gisAssetList").innerHTML=list.map(a=>'<div class="card" style="margin:0;padding:10px;border-left:4px solid '+(evoGisColors[a.asset_type]||"#999")+'"><div class="row" style="justify-content:space-between;align-items:flex-start"><button type="button" data-gis-select="'+esc(a.id)+'" style="border:0;background:transparent;text-align:left;padding:2px;flex:1"><b>'+esc(a.name)+'</b><div class="small muted">'+esc(evoGisTypes[a.asset_type])+' · '+esc(a.code||"Pa kod")+'</div></button>'+(a.is_active?'<button type="button" data-gis-disable="'+esc(a.id)+'" class="danger">Çaktivizo</button>':'<span class="pill">Joaktiv</span>')+'</div></div>').join("")||'<div class="empty">Nuk ka objekte GIS të regjistruara.</div>'};
