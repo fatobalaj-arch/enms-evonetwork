@@ -1452,7 +1452,7 @@ async function flushEvoReportQueue(){
   let sent=0;
   for(const entry of q){
    try{
-    const response=await fetch("/api/reports/submit",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify(entry.payload)});
+    const response=await fetch("/api/reports",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify(entry.payload)});
     const raw=await response.text();let result={};try{result=raw?JSON.parse(raw):{}}catch(_){}
     if(!response.ok||!result.ok||!result.report_id){console.warn("[EVO offline queue] Sinkronizimi u ndal; raporti mbetet në radhë.",response.status,result.error||"Pa konfirmim");break}
     const left=(await readEvoReportQueue()).filter(x=>x.client_submission_id!==entry.client_submission_id);await saveEvoReportQueue(left);
@@ -1472,7 +1472,7 @@ async function formReport(){
  try{
   const {data:authState,error:sessionError}=await db.auth.getSession();
   if(sessionError||!authState?.session?.access_token)throw new Error("Sesioni ka skaduar. Hyr përsëri.");
-  const optionsResponse=await fetch("/api/reports/options",{method:"GET",cache:"no-store",headers:{"Authorization":"Bearer "+authState.session.access_token}});
+  const optionsResponse=await fetch("/api/reports",{method:"GET",cache:"no-store",headers:{"Authorization":"Bearer "+authState.session.access_token}});
   const options=await optionsResponse.json().catch(()=>({}));
   if(!optionsResponse.ok||!options.ok)throw new Error(options.error||"Projektet dhe pozicionet nuk u ngarkuan. Kodi HTTP: "+optionsResponse.status);
   cache.projects=options.projects||[];
@@ -1519,7 +1519,7 @@ async function formReport(){
   try{
    if(!navigator.onLine){await enqueueEvoReport(payload);showFeedback("Pa internet: raporti u ruajt në këtë telefon dhe do të dërgohet automatikisht kur të rikthehet lidhja. Mos e fshi aplikacionin.",false);return}
    showFeedback("Raporti po dërgohet në databazë...",false);
-   const response=await fetch("/api/reports/submit",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authData.session.access_token},body:JSON.stringify(payload)});
+   const response=await fetch("/api/reports",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authData.session.access_token},body:JSON.stringify(payload)});
    const raw=await response.text();let result={};try{result=raw?JSON.parse(raw):{}}catch(_){}
    if(!response.ok){if(response.status>=500){await enqueueEvoReport(payload);showFeedback("Serveri është përkohësisht i paarritshëm. Raporti u vendos në radhë dhe do të provohet përsëri automatikisht.",false);return}const diagnostic=result.diagnostic_code?" (Kodi: "+result.diagnostic_code+")":"";showFeedback((result.error||"Serveri nuk e ruajti raportin. Kodi HTTP: "+response.status)+diagnostic,true);return}
    if(!result.ok||!result.report_id){await enqueueEvoReport(payload);showFeedback("Nuk erdhi konfirmimi nga serveri. Raporti u ruajt në radhë dhe do të verifikohet pa krijuar dublikatë.",false);return}
