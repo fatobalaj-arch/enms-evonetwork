@@ -1484,7 +1484,15 @@ async function startSession(s){
  session=s;
  if(!s){profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
  try{
-  const response=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+s.access_token},body:JSON.stringify({action:"get_my_profile"})});
+  const profileController=new AbortController();
+  const profileTimeout=setTimeout(()=>profileController.abort(),18000);
+  let response;
+  try{
+   response=await fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Cache-Control":"no-cache","Authorization":"Bearer "+s.access_token},signal:profileController.signal,body:JSON.stringify({action:"get_my_profile"})});
+  }catch(profileFetchError){
+   if(profileFetchError?.name==="AbortError")throw new Error("Serveri i profilit nuk u përgjigj brenda 18 sekondave. Kontrollo lidhjen dhe provo përsëri.");
+   throw new Error("Nuk u lidhëm me serverin e profilit. Kontrollo internetin dhe provo përsëri.");
+  }finally{clearTimeout(profileTimeout)}
   let result={};let rawResponse="";
   try{rawResponse=await response.clone().text();result=JSON.parse(rawResponse)}catch(_){}
   if(!response.ok||!result.profile){
