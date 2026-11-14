@@ -900,9 +900,13 @@ async function renderGponPage(){
    for(const item of report.evo_gpon_report_items||[]){
     const name=String(item.position_name||"").trim(),unit=String(item.unit||"").trim(),category=String(item.category||"").trim();
     const key=[name.toLocaleLowerCase("sq-AL").replace(/\s+/g," "),category.toLocaleLowerCase("sq-AL").replace(/\s+/g," "),unit.toLocaleLowerCase("sq-AL")].join("|");
-    const line=quantitySummary.get(key)||{name,category,unit,reported:0,approved:0,reports:new Set()};
+    const line=quantitySummary.get(key)||{name,category,unit,reported:0,approved:0,value:0,missingPrice:false,reports:new Set()};
     line.reported+=Number(item.quantity)||0;
-    if(report.status==="approved")line.approved+=Number(item.approved_quantity??0)||0;
+    if(report.status==="approved"){
+     const approved=Number(item.approved_quantity??0)||0,price=item.approved_unit_price??item.unit_price;
+     line.approved+=approved;
+     if(approved>0){if(price==null||price==="")line.missingPrice=true;else line.value+=approved*(Number(price)||0);}
+    }
     line.reports.add(report.id);
     quantitySummary.set(key,line);
    }
@@ -914,8 +918,8 @@ async function renderGponPage(){
    const approvedPositionCount=summaryRows.filter(x=>x.approved>0).length;
    html+='<div class="card"><h3>Përmbledhja totale e punimeve sipas pozicionit</h3><p class="muted">Sasitë mblidhen sipas përshkrimit, kategorisë dhe njësisë. Raportet e kthyera për korrigjim nuk përfshihen. Njësitë e ndryshme nuk mblidhen në një total të vetëm.</p><div class="grid"><div class="card"><div class="stat">'+summaryRows.length+'</div><div class="statlabel">Pozicione të evidentuara</div></div><div class="card"><div class="stat">'+approvedPositionCount+'</div><div class="statlabel">Pozicione me sasi të aprovuar</div></div></div>';
    if(summaryRows.length){
-    html+='<div class="tablewrap"><table><thead><tr><th>Përshkrimi i pozicionit</th><th>Kategoria</th><th>Njësia</th><th>Sasia totale e raportuar</th><th>Sasia e aprovuar</th><th>Raporte</th></tr></thead><tbody>';
-    for(const x of summaryRows)html+='<tr><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.category||"—")+'</td><td>'+esc(x.unit)+'</td><td>'+fmtQty(x.reported)+'</td><td><b>'+fmtQty(x.approved)+'</b></td><td>'+x.reports.size+'</td></tr>';
+    html+='<div class="tablewrap"><table><thead><tr><th>Përshkrimi i pozicionit</th><th>Kategoria</th><th>Njësia</th><th>Sasia totale e raportuar</th><th>Sasia e aprovuar</th><th>Vlera e aprovuar (€)</th><th>Raporte</th></tr></thead><tbody>';
+    for(const x of summaryRows)html+='<tr><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.category||"—")+'</td><td>'+esc(x.unit)+'</td><td>'+fmtQty(x.reported)+'</td><td><b>'+fmtQty(x.approved)+'</b></td><td>'+(x.missingPrice?'Çmimi mungon':x.value.toLocaleString('sq-AL',{minimumFractionDigits:2,maximumFractionDigits:2}))+'</td><td>'+x.reports.size+'</td></tr>';
     html+='</tbody></table></div>';
    }else html+='<p class="muted">Sasitë do të shfaqen pasi të dorëzohet raporti i parë.</p>';
    html+='</div>';
