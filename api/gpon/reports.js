@@ -52,6 +52,9 @@ module.exports=async function(req,res){
    return res.status(200).json({ok:true,reports:reports||[],finalization:finalization||null,positions:positions||[]});
   }
   if(action==="submit"){
+   const {data:finalized,error:finalizedErr}=await admin.from("evo_gpon_finalizations").select("id").eq("project_id",project.id).maybeSingle();
+   if(finalizedErr)return res.status(500).json({error:"Statusi i kolaudimit nuk u verifikua."});
+   if(finalized)return res.status(409).json({error:"Projekti është kolauduar përfundimisht dhe nuk pranon raporte të reja."});
    if(!Array.isArray(body.items)||!body.items.length||body.items.length>100)return res.status(400).json({error:"Raporti duhet të ketë 1–100 pozicione."});
    if(!/^\d{4}-\d{2}-\d{2}$/.test(String(body.report_date||"")))return res.status(400).json({error:"Data nuk është valide."});
    if(!isAdmin&&profile.role!=="worker")return res.status(403).json({error:"Nuk keni leje."});
