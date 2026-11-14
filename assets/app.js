@@ -968,7 +968,7 @@ async function exportProjectCollation(projectId){
    ps.forEach(x=>{const done=totals.get(x.id)||0,price=pm.get(x.id)??0,value=done*price;sum+=value;rows.push([x.code||"",x.name,x.category||"",x.unit||"",x.planned_quantity??"",done,typeof x.planned_quantity==="number"?x.planned_quantity-done:"",price,value])});
    const sheet=XLSX.utils.aoa_to_sheet(rows);
    sheet["!cols"]=[{wch:12},{wch:55},{wch:20},{wch:12},{wch:18},{wch:18},{wch:14},{wch:20},{wch:22}];
-   XLSX.utils.sheet_add_aoa(sheet,[["","","","","","","TOTALI",sum]],{origin:-1});
+   XLSX.utils.sheet_add_aoa(sheet,[["","","","","","","","TOTALI",sum]],{origin:-1});
    sheet["!autofilter"]={ref:"A7:I"+(rows.length-1)};
    XLSX.utils.book_append_sheet(wb,sheet,"Kolaudimi");
    const detail=[["Data","Kodi","Pozicioni","Sasia","Njësia","Lokacioni","Punëtori","Shënim"]];
