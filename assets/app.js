@@ -912,6 +912,7 @@ async function render(){
  }else if(page==="positions"){
   v.innerHTML=shell("Katalogu i pozicioneve","Katalog qendror me kode, njësi dhe çmime të menaxhuara në sistem.",admin()?'<button class="primary" onclick="formPosition()">+ Shto pozicion</button>':"")+
    (admin()?'<div id="positionform"></div>':"")+'<div class="card"><div class="field" style="max-width:480px;margin-bottom:14px"><label for="positionSearch">Kërko pozicionin</label><input id="positionSearch" type="search" placeholder="Shkruaj shkronjën e parë ose emrin..." oninput="filterPositions(this.value)" autocomplete="off"></div><div class="tablewrap">'+positionTable()+'</div></div>';
+  if(admin())v.insertAdjacentHTML("beforeend",'<details class="card" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Katalogu LOT 4 – Ferizaj (188 pozicione)</summary><div id="lot4CatalogBody" style="margin-top:12px"><p class="muted">Hape katalogun për ta ngarkuar.</p></div></details>');
  }else if(page==="workers"){
   if(!admin()){v.innerHTML=msg("Nuk keni leje për këtë faqe.","error");return}
   v.innerHTML=shell("Punëtorët","Lista e plotë e punëtorëve aktivë dhe joaktivë. Mund t’i shtosh, ndryshosh ose çaktivizosh.",'<div class="row"><button type="button" id="workerRefreshBtn">↻ Rifresko listën</button><button type="button" class="primary" id="workerRegisterBtn">+ Regjistro punëtor</button></div>')+
@@ -935,6 +936,24 @@ function projectTable(){
  const inactive=sorted.filter(x=>x.status!=="active");
  const card=x=>'<div class="card" style="margin:0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="margin:0 0 8px">'+esc(x.name||"Projekt pa emër")+'</h3><div class="small muted">'+esc(x.client_name||"Pa klient të caktuar")+'</div></div>'+pill(x.status||"active")+'</div><div class="row" style="margin-top:12px;gap:18px"><div><div class="small muted">Lokacioni</div><b>'+esc(x.location||"—")+'</b></div><div><div class="small muted">Krijuar</div><b>'+esc(x.created_at?new Date(x.created_at).toLocaleDateString("sq-AL"):"—")+'</b></div></div>'+(x.description?'<p class="small muted" style="margin:12px 0 0">'+esc(x.description)+'</p>':"")+(admin()?'<div class="row" style="margin-top:14px;flex-wrap:wrap"><button onclick="formProject(\''+x.id+'\')">Ndrysho</button><button onclick="toggleProject(\''+x.id+'\','+(x.status!=="active"?"true":"false")+')">'+(x.status==="active"?"Pezullo":"Aktivizo")+'</button><button onclick="deleteProject(\''+x.id+'\')">Fshij</button></div>':"")+'</div>';
  return '<div class="row" style="margin-bottom:14px"><span class="pill green">Aktive: '+active.length+'</span><span class="pill">Joaktive: '+inactive.length+'</span><span class="small muted">Gjithsej: '+sorted.length+'</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px">'+active.map(card).join("")+'</div>'+(inactive.length?'<h3 style="margin-top:22px">Projektet joaktive</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px">'+inactive.map(card).join("")+'</div>':"");
+}
+async function loadLot4Catalog(){
+ const root=$("lot4CatalogBody");if(!root)return;
+ root.innerHTML='<p class="muted">Duke ngarkuar katalogun LOT 4…</p>';
+ try{
+  const {data,error}=await db.from("lot4_ferizaj_catalog").select("code,name,category,unit,quantity,price_with_vat").order("category").order("code").limit(500);
+  if(error)throw error;
+  cache.lot4Catalog=data||[];
+  const draw=(q="")=>{
+   const query=String(q||"").trim().toLocaleLowerCase("sq");
+   const list=cache.lot4Catalog.filter(x=>!query||[x.code,x.name,x.category,x.unit].join(" ").toLocaleLowerCase("sq").includes(query));
+   root.querySelector("#lot4Count").textContent=list.length+" / "+cache.lot4Catalog.length+" pozicione";
+   root.querySelector("#lot4Rows").innerHTML=list.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.category)+'</td><td>'+esc(x.unit)+'</td><td style="text-align:right">'+Number(x.quantity).toLocaleString("sq-AL")+'</td><td style="text-align:right">'+Number(x.price_with_vat).toFixed(2)+' €</td></tr>').join("")||'<tr><td colspan="6">Nuk u gjet asnjë pozicion.</td></tr>';
+  };
+  root.innerHTML='<div class="field" style="max-width:480px;margin:12px 0"><label for="lot4Search">Kërko në katalogun LOT 4 – Ferizaj</label><input id="lot4Search" type="search" placeholder="Kodi, emri ose kategoria..." autocomplete="off"></div><div id="lot4Count" class="small muted"></div><div class="tablewrap"><table><thead><tr><th>Kodi</th><th>Përshkrimi</th><th>Kategoria</th><th>Njësia</th><th>Sasia</th><th>Çmimi me TVSH</th></tr></thead><tbody id="lot4Rows"></tbody></table></div>';
+  root.querySelector("#lot4Search").addEventListener("input",e=>draw(e.target.value));
+  draw();
+ }catch(error){root.innerHTML='<div class="notice error">Katalogu LOT 4 nuk u ngarkua: '+esc(error.message||error)+'</div>';}
 }
 function filterPositions(value){
  const query=String(value||"").trim().toLocaleLowerCase("sq");
