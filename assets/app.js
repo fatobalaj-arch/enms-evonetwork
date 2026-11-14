@@ -1829,9 +1829,13 @@ function evoKosovoContainsGeometry(geometry){
   if(value.length>=2&&typeof value[0]==="number"&&typeof value[1]==="number"){points.push([value[0],value[1]]);return}
   value.forEach(walk);
  };
- if(geometry.type==="GeometryCollection"){(geometry.geometries||[]).forEach(g=>{if(!evoKosovoContainsGeometry(g))points.push(null)});}
- else walk(geometry.coordinates);
- return points.length>0&&points.every(p=>p&&evoPointInKosovo(p));
+ const collect=geom=>{
+  if(!geom)return;
+  if(geom.type==="GeometryCollection"){(geom.geometries||[]).forEach(collect);return}
+  walk(geom.coordinates);
+ };
+ collect(geometry);
+ return points.length>0&&points.every(point=>evoPointInKosovo(point));
 }
 async function renderEvoGIS(){
  const v=$("view");if(!admin()){await renderEvoGISWorker();return}
