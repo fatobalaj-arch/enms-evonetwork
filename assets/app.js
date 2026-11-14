@@ -1038,7 +1038,7 @@ async function exportProjectCollation(projectId){
  }
  function projectTable(){
  if(!cache.projects.length)return empty("Nuk ka projekte të regjistruara.");
- const sorted=[...cache.projects].sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"sq"));
+ const sorted=[...cache.projects].filter(x=>admin()||!String(x.name||"").toLocaleLowerCase("sq").includes("zgjerimi gpon")).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"sq"));
  const active=sorted.filter(x=>x.status==="active");
  const inactive=sorted.filter(x=>x.status!=="active");
  const card=x=>'<div class="card" style="margin:0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="margin:0 0 8px">'+esc(x.name||"Projekt pa emër")+'</h3><div class="small muted">'+esc(x.client_name||"Pa klient të caktuar")+'</div></div>'+pill(x.status||"active")+'</div><div class="row" style="margin-top:12px;gap:18px"><div><div class="small muted">Lokacioni</div><b>'+esc(x.location||"—")+'</b></div><div><div class="small muted">Krijuar</div><b>'+esc(x.created_at?new Date(x.created_at).toLocaleDateString("sq-AL"):"—")+'</b></div></div>'+(x.description?'<p class="small muted" style="margin:12px 0 0">'+esc(x.description)+'</p>':"")+'<button class="primary" onclick="openProjectWork(&quot;'+x.id+'&quot;)">Pozicionet / Realizimet</button>'+(admin()&&String(x.name||"").toLocaleLowerCase("sq").includes("zgjerimi gpon")?'<button class="primary" style="margin-top:8px" onclick="openGponExpansion(&quot;'+x.id+'&quot;)">Evidenca e zgjerimit GPON</button>':"")+(admin()?'<div class="row" style="margin-top:14px;flex-wrap:wrap"><button onclick="formProject(\''+x.id+'\')">Ndrysho</button><button onclick="toggleProject(\''+x.id+'\','+(x.status!=="active"?"true":"false")+')">'+(x.status==="active"?"Pezullo":"Aktivizo")+'</button><button onclick="deleteProject(\''+x.id+'\')">Fshij</button></div>':"")+'</div>';
@@ -1428,7 +1428,7 @@ async function formReport(){
   if(!navigator.onLine){try{const saved=JSON.parse(localStorage.getItem("evo_report_options_v1:"+session.user.id)||"null");if(saved&&Array.isArray(saved.projects)&&Array.isArray(saved.positions)){cache.projects=saved.projects;cache.positions=saved.positions;restored=true}}catch(_){}}
   if(!restored){reportForm.innerHTML=msg("Formulari nuk mund të ngarkojë të dhënat. "+(error?.message||"Kontrollo lidhjen dhe provo përsëri."),"error")+'<button type="button" onclick="formReport()">Provo përsëri</button>';console.error("[EVO report form load]",error);return}
  }
- const projects=cache.projects.filter(p=>p.status==="active");
+ const projects=cache.projects.filter(p=>p.status==="active"&&!String(p.name||"").toLocaleLowerCase("sq").includes("zgjerimi gpon"));
  if(!projects.length){$("reportform").innerHTML=msg("Nuk ka projekte aktive. Administratori duhet të regjistrojë projektin e parë.","error");return}
  const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
  const pos=cache.positions.filter(p=>p.is_active!==false);
