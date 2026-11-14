@@ -974,8 +974,12 @@ async function render(){
    (!admin()?workerPriorityPanelHtml():"")+
    "";
   if(dashboardRefreshTimer)clearInterval(dashboardRefreshTimer);
-  // Keep dashboard counters and recent reports fresh without a duplicate inbox card.
-  if(admin())dashboardRefreshTimer=setInterval(()=>{if(page==="dashboard"&&!$("directorNoticeCreate"))refresh().catch(e=>console.error("[EVO dashboard refresh]",e))},30000);
+  // Keep both administrator and worker dashboards synchronized with server-side changes.
+  // Do not refresh while the director is editing a notice, to preserve the draft.
+  if(dashboardRefreshTimer)clearInterval(dashboardRefreshTimer);
+  dashboardRefreshTimer=setInterval(()=>{
+   if(page==="dashboard"&&!$("directorNoticeCreate"))refresh().catch(e=>console.error("[EVO dashboard refresh]",e));
+  },30000);
   if(!admin())bindPriorityTaskToggles(v);
   loadDirectorNotices();
  }else if(page==="priorities"){
