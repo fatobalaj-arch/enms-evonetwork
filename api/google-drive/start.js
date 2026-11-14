@@ -4,6 +4,18 @@ const send=(res,status,body)=>res.status(status).json(body);
 const cleanCookie=(v)=>String(v||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("evo_google_oauth="))?.slice("evo_google_oauth=".length)||"";
 module.exports=async function(req,res){
  res.setHeader("Cache-Control","no-store");
+ if(req.method==="GET"&&String(req.query?.maps||"")==="1"){
+  const {VITE_SUPABASE_URL:url,VITE_SUPABASE_ANON_KEY:anon,GOOGLE_MAPS_API_KEY:apiKey}=process.env;
+  const bearer=(req.headers.authorization||"").replace(/^Bearer\\s+/i,"");
+  if(!url||!anon)return send(res,503,{error:"Autentifikimi EvoNetwork nuk është konfiguruar."});
+  if(!bearer)return send(res,401,{error:"Duhet të kyçeni në EvoNetwork."});
+  try{
+   const authClient=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
+   const {data:{user},error}=await authClient.auth.getUser(bearer);
+   if(error||!user)return send(res,401,{error:"Sesioni nuk është i vlefshëm."});
+   return send(res,200,{configured:!!apiKey,...(apiKey?{apiKey}:{})});
+  }catch(e){return send(res,503,{error:"Nuk u verifikua konfigurimi i Google Maps."});}
+ }
  if(req.method!=="POST"){res.setHeader("Allow","POST");return send(res,405,{error:"Method not allowed"});}
  const {VITE_SUPABASE_URL:url,VITE_SUPABASE_ANON_KEY:anon, SUPABASE_SERVICE_ROLE_KEY:service,GOOGLE_CLIENT_ID:clientId,GOOGLE_OAUTH_STATE_SECRET:stateSecret}=process.env;
  if(!url||!anon||!service||!clientId||!stateSecret)return send(res,503,{error:"Google Drive nuk është konfiguruar ende në server."});
