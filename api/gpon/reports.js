@@ -5,19 +5,25 @@ const xmlCell=(v,type)=>'<Cell><Data ss:Type="'+(type||"String")+'">'+esc(v)+'</
 
 function excelColumn(n){let out="";while(n>0){const r=(n-1)%26;out=String.fromCharCode(65+r)+out;n=Math.floor((n-1)/26);}return out;}
 function crc32(buf){let c=0xffffffff;for(const b of buf){c^=b;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;}
-function makeXlsx(rows){
- const xmlRows=rows.map((row,ri)=>'<row r="'+(ri+1)+'">'+row.map((v,ci)=>{
+function makeXlsx(sheets){
+ const entries=[];
+ const escXml=v=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
+ const xmlRows=rows=>rows.map((row,ri)=>'<row r="'+(ri+1)+'">'+row.map((v,ci)=>{
   const ref=excelColumn(ci+1)+(ri+1);
   if(typeof v==="number"&&Number.isFinite(v))return '<c r="'+ref+'" t="n"><v>'+v+'</v></c>';
-  return '<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+esc(v??"")+'</t></is></c>';
+  return '<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+escXml(v??"")+'</t></is></c>';
  }).join("")+'</row>').join("");
+ const sheetDefs=sheets.map((sheet,i)=>({name:String(sheet.name||("Sheet "+(i+1))).slice(0,31),rows:sheet.rows||[]}));
+ const contentOverrides=sheetDefs.map((s,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join("");
+ const sheetLinks=sheetDefs.map((s,i)=>'<sheet name="'+escXml(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("");
+ const rels=sheetDefs.map((s,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join("");
  const files={
-  "[Content_Types].xml":'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+  "[Content_Types].xml":'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+contentOverrides+'</Types>',
   "_rels/.rels":'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
-  "xl/workbook.xml":'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Kolaudimi GPON" sheetId="1" r:id="rId1"/></sheets></workbook>',
-  "xl/_rels/workbook.xml.rels":'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
-  "xl/worksheets/sheet1.xml":'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="18"/><sheetData>'+xmlRows+'</sheetData></worksheet>'
+  "xl/workbook.xml":'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+sheetLinks+'</sheets></workbook>',
+  "xl/_rels/workbook.xml.rels":'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rels+'</Relationships>'
  };
+ sheetDefs.forEach((s,i)=>{files["xl/worksheets/sheet"+(i+1)+".xml"]='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="18"/><sheetData>'+xmlRows(s.rows)+'</sheetData></worksheet>';});
  const locals=[],centrals=[];let offset=0;
  for(const [name,content] of Object.entries(files)){
   const nb=Buffer.from(name,"utf8"),data=Buffer.from(content,"utf8"),crc=crc32(data);
@@ -127,11 +133,29 @@ module.exports=async function(req,res){
    if(!isAdmin)return res.status(403).json({error:"Eksporti final është vetëm për administratorin."});
    const {data:f,error:fe}=await admin.from("evo_gpon_finalizations").select("*").eq("project_id",project.id).maybeSingle();
    if(fe||!f)return res.status(409).json({error:"Së pari përfundo kolaudimin final."});
-   const {data:lines,error:le}=await admin.from("evo_gpon_finalization_items").select("*").eq("finalization_id",f.id).order("position_name");
-   if(le)return res.status(500).json({error:"Të dhënat për Excel nuk u lexuan."});
-   const rows=[["Poz.","Kodi","Përshkrimi i pozicionit","Kategoria","Njësia","Sasia e ofruar","Sasia e realizuar","Çmimi","Totali"]];
-   (lines||[]).forEach((x,i)=>rows.push([i+1,x.position_code||"",x.position_name,x.category||"",x.unit,x.offered_quantity??"",x.approved_quantity,x.unit_price??"",x.total??""]));
-    const workbook=makeXlsx(rows);
+   const [{data:lines,error:le},{data:reports,error:re}]=await Promise.all([
+    admin.from("evo_gpon_finalization_items").select("*").eq("finalization_id",f.id).order("category").order("position_name"),
+    admin.from("evo_gpon_reports").select("id,report_date,submitter_name,location,status,description,reviewed_at,review_note,evo_gpon_report_items(*)").eq("project_id",project.id).eq("status","approved").order("report_date")
+   ]);
+   if(le||re)return res.status(500).json({error:"Të dhënat e kolaudimit nuk u lexuan."});
+   const positionRows=[["Poz.","Kodi","Përshkrimi i pozicionit","Kategoria","Njësia","Sasia e ofruar","Sasia e aprovuar","Çmimi/njësi (€)","Vlera (€)","Raporte burimore"]];
+   (lines||[]).forEach((x,i)=>positionRows.push([i+1,x.position_code||"",x.position_name,x.category||"",x.unit,x.offered_quantity??"",Number(x.approved_quantity)||0,x.unit_price??"",x.total??"",Array.isArray(x.source_report_ids)?x.source_report_ids.length:0]));
+   const reportRows=[["Data","Punëtori / Ekipi","Lokacioni","Statusi","Numri i pozicioneve","Përshkrimi","Data e shqyrtimit","Vërejtja e administratorit"]];
+   const detailRows=[["Data","Punëtori / Ekipi","Lokacioni","Pozicioni","Kategoria","Njësia","Sasia e raportuar","Sasia e ofruar","Sasia e aprovuar","Çmimi/njësi (€)","Vlera (€)","Shënim"]];
+   for(const r of reports||[]){
+    const items=r.evo_gpon_report_items||[];
+    reportRows.push([r.report_date,r.submitter_name,r.location||"",r.status,items.length,r.description||"",r.reviewed_at||"",r.review_note||""]);
+    for(const x of items)detailRows.push([r.report_date,r.submitter_name,r.location||"",x.position_name,x.category||"",x.unit,Number(x.quantity)||0,x.offered_quantity??"",Number(x.approved_quantity??0)||0,x.approved_unit_price??x.unit_price??"",x.approved_unit_price==null&&x.unit_price==null?"":Number((Number(x.approved_quantity??0)*Number(x.approved_unit_price??x.unit_price)).toFixed(4)),x.note||""]);
+   }
+   const known=new Set((lines||[]).map(x=>[x.position_name,x.category||"",x.unit].join("|")));
+   const missingCatalog=await admin.from("project_positions").select("code,name,category,unit").eq("project_id",project.id).eq("is_active",true).order("sort_order");
+   if(missingCatalog.error)return res.status(500).json({error:"Katalogu i pozicioneve nuk u lexua për Excel."});
+   let serial=(lines||[]).length;
+   for(const p of missingCatalog.data||[])if(!known.has([p.name,p.category||"",p.unit].join("|")))positionRows.push([++serial,p.code||"",p.name,p.category||"",p.unit,0,0,"","",0]);
+   const pricedTotal=(lines||[]).reduce((n,x)=>n+(x.total==null?0:Number(x.total)),0);
+   const pricedCount=(lines||[]).filter(x=>x.total!=null).length;
+   const summaryRows=[["KOLAUDIMI FINAL – RAHOVICA GPON"],["Data e kolaudimit",f.finalized_at],["Raporte të aprovuara",f.report_count],["Pozicione në katalog",missingCatalog.data?.length||0],["Pozicione në kolaudim",(lines||[]).length],["Pozicione me çmim",pricedCount],["Vlera e llogaritur (€)",pricedTotal],["Shënim","Vlera financiare përfshin vetëm pozicionet me çmim të regjistruar; pozicionet pa çmim mbeten bosh."]];
+   const workbook=makeXlsx([{name:"Përmbledhje",rows:summaryRows},{name:"Kolaudimi final",rows:positionRows},{name:"Raportet",rows:reportRows},{name:"Detajet",rows:detailRows}]);
     res.setHeader("Content-Type","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     res.setHeader("Content-Disposition",'attachment; filename="Rahovica-GPON-Kolaudimi.xlsx"');
     return res.status(200).send(workbook);
