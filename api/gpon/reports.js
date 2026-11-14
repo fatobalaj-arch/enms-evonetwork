@@ -113,14 +113,22 @@ module.exports=async function(req,res){
    if(error)return res.status(500).json({error:"Raportet nuk u lexuan."});
    if(!reports?.length||reports.some(x=>x.status!=="approved"))return res.status(409).json({error:"Kolaudimi final lejohet vetëm kur çdo raport është aprovuar."});
    const ids=reports.map(x=>x.id);
-   const {data:items,error:itemsErr}=await admin.from("evo_gpon_report_items").select("*").in("report_id",ids);
-   if(itemsErr)return res.status(500).json({error:"Pozicionet nuk u lexuan."});
+   const [{data:items,error:itemsErr},{data:catalog,error:catalogErr}]=await Promise.all([
+    admin.from("evo_gpon_report_items").select("*").in("report_id",ids),
+    admin.from("project_positions").select("code,name,category,unit").eq("project_id",project.id).eq("is_active",true).order("sort_order")
+   ]);
+   if(itemsErr||catalogErr)return res.status(500).json({error:"Pozicionet ose katalogu nuk u lexuan."});
    const grouped=new Map();
+   const positionKey=(name,category,unit)=>[String(name||"").trim().toLocaleLowerCase("sq-AL").replace(/\\s+/g," "),String(category||"").trim().toLocaleLowerCase("sq-AL").replace(/\\s+/g," "),String(unit||"").trim().toLocaleLowerCase("sq-AL")].join("|");
    for(const x of items||[]){
     const qty=Number(x.approved_quantity??x.quantity),price=x.approved_unit_price??x.unit_price;
-    const k=[x.position_code||"",x.position_name,x.category||"",x.unit].join("|");
+    const k=positionKey(x.position_name,x.category,x.unit);
     const g=grouped.get(k)||{position_code:x.position_code,position_name:x.position_name,category:x.category,unit:x.unit,approved_quantity:0,offered_quantity:null,unit_price:price==null?null:Number(price),source_report_ids:[]};
     g.approved_quantity+=qty;if(x.offered_quantity!=null)g.offered_quantity=(g.offered_quantity||0)+Number(x.offered_quantity);if(price!=null){if(g.unit_price!=null&&Number(g.unit_price)!==Number(price))return res.status(409).json({error:"Çmimet për të njëjtin pozicion nuk përputhen. Korrigjo raportet para kolaudimit."});g.unit_price=Number(price);}if(!g.source_report_ids.includes(x.report_id))g.source_report_ids.push(x.report_id);grouped.set(k,g);
+   }
+   for(const p of catalog||[]){
+    const k=positionKey(p.name,p.category,p.unit);
+    if(!grouped.has(k))grouped.set(k,{position_code:p.code,position_name:p.name,category:p.category,unit:p.unit,approved_quantity:0,offered_quantity:null,unit_price:null,source_report_ids:[]});
    }
    const {data:f,error:fe}=await admin.from("evo_gpon_finalizations").insert({project_id:project.id,finalized_by:a.user.id,report_count:reports.length}).select("*").single();
    if(fe)return res.status(500).json({error:"Kolaudimi nuk u krijua: "+fe.message});
