@@ -27,7 +27,7 @@ At snapshot time: 8 Auth users; 0 Storage buckets; 0 Storage objects. Never plac
 3. Restore the native Supabase database backup (schema + data) and Auth users using the supported Supabase backup/restore process. Do not replay the Git migration files blindly on top of a restored live database.
 4. Reconcile the 30 applied database migrations against the repository migration files before any schema change.
 5. Restore Vercel environment variables from a separately secured password manager/export, then link the project to this repository.
-6. Deploy the exact recovered source branch and verify login as admin and worker, installation lifecycle, report submission/approval, finance totals, GIS rendering, push reminders, and PWA refresh.
+6. Deploy the exact recovered source branch and verify login as admin and worker, installation lifecycle, report submission/approval, finance totals, push reminders, and PWA refresh.
 7. Confirm domain aliases and run a restore test before declaring recovery complete.
 
 ## Retired features
