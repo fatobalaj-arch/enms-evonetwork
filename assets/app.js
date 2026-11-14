@@ -1651,7 +1651,7 @@ async function evoEnableGoogleBasemap(map,baseLayers,mapId){
   if(!config.configured||!config.apiKey){say("Google Maps pret çelësin API. Esri Satellite është aktiv përkohësisht; shto GOOGLE_MAPS_API_KEY në Vercel për Google Hybrid/Satellite.");return}
   const loadScript=(src)=>new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src;s.async=true;s.onload=resolve;s.onerror=()=>reject(Error("Nuk u ngarkua komponenti Google Maps."));document.head.appendChild(s)});
   if(!window.google?.maps)await loadScript("https://maps.googleapis.com/maps/api/js?key="+encodeURIComponent(config.apiKey)+"&loading=async&v=weekly");
-  if(!L.gridLayer?.googleMutant)await loadScript("https://unpkg.com/leaflet.gridlayer.googlemutant@0.13.0/Leaflet.GoogleMutant.js");
+  if(!L.gridLayer?.googleMutant)await loadScript("https://unpkg.com/leaflet.gridlayer.googlemutant@0.16.0/dist/Leaflet.GoogleMutant.js");
   if(!L.gridLayer?.googleMutant)throw Error("Google basemap plugin nuk u inicializua.");
   const googleSatellite=L.gridLayer.googleMutant({type:"satellite",maxZoom:21,attribution:"Google"});
   const googleHybrid=L.gridLayer.googleMutant({type:"hybrid",maxZoom:21,attribution:"Google"});
