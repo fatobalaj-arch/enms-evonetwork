@@ -23,7 +23,7 @@ module.exports=async function(req,res){
   redirect.searchParams.set("client_id",clientId);
   redirect.searchParams.set("redirect_uri","https://evonetwork.vercel.app/api/google-drive/callback");
   redirect.searchParams.set("response_type","code");
-  redirect.searchParams.set("scope","https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email");
+  redirect.searchParams.set("scope","https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/userinfo.email");
   redirect.searchParams.set("access_type","offline");
   redirect.searchParams.set("prompt","consent");
   redirect.searchParams.set("state",state);
