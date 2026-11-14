@@ -20,7 +20,7 @@ module.exports=async function(req,res){
   if(action==="list"){
    let q=admin.from("evo_gpon_reports").select("*,evo_gpon_report_items(*)").eq("project_id",project.id).order("report_date",{ascending:false}).order("submitted_at",{ascending:false});
    if(!isAdmin)q=q.eq("submitted_by",a.user.id);
-   const [{data:reports,error},{data:finalization},{data:positions}] = await Promise.all([q,admin.from("evo_gpon_finalizations").select("id,finalized_at,report_count").eq("project_id",project.id).maybeSingle(),admin.from("project_positions").select("id,code,name,category,unit,planned_quantity,unit_price").eq("project_id",project.id).eq("is_active",true).order("sort_order")]);
+   const [{data:reports,error},{data:finalization},{data:positions}] = await Promise.all([q,admin.from("evo_gpon_finalizations").select("id,finalized_at,report_count").eq("project_id",project.id).maybeSingle(),admin.from("project_positions").select("id,code,name,category,unit,planned_quantity").eq("project_id",project.id).eq("is_active",true).order("sort_order")]);
    if(error)return res.status(500).json({error:"Raportet nuk u lexuan."});
    return res.status(200).json({ok:true,reports:reports||[],finalization:finalization||null,positions:positions||[]});
   }
@@ -79,7 +79,7 @@ module.exports=async function(req,res){
     const qty=Number(x.approved_quantity??x.quantity),price=x.approved_unit_price??x.unit_price;
     const k=[x.position_code||"",x.position_name,x.category||"",x.unit].join("|");
     const g=grouped.get(k)||{position_code:x.position_code,position_name:x.position_name,category:x.category,unit:x.unit,approved_quantity:0,offered_quantity:x.offered_quantity==null?null:Number(x.offered_quantity),unit_price:price==null?null:Number(price),source_report_ids:[]};
-    g.approved_quantity+=qty;if(g.offered_quantity==null&&x.offered_quantity!=null)g.offered_quantity=Number(x.offered_quantity);if(price!=null)g.unit_price=Number(price);if(!g.source_report_ids.includes(x.report_id))g.source_report_ids.push(x.report_id);grouped.set(k,g);
+    g.approved_quantity+=qty;if(x.offered_quantity!=null)g.offered_quantity=(g.offered_quantity||0)+Number(x.offered_quantity);if(price!=null){if(g.unit_price!=null&&Number(g.unit_price)!==Number(price))return res.status(409).json({error:"Çmimet për të njëjtin pozicion nuk përputhen. Korrigjo raportet para kolaudimit."});g.unit_price=Number(price);}if(!g.source_report_ids.includes(x.report_id))g.source_report_ids.push(x.report_id);grouped.set(k,g);
    }
    const {data:f,error:fe}=await admin.from("evo_gpon_finalizations").insert({project_id:project.id,finalized_by:a.user.id,report_count:reports.length}).select("*").single();
    if(fe)return res.status(500).json({error:"Kolaudimi nuk u krijua: "+fe.message});
