@@ -76,12 +76,17 @@ module.exports=async function(req,res){
    const {data:r,error:rr}=await admin.from("evo_gpon_reports").select("id,status").eq("id",id).eq("project_id",project.id).maybeSingle();
    if(rr||!r)return res.status(404).json({error:"Raporti nuk u gjet."});
    if(r.status==="approved")return res.status(409).json({error:"Raporti është aprovuar dhe nuk mund të ndryshohet."});
-   if(status==="returned"&&!String(body.note||"").trim())return res.status(400).json({error:"Shkruaj arsyen e kthimit."});
-   if(status==="approved"){
-    const items=Array.isArray(body.items)?body.items:[];
-    for(const item of items){
-     if(!UUID.test(String(item.id||"")))continue;
-     const update={approved_quantity:Number(item.approved_quantity),offered_quantity:item.offered_quantity===""||item.offered_quantity==null?null:Number(item.offered_quantity),approved_unit_price:item.approved_unit_price===""||item.approved_unit_price==null?null:Number(item.approved_unit_price)};
+    if(!["submitted","returned"].includes(r.status))return res.status(409).json({error:"Vetëm raportet në pritje ose të kthyera mund të shqyrtohen."});
+    if(status==="returned"&&!String(body.note||"").trim())return res.status(400).json({error:"Shkruaj arsyen e kthimit."});
+    if(status==="approved"){
+     const items=Array.isArray(body.items)?body.items:[];
+     const {data:storedItems,error:storedErr}=await admin.from("evo_gpon_report_items").select("id").eq("report_id",id);
+     if(storedErr)return res.status(500).json({error:"Pozicionet e raportit nuk u lexuan."});
+     const storedIds=new Set((storedItems||[]).map(x=>x.id));
+     const incomingIds=items.map(x=>String(x.id||""));
+     if(!storedIds.size||incomingIds.length!==storedIds.size||new Set(incomingIds).size!==incomingIds.length||incomingIds.some(x=>!UUID.test(x)||!storedIds.has(x)))return res.status(400).json({error:"Për aprovim duhet të dërgohen të gjitha pozicionet e raportit, pa përsëritje."});
+     for(const item of items){
+      const update={approved_quantity:Number(item.approved_quantity),offered_quantity:item.offered_quantity===""||item.offered_quantity==null?null:Number(item.offered_quantity),approved_unit_price:item.approved_unit_price===""||item.approved_unit_price==null?null:Number(item.approved_unit_price)};
      if(!Number.isFinite(update.approved_quantity)||update.approved_quantity<0||update.approved_quantity>100000000||(update.offered_quantity!==null&&(!Number.isFinite(update.offered_quantity)||update.offered_quantity<0))||(update.approved_unit_price!==null&&(!Number.isFinite(update.approved_unit_price)||update.approved_unit_price<0)))return res.status(400).json({error:"Sasia ose çmimi i aprovuar nuk është valid."});
      const {error}=await admin.from("evo_gpon_report_items").update(update).eq("id",item.id).eq("report_id",id);if(error)return res.status(500).json({error:"Ndryshimi i pozicionit dështoi."});
     }
