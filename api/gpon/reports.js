@@ -8,7 +8,7 @@ module.exports=async function(req,res){
  const url=process.env.VITE_SUPABASE_URL,anon=process.env.VITE_SUPABASE_ANON_KEY,key=process.env.SUPABASE_SERVICE_ROLE_KEY||process.env.SUPABASE_SECRET_KEY;
  if(!url||!anon||!key)return res.status(503).json({error:"Konfigurimi i Supabase në Vercel nuk është i plotë."});
  try{
-  const token=(req.headers.authorization||"").replace(/^Bearer\\s+/i,"");if(!token)return res.status(401).json({error:"Duhet të kyçeni."});
+  const token=(req.headers.authorization||"").replace(/^Bearer\s+/i,"");if(!token)return res.status(401).json({error:"Duhet të kyçeni."});
   const authClient=createClient(url,anon,{global:{headers:{Authorization:"Bearer "+token}},auth:{autoRefreshToken:false,persistSession:false}});
   const admin=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false}});
   const {data:a,error:ae}=await authClient.auth.getUser(token);if(ae||!a.user)return res.status(401).json({error:"Sesioni nuk është i vlefshëm."});
@@ -26,7 +26,7 @@ module.exports=async function(req,res){
   }
   if(action==="submit"){
    if(!Array.isArray(body.items)||!body.items.length||body.items.length>100)return res.status(400).json({error:"Raporti duhet të ketë 1–100 pozicione."});
-   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(body.report_date||"")))return res.status(400).json({error:"Data nuk është valide."});
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(body.report_date||"")))return res.status(400).json({error:"Data nuk është valide."});
    if(!isAdmin&&profile.role!=="worker")return res.status(403).json({error:"Nuk keni leje."});
    const clean=[];
    for(const x of body.items){
