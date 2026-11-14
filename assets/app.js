@@ -911,7 +911,7 @@ async function render(){
    (admin()?'<div id="projectform"></div>':"")+'<div class="card tablewrap">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
  }else if(page==="positions"){
   v.innerHTML=shell("Katalogu i pozicioneve","Katalog qendror me kode, njësi dhe çmime të menaxhuara në sistem.",admin()?'<button class="primary" onclick="formPosition()">+ Shto pozicion</button>':"")+
-   (admin()?'<div id="positionform"></div>':"")+'<div class="card"><div class="field" style="max-width:480px;margin-bottom:14px"><label for="positionSearch">Kërko pozicionin</label><input id="positionSearch" type="search" placeholder="Shkruaj shkronjën e parë ose emrin..." oninput="filterPositions(this.value)" autocomplete="off"></div><div class="tablewrap">'+positionTable()+'</div></div>';
+   (admin()?'<div id="positionform"></div>':"")+'<div class="card"><div class="field" style="max-width:480px;margin-bottom:14px"><label for="positionSearch">Kërko pozicionin</label><input id="positionSearch" type="search" placeholder="Shkruaj shkronjën e parë ose emrin..." oninput="filterPositions(this.value)" autocomplete="off"></div><div class="tablewrap position-catalog-wrap">'+positionTable()+'</div></div>';
   if(admin())v.insertAdjacentHTML("beforeend",'<details class="card" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">Katalogu LOT 4 – Ferizaj (188 pozicione)</summary><div id="lot4CatalogBody" style="margin-top:12px"><p class="muted">Hape katalogun për ta ngarkuar.</p></div></details>');
   if(admin())loadLot4Catalog();
  }else if(page==="workers"){
@@ -1026,7 +1026,7 @@ function filterPositions(value){
 function positionTable(){
  if(!cache.positions.length)return empty("Katalogu është bosh.");
  const sorted=[...cache.positions].sort((a,b)=>(a.is_active===false)-(b.is_active===false)||String(a.name||"").localeCompare(String(b.name||""),"sq"));
- return '<table><thead><tr><th>Kodi</th><th>Pozicioni</th><th>Kategoria</th><th>Njësia</th>'+(admin()?"<th>Çmimi</th>":"")+'<th>Statusi</th>'+(admin()?"<th>Veprime</th>":"")+'</tr></thead><tbody>'+
+ return '<table class="position-catalog-table"><thead><tr><th>Kodi</th><th>Pozicioni</th><th>Kategoria</th><th>Njësia</th>'+(admin()?"<th>Çmimi</th>":"")+'<th>Statusi</th>'+(admin()?"<th>Veprime</th>":"")+'</tr></thead><tbody>'+
  sorted.map(x=>'<tr><td>'+esc(x.code||"—")+'</td><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.category||"—")+'</td><td>'+esc(x.unit||"—")+'</td>'+
  (admin()?"<td>"+(priceFor(x.id)==null?"—":priceFor(x.id).toFixed(2)+" €")+"</td>":"")+
  '<td>'+pill(x.is_active!==false)+'</td>'+(admin()?'<td><div class="actions"><button type="button" onclick="editPositionPrice(\''+x.id+'\')">Ndrysho çmimin</button><button type="button" class="'+(x.is_active===false?"primary":"danger")+'" onclick="togglePositionActive(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Aktivizo":"Çaktivizo")+'</button></div></td>':"")+'</tr>').join("")+'</tbody></table>';
