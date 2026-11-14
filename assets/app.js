@@ -965,7 +965,7 @@ async function exportProjectCollation(projectId){
    const wb=XLSX.utils.book_new();
    const rows=[["EVONETWORK – KOLAUDIMI I PROJEKTIT"],["Projekti",p.name],["Klienti",p.client_name||""],["Lokacioni",p.location||""],["Data e eksportit",new Date().toLocaleDateString("sq-AL")],[],["Kodi","Pozicioni / Përshkrimi","Kategoria","Njësia","Sasia planifikuar","Sasia realizuar","Diferenca","Çmimi për njësi (€)","Vlera e realizuar (€)"]];
    let sum=0;
-   ps.forEach(x=>{const done=totals.get(x.id)||0,price=pm.get(x.id)??0,value=done*price;sum+=value;rows.push([x.code||"",x.name,x.category||"",x.unit||"",x.planned_quantity??"",done,typeof x.planned_quantity==="number"?x.planned_quantity-done:"",price,value])});
+   ps.forEach(x=>{const done=totals.get(x.id)||0,price=pm.get(x.id)??0,value=done*price;sum+=value;rows.push([x.code||"",x.name,x.category||"",x.unit||"",x.planned_quantity??"",done,x.planned_quantity!==null&&x.planned_quantity!==""?Number(x.planned_quantity)-done:"",price,value])});
    const sheet=XLSX.utils.aoa_to_sheet(rows);
    sheet["!cols"]=[{wch:12},{wch:55},{wch:20},{wch:12},{wch:18},{wch:18},{wch:14},{wch:20},{wch:22}];
    XLSX.utils.sheet_add_aoa(sheet,[["","","","","","","","TOTALI",sum]],{origin:-1});
