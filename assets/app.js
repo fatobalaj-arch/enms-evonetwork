@@ -1801,7 +1801,7 @@ async function renderEvoGIS(){
  '<div class="grid" id="gisStats"></div><section class="card"><h3>Propozimet e punëtorëve</h3><p class="small muted">Asnjë ndryshim nuk bëhet zyrtar pa miratimin tënd. Nëse objekti është ndryshuar ndërkohë, propozimi nuk mbishkruan versionin më të ri.</p><div id="gisPendingRequests">Duke lexuar propozimet…</div></section><section class="card"><h3>Importo hartën nga Google Earth (KMZ)</h3><p class="small muted">Pastron dublikatat sipas koordinatave, ruan folderët dhe emrat origjinalë, dhe i ndan objektet e paidentifikuara pa i humbur.</p><div class="row"><input type="file" id="gisKmzFile" accept=".kmz,.kml"><button type="button" id="gisKmzAnalyze">Analizo KMZ</button></div><div id="gisImportSummary" class="small" style="margin-top:10px"></div></section><section class="card"><div class="row" style="justify-content:space-between"><div><b>Harta e rrjetit</b><div class="small muted">Pikat: një klikim · Kabllot: të paktën 2 klikime · Zonat: të paktën 3 klikime</div></div><span class="pill">Pamje satelitore</span></div><div class="field" style="max-width:420px;margin-top:12px"><label for="gisProjectFilter">Shfaq projektin</label><select id="gisProjectFilter"><option value="all">Të gjitha projektet</option><option value="none">Pa projekt</option>'+cache.projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("")+'</select></div><div id="evoGisMap" style="height:480px;min-height:360px;border-radius:12px;overflow:hidden;margin-top:12px;background:#111827"></div><div class="row" id="gisLegend" style="gap:8px;margin-top:12px;flex-wrap:wrap"></div><div id="gisCoordinateHint" class="small muted" style="margin-top:8px">Zgjidh llojin e objektit dhe kliko në hartë.</div></section>'+
  '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px"><section class="card"><h3 id="gisFormTitle">+ Regjistro objekt GPON</h3><form id="gisAssetForm"><div class="field"><label>Lloji i objektit</label><select name="asset_type" id="gisAssetType">'+Object.entries(evoGisTypes).map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join("")+'</select></div><div class="field"><label>Emri *</label><input name="name" required maxlength="160" placeholder="p.sh. FDB Talinoc 01"></div><div class="field"><label>Kodi / ID</label><input name="code" maxlength="100" placeholder="p.sh. FDB-001"></div><div class="field"><label>Projekti</label><select name="project_id"><option value="">Pa projekt</option>'+cache.projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("")+'</select></div><div class="field"><label>Përshkrimi</label><textarea name="description" maxlength="2000" placeholder="Kapaciteti, fibrat, splitter ratio, shënime..."></textarea></div><div class="row"><button class="primary" type="submit" id="gisSave">Ruaj objektin</button><button type="button" id="gisClear">Pastro</button></div></form><p class="small muted">Koordinatat ruhen si GeoJSON. Asnjë pikë nuk krijohet automatikisht ose me hamendje.</p></section>'+
  '<section class="card"><h3>Objektet e regjistruara</h3><div class="field"><input id="gisSearch" type="search" placeholder="Kërko emër, kod ose projekt..."></div><div id="gisAssetList" style="display:grid;gap:8px;max-height:560px;overflow:auto"></div></section></div>';
- try{await loadEvoLeaflet();await evoLoadMarkerCluster()}catch(error){$("evoGisMap").innerHTML=msg(error.message,"error");return}
+ try{await loadEvoLeaflet()}catch(error){$("evoGisMap").innerHTML=msg(error.message,"error");return}
  const {data,error}=await evoFetchAllGisAssets(false);
  if(error){$("evoGisMap").innerHTML=msg("Nuk u lexuan objektet GIS: "+error.message,"error");return}
  evoGisAssets=data||[];
@@ -1817,7 +1817,46 @@ async function renderEvoGIS(){
  evoGisLayer=L.featureGroup().addTo(map);evoGisDraftLayer=L.featureGroup().addTo(map);$("gisKosovoView").onclick=()=>map.fitBounds(evoKosovoBounds,{padding:[18,18]});$("gisKmzAnalyze").onclick=async()=>{const file=$("gisKmzFile").files[0];if(!file){alert("Zgjidh skedarin KMZ ose KML.");return}const b=$("gisKmzAnalyze");b.disabled=true;try{await importEvoKmz(file)}catch(err){alert("Analiza dështoi: "+(err.message||"Gabim"))}finally{b.disabled=false}};evoGisDraftPoints=[];evoGisSelected=null;evoGisGeometry=null;
  $("gisLegend").innerHTML=Object.entries(evoGisTypes).map(([k,n])=>'<span class="pill" style="border-left:4px solid '+evoGisColors[k]+'">'+n+'</span>').join("");
  const renderList=(query="")=>{const q=query.trim().toLowerCase();const list=projectFilteredAssets().filter(a=>(a.name+" "+(a.code||"")+" "+(cache.projects.find(p=>p.id===a.project_id)?.name||"")+" "+evoGisTypes[a.asset_type]).toLowerCase().includes(q));$("gisAssetList").innerHTML=list.map(a=>'<div class="card" style="margin:0;padding:10px;border-left:4px solid '+(evoGisColors[a.asset_type]||"#999")+'"><div class="row" style="justify-content:space-between;align-items:flex-start"><button type="button" data-gis-select="'+esc(a.id)+'" style="border:0;background:transparent;text-align:left;padding:2px;flex:1"><b>'+esc(a.name)+'</b><div class="small muted">'+esc(evoGisTypes[a.asset_type])+' · '+esc(a.code||"Pa kod")+'</div></button>'+(a.is_active?'<button type="button" data-gis-disable="'+esc(a.id)+'" class="danger">Çaktivizo</button>':'<span class="pill">Joaktiv</span>')+'</div></div>').join("")||'<div class="empty">Nuk ka objekte GIS të regjistruara.</div>'};
- const drawAssets=()=>{evoGisLayer.clearLayers();const points=L.markerClusterGroup?L.markerClusterGroup({showCoverageOnHover:false,spiderfyOnMaxZoom:true,disableClusteringAtZoom:15,maxClusterRadius:46,chunkedLoading:true}):L.layerGroup();projectFilteredAssets().filter(a=>a.is_active).forEach(a=>{const color=evoGisColors[a.asset_type]||"#ddd";if(a.geometry?.type==="Point"){const ll=L.latLng(a.geometry.coordinates[1],a.geometry.coordinates[0]);const marker=L.marker(ll,{icon:evoGisPointIcon(color,a.asset_type)});marker.bindPopup("<b>"+esc(a.name)+"</b><br>"+esc(evoGisTypes[a.asset_type]||a.asset_type)+(a.code?"<br>"+esc(a.code):""));marker.on("click",()=>selectAsset(a));points.addLayer(marker)}else{const feature=L.geoJSON(a.geometry,{style:{color,weight:a.asset_type==="cable"?4:2,fillColor:color,fillOpacity:.16}});feature.bindPopup("<b>"+esc(a.name)+"</b><br>"+esc(evoGisTypes[a.asset_type]||a.asset_type)+(a.code?"<br>"+esc(a.code):""));feature.on("click",()=>selectAsset(a));feature.addTo(evoGisLayer)}});if(points.getLayers().length)points.addTo(evoGisLayer);renderList($("gisSearch").value||"")};
+ const pointLayer=L.layerGroup().addTo(map);let pointRecords=[];
+ const renderPointClusters=()=>{
+  pointLayer.clearLayers();
+  const zoom=map.getZoom(),cellSize=zoom>=18?0:56,buckets=new Map();
+  pointRecords.forEach(a=>{
+   const ll=L.latLng(a.geometry.coordinates[1],a.geometry.coordinates[0]);
+   const pixel=map.project(ll,zoom);
+   const key=cellSize?Math.floor(pixel.x/cellSize)+":"+Math.floor(pixel.y/cellSize):a.id;
+   if(!buckets.has(key))buckets.set(key,[]);
+   buckets.get(key).push({asset:a,ll});
+  });
+  buckets.forEach(group=>{
+   if(group.length===1){
+    const {asset:a,ll}=group[0],color=evoGisColors[a.asset_type]||"#ddd";
+    const marker=L.marker(ll,{icon:evoGisPointIcon(color,a.asset_type)});
+    marker.bindPopup("<b>"+esc(a.name)+"</b><br>"+esc(evoGisTypes[a.asset_type]||a.asset_type)+(a.code?"<br>"+esc(a.code):""));
+    marker.on("click",()=>selectAsset(a));pointLayer.addLayer(marker);return;
+   }
+   const bounds=L.latLngBounds(group.map(x=>x.ll)),center=bounds.getCenter();
+   const counts={};group.forEach(x=>{const k=evoGisTypes[x.asset.asset_type]||"Të paklasifikuara";counts[k]=(counts[k]||0)+1});
+   const summary=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([k,n])=>esc(k)+": "+n).join("<br>");
+   const marker=L.marker(center,{icon:L.divIcon({className:"evo-gis-cluster-icon",html:'<div style="width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#075985;border:3px solid #fff;color:#fff;font:800 14px Arial;box-shadow:0 2px 9px #0009">'+group.length+'</div>',iconSize:[42,42],iconAnchor:[21,21]})});
+   marker.bindPopup("<b>"+group.length+" objekte GPON</b><br>"+summary);
+   marker.on("click",()=>{const next=Math.min(18,zoom+2);map.fitBounds(bounds,{padding:[35,35],maxZoom:next});if(map.getZoom()===zoom&&zoom<18)map.setView(center,next)});
+   pointLayer.addLayer(marker);
+  });
+ };
+ map.on("zoomend moveend",renderPointClusters);
+ const drawAssets=()=>{
+  evoGisLayer.clearLayers();pointRecords=[];
+  const active=projectFilteredAssets().filter(a=>a.is_active);
+  active.forEach(a=>{
+   const color=evoGisColors[a.asset_type]||"#ddd";
+   if(a.geometry?.type==="Point"){pointRecords.push(a);return}
+   if(a.geometry){const feature=L.geoJSON(a.geometry,{style:{color,weight:a.asset_type==="cable"?4:2,fillColor:color,fillOpacity:.16}});
+    feature.bindPopup("<b>"+esc(a.name)+"</b><br>"+esc(evoGisTypes[a.asset_type]||a.asset_type)+(a.code?"<br>"+esc(a.code):""));
+    feature.on("click",()=>selectAsset(a));feature.addTo(evoGisLayer)}
+  });
+  renderPointClusters();renderList($("gisSearch").value||"");
+ };
  const drawDraft=()=>{evoGisDraftLayer.clearLayers();const type=$("gisAssetType").value;if(!evoGisDraftPoints.length)return;const latlngs=evoGisDraftPoints.map(p=>L.latLng(p[0],p[1]));if(type==="cable"&&latlngs.length>1)L.polyline(latlngs,{color:evoGisColors.cable,weight:5,dashArray:"8 6"}).addTo(evoGisDraftLayer);else if(type==="coverage"&&latlngs.length>2)L.polygon(latlngs,{color:evoGisColors.coverage,fillOpacity:.15}).addTo(evoGisDraftLayer);else latlngs.forEach(p=>L.circleMarker(p,{radius:8,color:evoGisColors[type],fillOpacity:.85}).addTo(evoGisDraftLayer));$("gisCoordinateHint").textContent=evoGisDraftPoints.length+" koordinata të zgjedhura. "+(type==="cable"?"Kablloja kërkon së paku 2 pika.":type==="coverage"?"Zona kërkon së paku 3 pika.":"Pika e fundit është koordinata aktive.")};
  const selectAsset=a=>{evoGisSelected=a.id;evoGisGeometry=a.geometry;evoGisDraftPoints=[];$("gisFormTitle").textContent="Redakto objektin GPON";const form=$("gisAssetForm");form.elements.namedItem("asset_type").value=a.asset_type;form.elements.namedItem("name").value=a.name;form.elements.namedItem("code").value=a.code||"";form.elements.namedItem("project_id").value=a.project_id||"";form.elements.namedItem("description").value=a.description||"";if(a.geometry?.type==="Point"){const c=a.geometry.coordinates;$("gisCoordinateHint").textContent="Koordinata: "+c[1].toFixed(6)+", "+c[0].toFixed(6)}else $("gisCoordinateHint").textContent="Objekti u zgjodh. Kliko hartën për të vizatuar gjeometrinë e re.";map.fitBounds(L.geoJSON(a.geometry).getBounds(),{padding:[25,25],maxZoom:17})};
  map.on("click",e=>{const type=$("gisAssetType").value;if(type==="cable"||type==="coverage")evoGisDraftPoints.push([e.latlng.lat,e.latlng.lng]);else evoGisDraftPoints=[[e.latlng.lat,e.latlng.lng]];evoGisGeometry=null;drawDraft()});
