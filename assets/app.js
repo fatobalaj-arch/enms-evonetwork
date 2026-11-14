@@ -1645,7 +1645,7 @@ async function evoEnableGoogleBasemap(map,baseLayers,mapId){
  try{
   const auth=await db.auth.getSession();const token=auth?.data?.session?.access_token;
   if(!token){say("Google Maps nuk u aktivizua: sesioni mungon. Pamja satelitore Esri mbetet aktive.");return}
-  const response=await fetch("/api/google-maps-config",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+  const response=await fetch("/api/google-drive/start?maps=1",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
   const config=await response.json().catch(()=>({}));
   if(!response.ok)throw Error(config.error||"Konfigurimi Google Maps nuk u lexua.");
   if(!config.configured||!config.apiKey){say("Google Maps pret çelësin API. Esri Satellite është aktiv përkohësisht; shto GOOGLE_MAPS_API_KEY në Vercel për Google Hybrid/Satellite.");return}
