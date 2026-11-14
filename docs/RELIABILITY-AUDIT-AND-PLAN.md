@@ -45,7 +45,7 @@ ENMS është aplikacion aktiv me frontend statik, API serverless në Vercel dhe 
 
 ### 3. Modularizimi i frontend-it
 - Ruaj sjelljen aktuale si baseline.
-- Nxirr modulet një nga një: auth/session, dashboard, installations, reports, priority tasks, GIS.
+- Nxirr modulet një nga një: auth/session, dashboard, installations, reports, priority tasks .
 - Përdor kontrata të qarta për state dhe API; mos krijo globals të reja pa nevojë.
 - Çdo modul të kalojë kontrollet para bashkimit; mos bëj rishkrim të plotë në një hap.
 
