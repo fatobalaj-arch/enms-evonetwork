@@ -133,7 +133,7 @@ $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dat
 async function go(p){
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);history.replaceState({evoPage:p},"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Detyrat prioritare",installations:"Instalimet",projects:"Projektet",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja",gis:"GIS / Harta GPON"};
+ const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Detyrat prioritare",installations:"Instalimet",projects:"Projektet",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja",earth:"Google Earth"};
  $("topTitle").textContent=names[p]||p;
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -904,8 +904,8 @@ async function render(){
   renderInstallations();
  }else if(page==="materials"){
   renderMaterialManagement();
- }else if(page==="gis"){
-  await renderEvoGIS();
+ }else if(page==="earth"){
+  await renderEvoEarth();
  }else if(page==="projects"){
   v.innerHTML=shell("Projektet","Projektet ku regjistrohen realizimet ditore.",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
    (admin()?'<div id="projectform"></div>':"")+'<div class="card tablewrap">'+projectTable()+'</div>';
@@ -1845,6 +1845,23 @@ function evoKosovoContainsGeometry(geometry){
  collect(geometry);
  return points.length>0&&points.every(point=>evoPointInKosovo(point));
 }
+
+async function renderEvoEarth(){
+ const v=$("view");
+ v.innerHTML=shell("Google Earth","Google Earth është burimi i vetëm i hartës për punimet EvoNetwork.",'<a class="primary" href="https://earth.google.com/web/" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;padding:10px 14px;border-radius:9px;text-decoration:none;color:white">🌍 Hap Google Earth</a><button type="button" id="earthExportKmz">⇩ Eksporto punimet në KMZ</button><button type="button" id="earthRefresh">↻ Rifresko</button>')+
+ '<section class="card"><h3>Arkivi i objekteve të ruajtura</h3><p class="small muted">Të dhënat e mëparshme ruhen në databazë. Ky panel nuk i fshin dhe nuk i ndryshon objektet ekzistuese.</p><div id="earthStats" class="grid"></div><div id="earthStatus" class="small muted">Duke lexuar arkivin…</div></section>'+
+ '<section class="card"><h3>Përdorimi në kompjuter dhe telefon</h3><p>Hape Google Earth në shfletues. Në telefon, lidhja mund të hapë aplikacionin Google Earth nëse është i instaluar; përndryshe hapet versioni web.</p><a href="https://earth.google.com/web/" target="_blank" rel="noopener noreferrer">Google Earth Web</a></section>'+
+ '<section class="card"><h3>Importi KMZ / KML</h3><p class="small muted">Importi i ri dhe sinkronizimi automatik nuk aktivizohen ende në këtë version. Nuk do të ruaj skedarë në mënyrë të pasigurt ose të krijoj dublikata. Kjo pjesë kërkon përfundimin e arkivimit dhe testimit të importit.</p></section>';
+ const status=$("earthStatus");
+ const {data,error}=await db.from("evo_gis_assets").select("id,name,asset_type,source_file,source_folder,geometry,created_at,is_active").order("created_at",{ascending:false}).limit(5000);
+ if(error){status.textContent="Arkivi nuk u lexua: "+error.message;return}
+ const assets=data||[];
+ $("earthStats").innerHTML=stat("Objekte të ruajtura",assets.length,"Nga databaza ekzistuese")+stat("Aktive",assets.filter(x=>x.is_active).length,"Pa fshirje")+stat("Me gjeometri",assets.filter(x=>x.geometry).length,"Të eksportueshme");
+ status.textContent="U lexuan "+assets.length+" objekte nga arkivi ekzistues. Asnjë rekord nuk u ndryshua.";
+ $("earthExportKmz").onclick=async()=>{const b=$("earthExportKmz");b.disabled=true;try{await exportEvoGisKmz(assets.filter(a=>a.is_active&&a.geometry));}catch(e){alert("Eksporti KMZ dështoi: "+(e.message||"Gabim"))}finally{b.disabled=false}};
+ $("earthRefresh").onclick=()=>renderEvoEarth();
+}
+
 async function renderEvoGIS(){
  const v=$("view");if(!admin()){await renderEvoGISWorker();return}
  v.innerHTML=shell("GIS / Harta GPON","Regjistro pikat reale dhe gjurmët e rrjetit. Kliko hartën për të vendosur koordinatat.",'<button type="button" id="gisHaniView">📍 Hani i Elezit</button><button type="button" id="gisKosovoView">🌐 Krejt rrjeti</button><button type="button" id="gisSatelliteView">🛰 Pamja satelitore</button><button type="button" id="gisExportKmz">⇩ Eksporto KMZ</button><button type="button" id="gisGoogleDrive">☁ Lidh Google Drive</button><button type="button" id="gisRefresh">↻ Rifresko</button>')+
