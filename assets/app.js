@@ -2027,6 +2027,7 @@ async function renderEvoEarth(){
  const v=$("view");
  v.innerHTML=shell("Google Earth","Google Earth është burimi i vetëm i hartës për punimet EvoNetwork.",'<a class="primary" href="https://earth.google.com/web/" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;padding:10px 14px;border-radius:9px;text-decoration:none;color:white">🌍 Hap Google Earth</a><button type="button" id="earthExportKmz">⇩ Eksporto punimet në KMZ</button><button type="button" id="earthRefresh">↻ Rifresko</button>')+
  '<section class="card"><h3>Arkivi i objekteve të ruajtura</h3><p class="small muted">Të dhënat e mëparshme ruhen në databazë. Ky panel nuk i fshin dhe nuk i ndryshon objektet ekzistuese.</p><div id="earthStats" class="grid"></div><div id="earthStatus" class="small muted">Duke lexuar arkivin…</div></section>'+
+ '<section class="card"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 5px">Pamja direkte e KMZ-së aktuale</h3><p class="small muted" style="margin:0">Të gjitha objektet e ruajtura shfaqen në hartë, me folderët origjinalë. Kjo pamje është vetëm për shikim dhe nuk ndryshon databazën.</p></div><span class="pill">Harta live</span></div><div class="row" style="margin-top:12px"><div class="field" style="flex:1;min-width:190px"><label for="earthMapFilter">Zona / folderi</label><select id="earthMapFilter"><option value="all">Të gjitha objektet</option></select></div><button type="button" id="earthMapAll">🌐 Krejt Kosova</button><button type="button" id="earthMapRefresh">↻ Rifresko hartën</button></div><div id="earthDirectMap" style="height:clamp(390px,62vh,680px);min-height:390px;border-radius:12px;overflow:hidden;margin-top:12px;background:#071426"></div><div id="earthMapLegend" class="row" style="gap:8px;margin-top:10px"></div><div id="earthMapStatus" class="small muted" style="margin-top:8px">Duke përgatitur hartën…</div></section>'+
  ''+
  '<section class="card"><h3>Importo punimet nga Google Earth</h3><p class="small muted">Zgjidh skedarin KML ose KMZ të eksportuar nga Google Earth. Fillimisht analizohet dhe shfaqet përmbledhja; databaza ndryshohet vetëm pasi të konfirmosh importin.</p><div class="row"><input type="file" id="earthKmlFile" accept=".kml,.kmz,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz"><button type="button" id="earthKmlAnalyze" class="primary">Analizo skedarin</button></div><div id="earthImportSummary" class="small" style="margin-top:12px"></div></section>';
  const status=$("earthStatus");
@@ -2047,6 +2048,51 @@ async function renderEvoEarth(){
  const assets=data||[];
  $("earthStats").innerHTML=stat("Objekte të ruajtura",assets.length,"Nga databaza ekzistuese")+stat("Aktive",assets.filter(x=>x.is_active).length,"Pa fshirje")+stat("Me gjeometri",assets.filter(x=>x.geometry).length,"Të eksportueshme");
  status.textContent="U lexuan "+assets.length+" objekte nga arkivi ekzistues. Asnjë rekord nuk u ndryshua.";
+ const mapStatus=$("earthMapStatus");
+ try{
+  await loadEvoLeaflet();
+  await evoLoadKosovoBoundary();
+  const earthMap=L.map("earthDirectMap",{preferCanvas:true,zoomControl:true});
+  const kosovoBounds=L.latLngBounds([[41.85,19.95],[43.27,21.80]]);
+  earthMap.setMaxBounds(kosovoBounds.pad(.015));earthMap.options.maxBoundsViscosity=1;
+  const base=evoAddBaseLayers(earthMap);
+  const shapes=L.featureGroup().addTo(earthMap);
+  let points=L.markerClusterGroup?L.markerClusterGroup({maxClusterRadius:34,spiderfyOnMaxZoom:true,showCoverageOnHover:false}):L.layerGroup();
+  points.addTo(earthMap);
+  const sourceFilter=$("earthMapFilter");
+  const files=[...new Set(assets.map(a=>a.source_file).filter(Boolean))].sort();
+  sourceFilter.innerHTML='<option value="all">Të gjitha objektet</option>'+files.map(file=>'<optgroup label="'+esc(file)+'"><option value="'+esc("file:"+file)+'">Të gjitha nga ky skedar</option>'+[...new Set(assets.filter(a=>a.source_file===file).map(a=>a.source_folder).filter(Boolean))].sort().map(folder=>'<option value="'+esc("folder:"+file+"::"+folder)+'">'+esc(folder)+'</option>').join("")+'</optgroup>').join("");
+  const filtered=()=>assets.filter(a=>{const v=sourceFilter.value;if(v==="all")return true;if(v.startsWith("file:"))return a.source_file===v.slice(5);if(v.startsWith("folder:")){const i=v.indexOf("::");return i>0&&a.source_file===v.slice(7,i)&&a.source_folder===v.slice(i+2)}return true}).filter(a=>a.is_active&&a.geometry&&evoKosovoContainsGeometry(a.geometry));
+  const drawEarthAssets=()=>{
+   shapes.clearLayers();points.clearLayers();
+   const visible=filtered(),bounds=L.latLngBounds([]);
+   visible.forEach(a=>{
+    const color=evoGisColors[a.asset_type]||evoGisColors.unknown;
+    try{
+     if(a.geometry.type==="Point"){
+      const c=a.geometry.coordinates;if(!Array.isArray(c)||c.length<2)return;
+      const marker=L.marker([c[1],c[0]],{icon:L.divIcon({className:"evo-gis-point-icon",html:'<span style="display:block;width:15px;height:15px;border-radius:50%;background:'+color+';border:2px solid #fff;box-shadow:0 1px 7px #000b"></span>',iconSize:[19,19],iconAnchor:[9,9]})});
+      marker.bindPopup("<b>"+esc(a.name||"Objekt pa emër")+"</b><br>"+esc(evoGisTypes[a.asset_type]||a.asset_type)+(a.code?"<br>"+esc(a.code):""));
+      marker.bindTooltip(esc(a.name||""),{direction:"top",offset:[0,-8]});points.addLayer(marker);
+     }else{
+      const feature=L.geoJSON(a.geometry,{style:{color,weight:a.asset_type==="cable"?4:2,fillColor:color,fillOpacity:.16}});
+      feature.bindPopup("<b>"+esc(a.name||"Objekt pa emër")+"</b><br>"+esc(evoGisTypes[a.asset_type]||a.asset_type)+(a.code?"<br>"+esc(a.code):""));
+      feature.addTo(shapes);
+     }
+     const b=L.geoJSON(a.geometry).getBounds();if(b.isValid())bounds.extend(b);
+    }catch(e){/* Ignore malformed geometry; keep the original database record untouched. */}
+   });
+   const total=visible.length;
+   mapStatus.textContent=total+" objekte aktive të shfaqura në hartë. Pamje vetëm për lexim; asnjë rekord nuk u ndryshua.";
+   $("earthMapLegend").innerHTML=Object.entries(evoGisTypes).map(([k,n])=>'<span class="pill" style="border-left:4px solid '+evoGisColors[k]+'">'+esc(n)+'</span>').join("");
+   if(bounds.isValid())earthMap.fitBounds(bounds,{padding:[28,28],maxZoom:15});else earthMap.fitBounds(kosovoBounds,{padding:[18,18]});
+  };
+  sourceFilter.onchange=drawEarthAssets;
+  $("earthMapAll").onclick=()=>{sourceFilter.value="all";drawEarthAssets();earthMap.fitBounds(kosovoBounds,{padding:[18,18]})};
+  $("earthMapRefresh").onclick=()=>{drawEarthAssets();setTimeout(()=>earthMap.invalidateSize(),100)};
+  drawEarthAssets();
+  setTimeout(()=>{earthMap.invalidateSize();const visible=filtered();const bounds=L.latLngBounds([]);visible.forEach(a=>{try{const b=L.geoJSON(a.geometry).getBounds();if(b.isValid())bounds.extend(b)}catch(e){}});if(bounds.isValid())earthMap.fitBounds(bounds,{padding:[28,28],maxZoom:15})},350);
+ }catch(mapError){mapStatus.textContent="Harta nuk u ngarkua: "+(mapError.message||"Gabim i panjohur");}
  $("earthExportKmz").onclick=async()=>{const b=$("earthExportKmz");b.disabled=true;try{await exportEvoGisKmz(assets.filter(a=>a.is_active&&a.geometry));}catch(e){alert("Eksporti KMZ dështoi: "+(e.message||"Gabim"))}finally{b.disabled=false}};
  $("earthRefresh").onclick=()=>renderEvoEarth();
 }
