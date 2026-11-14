@@ -1766,6 +1766,7 @@ async function renderEvoGISWorker(){
  $("gisWorkerForm").onsubmit=async e=>{e.preventDefault();const btn=$("gisWorkerSubmit");btn.disabled=true;try{const action=$("gisWorkerAction").value,type=$("gisWorkerType").value;let g=geometry;if(points.length){const coords=points.map(p=>[p[1],p[0]]);if(type==="cable"){if(coords.length<2)throw Error("Kablloja kërkon së paku 2 pika.");g={type:"LineString",coordinates:coords}}else if(type==="coverage"){if(coords.length<3)throw Error("Zona kërkon së paku 3 pika.");g={type:"Polygon",coordinates:[[...coords,coords[0]]]}}else g={type:"Point",coordinates:coords[coords.length-1]};}
  if(action==="update"&&!selected)throw Error("Zgjedh objektin ekzistues që dëshiron ta korrigjosh.");
  if(!g)throw Error("Vendos koordinatat në hartë ose zgjidh objektin ekzistues.");
+ if(!evoKosovoContainsGeometry(g))throw Error("Objektet e EvoNetwork GIS lejohen vetëm brenda kufirit të Kosovës.");
  const data={asset_type:type,name:$("gisWorkerName").value.trim(),code:$("gisWorkerCode").value.trim()||null,project_id:$("gisWorkerProject").value||null,description:$("gisWorkerDescription").value.trim(),geometry:g};
  if(!data.name)throw Error("Shkruaj emrin e objektit.");
  const payload={asset_id:action==="update"?selected.id:null,action,proposed_data:{...data,_base_updated_at:action==="update"?selected.updated_at:null},comment:$("gisWorkerComment").value.trim(),created_by:session.user.id};
