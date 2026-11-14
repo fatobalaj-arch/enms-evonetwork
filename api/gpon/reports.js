@@ -20,9 +20,9 @@ module.exports=async function(req,res){
   if(action==="list"){
    let q=admin.from("evo_gpon_reports").select("*,evo_gpon_report_items(*)").eq("project_id",project.id).order("report_date",{ascending:false}).order("submitted_at",{ascending:false});
    if(!isAdmin)q=q.eq("submitted_by",a.user.id);
-   const [{data:reports,error},{data:finalization}] = await Promise.all([q,admin.from("evo_gpon_finalizations").select("id,finalized_at,report_count").eq("project_id",project.id).maybeSingle()]);
+   const [{data:reports,error},{data:finalization},{data:positions}] = await Promise.all([q,admin.from("evo_gpon_finalizations").select("id,finalized_at,report_count").eq("project_id",project.id).maybeSingle(),admin.from("project_positions").select("id,code,name,category,unit,planned_quantity").eq("project_id",project.id).eq("is_active",true).order("sort_order")]);
    if(error)return res.status(500).json({error:"Raportet nuk u lexuan."});
-   return res.status(200).json({ok:true,reports:reports||[],finalization:finalization||null});
+   return res.status(200).json({ok:true,reports:reports||[],finalization:finalization||null,positions:positions||[]});
   }
   if(action==="submit"){
    if(!Array.isArray(body.items)||!body.items.length||body.items.length>100)return res.status(400).json({error:"Raporti duhet të ketë 1–100 pozicione."});
