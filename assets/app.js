@@ -133,7 +133,7 @@ $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dat
 async function go(p){
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);history.replaceState({evoPage:p},"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Detyrat prioritare",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja"};
+ const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Detyrat prioritare",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja",earth:"Google Earth"};
  $("topTitle").textContent=names[p]||p;
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -984,6 +984,8 @@ async function render(){
   renderInstallations();
  }else if(page==="materials"){
   renderMaterialManagement();
+ }else if(page==="earth"){
+  renderEvoEarth();
  }else if(page==="gpon"){
   await renderGponPage();
  }else if(page==="projects"){
@@ -1653,7 +1655,7 @@ async function enablePushNotifications(){
   alert("Njoftimet u aktivizuan. Rikujtimi ditor dërgohet në ora 18:00.");
  }catch(error){alert(error?.message||"Nuk u aktivizuan njoftimet.");if(button){button.disabled=false;button.textContent="🔔 Aktivizo njoftimet"}}
 }
-function evoLandingPage(){const requested=new URLSearchParams(window.location.search).get("page");const allowed=["dashboard","reports","priorities","installations","projects","positions","workers","finances","materials"];return allowed.includes(requested)?requested:"dashboard"}
+function evoLandingPage(){const requested=new URLSearchParams(window.location.search).get("page");const allowed=["dashboard","reports","priorities","installations","projects","positions","workers","finances","materials","earth"];return allowed.includes(requested)?requested:"dashboard"}
 async function startSession(s){
  session=s;
  if(!s){profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
@@ -1792,3 +1794,5 @@ async function renderMaterialManagement(){
 }
 
 
+
+function renderEvoEarth(){const v=$("view");v.innerHTML='<section class="card" style="padding:0;overflow:hidden;border-radius:16px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px"><div><b>Google Earth</b><div class="small muted">Pamje satelitore · fokus në Kosovë</div></div><a class="primary" href="https://earth.google.com/web/" target="_blank" rel="noopener noreferrer" style="padding:9px 12px;border-radius:9px;text-decoration:none">Hape veçmas ↗</a></div><div style="height:calc(100dvh - 190px);min-height:520px;background:#050b12"><iframe title="Google Earth" src="https://earth.google.com/web/" allow="fullscreen; geolocation; accelerometer; gyroscope" allowfullscreen loading="eager" style="display:block;width:100%;height:100%;border:0;background:#050b12"></iframe></div></section>'};}
