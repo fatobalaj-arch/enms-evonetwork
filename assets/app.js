@@ -1831,7 +1831,7 @@ async function renderEvoGIS(){
   buckets.forEach(group=>{
    if(group.length===1){
     const {asset:a,ll}=group[0],color=evoGisColors[a.asset_type]||"#ddd";
-    const marker=L.marker(ll,{icon:evoGisPointIcon(color,a.asset_type)});
+    const marker=L.marker(ll,{icon:L.divIcon({className:"evo-gis-point-icon",html:'<span style="display:block;width:15px;height:15px;border-radius:50%;background:'+color+';border:2px solid #fff;box-shadow:0 1px 7px #000b"></span>',iconSize:[19,19],iconAnchor:[9,9]})});
     marker.bindPopup("<b>"+esc(a.name)+"</b><br>"+esc(evoGisTypes[a.asset_type]||a.asset_type)+(a.code?"<br>"+esc(a.code):""));
     marker.on("click",()=>selectAsset(a));pointLayer.addLayer(marker);return;
    }
