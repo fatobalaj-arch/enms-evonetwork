@@ -894,7 +894,32 @@ async function renderGponPage(){
  try{
   const data=await gponApi({action:"list"}),reports=data.reports||[],positions=data.positions||[];
   const statuses={submitted:"Në pritje",approved:"Aprovuar",returned:"Kthyer për korrigjim"};
+  const quantitySummary=new Map();
+  for(const report of reports){
+   if(!["submitted","approved"].includes(report.status))continue;
+   for(const item of report.evo_gpon_report_items||[]){
+    const name=String(item.position_name||"").trim(),unit=String(item.unit||"").trim(),category=String(item.category||"").trim();
+    const key=[name.toLocaleLowerCase("sq-AL").replace(/\s+/g," "),category.toLocaleLowerCase("sq-AL").replace(/\s+/g," "),unit.toLocaleLowerCase("sq-AL")].join("|");
+    const line=quantitySummary.get(key)||{name,category,unit,reported:0,approved:0,reports:new Set()};
+    line.reported+=Number(item.quantity)||0;
+    if(report.status==="approved")line.approved+=Number(item.approved_quantity??0)||0;
+    line.reports.add(report.id);
+    quantitySummary.set(key,line);
+   }
+  }
+  const summaryRows=[...quantitySummary.values()].sort((x,y)=>(x.category||"").localeCompare(y.category||"","sq")||x.name.localeCompare(y.name,"sq"));
+  const fmtQty=n=>Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:3});
   let html='<div class="grid"><div class="card"><div class="stat">'+reports.length+'</div><div class="statlabel">Raporte të dorëzuara</div></div><div class="card"><div class="stat">'+reports.filter(x=>x.status==="submitted").length+'</div><div class="statlabel">Në pritje të aprovimit</div></div><div class="card"><div class="stat">'+reports.filter(x=>x.status==="approved").length+'</div><div class="statlabel">Të aprovuara</div></div><div class="card"><div class="stat">'+(data.finalization?"Përfunduar":"Në vazhdim")+'</div><div class="statlabel">Kolaudimi final</div></div></div>';
+  if(admin()){
+   const summaryTotal=summaryRows.reduce((n,x)=>n+x.reported,0),approvedTotal=summaryRows.reduce((n,x)=>n+x.approved,0);
+   html+='<div class="card"><h3>Përmbledhja totale e punimeve sipas pozicionit</h3><p class="muted">Sasitë mblidhen sipas përshkrimit, kategorisë dhe njësisë. Raportet e kthyera për korrigjim nuk përfshihen.</p><div class="grid"><div class="card"><div class="stat">'+fmtQty(summaryTotal)+'</div><div class="statlabel">Sasia totale e raportuar</div></div><div class="card"><div class="stat">'+fmtQty(approvedTotal)+'</div><div class="statlabel">Sasia totale e aprovuar</div></div></div>';
+   if(summaryRows.length){
+    html+='<div class="tablewrap"><table><thead><tr><th>Përshkrimi i pozicionit</th><th>Kategoria</th><th>Njësia</th><th>Sasia totale e raportuar</th><th>Sasia e aprovuar</th><th>Raporte</th></tr></thead><tbody>';
+    for(const x of summaryRows)html+='<tr><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.category||"—")+'</td><td>'+esc(x.unit)+'</td><td>'+fmtQty(x.reported)+'</td><td><b>'+fmtQty(x.approved)+'</b></td><td>'+x.reports.size+'</td></tr>';
+    html+='</tbody></table></div>';
+   }else html+='<p class="muted">Sasitë do të shfaqen pasi të dorëzohet raporti i parë.</p>';
+   html+='</div>';
+  }
   if(!admin()){
    html+='<div class="card"><h3>Dërgo raportin e realizimit</h3><p class="muted">Raporti regjistrohet me emrin tënd dhe i dërgohet administratorit për aprovim.</p><form id="gponReportForm"><div class="formgrid"><div class="field"><label>Data e punimeve</label><input name="report_date" type="date" required value="'+new Date().toISOString().slice(0,10)+'"></div><div class="field"><label>Lokacioni / fshati</label><input name="location" placeholder="Rahovicë, Talinoc, Sazli..." required></div><div class="field full"><label>Vërejtje</label><textarea name="description" placeholder="Shënime për punimet..."></textarea></div></div><div id="gponItemRows"></div><div class="row"><button type="button" id="gponAddItem">+ Shto pozicion</button><button type="submit" class="primary">Dërgo raportin si të dorëzuar</button></div><div id="gponFormMsg"></div></form></div>';
   }else{
