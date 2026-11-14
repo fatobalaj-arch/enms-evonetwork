@@ -931,6 +931,53 @@ async function render(){
  }
 }
 
+
+let gponExpansionRecords=[];
+async function openGponExpansion(projectId){
+ if(!admin()){alert("Evidenca e zgjerimit GPON është vetëm për administratorin.");return}
+ const root=$("projectWorkPanel"),project=cache.projects.find(p=>p.id===projectId);
+ if(!root||!project)return;
+ root.innerHTML='<div class="card"><p class="muted">Duke ngarkuar evidencën GPON…</p></div>';
+ try{
+  const {data,error}=await db.from("evo_gpon_expansion_records").select("*").eq("project_id",projectId).order("work_date",{ascending:false}).order("category",{ascending:true});
+  if(error)throw error;
+  gponExpansionRecords=data||[];
+  const labels={cable:"Kabllo",joint:"Xhunta",splice:"Spajsim",fdb:"FDB",ftb:"FTB",splitter:"Splitter",infrastructure:"Infrastrukturë"};
+  const statuses={completed:"E kryer",pending:"Në pritje",verify:"Për verifikim"};
+  const done=gponExpansionRecords.filter(x=>x.status==="completed");
+  const meters=done.filter(x=>x.category==="cable"&&x.unit==="m").reduce((n,x)=>n+Number(x.quantity||0),0);
+  const joints=done.filter(x=>x.category==="joint").reduce((n,x)=>n+Number(x.quantity||0),0);
+  const fibers=done.filter(x=>x.category==="splice").reduce((n,x)=>n+Number(x.quantity||0),0);
+  const ftbs=done.filter(x=>x.category==="ftb").reduce((n,x)=>n+Number(x.quantity||0),0);
+  const fdbs=done.filter(x=>x.category==="fdb").reduce((n,x)=>n+Number(x.quantity||0),0);
+  const pending=gponExpansionRecords.filter(x=>x.status!=="completed").length;
+  const fmt=n=>Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:3});
+  root.innerHTML=
+   '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0">Rahovica – Zgjerimi GPON</h2><p class="small muted" style="margin:6px 0 0">Evidencë e rrjetit GPON · vetëm punime infrastrukture dhe rrjeti</p></div><button type="button" onclick="go(\'projects\')">Kthehu te projektet</button></div>'+
+   '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));margin-top:16px">'+
+   '<div class="card" style="margin:0"><div class="small muted">Metrazh kabllosh i raportuar</div><h2>'+fmt(meters)+' m</h2><div class="small muted">Shuma e rreshtave të kryer; jo domosdoshmërisht trase unike</div></div>'+
+   '<div class="card" style="margin:0"><div class="small muted">Xhunta</div><h2>'+fmt(joints)+'</h2></div>'+
+   '<div class="card" style="margin:0"><div class="small muted">Fije të spajsuara</div><h2>'+fmt(fibers)+'</h2></div>'+
+   '<div class="card" style="margin:0"><div class="small muted">FTB 1x8</div><h2>'+fmt(ftbs)+'</h2></div>'+
+   '<div class="card" style="margin:0"><div class="small muted">FDB të konfirmuara</div><h2>'+fmt(fdbs)+'</h2></div>'+
+   '<div class="card" style="margin:0"><div class="small muted">Në pritje / verifikim</div><h2>'+fmt(pending)+'</h2></div></div>'+
+   '<div class="notice" style="margin-top:14px">Nuk përfshihen instalimet e klientëve, Drop, Dakoni apo punët e projekteve të tjera. Flet 4F nuk ka metrazh të konfirmuar në eksportin e bisedës.</div></div>'+
+   '<div class="card"><div class="row" style="justify-content:space-between;align-items:end;flex-wrap:wrap"><div class="field" style="min-width:180px;flex:1"><label for="gponCategoryFilter">Kategoria</label><select id="gponCategoryFilter"><option value="all">Të gjitha kategoritë</option>'+Object.keys(labels).map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join("")+'</select></div><div class="field" style="min-width:220px;flex:2"><label for="gponSearch">Kërko lokacionin / punimin</label><input id="gponSearch" type="search" placeholder="p.sh. ADSS, Talinoc, 72F…"></div><div class="small muted" id="gponCount"></div></div>'+
+   '<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Data</th><th>Kategoria</th><th>Punimi / tipi</th><th>Sasia</th><th>Lokacioni</th><th>Gjendja</th><th>Detaje</th></tr></thead><tbody id="gponExpansionRows"></tbody></table></div></div>';
+  const draw=()=>{
+   const cat=$("gponCategoryFilter")?.value||"all",q=String($("gponSearch")?.value||"").trim().toLocaleLowerCase("sq");
+   const list=gponExpansionRecords.filter(x=>(cat==="all"||x.category===cat)&&(!q||[x.item_name,x.cable_type,x.location,x.details,x.status].join(" ").toLocaleLowerCase("sq").includes(q)));
+   $("gponCount").textContent=list.length+" / "+gponExpansionRecords.length+" evidenca";
+   $("gponExpansionRows").innerHTML=list.map(x=>'<tr><td>'+esc(x.work_date)+'</td><td>'+esc(labels[x.category]||x.category)+'</td><td><b>'+esc(x.item_name)+'</b>'+(x.cable_type?'<div class="small muted">'+esc(x.cable_type)+'</div>':"")+'</td><td>'+fmt(x.quantity)+' '+esc(x.unit||"")+'</td><td>'+esc(x.location||"—")+'</td><td><span class="pill '+(x.status==="completed"?"green":x.status==="pending"?"amber":"")+'">'+esc(statuses[x.status]||x.status)+'</span></td><td>'+esc(x.details||x.source_excerpt||"—")+'</td></tr>').join("")||'<tr><td colspan="7" class="muted">Nuk ka evidenca për këtë filtër.</td></tr>';
+  };
+  $("gponCategoryFilter").onchange=draw;
+  $("gponSearch").oninput=draw;
+  draw();
+ }catch(error){
+  root.innerHTML='<div class="card">'+msg("Evidenca GPON nuk u ngarkua: "+(error?.message||String(error)),"error")+'<button type="button" onclick="openGponExpansion(\''+projectId+'\')">Provo përsëri</button></div>';
+ }
+}
+
 async function openProjectWork(projectId){
  const root=$("projectWorkPanel"),project=cache.projects.find(p=>p.id===projectId);if(!root||!project)return;
  root.innerHTML='<div class="card"><p class="muted">Duke ngarkuar pozicionet…</p></div>';
@@ -994,7 +1041,7 @@ async function exportProjectCollation(projectId){
  const sorted=[...cache.projects].sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"sq"));
  const active=sorted.filter(x=>x.status==="active");
  const inactive=sorted.filter(x=>x.status!=="active");
- const card=x=>'<div class="card" style="margin:0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="margin:0 0 8px">'+esc(x.name||"Projekt pa emër")+'</h3><div class="small muted">'+esc(x.client_name||"Pa klient të caktuar")+'</div></div>'+pill(x.status||"active")+'</div><div class="row" style="margin-top:12px;gap:18px"><div><div class="small muted">Lokacioni</div><b>'+esc(x.location||"—")+'</b></div><div><div class="small muted">Krijuar</div><b>'+esc(x.created_at?new Date(x.created_at).toLocaleDateString("sq-AL"):"—")+'</b></div></div>'+(x.description?'<p class="small muted" style="margin:12px 0 0">'+esc(x.description)+'</p>':"")+'<button class="primary" onclick="openProjectWork(&quot;'+x.id+'&quot;)">Pozicionet / Realizimet</button>'+(admin()?'<div class="row" style="margin-top:14px;flex-wrap:wrap"><button onclick="formProject(\''+x.id+'\')">Ndrysho</button><button onclick="toggleProject(\''+x.id+'\','+(x.status!=="active"?"true":"false")+')">'+(x.status==="active"?"Pezullo":"Aktivizo")+'</button><button onclick="deleteProject(\''+x.id+'\')">Fshij</button></div>':"")+'</div>';
+ const card=x=>'<div class="card" style="margin:0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="margin:0 0 8px">'+esc(x.name||"Projekt pa emër")+'</h3><div class="small muted">'+esc(x.client_name||"Pa klient të caktuar")+'</div></div>'+pill(x.status||"active")+'</div><div class="row" style="margin-top:12px;gap:18px"><div><div class="small muted">Lokacioni</div><b>'+esc(x.location||"—")+'</b></div><div><div class="small muted">Krijuar</div><b>'+esc(x.created_at?new Date(x.created_at).toLocaleDateString("sq-AL"):"—")+'</b></div></div>'+(x.description?'<p class="small muted" style="margin:12px 0 0">'+esc(x.description)+'</p>':"")+'<button class="primary" onclick="openProjectWork(&quot;'+x.id+'&quot;)">Pozicionet / Realizimet</button>'+(admin()&&String(x.name||"").toLocaleLowerCase("sq").includes("zgjerimi gpon")?'<button class="primary" style="margin-top:8px" onclick="openGponExpansion(&quot;'+x.id+'&quot;)">Evidenca e zgjerimit GPON</button>':"")+(admin()?'<div class="row" style="margin-top:14px;flex-wrap:wrap"><button onclick="formProject(\''+x.id+'\')">Ndrysho</button><button onclick="toggleProject(\''+x.id+'\','+(x.status!=="active"?"true":"false")+')">'+(x.status==="active"?"Pezullo":"Aktivizo")+'</button><button onclick="deleteProject(\''+x.id+'\')">Fshij</button></div>':"")+'</div>';
  return '<div class="row" style="margin-bottom:14px"><span class="pill green">Aktive: '+active.length+'</span><span class="pill">Joaktive: '+inactive.length+'</span><span class="small muted">Gjithsej: '+sorted.length+'</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px">'+active.map(card).join("")+'</div>'+(inactive.length?'<h3 style="margin-top:22px">Projektet joaktive</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px">'+inactive.map(card).join("")+'</div>':"");
 }
 async function loadLot4Catalog(){
