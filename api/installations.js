@@ -63,7 +63,7 @@ module.exports=async function handler(req,res){
    if(queryError)throw queryError;
    const ids=(orders||[]).map(x=>x.id);
    const [{data:batches,error:be},{data:entries,error:ee},{data:events,error:ve}]=await Promise.all([
-    db.from("evo_installation_batches").select("id,title,source,received_on,created_at,published_at,is_published").order("created_at",{ascending:false}).limit(120),
+    db.from("evo_installation_batches").select("id,title,source,received_on,created_at,published_at,is_published,project_id,threshold_120_notified_at").order("created_at",{ascending:false}).limit(120),
     ids.length?db.from("evo_installation_entries").select("*").in("installation_id",ids).order("created_at"):Promise.resolve({data:[],error:null}),
     admin&&ids.length?db.from("evo_installation_events").select("*").in("installation_id",ids).order("created_at",{ascending:false}):Promise.resolve({data:[],error:null})
    ]);
@@ -72,13 +72,14 @@ module.exports=async function handler(req,res){
    // Admin-only dispatch roster; workers never receive other workers' profile data.
    const {data:workers,error:we}=admin?await db.from("profiles").select("id,full_name").eq("role","worker").eq("is_active",true).order("full_name"):(workerIds.length?await db.from("profiles").select("id,full_name").in("id",workerIds):{data:[],error:null});if(we)throw we;
    const safeOrders=orders||[];
-   return send(res,200,{orders:safeOrders,batches:batches||[],entries:entries||[],events:events||[],workers:workers||[]});
+   const enrichedBatches=(batches||[]).map(batch=>({...batch,installation_count:safeOrders.filter(o=>o.batch_id===batch.id).length}));
+   return send(res,200,{orders:safeOrders,batches:enrichedBatches,entries:entries||[],events:events||[],workers:workers||[]});
   }
   if(action==="create_batch"){
    if(!admin)return send(res,403,{error:"Vetëm drejtori mund të krijojë lista."});
-   const title=clean(b.title||"Instalimet e ditës",160),source=clean(b.source||"Telekomi",120),received=clean(b.received_on,10);
+   const title=clean(b.title||"Instalimet",160),source=clean(b.source||"Telekomi",120),received=clean(b.received_on,10),projectId=clean(b.project_id,60);
    if(title.length<2||source.length<2||(received&&!/^\d{4}-\d{2}-\d{2}$/.test(received)))return send(res,400,{error:"Të dhënat e listës nuk janë të vlefshme."});
-   const {data,error}=await db.from("evo_installation_batches").insert({title,source,received_on:received||undefined,created_by:uid}).select("*").single();if(error)throw error;
+   const {data,error}=await db.from("evo_installation_batches").insert({title,source,project_id:projectId,received_on:received||undefined,created_by:uid}).select("*").single();if(error)throw error;
    return send(res,201,{batch:data});
   }
   if(action==="check_duplicates"){
