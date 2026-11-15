@@ -932,6 +932,27 @@ async function renderGponPage(){
    const fmtQty=n=>Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:3});
   let html='<div class="grid"><div class="card"><div class="stat">'+reports.length+'</div><div class="statlabel">Raporte të dorëzuara</div></div><div class="card"><div class="stat">'+reports.filter(x=>x.status==="submitted").length+'</div><div class="statlabel">Në pritje të aprovimit</div></div><div class="card"><div class="stat">'+reports.filter(x=>x.status==="approved").length+'</div><div class="statlabel">Të aprovuara</div></div><div class="card"><div class="stat">'+(data.finalization?"Përfunduar":"Në vazhdim")+'</div><div class="statlabel">Kolaudimi final</div></div></div>';
   if(admin()){
+   const pendingClassification=[];
+   for(const report of reports){
+    if(!["submitted","returned"].includes(report.status))continue;
+    for(const item of report.evo_gpon_report_items||[]){
+     const raw=String(item.position_name||"").trim();
+     if(/^(flet|flat)$/i.test(raw)||/^flet\\s*\\(lloji për verifikim\\)$/i.test(raw)||/^kabllo\\s+flat\\s*[–-]\\s*tipi i fijeve i paspecifikuar$/i.test(raw)){
+      pendingClassification.push({report,item});
+     }
+    }
+   }
+   if(pendingClassification.length){
+    html+='<div class="card" id="gponVerifyQueue"><h3>Verifikimi dhe korrigjimi i pozicioneve</h3><p class="muted">Pozicionet e paspecifikuara qëndrojnë këtu derisa t’u caktohet lloji i saktë. Zgjidh pozicionin dhe shtyp “Në rregull”. Vetëm pas konfirmimit kalojnë në rubrikën përkatëse.</p>';
+    for(const entry of pendingClassification){
+     const it=entry.item,report=entry.report;
+     const options=positions.filter(p=>/^(flet|flat|kabllo)$/i.test(String(p.category||""))||/\\b(flet|flat)\\b/i.test(String(p.name||"")));
+     html+='<div class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(it.position_name)+'</b><span class="pill amber">Në verifikim</span></div><p class="muted small">'+esc(report.report_date)+' · '+esc(report.submitter_name)+' · '+esc(report.location||"Pa lokacion")+' · Sasia: <b>'+fmtQty(it.quantity)+' '+esc(it.unit)+'</b></p><div class="formgrid"><div class="field"><label>Korrigjo emërtimin</label><select data-gpon-classify-select="'+it.id+'"><option value="">Zgjedh llojin e saktë</option>'+options.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' ('+esc(p.unit)+')</option>').join("")+'</select></div><div class="field"><label>Veprimi</label><button type="button" class="primary" data-gpon-classify="'+it.id+'">Në rregull – konfirmo</button></div></div></div>';
+    }
+    html+='</div>';
+   }else{
+    html+='<div class="card"><h3>Verifikimi dhe korrigjimi</h3><p class="muted">Nuk ka pozicione të paspecifikuara në pritje të verifikimit.</p></div>';
+   }
    const approvedPositionCount=summaryRows.filter(x=>x.approved>0).length;
    html+='<div class="card gpon-position-summary"><h3>Përmbledhja totale e punimeve sipas pozicionit</h3><p class="muted">Sasitë mblidhen sipas produktit të standardizuar dhe njësisë në të gjitha raportet e dorëzuara ose aprovuara. Emërtimet e ndryshme të splaisimeve bashkohen te Splaisime. Raportet e kthyera për korrigjim përjashtohen.</p><div class="grid gpon-summary-stats"><div class="card"><div class="stat">'+summaryRows.length+'</div><div class="statlabel">Pozicione të evidentuara</div></div><div class="card"><div class="stat">'+approvedPositionCount+'</div><div class="statlabel">Pozicione me sasi të aprovuar</div></div></div>';
    if(summaryRows.length){
@@ -982,6 +1003,13 @@ async function renderGponPage(){
    $("gponReportForm").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,items=[...list.children].map(row=>{const o=row.querySelector(".gpon-position").selectedOptions[0],custom=row.querySelector(".gpon-custom-name").value.trim();return {position_id:o?.value||null,position_code:o?.dataset.code||"",position_name:custom||o?.dataset.name||"",unit:row.querySelector(".gpon-unit").value.trim(),category:row.querySelector(".gpon-category").value.trim(),quantity:Number(row.querySelector(".gpon-quantity").value)}});if(items.some(x=>!x.position_name||!x.unit||!x.quantity)){ $("gponFormMsg").innerHTML=msg("Plotëso të gjitha pozicionet dhe sasitë.","error");return;}const b=form.querySelector('button[type="submit"]');b.disabled=true;try{const fd=new FormData(form);await gponApi({action:"submit",report_date:fd.get("report_date"),location:fd.get("location"),description:fd.get("description"),items});$("gponFormMsg").innerHTML=msg("Raporti u dërgua me sukses për aprovim.");await renderGponPage();}catch(err){$("gponFormMsg").innerHTML=msg(err.message,"error");}finally{b.disabled=false;}};
   }
   if(admin()){
+   document.querySelectorAll("[data-gpon-classify]").forEach(b=>b.onclick=async()=>{
+    const itemId=b.dataset.gponClassify,select=document.querySelector('[data-gpon-classify-select="'+itemId+'"]'),positionId=select?.value;
+    if(!positionId){alert("Së pari zgjedh llojin e saktë të pozicionit.");return;}
+    b.disabled=true;
+    try{await gponApi({action:"classify",item_id:itemId,position_id:positionId});await renderGponPage();}
+    catch(e){alert(e.message);b.disabled=false;}
+   });
    document.querySelectorAll("[data-gpon-approve]").forEach(b=>b.onclick=async()=>{if(!confirm("A t’i aprovosh sasitë e këtij raporti?"))return;b.disabled=true;try{const card=b.closest("article"),items=[...card.querySelectorAll("[data-gpon-qty]")].map(x=>({id:x.dataset.gponQty,approved_quantity:Number(x.value),offered_quantity:card.querySelector(`[data-gpon-offered="${x.dataset.gponQty}"]`)?.value??"",approved_unit_price:card.querySelector(`[data-gpon-price="${x.dataset.gponQty}"]`)?.value??""}));await gponApi({action:"review",report_id:b.dataset.gponApprove,status:"approved",items});await renderGponPage();}catch(e){alert(e.message);b.disabled=false;}});
    document.querySelectorAll("[data-gpon-return]").forEach(b=>b.onclick=async()=>{const note=prompt("Arsyeja e kthimit për korrigjim:");if(!note?.trim())return;try{await gponApi({action:"review",report_id:b.dataset.gponReturn,status:"returned",note});await renderGponPage();}catch(e){alert(e.message);}});
    const fin=$("gponFinalize");if(fin)fin.onclick=async()=>{if(!confirm("Konfirmo kolaudimin final të të gjitha raporteve të aprovuara? Ky veprim krijon snapshot final."))return;fin.disabled=true;try{await gponApi({action:"finalize"});await renderGponPage();}catch(e){$("gponFinalizeMsg").innerHTML=msg(e.message,"error");fin.disabled=false;}};
