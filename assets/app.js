@@ -940,7 +940,8 @@ async function renderGponPage(){
     return String(unit||"").trim();
    };
    for(const report of reports){
-    if(!["submitted","approved"].includes(report.status))continue;
+    // Only approved worker reports feed the official project quantities and financial total.
+    if(report.status!=="approved")continue;
     for(const item of report.evo_gpon_report_items||[]){
      const rawProductLabel=[item.position_code,item.position_name,item.category].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
      if(/statusi i segmentit|segment status|segment infrastructure status/.test(rawProductLabel))continue;
@@ -952,11 +953,9 @@ async function renderGponPage(){
      const key=[productKey,unit.toLocaleLowerCase("sq-AL")].join("|");
      const line=quantitySummary.get(key)||{name,category,unit,reported:0,approved:0,value:0,missingPrice:false,reports:new Set()};
      line.reported+=Number(item.quantity)||0;
-     if(report.status==="approved"){
-      const approved=Number(item.approved_quantity??0)||0,price=gponItemPrice(item);
-      line.approved+=approved;
-      if(approved>0){if(price==null||price==="")line.missingPrice=true;else line.value+=approved*price;}
-     }
+     const approved=Number(item.approved_quantity??0)||0,price=gponItemPrice(item);
+     line.approved+=approved;
+     if(approved>0){if(price==null||price==="")line.missingPrice=true;else line.value+=approved*price;}
      line.reports.add(report.id);
      quantitySummary.set(key,line);
     }
@@ -987,7 +986,7 @@ async function renderGponPage(){
     html+='<div class="card"><h3>Verifikimi dhe korrigjimi</h3><p class="muted">Nuk ka pozicione të paspecifikuara në pritje të verifikimit.</p></div>';
    }
    const approvedPositionCount=summaryRows.filter(x=>x.approved>0).length;
-   html+='<div class="card gpon-position-summary"><h3>Përmbledhja totale e punimeve sipas pozicionit</h3><p class="muted">Sasitë mblidhen sipas produktit të standardizuar dhe njësisë në të gjitha raportet e dorëzuara ose aprovuara. Emërtimet e ndryshme të splaisimeve bashkohen te Splaisime. Raportet e kthyera për korrigjim përjashtohen.</p><div class="grid gpon-summary-stats"><div class="card"><div class="stat">'+summaryRows.length+'</div><div class="statlabel">Pozicione të evidentuara</div></div><div class="card"><div class="stat">'+approvedPositionCount+'</div><div class="statlabel">Pozicione me sasi të aprovuar</div></div></div>';
+   html+='<div class="card gpon-position-summary"><h3>Përmbledhja e projektit – vetëm sasitë e miratuara</h3><p class="muted">Në këtë përmbledhje hyjnë vetëm raportet që administratori i ka aprovuar. Raportet e papërpunuara të punëtorëve nuk përfshihen në sasitë ose vlerën e projektit.</p><div class="grid gpon-summary-stats"><div class="card"><div class="stat">'+summaryRows.length+'</div><div class="statlabel">Pozicione të evidentuara</div></div><div class="card"><div class="stat">'+approvedPositionCount+'</div><div class="statlabel">Pozicione me sasi të aprovuar</div></div></div>';
    if(summaryRows.length){
     const cableRows=summaryRows.filter(x=>x.category==="Kabllo"),verifyRows=summaryRows.filter(x=>x.category==="Për verifikim"),otherRows=summaryRows.filter(x=>x.category!=="Kabllo"&&x.category!=="Për verifikim");
     const renderSummaryTable=(rows,withTotal=false)=>{
@@ -1002,6 +1001,9 @@ async function renderGponPage(){
     if(verifyRows.length)html+='<h3>Rubrika: Për verifikim</h3><p class="muted">Kabllot ADSS me njësi tjetër nga metri nuk përzihen me sasitë e kabllove; mbahen veçmas derisa të verifikohet njësia.</p>'+renderSummaryTable(verifyRows);
    }else html+='<p class="muted">Sasitë do të shfaqen pasi të dorëzohet raporti i parë.</p>';
 
+   const projectValue=summaryRows.reduce((sum,row)=>sum+row.value,0);
+   const missingPriceRows=summaryRows.filter(row=>row.missingPrice&&row.approved>0);
+   html+='<section class="card" style="margin-top:16px;border:1px solid rgba(41,199,223,.45)"><h3>Përmbledhja financiare e projektit</h3><p class="muted">Llogaritja bazohet vetëm në sasitë e aprovuara × çmimin për njësi.</p><div class="stat">'+projectValue.toLocaleString('sq-AL',{minimumFractionDigits:2,maximumFractionDigits:2})+' €</div><div class="statlabel">Vlera e pozicioneve me çmim të regjistruar</div>'+(missingPriceRows.length?'<p class="notice">Kujdes: '+missingPriceRows.length+' pozicione të aprovuara kanë çmim që mungon. Ato nuk janë llogaritur në shumën e mësipërme.</p>':'<p class="muted">Të gjitha pozicionet e aprovuara kanë çmim të regjistruar.</p>')+'</section>';
    html+='</div>';
   }
   if(!admin()){
@@ -1011,7 +1013,12 @@ async function renderGponPage(){
   }
   if(data.finalization&&admin())html+='<div class="card"><h3>Kolaudimi final është krijuar</h3><p class="muted">Raporte të përfshira: '+data.finalization.report_count+' · '+new Date(data.finalization.finalized_at).toLocaleString("sq-AL")+'</p><button type="button" class="primary" id="gponExport">Eksporto Excel – UB 21</button></div>';
   else if(admin())html+='<div class="card"><h3>Kolaudimi final</h3><p class="muted">Butoni aktivizohet vetëm kur të gjitha raportet janë aprovuar. Krijon një përmbledhje të vetme, pa dublikuar raportet.</p><button type="button" class="primary" id="gponFinalize" '+(!reports.length||reports.some(x=>x.status!=="approved")?"disabled":"")+'>Kryej kolaudimin final me një klikim</button><div id="gponFinalizeMsg"></div></div>';
-  html+='<div class="card"><h3>Raportet e Arianitit dhe ekipit</h3>';
+  const approvedReports=reports.filter(r=>r.status==="approved");
+  html+='<details class="card" open><summary style="cursor:pointer;font-weight:800;font-size:18px">Dosja: Raportet e projektit ('+approvedReports.length+')</summary><p class="muted">Këtu shfaqen vetëm raportet e aprovuara dhe të përfshira në projekt.</p>';
+  if(!approvedReports.length)html+='<p class="muted">Ende nuk ka raporte të aprovuara për projektin.</p>';
+  approvedReports.forEach(r=>{html+='<article class="card" style="margin:10px 0"><b>'+esc(r.submitter_name)+'</b><div class="muted small">'+esc(r.report_date)+' · '+esc(r.location||"Pa lokacion")+'</div><span class="pill green">Aprovuar</span><ul>'+(r.evo_gpon_report_items||[]).map(it=>'<li>'+esc(normalizeGponProduct(it))+' — '+fmtQty(it.approved_quantity??0)+' '+esc(normalizeGponUnit(it.unit))+'</li>').join("")+'</ul></article>';});
+  html+='</details>';
+  html+='<details class="card" open><summary style="cursor:pointer;font-weight:800;font-size:18px">Dosja: Raportet e punëtorëve – origjinale ('+reports.length+')</summary><p class="muted">Këtu ruhen të gjitha raportet e dërguara nga punëtorët, me sasitë origjinale dhe statusin e kontrollit. Këto nuk hyjnë në projekt derisa të aprovohen.</p>';
   if(!reports.length)html+='<p class="muted">Ende nuk ka raporte të dorëzuara.</p>';
   for(const r of reports){
    html+='<article class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between"><div><b>'+esc(r.submitter_name)+'</b><div class="muted small">'+esc(r.report_date)+' · '+esc(r.location||"Lokacion i papërcaktuar")+'</div></div><span class="pill '+(r.status==="approved"?"green":r.status==="returned"?"red":"amber")+'">'+statuses[r.status]+'</span></div><p>'+esc(r.description||"")+'</p><div class="tablewrap"><table><thead><tr><th>Pozicioni / Burimi</th><th>Rubrika</th><th>Njësia</th><th>Sasia raportuar</th><th>Sasia e ofruar</th><th>Sasia e aprovuar</th><th>Çmimi</th>'+(admin()?'<th>Ndrysho</th>':'')+'</tr></thead><tbody>';
@@ -1025,7 +1032,7 @@ async function renderGponPage(){
    if(r.review_note)html+='<p class="notice">'+esc(r.review_note)+'</p>';
    html+='</article>';
   }
-  html+='</div>';v.insertAdjacentHTML("beforeend",html);
+  html+='</details>';v.insertAdjacentHTML("beforeend",html);
   if(!admin()){
    const list=$("gponItemRows"),add=()=>{const row=document.createElement("div");row.className="card";row.style.margin="10px 0";row.innerHTML='<div class="formgrid"><div class="field"><label>Pozicioni</label><select class="gpon-position"><option value="">Zgjedh nga katalogu ose shkruaj vetë</option>'+positions.map(p=>'<option value="'+esc(p.id)+'" data-code="'+esc(p.code||"")+'" data-name="'+esc(p.name)+'" data-cat="'+esc(p.category||"")+'" data-unit="'+esc(p.unit)+'">'+esc((p.code?p.code+" · ":"")+p.name)+'</option>').join("")+'</select><input class="gpon-custom-name" placeholder="Pozicion tjetër (nëse nuk gjendet)"></div><div class="field"><label>Sasia e realizuar</label><input class="gpon-quantity" type="number" min="0.001" step="0.001" required></div><div class="field"><label>Njësia</label><input class="gpon-unit" value="copë" required></div><div class="field"><label>Kategoria</label><input class="gpon-category" placeholder="Kabllo, xhunta, spajsime..."></div></div><button type="button" class="danger gpon-remove">Hiq pozicionin</button>';list.appendChild(row);
     row.querySelector(".gpon-position").onchange=e=>{const o=e.target.selectedOptions[0];if(o.value){row.querySelector(".gpon-custom-name").value="";row.querySelector(".gpon-unit").value=o.dataset.unit||"copë";row.querySelector(".gpon-category").value=o.dataset.cat||"";}};
