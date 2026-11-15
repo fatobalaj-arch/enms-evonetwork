@@ -898,16 +898,16 @@ async function renderGponPage(){
   const statuses={submitted:"Në pritje",approved:"Aprovuar",returned:"Kthyer për korrigjim"};
   const quantitySummary=new Map();
    const normalizeGponProduct=(item)=>{
-    const raw=[item.position_code,item.position_name,item.category].filter(Boolean).join(" ").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL");
-    const fiber=(raw.match(/\\b(4|12|24|48|96|144)\\s*(?:fije|f|fib(?:er|re))\\b/)||raw.match(/\\b(?:flet|flat)\\s*(4|12|24|48|96|144)\\b/)||[])[1];
-    if(/\\b(?:flet|flat)\\b/.test(raw)){
-     const n=fiber||((/\\b12\\s*f\\b/.test(raw))?"12":(/\\b4\\s*f\\b/.test(raw)?"4":""));
+    const raw=[item.position_code,item.position_name,item.category].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
+    const fiber=(raw.match(/\b(4|12|24|48|96|144)\s*(?:fije|f|fib(?:er|re))\b/)||raw.match(/\b(?:flet|flat)\s*(4|12|24|48|96|144)\b/)||[])[1];
+    if(/\b(?:flet|flat)\b/.test(raw)){
+     const n=fiber||((/\b12\s*f\b/.test(raw))?"12":(/\b4\s*f\b/.test(raw)?"4":""));
      return n?("Flet "+n+"F"):"Flet (lloji për verifikim)";
     }
-    if(/\\badss\\b/.test(raw)){const n=fiber||((/\\b12\\s*f\\b/.test(raw))?"12":"");return n?"ADSS "+n+"F":"ADSS (lloji për verifikim)";}
-    if(/\\bf\\s*\\.?d\\s*\\.?b\\b|\\bfdb\\b/.test(raw))return "FDB";
-    if(/\\bkaset(?:e|a)?\\b/.test(raw))return "Kasetë";
-    return String(item.position_name||item.position_code||"Pozicion pa emër").trim().replace(/\\s+/g," ");
+    if(/\badss\b/.test(raw)){const n=fiber||((/\b12\s*f\b/.test(raw))?"12":"");return n?"ADSS "+n+"F":"ADSS (lloji për verifikim)";}
+    if(/\bf\s*\.?d\s*\.?b\b|\bfdb\b/.test(raw))return "FDB";
+    if(/\bkaset(?:e|a)?\b/.test(raw))return "Kasetë";
+    return String(item.position_name||item.position_code||"Pozicion pa emër").trim().replace(/\s+/g," ");
    };
    for(const report of reports){
     if(!["submitted","approved"].includes(report.status))continue;
