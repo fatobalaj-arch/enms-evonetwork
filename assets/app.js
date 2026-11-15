@@ -667,16 +667,26 @@ function financeSummary(){
  const todayLocal=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const approved=cache.reports.filter(r=>r.status==="approved"&&(r.report_date||"").startsWith(selectedFinanceMonth)&&r.report_date<=todayLocal);
  const ids=new Set(approved.map(r=>r.id));
- const daily={};
- let primary=0,drop=0,unpriced=0;
+ const daily={},unpricedDetails=[];
+ let primary=0,drop=0,unpriced=0,unpricedQuantity=0;
  for(const r of approved){if(r.report_date&&!daily[r.report_date])daily[r.report_date]={primary:0,drop:0,unpriced:0}}
  for(const item of cache.items.filter(i=>ids.has(i.report_id))){
   const report=approved.find(r=>r.id===item.report_id);
   const p=cache.positions.find(x=>x.id===item.position_id);
+  const project=cache.projects.find(x=>x.id===report?.project_id);
+  const projectName=String(project?.name||"").toLocaleLowerCase("sq-AL");
+  // Customer installations are always Drop revenue; do not rely on catalogue labels,
+  // which often contain only connector/length specifications.
+  const isDrop=projectName==="instalimet"||isDropPosition(p)||/drop|ftth/i.test(String(item.description||""));
   const price=item.unit_price==null?null:Number(item.unit_price);
-  if(price===null||!Number.isFinite(price)){unpriced++;if(report?.report_date)daily[report.report_date].unpriced++;continue}
+  if(price===null||!Number.isFinite(price)){
+   unpriced++;unpricedQuantity+=Number(item.quantity)||0;
+   unpricedDetails.push({date:report?.report_date||"",project:project?.name||"Pa projekt",name:p?.name||item.description||"Pozicion pa emër",quantity:Number(item.quantity)||0,unit:item.unit||p?.unit||"njësi"});
+   if(report?.report_date)daily[report.report_date].unpriced++;
+   continue;
+  }
   const amount=Number(item.quantity||0)*price;
-  if(isDropPosition(p)){drop+=amount;if(report?.report_date)daily[report.report_date].drop+=amount}
+  if(isDrop){drop+=amount;if(report?.report_date)daily[report.report_date].drop+=amount}
   else{primary+=amount;if(report?.report_date)daily[report.report_date].primary+=amount}
  }
  const [financeYear,financeMonth]=selectedFinanceMonth.split("-").map(Number);
@@ -709,7 +719,7 @@ function financeSummary(){
  stat("Bilanci real",euro(balance),"Deri më "+todayLocal)+
  stat("Shpenzime të parashikuara",euro(forecastExpenses),forecastWorkingDays+" ditë pune të mbetura × 500 €")+
  stat("Bilanci i parashikuar",euro(projectedBalance),"Nëse realizohen shpenzimet e planifikuara")+'</div>'+
- (unpriced?'<div class="notice">Kujdes: '+unpriced+' pozicione të miratuara nuk kanë çmim të caktuar dhe nuk janë përfshirë në të hyra.</div>':"")+
+ (unpriced?'<div class="notice error"><b>Rakordimi jo i plotë:</b> '+unpriced+' pozicione të miratuara ('+euro(unpricedQuantity)+' sasi në njësi të përziera) nuk kanë tarifë dhe nuk janë përfshirë në vlerën financiare. <div class="tablewrap"><table><thead><tr><th>Data</th><th>Projekti</th><th>Pozicioni</th><th>Sasia</th></tr></thead><tbody>'+unpricedDetails.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.project)+'</td><td>'+esc(x.name)+'</td><td>'+x.quantity+' '+esc(x.unit)+'</td></tr>').join("")+'</tbody></table></div></div>':"")+
  '<h3>Detajet ditore</h3><div class="tablewrap">'+(dates.length?'<table><thead><tr><th>Data</th><th>Rrjeti primar</th><th>Drop</th><th>Bruto</th><th>TVSH</th><th>Zbritja 20%</th><th>Shpenzime reale</th><th>Bilanci ditor</th></tr></thead><tbody>'+dailyRows+'</tbody></table>':empty("Nuk ka raporte të miratuara për këtë muaj."))+'</div>'+
  '<div class="small muted" style="margin-top:12px">Shpenzimet reale llogariten vetëm për ditët e punës që kanë kaluar deri në datën lokale. Shpenzimet e ditëve të mbetura shfaqen veçmas si parashikim; fundjavat nuk llogariten. Raportet e datave të ardhshme nuk përfshihen në realizimet.</div></div>';
 }
