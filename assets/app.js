@@ -948,7 +948,7 @@ async function renderGponPage(){
      const sourceLabel=[item.position_code,item.position_name,item.category].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
      if(/splitter|spliter/.test(sourceLabel)&&/test|testim|testu/.test(sourceLabel))continue;
      const name=normalizeGponProduct(item),unit=normalizeGponUnit(item.unit),rawCategory=String(item.category||"").trim(),identityLabel=[name,rawCategory,sourceLabel].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
-     const category=/^ADSS /.test(name)&&(/verifikim/i.test(name)||unit!=="m")?"Për verifikim":/^Flet /.test(name)||/^ADSS /.test(name)?"Kabllo":name==="FDB"||/^XHUNT(?: |$)/.test(name)?"FDB dhe gjuntat":/splais|splaisim|spajs|splice|otdr|matje.*fije|fije.*matje/.test(identityLabel)?"Splaisime dhe matje OTDR":/testim.*gyp|test.*gyp|pastrim.*puset|puset.*pastrim/.test(identityLabel)?"Testimi i gypit dhe pastrimi i pusetës":name==="PAJISJE ANKORUESE ADSS"?"Pajisje ankoruese ADSS":name==="PAJISJE ANKORUESE PËR FLET"?"Pajisje ankoruese për FLET":rawCategory;
+     const category=/^ADSS /.test(name)&&(/verifikim/i.test(name)||unit!=="m")?"Për verifikim":/^Flet /.test(name)||/^ADSS /.test(name)?"Kabllo":name==="FDB"||/(^| )(XHUNT|GJUNT|JUNT)/.test(identityLabel)?"FDB dhe gjuntat":/splais|splaisim|spajs|splice|otdr|matje.*fije|fije.*matje/.test(identityLabel)?"Splaisime dhe matje OTDR":/testim.*gyp|test.*gyp|pastrim.*puset|puset.*pastrim/.test(identityLabel)?"Testimi i gypit dhe pastrimi i pusetës":name==="PAJISJE ANKORUESE ADSS"?"Pajisje ankoruese ADSS":name==="PAJISJE ANKORUESE PËR FLET"?"Pajisje ankoruese për FLET":rawCategory;
      const productKey=name.toLocaleLowerCase("sq-AL").replace(/\s+/g," ").trim();
      const key=[productKey,unit.toLocaleLowerCase("sq-AL")].join("|");
      const line=quantitySummary.get(key)||{name,category,unit,reported:0,approved:0,value:0,missingPrice:false,reports:new Set()};
@@ -988,17 +988,24 @@ async function renderGponPage(){
    const approvedPositionCount=summaryRows.filter(x=>x.approved>0).length;
    html+='<div class="card gpon-position-summary"><h3>Përmbledhja e projektit – vetëm sasitë e miratuara</h3><p class="muted">Në këtë përmbledhje hyjnë vetëm raportet që administratori i ka aprovuar. Raportet e papërpunuara të punëtorëve nuk përfshihen në sasitë ose vlerën e projektit.</p><div class="grid gpon-summary-stats"><div class="card"><div class="stat">'+summaryRows.length+'</div><div class="statlabel">Pozicione të evidentuara</div></div><div class="card"><div class="stat">'+approvedPositionCount+'</div><div class="statlabel">Pozicione me sasi të aprovuar</div></div></div>';
    if(summaryRows.length){
-    const cableRows=summaryRows.filter(x=>x.category==="Kabllo"),verifyRows=summaryRows.filter(x=>x.category==="Për verifikim"),otherRows=summaryRows.filter(x=>x.category!=="Kabllo"&&x.category!=="Për verifikim");
-    const renderSummaryTable=(rows,withTotal=false)=>{
+    const cableRows=summaryRows.filter(x=>x.category==="Kabllo");
+    const verifyRows=summaryRows.filter(x=>x.category==="Për verifikim");
+    const categoryOrder=["FDB dhe gjuntat","Splaisime dhe matje OTDR","Testimi i gypit dhe pastrimi i pusetës","Pajisje ankoruese ADSS","Pajisje ankoruese për FLET"];
+    const renderSummaryTable=(rows)=>{
      if(!rows.length)return "";
-     let out='<div class="tablewrap gpon-summary-table"><table class="gpon-summary-grid"><thead><tr><th>Përshkrimi i pozicionit</th><th>Rubrika</th><th>Njësia</th><th>Sasia totale e raportuar</th><th>Sasia e aprovuar</th><th>Vlera e aprovuar (€)</th><th>Raporte</th></tr></thead><tbody>';
-     for(const x of rows)out+='<tr><td data-label="Pozicioni"><b>'+esc(x.name)+'</b></td><td data-label="Rubrika">'+esc(x.category||"—")+'</td><td data-label="Njësia">'+esc(x.unit)+'</td><td data-label="Sasia e raportuar">'+fmtQty(x.reported)+'</td><td data-label="Sasia e aprovuar"><b>'+fmtQty(x.approved)+'</b></td><td data-label="Vlera e aprovuar (€)">'+(x.missingPrice?'Çmimi mungon':x.value.toLocaleString('sq-AL',{minimumFractionDigits:2,maximumFractionDigits:2}))+'</td><td data-label="Raporte">'+x.reports.size+'</td></tr>';
-     // Each normalized product row already is its total; never repeat it as a second TOTALI row.
+     let out='<div class="tablewrap gpon-summary-table"><table class="gpon-summary-grid"><thead><tr><th>Përshkrimi i pozicionit</th><th>Njësia</th><th>Sasia totale e raportuar</th><th>Sasia e aprovuar</th><th>Vlera e aprovuar (€)</th><th>Raporte</th></tr></thead><tbody>';
+     for(const x of rows)out+='<tr><td data-label="Pozicioni"><b>'+esc(x.name)+'</b></td><td data-label="Njësia">'+esc(x.unit)+'</td><td data-label="Sasia e raportuar">'+fmtQty(x.reported)+'</td><td data-label="Sasia e aprovuar"><b>'+fmtQty(x.approved)+'</b></td><td data-label="Vlera e aprovuar (€)">'+(x.missingPrice?'Çmimi mungon':x.value.toLocaleString('sq-AL',{minimumFractionDigits:2,maximumFractionDigits:2}))+'</td><td data-label="Raporte">'+x.reports.size+'</td></tr>';
      return out+'</tbody></table></div>';
     };
-    if(cableRows.length)html+='<h3>Rubrika: Kabllot</h3><p class="muted">Të gjitha kabllot paraqiten në një rubrikë; ADSS 72F, ADSS 48F, FLET 12F, FLET 4F etj. mbeten rreshta të veçantë me sasitë e tyre.</p>'+renderSummaryTable(cableRows);
-    if(otherRows.length)html+='<h3>Rubrika: FDB, Xhuntat dhe pozicionet e tjera</h3><p class="muted">FDB, xhuntat 24F/48F/72F e kapacitete të tjera, splaisimet dhe pajisjet paraqiten veçmas nga kabllot.</p>'+renderSummaryTable(otherRows);
-    if(verifyRows.length)html+='<h3>Rubrika: Për verifikim</h3><p class="muted">Kabllot ADSS me njësi tjetër nga metri nuk përzihen me sasitë e kabllove; mbahen veçmas derisa të verifikohet njësia.</p>'+renderSummaryTable(verifyRows);
+    if(cableRows.length)html+='<h3>Rubrika: Kabllot</h3><p class="muted">Të gjitha llojet e kabllove në një tabelë të vetme; secili tip dhe njësi ruhet në rreshtin e vet.</p>'+renderSummaryTable(cableRows);
+    for(const categoryName of categoryOrder){
+     const rows=summaryRows.filter(x=>x.category===categoryName);
+     if(rows.length)html+='<h3>Rubrika: '+esc(categoryName)+'</h3>'+renderSummaryTable(rows);
+    }
+    const knownCategories=["Kabllo","Për verifikim",...categoryOrder];
+    const otherRows=summaryRows.filter(x=>!knownCategories.includes(x.category));
+    if(otherRows.length)html+='<h3>Rubrika: Pozicionet e tjera</h3>'+renderSummaryTable(otherRows);
+    if(verifyRows.length)html+='<h3>Dosja: Për verifikim (jashtë totalit të projektit)</h3><p class="muted">Këto pozicione presin kontrollin tënd dhe nuk përfshihen në totalet e projektit.</p>'+renderSummaryTable(verifyRows);
    }else html+='<p class="muted">Sasitë do të shfaqen pasi të dorëzohet raporti i parë.</p>';
 
    const projectValue=summaryRows.reduce((sum,row)=>sum+row.value,0);
