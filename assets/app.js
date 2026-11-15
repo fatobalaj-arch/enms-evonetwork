@@ -832,36 +832,6 @@ function financeSummary(){
  '<div class="small muted" style="margin-top:12px">Shpenzimet reale llogariten vetëm për ditët e punës që kanë kaluar deri në datën lokale. Shpenzimet e ditëve të mbetura shfaqen veçmas si parashikim; fundjavat nuk llogariten. Raportet e datave të ardhshme nuk përfshihen në realizimet.</div></div>';
 }
 
-function performanceAnalyticsHtml(){
- if(!admin())return "";
- const now=new Date(),monthStart=new Date(now.getFullYear(),now.getMonth(),1),nextMonth=new Date(now.getFullYear(),now.getMonth()+1,1);
- const monthKey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
- const startKey=monthKey(monthStart),endKey=monthKey(nextMonth);
- const reports=(cache.reports||[]).filter(r=>r.status==="approved"&&String(r.report_date||"").slice(0,7)>=startKey&&String(r.report_date||"").slice(0,7)<endKey);
- const reportIds=new Set(reports.map(r=>r.id));
- const items=(cache.items||[]).filter(i=>reportIds.has(i.report_id));
- const workerCounts={};
- reports.forEach(r=>{workerCounts[r.worker_id]=(workerCounts[r.worker_id]||0)+1});
- const workers=Object.entries(workerCounts).map(([id,count])=>({name:(cache.profiles||[]).find(p=>p.id===id)?.full_name||"Punëtor",count})).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,"sq")).slice(0,5);
- const positionTotals={};
- items.forEach(i=>{const p=(cache.positions||[]).find(x=>x.id===i.position_id);const name=p?.name||i.description||"Pozicion pa emër";const unit=i.unit||p?.unit||"njësi";const key=name+"|"+unit;positionTotals[key]??={name,unit,quantity:0};positionTotals[key].quantity+=Number(i.quantity)||0});
- const positions=Object.values(positionTotals).sort((a,b)=>b.quantity-a.quantity).slice(0,5);
- const projectsById=new Map((cache.projects||[]).map(p=>[p.id,p]));
- const projectStats=new Map(),locationStats=new Map();
- reports.forEach(r=>{
-  const p=projectsById.get(r.project_id),projectName=p?.name||"Pa projekt të lidhur",location=p?.location||"Lokacion i pacaktuar";
-  const add=(map,key)=>{if(!map.has(key))map.set(key,{name:key,reports:0,workers:new Set(),items:0});const x=map.get(key);x.reports++;if(r.worker_id)x.workers.add(r.worker_id);x.items+=items.filter(i=>i.report_id===r.id).length};
-  add(projectStats,projectName);add(locationStats,location);
- });
- const projectRows=[...projectStats.values()].sort((a,b)=>b.reports-a.reports||a.name.localeCompare(b.name,"sq")).slice(0,6);
- const locationRows=[...locationStats.values()].sort((a,b)=>b.reports-a.reports||a.name.localeCompare(b.name,"sq")).slice(0,6);
- const fmt=n=>new Intl.NumberFormat("sq-AL",{maximumFractionDigits:2}).format(n);
- const workerRows=workers.length?workers.map(w=>'<div class="row" style="justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)"><span>'+esc(w.name)+'</span><b>'+w.count+' raporte</b></div>').join(""):'<div class="small muted">Nuk ka raporte të miratuara.</div>';
- const positionRows=positions.length?'<div class="tablewrap"><table><thead><tr><th>Pozicioni</th><th>Sasia</th></tr></thead><tbody>'+positions.map(p=>'<tr><td>'+esc(p.name)+'</td><td><b>'+fmt(p.quantity)+' '+esc(p.unit)+'</b></td></tr>').join("")+'</tbody></table></div>':'<div class="small muted">Nuk ka pozicione të regjistruara në këtë periudhë.</div>';
- const groupedRows=rows=>rows.length?'<div class="tablewrap"><table><thead><tr><th>Emri</th><th>Raporte</th><th>Punëtorë</th><th>Pozicione</th></tr></thead><tbody>'+rows.map(x=>'<tr><td><b>'+esc(x.name)+'</b></td><td>'+x.reports+'</td><td>'+x.workers.size+'</td><td>'+x.items+'</td></tr>').join("")+'</tbody></table></div>':'<div class="small muted">Nuk ka të dhëna për këtë muaj.</div>';
- return '<section class="card" id="performanceAnalytics"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">📊 Performance Analytics</h3><span class="pill">Vetëm drejtori</span></div><p class="small muted">Realizimet e miratuara · '+esc(startKey)+' · Përditësohet me rifreskimin e EVO</p><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:12px 0"><div class="stat"><b>'+reports.length+'</b><span>Raporte të miratuara</span></div><div class="stat"><b>'+new Set(reports.map(r=>r.worker_id)).size+'</b><span>Punëtorë aktivë në raporte</span></div><div class="stat"><b>'+items.length+'</b><span>Pozicione të regjistruara</span></div></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px"><div><h4>👷 Raporte sipas punëtorit</h4>'+workerRows+'</div><div><h4>🛠️ Pozicionet kryesore</h4>'+positionRows+'</div></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:14px"><div><h4>📁 Realizimet sipas projektit</h4>'+groupedRows(projectRows)+'</div><div><h4>📍 Realizimet sipas lokacionit</h4>'+groupedRows(locationRows)+'</div></div><p class="small muted" style="margin-bottom:0">Shfaqen vetëm raportet me status “approved”. Sasitë nuk përzihen me njëra-tjetrën në një total, sepse pozicionet kanë njësi të ndryshme. Projektet dhe lokacionet merren nga projekti i lidhur me raportin. Ky panel nuk ndryshon pagesat, çmimet apo llogaritjet financiare.</p></section>';
-}
-
 let dashboardOpenDetail=null;
 function toggleDashboardDetail(key){dashboardOpenDetail=dashboardOpenDetail===key?null:key;render()}
 function dashboardDetailHtml(){
@@ -1085,7 +1055,7 @@ async function render(){
    '<div class="grid">'+stat("Projekte aktive",cache.projects.filter(x=>x.status==="active").length,"Projektet e regjistruara",admin()?"projects":"")+
    (admin()?stat("Pozicione në katalog",cache.positions.filter(x=>x.is_active!==false).length,"Katalogu qendror","positions"):"")+
    stat(admin()?"Punëtorë":"Raportet e mia",admin()?cache.profiles.filter(x=>x.role==="worker").length:mine.length,admin()?"Llogari punëtorësh":"Raportet e dërguara")+
-   (admin()?stat("Raporte në pritje",cache.reports.filter(r=>r.status==="pending").length,"Kërkojnë shqyrtim","reports"):"")+'</div>'+(admin()?performanceAnalyticsHtml():"")+dashboardDetailHtml()+
+   (admin()?stat("Raporte në pritje",cache.reports.filter(r=>r.status==="pending").length,"Kërkojnë shqyrtim","reports"):"")+'</div>'+dashboardDetailHtml()+
    '<div class="card"><h3>Mirë se erdhe, '+esc(profile.full_name||session.user.email)+'</h3><p class="muted">'+(admin()?"Menaxho projektet, katalogun, punëtorët dhe miratimin e raporteve.":"Zgjidh projektin dhe pozicionet e realizuara për raportin ditor.")+'</p><button class="primary" onclick="go(\'reports\')">Hap raportet e punës</button></div>'+
 
    '<div id="directorNoticesPanel"></div>'+
