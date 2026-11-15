@@ -114,7 +114,7 @@ const SUPABASE_KEY="sb_publishable_-pYlC7eWmxmMNS1EBWa5DQ_2lWqHt8O";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let session=null,profile=null,page="dashboard";
 let cache={projects:[],positions:[],prices:[],profiles:[],reports:[],items:[],priorityTasks:[],priorityUpdates:[],priorityWorkers:[],installations:[],installationBatches:[],installationEntries:[],installationWorkers:[],installationError:null};
-const applyEvoTheme=name=>{const theme=name==="light"?"light":"midnight";document.documentElement.dataset.evoTheme=theme;try{localStorage.setItem("evo-theme",theme)}catch(_){}document.querySelectorAll("[data-theme-choice]").forEach(b=>b.classList.toggle("selected",b.dataset.themeChoice===theme));};
+const applyEvoTheme=name=>{const theme=["classic","midnight","light"].includes(name)?name:"midnight";document.documentElement.dataset.evoTheme=theme;try{localStorage.setItem("evo-theme",theme)}catch(_){}document.querySelectorAll("[data-theme-choice]").forEach(b=>b.classList.toggle("selected",b.dataset.themeChoice===theme));};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const admin=()=>profile?.role==="admin";
@@ -1142,13 +1142,19 @@ async function renderProjectDailyReports(projectId,root){
  let items=[],positions=[];
  if(ids.length){
   const [ir,pr]=await Promise.all([
-   db.from("work_report_items").select("report_id,position_id,quantity,unit,description").in("report_id",ids),
+   db.from("work_report_items").select("report_id,position_id,quantity,unit,description,unit_price").in("report_id",ids),
    db.from("work_positions").select("id,name,unit").eq("is_active",true)
   ]);
   if(ir.error)throw ir.error;if(pr.error)throw pr.error;
   items=ir.data||[];positions=pr.data||[];
  }
  const pm=new Map(positions.map(p=>[p.id,p]));
+ const approvedReports=list.filter(r=>r.status==="approved");
+ const approvedIds=new Set(approvedReports.map(r=>r.id));
+ const approvedItems=items.filter(i=>approvedIds.has(i.report_id));
+ const unpricedItems=approvedItems.filter(i=>i.unit_price===null||i.unit_price===undefined||!Number.isFinite(Number(i.unit_price)));
+ const approvedValue=approvedItems.reduce((sum,i)=>sum+(i.unit_price===null||i.unit_price===undefined||!Number.isFinite(Number(i.unit_price))?0:Number(i.quantity||0)*Number(i.unit_price)),0);
+ const euro=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"});
  const statusLabel={submitted:"Në pritje",approved:"Aprovuar",returned:"Kthyer për korrigjim"};
  const cards=list.map(report=>{
   const worker=cache.profiles.find(p=>p.id===report.worker_id);
@@ -1159,6 +1165,7 @@ async function renderProjectDailyReports(projectId,root){
   return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(report.report_date)+'</b><span class="pill">'+esc(statusLabel[report.status]||report.status||"Pa status")+'</span></div><div class="small muted">'+esc(worker?.full_name||worker?.email||"Punëtor")+'</div>'+(report.description?'<p>'+esc(report.description)+'</p>':"")+(detail?'<ul>'+detail+'</ul>':'<p class="small muted">Pa pozicione të regjistruara.</p>')+(report.review_note?'<p class="small muted">Shënim i administratorit: '+esc(report.review_note)+'</p>':"")+'</article>';
  }).join("");
  root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Raportet ditore nga terreni</h3><p class="small muted">Shfaqen vetëm raportet e dërguara për këtë projekt.</p>'+(cards||'<p class="muted">Nuk ka ende raporte ditore për këtë projekt.</p>')+'</section>');
+ root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Vlera e projektit – raportet e aprovuara</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div class="card" style="margin:0"><div class="small muted">Vlera e aprovuar</div><h2>'+euro(approvedValue)+'</h2></div><div class="card" style="margin:0"><div class="small muted">Raporte të aprovuara</div><h2>'+approvedReports.length+'</h2></div><div class="card" style="margin:0"><div class="small muted">Rreshta pa çmim</div><h2>'+unpricedItems.length+'</h2></div></div><p class="small muted">Llogaritja përfshin vetëm raportet e aprovuara dhe çmimin e ruajtur në momentin e dërgimit. Rreshtat pa çmim nuk përfshihen në vlerë dhe shfaqen veçmas për korrigjim.</p></section>');
 }
 async function openGponExpansion(projectId){
  if(!admin()){alert("Evidenca e zgjerimit GPON është vetëm për administratorin.");return}
