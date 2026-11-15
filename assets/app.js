@@ -899,12 +899,13 @@ async function renderGponPage(){
   const quantitySummary=new Map();
    const normalizeGponProduct=(item)=>{
     const raw=[item.position_code,item.position_name,item.category].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
-    const fiber=(raw.match(/\b(4|12|24|48|96|144)\s*(?:fije|f|fib(?:er|re))\b/)||raw.match(/\b(?:flet|flat)\s*(4|12|24|48|96|144)\b/)||[])[1];
+    const fiber=(raw.match(/\b(\d{1,3})\s*(?:fije|f|fib(?:er|re))\b/)||raw.match(/\b(?:flet|flat|adss)\s*(\d{1,3})\b/)||[])[1];
     if(/\b(?:flet|flat)\b/.test(raw)){
-     const n=fiber||((/\b12\s*f\b/.test(raw))?"12":(/\b4\s*f\b/.test(raw)?"4":""));
-     return n?("Flet "+n+"F"):"Flet (lloji për verifikim)";
+     return fiber?("Flet "+fiber+"F"):"Flet (lloji për verifikim)";
     }
-    if(/\badss\b/.test(raw)){const n=fiber||((/\b12\s*f\b/.test(raw))?"12":"");return n?"ADSS "+n+"F":"ADSS (lloji për verifikim)";}
+    if(/\badss\b/.test(raw)){
+     return fiber?("ADSS "+fiber+"F"):"ADSS (lloji për verifikim)";
+    }
     if(/\bf\s*\.?d\s*\.?b\b|\bfdb\b/.test(raw))return "FDB";
     if(/\bkaset(?:e|a)?\b/.test(raw))return "Kasetë";
     return String(item.position_name||item.position_code||"Pozicion pa emër").trim().replace(/\s+/g," ");
@@ -913,7 +914,7 @@ async function renderGponPage(){
     if(!["submitted","approved"].includes(report.status))continue;
     for(const item of report.evo_gpon_report_items||[]){
      const name=normalizeGponProduct(item),unit=String(item.unit||"").trim(),category=String(item.category||"").trim();
-     const productKey=item.position_id?String(item.position_id):name.toLocaleLowerCase("sq-AL");
+     const productKey=name.toLocaleLowerCase("sq-AL").replace(/\s+/g," ").trim();
      const key=[productKey,unit.toLocaleLowerCase("sq-AL")].join("|");
      const line=quantitySummary.get(key)||{name,category,unit,reported:0,approved:0,value:0,missingPrice:false,reports:new Set()};
      line.reported+=Number(item.quantity)||0;
