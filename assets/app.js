@@ -132,8 +132,8 @@ try{applyEvoTheme(localStorage.getItem("evo-theme")||"midnight")}catch(_){applyE
 $("themeToggle").onclick=()=>{const panel=$("themeChoices"),opening=panel.classList.contains("hidden");panel.classList.toggle("hidden");$("themeToggle").setAttribute("aria-expanded",String(opening));};
 document.querySelectorAll("[data-theme-choice]").forEach(b=>b.addEventListener("click",()=>applyEvoTheme(b.dataset.themeChoice)));
 $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dataset.page)};
-async function go(p){
- page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);history.replaceState({evoPage:p},"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
+async function go(p,fromPop=false){
+ page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Detyrat prioritare",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja",earth:"Google Earth"};
  $("topTitle").textContent=names[p]||p;
@@ -143,6 +143,7 @@ async function go(p){
   if(view)view.innerHTML='<section class="card"><h2>Paneli nuk u ngarkua plotësisht</h2><p class="muted">U kap një gabim gjatë shfaqjes së faqes. Sesioni dhe të dhënat ruhen.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;color:#fca5a5">'+esc(error?.message||String(error))+'</pre><button class="primary" type="button" onclick="refresh().then(()=>go(page))">Provo ngarkimin përsëri</button></section>';
  }
 }
+window.addEventListener("popstate",event=>{const target=event.state?.evoPage;if(target){go(target,true)}else{try{const url=new URL(window.location.href);url.searchParams.set("page",page);history.pushState({evoPage:page},"",url.pathname+url.search+url.hash)}catch(_){}}});
 async function rows(table,order="created_at"){
  const all=[],pageSize=500,maxPages=100;
  for(let pageIndex=0;pageIndex<maxPages;pageIndex++){
@@ -895,6 +896,19 @@ async function renderGponPage(){
  const v=$("view");v.innerHTML=shell("Rahovica – Zgjerimi GPON","Raporte të veçanta nga terreni · Aprovim administrativ · Kolaudim final");
  try{
   const data=await gponApi({action:"list"}),reports=data.reports||[],positions=data.positions||[];
+  let projectPriceRows=[];
+  if(admin()&&positions.length){
+   const priceResult=await db.from("project_position_prices").select("*").in("project_position_id",positions.map(p=>p.id));
+   if(priceResult.error)throw priceResult.error;
+   projectPriceRows=priceResult.data||[];
+  }
+  const gponPriceMap=new Map(projectPriceRows.map(p=>[p.project_position_id,Number(p.unit_price)]));
+  const gponItemPrice=item=>{
+   const saved=item.approved_unit_price??item.unit_price;
+   if(saved!==null&&saved!==undefined&&saved!=="")return Number(saved);
+   const position=positions.find(p=>p.id===item.position_id);
+   return position&&gponPriceMap.has(position.id)?gponPriceMap.get(position.id):null;
+  };
   const statuses={submitted:"Në pritje",approved:"Aprovuar",returned:"Kthyer për korrigjim"};
   const quantitySummary=new Map();
    const normalizeGponProduct=(item)=>{
@@ -932,15 +946,15 @@ async function renderGponPage(){
      if(/statusi i segmentit|segment status|segment infrastructure status/.test(rawProductLabel))continue;
      const sourceLabel=[item.position_code,item.position_name,item.category].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
      if(/splitter|spliter/.test(sourceLabel)&&/test|testim|testu/.test(sourceLabel))continue;
-     const name=normalizeGponProduct(item),unit=normalizeGponUnit(item.unit),rawCategory=String(item.category||"").trim(),category=name==="Splaisime"?"Spajsime":/^XHUNT(?: |$)/.test(name)?"XHUNT":/^Flet /.test(name)?"Flet":/^ADSS /.test(name)?"Kabllo":name==="FDB"?"FDB":name==="SPLITER"?"SPLITER":name==="PAJISJE ANKORUESE ADSS"?"Pajisje ankoruese ADSS":name==="PAJISJE ANKORUESE PËR FLET"?"Pajisje ankoruese për FLET":name==="PASTRIMI I PUSETEVE"?"Punë infrastrukturore":rawCategory;
+     const name=normalizeGponProduct(item),unit=normalizeGponUnit(item.unit),rawCategory=String(item.category||"").trim(),category=name==="Splaisime"?"Spajsime":/^XHUNT(?: |$)/.test(name)?"Xhuntat":/^Flet /.test(name)?"Kabllo":/^ADSS /.test(name)?"Kabllo":name==="FDB"?"FDB":name==="SPLITER"?"SPLITER":name==="PAJISJE ANKORUESE ADSS"?"Pajisje ankoruese ADSS":name==="PAJISJE ANKORUESE PËR FLET"?"Pajisje ankoruese për FLET":name==="PASTRIMI I PUSETEVE"?"Punë infrastrukturore":rawCategory;
      const productKey=name.toLocaleLowerCase("sq-AL").replace(/\s+/g," ").trim();
      const key=[productKey,unit.toLocaleLowerCase("sq-AL")].join("|");
      const line=quantitySummary.get(key)||{name,category,unit,reported:0,approved:0,value:0,missingPrice:false,reports:new Set()};
      line.reported+=Number(item.quantity)||0;
      if(report.status==="approved"){
-      const approved=Number(item.approved_quantity??0)||0,price=item.approved_unit_price??item.unit_price;
+      const approved=Number(item.approved_quantity??0)||0,price=gponItemPrice(item);
       line.approved+=approved;
-      if(approved>0){if(price==null||price==="")line.missingPrice=true;else line.value+=approved*(Number(price)||0);}
+      if(approved>0){if(price==null||price==="")line.missingPrice=true;else line.value+=approved*price;}
      }
      line.reports.add(report.id);
      quantitySummary.set(key,line);
@@ -974,7 +988,7 @@ async function renderGponPage(){
    const approvedPositionCount=summaryRows.filter(x=>x.approved>0).length;
    html+='<div class="card gpon-position-summary"><h3>Përmbledhja totale e punimeve sipas pozicionit</h3><p class="muted">Sasitë mblidhen sipas produktit të standardizuar dhe njësisë në të gjitha raportet e dorëzuara ose aprovuara. Emërtimet e ndryshme të splaisimeve bashkohen te Splaisime. Raportet e kthyera për korrigjim përjashtohen.</p><div class="grid gpon-summary-stats"><div class="card"><div class="stat">'+summaryRows.length+'</div><div class="statlabel">Pozicione të evidentuara</div></div><div class="card"><div class="stat">'+approvedPositionCount+'</div><div class="statlabel">Pozicione me sasi të aprovuar</div></div></div>';
    if(summaryRows.length){
-    const fletRows=summaryRows.filter(x=>x.category==="Flet"),xhuntRows=summaryRows.filter(x=>x.category==="XHUNT"),otherRows=summaryRows.filter(x=>x.category!=="Flet"&&x.category!=="XHUNT");
+    const cableRows=summaryRows.filter(x=>x.category==="Kabllo"),otherRows=summaryRows.filter(x=>x.category!=="Kabllo");
     const renderSummaryTable=(rows,withTotal=false)=>{
      if(!rows.length)return "";
      let out='<div class="tablewrap gpon-summary-table"><table class="gpon-summary-grid"><thead><tr><th>Përshkrimi i pozicionit</th><th>Rubrika</th><th>Njësia</th><th>Sasia totale e raportuar</th><th>Sasia e aprovuar</th><th>Vlera e aprovuar (€)</th><th>Raporte</th></tr></thead><tbody>';
@@ -982,9 +996,8 @@ async function renderGponPage(){
      // Each normalized product row already is its total; never repeat it as a second TOTALI row.
      return out+'</tbody></table></div>';
     };
-    if(fletRows.length)html+='<h3>Rubrika: Flet</h3><p class="muted">Emërtimet “Flet” dhe “Flat” vendosen në një rubrikë. Sasitë totale llogariten veçmas sipas njësisë.</p>'+renderSummaryTable(fletRows);
-    if(xhuntRows.length)html+='<h3>Rubrika: XHUNT</h3><p class="muted">Një rubrikë e vetme XHUNT, me llojet 12F, 24F, 48F, 72F dhe 96F të ndara sipas produktit.</p>'+renderSummaryTable(xhuntRows);
-    if(otherRows.length)html+='<h3>Pozicionet e tjera</h3>'+renderSummaryTable(otherRows);
+    if(cableRows.length)html+='<h3>Rubrika: Kabllot</h3><p class="muted">Të gjitha kabllot paraqiten në një rubrikë; ADSS 72F, ADSS 48F, FLET 12F, FLET 4F etj. mbeten rreshta të veçantë me sasitë e tyre.</p>'+renderSummaryTable(cableRows);
+    if(otherRows.length)html+='<h3>Rubrika: FDB, Xhuntat dhe pozicionet e tjera</h3><p class="muted">FDB, xhuntat 24F/48F/72F e kapacitete të tjera, splaisimet dhe pajisjet paraqiten veçmas nga kabllot.</p>'+renderSummaryTable(otherRows);
    }else html+='<p class="muted">Sasitë do të shfaqen pasi të dorëzohet raporti i parë.</p>';
 
    html+='</div>';
@@ -1003,7 +1016,7 @@ async function renderGponPage(){
    const reportItems=r.evo_gpon_report_items||[];
    for(const it of reportItems){
     const shownName=normalizeGponProduct(it);
-    html+='<tr><td><input type="text" value="'+esc(shownName)+'" data-gpon-edit-name="'+it.id+'" '+(!admin()||data.finalization?'disabled':'')+' style="min-width:170px"><div class="small muted" style="max-width:420px;white-space:normal">'+esc(it.note||"")+'</div></td><td><input type="text" value="'+esc(it.category||"")+'" data-gpon-edit-category="'+it.id+'" '+(!admin()||data.finalization?'disabled':'')+' style="min-width:110px"></td><td><input type="text" value="'+esc(it.unit||"")+'" data-gpon-edit-unit="'+it.id+'" '+(!admin()||data.finalization?'disabled':'')+' style="min-width:65px"></td><td><input type="number" min="0" step="0.001" value="'+Number(it.quantity)+'" data-gpon-edit-quantity="'+it.id+'" '+(!admin()||data.finalization?'disabled':'')+' style="min-width:90px"></td><td>'+(it.offered_quantity??"—")+'</td><td><input type="number" min="0" step="0.001" value="'+Number(it.approved_quantity??it.quantity)+'" data-gpon-edit-approved="'+it.id+'" '+(!admin()||data.finalization?'disabled':'')+' style="min-width:90px"></td><td><input type="number" min="0" step="0.0001" value="'+(it.approved_unit_price??it.unit_price??"")+'" data-gpon-edit-price="'+it.id+'" '+(!admin()||data.finalization?'disabled':'')+' style="min-width:85px"></td>'+(admin()?'<td><button type="button" class="primary" data-gpon-edit-item="'+it.id+'" '+(data.finalization?'disabled':'')+'>Ruaj</button></td>':'')+'</tr>';
+    html+='<tr><td><input type="text" value="'+esc(shownName)+'" data-gpon-edit-name="'+it.id+'" '+(!admin()||data.finalization?'disabled':'')+' style="min-width:170px"><div class="small muted" style="max-width:420px;white-space:normal">'+esc(it.note||"")+'</div></td><td><input type="text" value="'+esc(it.category||"")+'" data-gpon-edit-category="'+it.id+'" '+(!admin()||data.finalization?'disabled':'')+' style="min-width:110px"></td><td><input type="text" value="'+esc(it.unit||"")+'" data-gpon-edit-unit="'+it.id+'" '+(!admin()||data.finalization?'disabled':'')+' style="min-width:65px"></td><td><input type="number" min="0" step="0.001" value="'+Number(it.quantity)+'" data-gpon-edit-quantity="'+it.id+'" '+(!admin()||data.finalization?'disabled':'')+' style="min-width:90px"></td><td>'+(it.offered_quantity??"—")+'</td><td><input type="number" min="0" step="0.001" value="'+Number(it.approved_quantity??it.quantity)+'" data-gpon-edit-approved="'+it.id+'" '+(!admin()||data.finalization?'disabled':'')+' style="min-width:90px"></td><td><input type="number" min="0" step="0.0001" value="'+(gponItemPrice(it)??"")+'" data-gpon-edit-price="'+it.id+'" '+(!admin()||data.finalization?'disabled':'')+' style="min-width:85px"></td>'+(admin()?'<td><button type="button" class="primary" data-gpon-edit-item="'+it.id+'" '+(data.finalization?'disabled':'')+'>Ruaj</button></td>':'')+'</tr>';
    }
    html+='</tbody></table></div>';
    if(admin()&&r.status!=="approved")html+='<div class="row" style="margin-top:12px"><button type="button" class="primary" data-gpon-approve="'+r.id+'">Aprovo raportin</button><button type="button" data-gpon-return="'+r.id+'">Kthe për korrigjim</button></div>';
