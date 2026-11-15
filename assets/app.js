@@ -1810,23 +1810,32 @@ async function startSession(s){
  session=s;
  if(!s){profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
  try{
-  const profileController=new AbortController();
-  const profileTimeout=setTimeout(()=>profileController.abort(),18000);
-  let response;
+  // First read the signed-in user's own profile through the authenticated
+  // Supabase client. The profiles_select RLS policy explicitly allows id=auth.uid().
+  // This avoids making every login depend on a second Vercel serverless request.
+  let result={profile:null},profileReadError=null;
   try{
-   response=await fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Cache-Control":"no-cache","Authorization":"Bearer "+s.access_token},signal:profileController.signal,body:JSON.stringify({action:"get_my_profile"})});
-  }catch(profileFetchError){
-   if(profileFetchError?.name==="AbortError")throw new Error("Serveri i profilit nuk u përgjigj brenda 18 sekondave. Kontrollo lidhjen dhe provo përsëri.");
-   throw new Error("Nuk u lidhëm me serverin e profilit. Kontrollo internetin dhe provo përsëri.");
-  }finally{clearTimeout(profileTimeout)}
-  let result={};let rawResponse="";
-  try{rawResponse=await response.clone().text();result=JSON.parse(rawResponse)}catch(_){}
-  if(!response.ok||!result.profile){
-   const detail=result.error||rawResponse.slice(0,500)||"Përgjigjja e serverit ishte bosh.";
-   $("app").classList.add("hidden");$("auth").classList.remove("hidden");
-   authMessage("Verifikimi i llogarisë nuk përfundoi (HTTP "+response.status+"): "+detail+(response.status>=500?". Sesioni u ruajt; provo përsëri pas pak.":""),true);
-   if([401,403,404].includes(response.status))await db.auth.signOut();
-   return
+   const direct=await db.from("profiles").select("*").eq("id",s.user.id).maybeSingle();
+   if(!direct.error&&direct.data)result.profile=direct.data;
+   else profileReadError=direct.error||new Error("Profili nuk u gjet në databazë.");
+  }catch(error){profileReadError=error}
+  // Keep the verified server-side lookup as a fallback for temporary Data API/RLS issues.
+  if(!result.profile){
+   const profileController=new AbortController();
+   const profileTimeout=setTimeout(()=>profileController.abort(),18000);
+   let response;
+   try{
+    response=await fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Cache-Control":"no-cache","Authorization":"Bearer "+s.access_token},signal:profileController.signal,body:JSON.stringify({action:"get_my_profile"})});
+   }catch(profileFetchError){
+    if(profileFetchError?.name==="AbortError")throw new Error("Profili nuk u përgjigj. Provo përsëri; sesioni është ruajtur.");
+    throw new Error("Nuk u lexua profili nga databaza. Kontrollo internetin dhe provo përsëri.");
+   }finally{clearTimeout(profileTimeout)}
+   let rawResponse="";
+   try{rawResponse=await response.clone().text();const parsed=JSON.parse(rawResponse);if(response.ok&&parsed.profile)result=parsed;else throw new Error(parsed.error||rawResponse.slice(0,300)||"Profili nuk u kthye nga serveri.");}
+   catch(error){
+    if(!response.ok)throw new Error(error?.message||"Profili nuk u lexua (HTTP "+response.status+").");
+    if(!result.profile)throw new Error(profileReadError?.message||error?.message||"Profili nuk u gjet.");
+   }
   }
   if(session?.access_token!==s.access_token)return;
   const data=result.profile;
