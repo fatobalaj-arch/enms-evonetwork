@@ -78,7 +78,7 @@ module.exports=async function handler(req,res){
   if(action==="create_batch"){
    if(!admin)return send(res,403,{error:"Vetëm drejtori mund të krijojë lista."});
    const title=clean(b.title||"Instalimet",160),source=clean(b.source||"Telekomi",120),received=clean(b.received_on,10),projectId=clean(b.project_id,60);
-   if(title.length<2||source.length<2||(received&&!/^\d{4}-\d{2}-\d{2}$/.test(received)))return send(res,400,{error:"Të dhënat e listës nuk janë të vlefshme."});
+   if(title.length<2||source.length<2||!/^[0-9a-f-]{36}$/i.test(projectId)||(received&&!/^\d{4}-\d{2}-\d{2}$/.test(received)))return send(res,400,{error:"Zgjidh projektin dhe kontrollo të dhënat e listës."});
    const {data,error}=await db.from("evo_installation_batches").insert({title,source,project_id:projectId,received_on:received||undefined,created_by:uid}).select("*").single();if(error)throw error;
    return send(res,201,{batch:data});
   }
