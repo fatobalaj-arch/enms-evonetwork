@@ -113,7 +113,7 @@ const SUPABASE_URL="https://nuuwdhqifawprtdcghkz.supabase.co";
 const SUPABASE_KEY="sb_publishable_-pYlC7eWmxmMNS1EBWa5DQ_2lWqHt8O";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let session=null,profile=null,page="dashboard";
-let cache={projects:[],positions:[],prices:[],profiles:[],reports:[],items:[],priorityTasks:[],priorityUpdates:[],priorityWorkers:[],installations:[],installationBatches:[],installationEntries:[],installationWorkers:[],installationError:null};
+let cache={projects:[],positions:[],prices:[],profiles:[],reports:[],items:[],priorityTasks:[],priorityUpdates:[],priorityWorkers:[],interventions:[],interventionPeople:[],interventionEvents:[],interventionError:null,installations:[],installationBatches:[],installationEntries:[],installationWorkers:[],installationError:null};
 const applyEvoTheme=name=>{const theme=name==="light"?"light":"midnight";document.documentElement.dataset.evoTheme=theme;try{localStorage.setItem("evo-theme",theme)}catch(_){}document.querySelectorAll("[data-theme-choice]").forEach(b=>b.classList.toggle("selected",b.dataset.themeChoice===theme));};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -135,7 +135,7 @@ $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dat
 async function go(p){
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);history.replaceState({evoPage:p},"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Detyrat prioritare",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja",earth:"Google Earth"};
+ const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",interventions:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja",earth:"Google Earth"};
  $("topTitle").textContent=names[p]||p;
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -192,6 +192,58 @@ async function refresh(){
   console.error("[ENMS refresh]",e);
   if(!(page==="dashboard"&&$("directorNoticeCreate")))render();
  }
+}
+
+
+async function interventionApi(payload){
+ const {data,error}=await db.auth.getSession();
+ if(error||!data?.session?.access_token)throw new Error("Sesioni ka skaduar. Hyr përsëri.");
+ const response=await fetch("/api/interventions",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify(payload)});
+ let result={};try{result=await response.json()}catch(_){}
+ if(!response.ok)throw new Error(result.error||"Veprimi me intervenimin dështoi.");
+ return result;
+}
+async function renderInterventions(){
+ const v=$("view");
+ v.innerHTML=shell("Intervenimet","Evidenca e ndërhyrjeve jashtë projekteve aktive. Çdo tiketë ruhet në historik.",admin()?'<button class="primary" id="interventionNewBtn" type="button">+ Intervenim i ri</button>':"")+
+  (admin()?'<div id="interventionCreateRoot"></div>':"")+
+  '<div class="card"><div class="formgrid"><div class="field"><label for="interventionSearch">Kërko klientin, vendin ose problemin</label><input id="interventionSearch" type="search" placeholder="Emri i klientit, lokacioni..." autocomplete="off"></div><div class="field"><label for="interventionStatus">Statusi</label><select id="interventionStatus"><option value="all">Të gjitha</option><option value="open">Të hapura</option><option value="closed">Të rregulluara</option></select></div></div></div><div id="interventionList"></div>';
+ const list=$("interventionList"),createRoot=$("interventionCreateRoot");
+ try{
+  const data=await interventionApi({action:"list"});
+  cache.interventions=data.tickets||[];cache.interventionPeople=data.people||[];cache.interventionEvents=data.events||[];cache.interventionError=null;
+ }catch(e){cache.interventionError=e.message||"Intervenimet nuk u lexuan.";}
+ const person=id=>cache.interventionPeople.find(p=>p.id===id)?.full_name||"—";
+ const renderList=()=>{
+  const term=($("interventionSearch")?.value||"").trim().toLocaleLowerCase("sq-AL"),status=$("interventionStatus")?.value||"all";
+  const rows=cache.interventions.filter(t=>(status==="all"||t.status===status)&&(!term||[t.customer_name,t.location,t.reference,t.problem,t.work_done].some(x=>String(x||"").toLocaleLowerCase("sq-AL").includes(term))));
+  if(cache.interventionError){list.innerHTML='<div class="card">'+msg(cache.interventionError,"error")+'</div>';return;}
+  if(!rows.length){list.innerHTML='<div class="card empty">Nuk ka intervenime për këtë kërkim.</div>';return;}
+  list.innerHTML=rows.map(t=>{
+   const closed=t.status==="closed",claimer=person(t.claimed_by),creator=person(t.created_by),closer=person(t.closed_by);
+   const events=cache.interventionEvents.filter(e=>e.ticket_id===t.id);
+   const eventHtml=events.map(e=>'<div class="small muted">'+new Date(e.created_at).toLocaleString("sq-AL")+' · '+esc(({created:"U hap",claimed:"U mor përsipër",closed:"U rregullua",reopened:"U rihap"}[e.event_type]||e.event_type))+' · '+esc(person(e.actor_id))+'</div>').join("");
+   const workerAction=!admin()&&!closed?(t.claimed_by===session.user.id?'<button class="primary" type="button" data-intervention-close="'+esc(t.id)+'">Plotëso punën dhe mbyll tiketën</button>':(!t.claimed_by?'<button type="button" data-intervention-claim="'+esc(t.id)+'">Merr përsipër</button>':'<span class="pill amber">Në punë: '+esc(claimer)+'</span>')):"";
+   const adminAction=admin()&&closed?'<button type="button" data-intervention-reopen="'+esc(t.id)+'">Rihap tiketën</button>':"";
+   return '<article class="card" style="border:1px solid '+(closed?'#16884b':'#c51d32')+'"><div class="row" style="justify-content:space-between"><h3 style="margin:0;color:'+(closed?'#49d887':'#ff6b78')+'">'+esc(t.customer_name)+'</h3><span class="pill '+(closed?'green':'red')+'">'+(closed?'✓ E rregulluar':'● E hapur')+'</span></div><p class="small muted">📍 '+esc(t.location)+' · Nr: '+esc(t.reference)+(t.phone?' · Tel: '+esc(t.phone):'')+'</p><p><b>Problemi:</b> '+esc(t.problem)+'</p>'+(closed?'<div class="notice success"><b>Çfarë u punua:</b><div style="white-space:pre-wrap">'+esc(t.work_done)+'</div><div class="small" style="margin-top:8px">Shpenzime: <b>'+Number(t.expenses||0).toLocaleString("sq-AL",{minimumFractionDigits:2,maximumFractionDigits:2})+' €</b> · Mbylli: '+esc(closer)+' · '+(t.closed_at?new Date(t.closed_at).toLocaleString("sq-AL"):"")+'</div></div>':'<div class="small muted">Hapi: '+esc(creator)+' · '+new Date(t.created_at).toLocaleString("sq-AL")+(t.claimed_by?' · E mori: '+esc(claimer):'')+'</div>')+'<details style="margin-top:10px"><summary style="cursor:pointer">Historiku i tiketës ('+events.length+')</summary><div style="padding:10px 0">'+eventHtml+'</div></details><div class="actions" style="margin-top:12px">'+workerAction+adminAction+'</div></article>';
+  }).join("");
+ };
+ renderList();
+ $("interventionSearch").addEventListener("input",renderList);$("interventionStatus").addEventListener("change",renderList);
+ if(admin())$("interventionNewBtn").addEventListener("click",()=>{
+  createRoot.innerHTML='<div class="card"><h3>Hap tiketë të re</h3><form id="interventionCreateForm" class="formgrid"><div class="field"><label>Emri i klientit *</label><input name="customer_name" required maxlength="200"></div><div class="field"><label>Vendi / adresa *</label><input name="location" required maxlength="400"></div><div class="field"><label>Numri / referenca *</label><input name="reference" required maxlength="120" placeholder="Numër klienti ose kontaktues"></div><div class="field"><label>Telefoni</label><input name="phone" maxlength="60"></div><div class="field full"><label>Problemi i raportuar *</label><textarea name="problem" required minlength="3" maxlength="4000"></textarea></div><div class="field full"><button class="primary" type="submit">Hap intervenimin</button></div></form></div>';
+  $("interventionCreateForm").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector("button[type=submit]");button.disabled=true;try{const values=Object.fromEntries(new FormData(form));await interventionApi({action:"create",...values});await renderInterventions();}catch(err){alert(err.message||"Tiketa nuk u krijua.");button.disabled=false;}});
+ });
+ list.addEventListener("click",async e=>{
+  const claim=e.target.closest("[data-intervention-claim]"),close=e.target.closest("[data-intervention-close]"),reopen=e.target.closest("[data-intervention-reopen]");
+  try{
+   if(claim){claim.disabled=true;await interventionApi({action:"claim",ticket_id:claim.dataset.interventionClaim});}
+   else if(close){const t=cache.interventions.find(x=>x.id===close.dataset.interventionClose);if(!t)return;const work=prompt("Shkruaj saktë çfarë është punuar te klienti:");if(!work||work.trim().length<3)return;const expense=prompt("Shpenzimet në euro (shkruaj 0 nëse nuk ka):","0");if(expense===null)return;await interventionApi({action:"close",ticket_id:t.id,customer_name:t.customer_name,work_done:work,expenses:expense});}
+   else if(reopen){if(!confirm("A dëshiron ta rihapësh këtë tiketë?"))return;await interventionApi({action:"reopen",ticket_id:reopen.dataset.interventionReopen});}
+   else return;
+   await renderInterventions();
+  }catch(err){alert(err.message||"Veprimi nuk u krye.");}
+ });
 }
 
 async function priorityApi(payload){
@@ -1056,7 +1108,6 @@ async function render(){
    '<div class="card"><h3>Mirë se erdhe, '+esc(profile.full_name||session.user.email)+'</h3><p class="muted">'+(admin()?"Menaxho projektet, katalogun, punëtorët dhe miratimin e raporteve.":"Zgjidh projektin dhe pozicionet e realizuara për raportin ditor.")+'</p><button class="primary" onclick="go(\'reports\')">Hap raportet e punës</button></div>'+
 
    '<div id="directorNoticesPanel"></div>'+
-   (!admin()?workerPriorityPanelHtml():"")+
    "";
   if(dashboardRefreshTimer)clearInterval(dashboardRefreshTimer);
   // Keep both administrator and worker dashboards synchronized with server-side changes.
@@ -1065,10 +1116,9 @@ async function render(){
   dashboardRefreshTimer=setInterval(()=>{
    if(page==="dashboard"&&!$("directorNoticeCreate"))refresh().catch(e=>console.error("[EVO dashboard refresh]",e));
   },30000);
-  if(!admin())bindPriorityTaskToggles(v);
   loadDirectorNotices();
- }else if(page==="priorities"){
-  renderPriorityTasks();
+ }else if(page==="interventions"){
+  await renderInterventions();
  }else if(page==="installations"){
   renderInstallations();
  }else if(page==="materials"){
