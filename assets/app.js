@@ -906,12 +906,13 @@ async function renderGponPage(){
     if(/pajisje ankoruese per flet|\b(?:kapse\s*flat|fundore)\b/.test(identity))return "PAJISJE ANKORUESE PËR FLET";
     if(/\b(?:xhunt|xhunte)\b/.test(identity))return fiber?("XHUNT "+fiber+"F"):"XHUNT";
     if(/\bsplitter\b|\bspliter\b/.test(identity))return "SPLITER";
-    if(/\bfdb\b|\bf\s*\.?d\s*\.?b\b|\bftb\s*1x8\b|16\s*fije.*(?:kuti|shperndar|distribut)|(?:kuti|shperndar|distribut).*16\s*fije/.test(identity+" "+raw))return "FDB";
+    if(/\bfdb\b|\bf\s*\.?d\s*\.?b\b|\bftb\s*1x8\b|1x8.{0,30}sc\s*\/\s*upc|kuti\s+shperndares.{0,80}spliter\s+te\s+integruar|16\s*fije.*(?:kuti|shperndar|distribut)|(?:kuti|shperndar|distribut).*16\s*fije/.test(identity+" "+raw))return "FDB";
     if(/gjetja.*pastrimi.*puset|pastrimi.*puset/.test(identity))return "PASTRIMI I PUSETEVE";
     // Legacy generic 12F optical-cable labels in GPON reports are FLET 12F, not an unspecified cable type. Apply this rule to every report before aggregation.
     if(/\bkabllo(?:\s+optike)?\s+12\s*(?:f|fije|fib(?:er|re))\b/.test(identity))return "Flet 12F";
     if(/\bkabllo optike 12f\b/.test(identity))return "Flet 12F";
     if(/\b(?:flet|flat)\b/.test(identity))return fiber?("Flet "+fiber+"F"):"Flet (lloji për verifikim)";
+    if(/\bkabllo optike 72f\b/.test(identity))return "ADSS 72F";
     if(/\badss\b/.test(identity)||(/kabllot optike ajrore adss/.test(raw)&&fiber))return fiber==="18"?"ADSS (kapaciteti për verifikim)":fiber?("ADSS "+fiber+"F"):"ADSS (lloji për verifikim)";
     if(/\bkaset(?:e|a)?\b/.test(identity))return "Kasetë";
     return String(item.position_name||item.position_code||"Pozicion pa emër").trim().replace(/\s+/g," ");
@@ -1117,9 +1118,8 @@ async function openGponExpansion(projectId){
   const meters=done.filter(x=>x.category==="cable"&&x.unit==="m").reduce((n,x)=>n+Number(x.quantity||0),0);
   const joints=done.filter(x=>x.category==="joint").reduce((n,x)=>n+Number(x.quantity||0),0);
   const fibers=done.filter(x=>x.category==="splice").reduce((n,x)=>n+Number(x.quantity||0),0);
-  const ftbs=done.filter(x=>x.category==="ftb").reduce((n,x)=>n+Number(x.quantity||0),0);
   const fdbs=done.filter(x=>x.category==="fdb").reduce((n,x)=>n+Number(x.quantity||0),0);
-  const pending=gponExpansionRecords.filter(x=>x.status!=="completed").length;
+  const fdbs=done.filter(x=>x.category==="fdb"||x.category==="ftb").reduce((n,x)=>n+Number(x.quantity||0),0);
   const fmt=n=>Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:3});
   root.innerHTML=
    '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0">Rahovica – Zgjerimi GPON</h2><p class="small muted" style="margin:6px 0 0">Evidencë e rrjetit GPON · vetëm punime infrastrukture dhe rrjeti</p></div><button type="button" onclick="go(\'projects\')">Kthehu te projektet</button></div>'+
@@ -1128,7 +1128,6 @@ async function openGponExpansion(projectId){
    '<div class="card" style="margin:0"><div class="small muted">Xhunta</div><h2>'+fmt(joints)+'</h2></div>'+
    '<div class="card" style="margin:0"><div class="small muted">Fije të spajsuara</div><h2>'+fmt(fibers)+'</h2></div>'+
    '<div class="card" style="margin:0"><div class="small muted">FTB 1x8</div><h2>'+fmt(ftbs)+'</h2></div>'+
-   '<div class="card" style="margin:0"><div class="small muted">FDB të konfirmuara</div><h2>'+fmt(fdbs)+'</h2></div>'+
    '<div class="card" style="margin:0"><div class="small muted">Në pritje / verifikim</div><h2>'+fmt(pending)+'</h2></div></div>'+
    '<div class="notice" style="margin-top:14px">Nuk përfshihen instalimet e klientëve, Drop, Dakoni apo punët e projekteve të tjera. Flet 4F nuk ka metrazh të konfirmuar në eksportin e bisedës.</div></div>'+
    '<div class="card"><div class="row" style="justify-content:space-between;align-items:end;flex-wrap:wrap"><div class="field" style="min-width:180px;flex:1"><label for="gponCategoryFilter">Kategoria</label><select id="gponCategoryFilter"><option value="all">Të gjitha kategoritë</option>'+Object.keys(labels).map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join("")+'</select></div><div class="field" style="min-width:220px;flex:2"><label for="gponSearch">Kërko lokacionin / punimin</label><input id="gponSearch" type="search" placeholder="p.sh. ADSS, Talinoc, 72F…"></div><div class="small muted" id="gponCount"></div></div>'+
