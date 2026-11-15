@@ -1109,6 +1109,7 @@ async function openGponExpansion(projectId){
  const root=$("projectWorkPanel"),project=cache.projects.find(p=>p.id===projectId);
  if(!root||!project)return;
  root.innerHTML='<div class="card"><p class="muted">Duke ngarkuar evidencën GPON…</p></div>';
+ root.scrollIntoView({behavior:"smooth",block:"start"});
  try{
   const {data,error}=await db.from("evo_gpon_expansion_records").select("*").eq("project_id",projectId).order("work_date",{ascending:false}).order("category",{ascending:true});
   if(error)throw error;
@@ -1153,6 +1154,7 @@ async function openProjectWork(projectId){
  const root=$("projectWorkPanel"),project=cache.projects.find(p=>p.id===projectId);if(!root||!project)return;
  if(String(project.name||"").toLocaleLowerCase("sq").includes("zgjerimi gpon")){return go("gpon");}if(/\bgpon\b/i.test(String(project.name||""))){return openGponExpansion(projectId);}
  root.innerHTML='<div class="card"><p class="muted">Duke ngarkuar pozicionet…</p></div>';
+ root.scrollIntoView({behavior:"smooth",block:"start"});
  try{
   const [a,b]=await Promise.all([db.from("project_positions").select("*").eq("project_id",projectId).order("sort_order"),db.from("project_work_entries").select("*").eq("project_id",projectId).order("work_date",{ascending:false})]);if(a.error)throw a.error;if(b.error)throw b.error;
   const ps=a.data||[],es=b.data||[];let prices=[];if(admin()&&ps.length){const x=await db.from("project_position_prices").select("*").in("project_position_id",ps.map(p=>p.id));if(x.error)throw x.error;prices=x.data||[]}
