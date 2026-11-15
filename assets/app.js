@@ -908,6 +908,8 @@ async function renderGponPage(){
     if(/\bsplitter\b|\bspliter\b/.test(identity))return "SPLITER";
     if(/\bfdb\b|\bf\s*\.?d\s*\.?b\b|\bftb\s*1x8\b|16\s*fije.*(?:kuti|shperndar|distribut)|(?:kuti|shperndar|distribut).*16\s*fije/.test(identity+" "+raw))return "FDB";
     if(/gjetja.*pastrimi.*puset|pastrimi.*puset/.test(identity))return "PASTRIMI I PUSETEVE";
+    // Legacy generic 12F optical-cable labels in GPON reports are FLET 12F, not an unspecified cable type. Apply this rule to every report before aggregation.
+    if(/\bkabllo(?:\s+optike)?\s+12\s*(?:f|fije|fib(?:er|re))\b/.test(identity))return "Flet 12F";
     if(/\b(?:flet|flat)\b/.test(identity))return fiber?("Flet "+fiber+"F"):"Flet (lloji për verifikim)";
     if(/\badss\b/.test(identity)||(/kabllot optike ajrore adss/.test(raw)&&fiber))return fiber==="18"?"ADSS 24F":fiber?("ADSS "+fiber+"F"):"ADSS (lloji për verifikim)";
     if(/\bkaset(?:e|a)?\b/.test(identity))return "Kasetë";
