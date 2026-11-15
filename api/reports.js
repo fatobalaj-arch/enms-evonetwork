@@ -156,6 +156,13 @@ async function submitHandler(req, res) {
       return res.status(400).json({ error: "Projekti '" + (project.name || "") + "' është joaktiv. Administratori duhet ta aktivizojë." });
     }
 
+    // This building-only catalog item must never be accepted on unrelated projects.
+    const residentialCassettePositionId = "52be6fb6-f7ac-410e-8312-59f9e463719f";
+    const residentialProjectId = "e380332b-917e-4ceb-8391-b05b2b582f69";
+    if (projectId !== residentialProjectId && cleanItems.some(item => item.position_id === residentialCassettePositionId)) {
+      return res.status(400).json({ error: "Pozicioni KASETAT SPAJUSE NË KATE lejohet vetëm në projektin Objektet banesore – Faza 3." });
+    }
+
     const positionIds = [...new Set(cleanItems.map(item => item.position_id))];
     const { data: positions, error: positionsError } = await admin
       .from("work_positions").select("id,is_active").in("id", positionIds);
