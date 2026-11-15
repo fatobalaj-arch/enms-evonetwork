@@ -77,6 +77,25 @@ module.exports=async function(req,res){
    await admin.from("evo_gpon_report_events").insert({report_id:r.id,actor_id:a.user.id,action:"submitted",note:"Raporti u dorëzua."});
    return res.status(201).json({ok:true,report_id:r.id});
   }
+  if(action==="classify"){
+   if(!isAdmin)return res.status(403).json({error:"Vetëm administratori mund të verifikojë pozicionet."});
+   const itemId=String(body.item_id||""),positionId=String(body.position_id||"");
+   if(!UUID.test(itemId)||!UUID.test(positionId))return res.status(400).json({error:"Pozicioni ose evidenca nuk është valide."});
+   const {data:item,error:itemErr}=await admin.from("evo_gpon_report_items").select("id,report_id,position_id,position_code,position_name,category,unit,quantity").eq("id",itemId).maybeSingle();
+   if(itemErr||!item)return res.status(404).json({error:"Evidenca nuk u gjet."});
+   const {data:report,error:reportErr}=await admin.from("evo_gpon_reports").select("id,project_id,status").eq("id",item.report_id).eq("project_id",project.id).maybeSingle();
+   if(reportErr||!report)return res.status(404).json({error:"Raporti nuk i përket këtij projekti."});
+   if(!["submitted","returned"].includes(report.status))return res.status(409).json({error:"Pozicioni nuk mund të ndryshohet pas aprovimit."});
+   const {data:position,error:positionErr}=await admin.from("project_positions").select("id,code,name,category,unit").eq("id",positionId).eq("project_id",project.id).eq("is_active",true).maybeSingle();
+   if(positionErr||!position)return res.status(404).json({error:"Pozicioni i zgjedhur nuk është në katalogun e Rahovicës."});
+   const before={position_id:item.position_id,position_code:item.position_code,position_name:item.position_name,category:item.category,unit:item.unit};
+   const after={position_id:position.id,position_code:position.code,position_name:position.name,category:position.category,unit:position.unit};
+   const {error:updateErr}=await admin.from("evo_gpon_report_items").update(after).eq("id",item.id).eq("report_id",report.id);
+   if(updateErr)return res.status(500).json({error:"Korrigjimi nuk u ruajt: "+updateErr.message});
+   const {error:eventErr}=await admin.from("evo_gpon_report_events").insert({report_id:report.id,actor_id:a.user.id,action:"position_verified",note:"Pozicioni u verifikua dhe u korrigjua: "+item.position_name+" → "+position.name,payload:{item_id:item.id,before,after,quantity:item.quantity}});
+   if(eventErr)return res.status(500).json({error:"Pozicioni u ndryshua, por evidenca e auditimit dështoi: "+eventErr.message});
+   return res.status(200).json({ok:true,item_id:item.id,position:after,quantity:item.quantity});
+  }
   if(action==="review"){
    if(!isAdmin)return res.status(403).json({error:"Vetëm administratori mund të aprovojë raportet."});
    const id=String(body.report_id||"");if(!UUID.test(id))return res.status(400).json({error:"Raporti nuk është valid."});
