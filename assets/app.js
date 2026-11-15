@@ -897,26 +897,26 @@ async function renderGponPage(){
   const data=await gponApi({action:"list"}),reports=data.reports||[],positions=data.positions||[];
   const statuses={submitted:"Në pritje",approved:"Aprovuar",returned:"Kthyer për korrigjim"};
   const quantitySummary=new Map();
-  for(const report of reports){
-   if(!["submitted","approved"].includes(report.status))continue;
-   for(const item of report.evo_gpon_report_items||[]){
-    let name=String(item.position_name||"").trim(),unit=String(item.unit||"").trim(),category=String(item.category||"").trim();
-    const fletMatch=/\b(?:flat|flet)\b/i.test(name)||/\b(?:flat|flet)\b/i.test(category);
-    if(fletMatch){name=name.replace(/\bflat\b/gi,"Flet").replace(/\bflet\b/gi,"Flet").replace(/\s+/g," ").trim();category="Flet";}
-    const key=[name.toLocaleLowerCase("sq-AL").replace(/\s+/g," "),category.toLocaleLowerCase("sq-AL").replace(/\s+/g," "),unit.toLocaleLowerCase("sq-AL")].join("|");
-    const line=quantitySummary.get(key)||{name,category,unit,reported:0,approved:0,value:0,missingPrice:false,reports:new Set()};
-    line.reported+=Number(item.quantity)||0;
-    if(report.status==="approved"){
-     const approved=Number(item.approved_quantity??0)||0,price=item.approved_unit_price??item.unit_price;
-     line.approved+=approved;
-     if(approved>0){if(price==null||price==="")line.missingPrice=true;else line.value+=approved*(Number(price)||0);}
+   for(const report of reports){
+    if(!["submitted","approved"].includes(report.status))continue;
+    for(const item of report.evo_gpon_report_items||[]){
+     let name=String(item.position_name||"").trim(),unit=String(item.unit||"").trim(),category=String(item.category||"").trim();
+     const fletMatch=/\b(?:flat|flet)\b/i.test(name)||/\b(?:flat|flet)\b/i.test(category)||/\b(?:flat|flet)\b/i.test(String(item.position_code||""));
+     if(fletMatch){name="Flet";category="Flet";}
+     const key=fletMatch?["flet",unit.toLocaleLowerCase("sq-AL")].join("|"):[name.toLocaleLowerCase("sq-AL").replace(/\s+/g," "),category.toLocaleLowerCase("sq-AL").replace(/\s+/g," "),unit.toLocaleLowerCase("sq-AL")].join("|");
+     const line=quantitySummary.get(key)||{name,category,unit,reported:0,approved:0,value:0,missingPrice:false,reports:new Set()};
+     line.reported+=Number(item.quantity)||0;
+     if(report.status==="approved"){
+      const approved=Number(item.approved_quantity??0)||0,price=item.approved_unit_price??item.unit_price;
+      line.approved+=approved;
+      if(approved>0){if(price==null||price==="")line.missingPrice=true;else line.value+=approved*(Number(price)||0);}
+     }
+     line.reports.add(report.id);
+     quantitySummary.set(key,line);
     }
-    line.reports.add(report.id);
-    quantitySummary.set(key,line);
    }
-  }
-  const summaryRows=[...quantitySummary.values()].sort((x,y)=>(x.category||"").localeCompare(y.category||"","sq")||x.name.localeCompare(y.name,"sq"));
-  const fmtQty=n=>Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:3});
+   const summaryRows=[...quantitySummary.values()].sort((x,y)=>(x.category||"").localeCompare(y.category||"","sq")||x.name.localeCompare(y.name,"sq"));
+   const fmtQty=n=>Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:3});
   let html='<div class="grid"><div class="card"><div class="stat">'+reports.length+'</div><div class="statlabel">Raporte të dorëzuara</div></div><div class="card"><div class="stat">'+reports.filter(x=>x.status==="submitted").length+'</div><div class="statlabel">Në pritje të aprovimit</div></div><div class="card"><div class="stat">'+reports.filter(x=>x.status==="approved").length+'</div><div class="statlabel">Të aprovuara</div></div><div class="card"><div class="stat">'+(data.finalization?"Përfunduar":"Në vazhdim")+'</div><div class="statlabel">Kolaudimi final</div></div></div>';
   if(admin()){
    const approvedPositionCount=summaryRows.filter(x=>x.approved>0).length;
@@ -950,7 +950,15 @@ async function renderGponPage(){
   if(!reports.length)html+='<p class="muted">Ende nuk ka raporte të dorëzuara.</p>';
   for(const r of reports){
    html+='<article class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between"><div><b>'+esc(r.submitter_name)+'</b><div class="muted small">'+esc(r.report_date)+' · '+esc(r.location||"Lokacion i papërcaktuar")+'</div></div><span class="pill '+(r.status==="approved"?"green":r.status==="returned"?"red":"amber")+'">'+statuses[r.status]+'</span></div><p>'+esc(r.description||"")+'</p><div class="tablewrap"><table><thead><tr><th>Pozicioni / Burimi</th><th>Njësia</th><th>Sasia raportuar</th><th>Sasia e ofruar</th><th>Sasia e aprovuar</th><th>Çmimi</th></tr></thead><tbody>';
-   for(const it of r.evo_gpon_report_items||[])html+='<tr><td><b>'+esc(it.position_code?it.position_code+" · ":"")+esc(it.position_name)+'</b><div class="small muted" style="max-width:420px;white-space:normal">'+esc(it.note||"")+'</div></td><td>'+esc(it.unit)+'</td><td>'+Number(it.quantity)+'</td><td>'+(admin()&&r.status!=="approved"?'<input type="number" min="0" step="0.001" value="'+(it.offered_quantity??"")+'" data-gpon-offered="'+it.id+'" style="min-width:100px">':(it.offered_quantity??"—"))+'</td><td>'+(admin()&&r.status!=="approved"?'<input type="number" min="0" step="0.001" value="'+Number(it.approved_quantity??it.quantity)+'" data-gpon-qty="'+it.id+'" style="min-width:100px">':Number(it.approved_quantity??it.quantity))+'</td><td>'+(admin()&&r.status!=="approved"?'<input type="number" min="0" step="0.0001" value="'+(it.approved_unit_price??it.unit_price??"")+'" data-gpon-price="'+it.id+'" style="min-width:90px">':(it.approved_unit_price??it.unit_price??"—"))+'</td></tr>';
+   const reportItems=r.evo_gpon_report_items||[];
+   const fletTotals=new Map();
+   for(const it of reportItems){
+    const isFlet=/\b(?:flat|flet)\b/i.test(String(it.position_name||""))||/\b(?:flat|flet)\b/i.test(String(it.position_code||""))||/\b(?:flat|flet)\b/i.test(String(it.category||""));
+    if(isFlet){const unit=String(it.unit||"");const t=fletTotals.get(unit)||{reported:0,approved:0};t.reported+=Number(it.quantity)||0;t.approved+=Number(it.approved_quantity??it.quantity)||0;fletTotals.set(unit,t);}
+    const shownName=isFlet?"Flet":String(it.position_name||"");
+    html+='<tr><td><b>'+esc(it.position_code?it.position_code+" · ":"")+esc(shownName)+'</b><div class="small muted" style="max-width:420px;white-space:normal">'+esc(it.note||"")+'</div></td><td>'+esc(it.unit)+'</td><td>'+Number(it.quantity)+'</td><td>'+(admin()&&r.status!=="approved"?'<input type="number" min="0" step="0.001" value="'+(it.offered_quantity??"")+'" data-gpon-offered="'+it.id+'" style="min-width:100px">':(it.offered_quantity??"—"))+'</td><td>'+(admin()&&r.status!=="approved"?'<input type="number" min="0" step="0.001" value="'+Number(it.approved_quantity??it.quantity)+'" data-gpon-qty="'+it.id+'" style="min-width:100px">':Number(it.approved_quantity??it.quantity))+'</td><td>'+(admin()&&r.status!=="approved"?'<input type="number" min="0" step="0.0001" value="'+(it.approved_unit_price??it.unit_price??"")+'" data-gpon-price="'+it.id+'" style="min-width:90px">':(it.approved_unit_price??it.unit_price??"—"))+'</td></tr>';
+   }
+   for(const [unit,t] of fletTotals)html+='<tr class="gpon-total-row"><td><b>TOTALI FLET (Flet + Flat)</b></td><td>'+esc(unit)+'</td><td><b>'+t.reported.toLocaleString("sq-AL",{maximumFractionDigits:3})+'</b></td><td>—</td><td><b>'+t.approved.toLocaleString("sq-AL",{maximumFractionDigits:3})+'</b></td><td>—</td></tr>';
    html+='</tbody></table></div>';
    if(admin()&&r.status!=="approved")html+='<div class="row" style="margin-top:12px"><button type="button" class="primary" data-gpon-approve="'+r.id+'">Aprovo raportin</button><button type="button" data-gpon-return="'+r.id+'">Kthe për korrigjim</button></div>';
    if(r.review_note)html+='<p class="notice">'+esc(r.review_note)+'</p>';
