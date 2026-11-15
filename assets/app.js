@@ -899,6 +899,7 @@ async function renderGponPage(){
   const quantitySummary=new Map();
    const normalizeGponProduct=(item)=>{
     const raw=[item.position_code,item.position_name,item.category].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
+    if(/spl[ae]is|spaj(?:sim|sime)|splice|splicing/.test(raw))return "Splaisime";
     const fiber=(raw.match(/\b(\d{1,3})\s*(?:fije|f|fib(?:er|re))\b/)||raw.match(/\b(?:flet|flat|adss)\s*(\d{1,3})\b/)||[])[1];
     if(/\b(?:flet|flat)\b/.test(raw)){
      return fiber?("Flet "+fiber+"F"):"Flet (lloji për verifikim)";
@@ -913,7 +914,7 @@ async function renderGponPage(){
    for(const report of reports){
     if(!["submitted","approved"].includes(report.status))continue;
     for(const item of report.evo_gpon_report_items||[]){
-     const name=normalizeGponProduct(item),unit=String(item.unit||"").trim(),category=String(item.category||"").trim();
+     const name=normalizeGponProduct(item),unit=String(item.unit||"").trim(),rawCategory=String(item.category||"").trim(),category=name==="Splaisime"?"Splaisime":/^Flet /.test(name)?"Flet":rawCategory;
      const productKey=name.toLocaleLowerCase("sq-AL").replace(/\s+/g," ").trim();
      const key=[productKey,unit.toLocaleLowerCase("sq-AL")].join("|");
      const line=quantitySummary.get(key)||{name,category,unit,reported:0,approved:0,value:0,missingPrice:false,reports:new Set()};
@@ -932,21 +933,20 @@ async function renderGponPage(){
   let html='<div class="grid"><div class="card"><div class="stat">'+reports.length+'</div><div class="statlabel">Raporte të dorëzuara</div></div><div class="card"><div class="stat">'+reports.filter(x=>x.status==="submitted").length+'</div><div class="statlabel">Në pritje të aprovimit</div></div><div class="card"><div class="stat">'+reports.filter(x=>x.status==="approved").length+'</div><div class="statlabel">Të aprovuara</div></div><div class="card"><div class="stat">'+(data.finalization?"Përfunduar":"Në vazhdim")+'</div><div class="statlabel">Kolaudimi final</div></div></div>';
   if(admin()){
    const approvedPositionCount=summaryRows.filter(x=>x.approved>0).length;
-   html+='<div class="card gpon-position-summary"><h3>Përmbledhja totale e punimeve sipas pozicionit</h3><p class="muted">Sasitë mblidhen sipas përshkrimit, kategorisë dhe njësisë. Raportet e kthyera për korrigjim nuk përfshihen. Njësitë e ndryshme nuk mblidhen në një total të vetëm.</p><div class="grid gpon-summary-stats"><div class="card"><div class="stat">'+summaryRows.length+'</div><div class="statlabel">Pozicione të evidentuara</div></div><div class="card"><div class="stat">'+approvedPositionCount+'</div><div class="statlabel">Pozicione me sasi të aprovuar</div></div></div>';
+   html+='<div class="card gpon-position-summary"><h3>Përmbledhja totale e punimeve sipas pozicionit</h3><p class="muted">Sasitë mblidhen sipas produktit të standardizuar dhe njësisë në të gjitha raportet e dorëzuara ose aprovuara. Emërtimet e ndryshme të splaisimeve bashkohen te Splaisime. Raportet e kthyera për korrigjim përjashtohen.</p><div class="grid gpon-summary-stats"><div class="card"><div class="stat">'+summaryRows.length+'</div><div class="statlabel">Pozicione të evidentuara</div></div><div class="card"><div class="stat">'+approvedPositionCount+'</div><div class="statlabel">Pozicione me sasi të aprovuar</div></div></div>';
    if(summaryRows.length){
     const fletRows=summaryRows.filter(x=>x.category==="Flet"),otherRows=summaryRows.filter(x=>x.category!=="Flet");
     const renderSummaryTable=(rows,withTotal=false)=>{
      if(!rows.length)return "";
      let out='<div class="tablewrap gpon-summary-table"><table class="gpon-summary-grid"><thead><tr><th>Përshkrimi i pozicionit</th><th>Rubrika</th><th>Njësia</th><th>Sasia totale e raportuar</th><th>Sasia e aprovuar</th><th>Vlera e aprovuar (€)</th><th>Raporte</th></tr></thead><tbody>';
      for(const x of rows)out+='<tr><td data-label="Pozicioni"><b>'+esc(x.name)+'</b></td><td data-label="Rubrika">'+esc(x.category||"—")+'</td><td data-label="Njësia">'+esc(x.unit)+'</td><td data-label="Sasia e raportuar">'+fmtQty(x.reported)+'</td><td data-label="Sasia e aprovuar"><b>'+fmtQty(x.approved)+'</b></td><td data-label="Vlera e aprovuar (€)">'+(x.missingPrice?'Çmimi mungon':x.value.toLocaleString('sq-AL',{minimumFractionDigits:2,maximumFractionDigits:2}))+'</td><td data-label="Raporte">'+x.reports.size+'</td></tr>';
-     if(withTotal)for(const unit of [...new Set(rows.map(x=>x.unit))]){
-      const same=rows.filter(x=>x.unit===unit),reported=same.reduce((n,x)=>n+x.reported,0),approved=same.reduce((n,x)=>n+x.approved,0),value=same.reduce((n,x)=>n+x.value,0),missing=same.some(x=>x.missingPrice&&x.approved>0);
-      out+='<tr class="gpon-total-row"><td><b>SASIA TOTALE FLET</b></td><td>Flet</td><td>'+esc(unit)+'</td><td><b>'+fmtQty(reported)+'</b></td><td><b>'+fmtQty(approved)+'</b></td><td><b>'+(missing?'Çmimi mungon':value.toLocaleString('sq-AL',{minimumFractionDigits:2,maximumFractionDigits:2}))+'</b></td><td>—</td></tr>';
+     if(withTotal)for(const x of rows){
+      out+='<tr class="gpon-total-row"><td><b>TOTALI · '+esc(x.name)+'</b></td><td>'+esc(x.category||"—")+'</td><td>'+esc(x.unit)+'</td><td><b>'+fmtQty(x.reported)+'</b></td><td><b>'+fmtQty(x.approved)+'</b></td><td><b>'+(x.missingPrice?'Çmimi mungon':x.value.toLocaleString('sq-AL',{minimumFractionDigits:2,maximumFractionDigits:2}))+'</b></td><td>'+x.reports.size+'</td></tr>';
      }
      return out+'</tbody></table></div>';
     };
     if(fletRows.length)html+='<h3>Rubrika: Flet</h3><p class="muted">Emërtimet “Flet” dhe “Flat” vendosen në një rubrikë. Sasitë totale llogariten veçmas sipas njësisë.</p>'+renderSummaryTable(fletRows,true);
-    if(otherRows.length)html+='<h3>Pozicionet e tjera</h3>'+renderSummaryTable(otherRows,false);
+    if(otherRows.length)html+='<h3>Pozicionet e tjera</h3>'+renderSummaryTable(otherRows,true);
    }else html+='<p class="muted">Sasitë do të shfaqen pasi të dorëzohet raporti i parë.</p>';
 
    html+='</div>';
