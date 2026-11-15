@@ -1118,6 +1118,31 @@ async function render(){
 
 
 let gponExpansionRecords=[];
+async function renderProjectDailyReports(projectId,root){
+ const {data:reports,error}=await db.from("work_reports").select("id,worker_id,project_id,report_date,description,status,review_note,created_at").eq("project_id",projectId).order("report_date",{ascending:false}).order("created_at",{ascending:false});
+ if(error)throw error;
+ const list=reports||[],ids=list.map(x=>x.id);
+ let items=[],positions=[];
+ if(ids.length){
+  const [ir,pr]=await Promise.all([
+   db.from("work_report_items").select("report_id,position_id,quantity,unit,description").in("report_id",ids),
+   db.from("work_positions").select("id,name,unit").eq("is_active",true)
+  ]);
+  if(ir.error)throw ir.error;if(pr.error)throw pr.error;
+  items=ir.data||[];positions=pr.data||[];
+ }
+ const pm=new Map(positions.map(p=>[p.id,p]));
+ const statusLabel={submitted:"Në pritje",approved:"Aprovuar",returned:"Kthyer për korrigjim"};
+ const cards=list.map(report=>{
+  const worker=cache.profiles.find(p=>p.id===report.worker_id);
+  const detail=items.filter(x=>x.report_id===report.id).map(x=>{
+   const p=pm.get(x.position_id);
+   return '<li>'+esc(p?.name||"Pozicion")+' — '+Number(x.quantity||0).toLocaleString("sq-AL",{maximumFractionDigits:3})+' '+esc(x.unit||p?.unit||"")+(x.description?' · '+esc(x.description):"")+'</li>';
+  }).join("");
+  return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(report.report_date)+'</b><span class="pill">'+esc(statusLabel[report.status]||report.status||"Pa status")+'</span></div><div class="small muted">'+esc(worker?.full_name||worker?.email||"Punëtor")+'</div>'+(report.description?'<p>'+esc(report.description)+'</p>':"")+(detail?'<ul>'+detail+'</ul>':'<p class="small muted">Pa pozicione të regjistruara.</p>')+(report.review_note?'<p class="small muted">Shënim i administratorit: '+esc(report.review_note)+'</p>':"")+'</article>';
+ }).join("");
+ root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Raportet ditore nga terreni</h3><p class="small muted">Shfaqen vetëm raportet e dërguara për këtë projekt.</p>'+(cards||'<p class="muted">Nuk ka ende raporte ditore për këtë projekt.</p>')+'</section>');
+}
 async function openGponExpansion(projectId){
  if(!admin()){alert("Evidenca e zgjerimit GPON është vetëm për administratorin.");return}
  const root=$("projectWorkPanel"),project=cache.projects.find(p=>p.id===projectId);
@@ -1159,6 +1184,7 @@ async function openGponExpansion(projectId){
   $("gponCategoryFilter").onchange=draw;
   $("gponSearch").oninput=draw;
   draw();
+  await renderProjectDailyReports(projectId,root);
  }catch(error){
   root.innerHTML='<div class="card">'+msg("Evidenca GPON nuk u ngarkua: "+(error?.message||String(error)),"error")+'<button type="button" onclick="openGponExpansion(\''+projectId+'\')">Provo përsëri</button></div>';
  }
@@ -1178,6 +1204,7 @@ async function openProjectWork(projectId){
   if(!admin()&&project.status==="active"&&active.length)root.insertAdjacentHTML("beforeend",'<div class="card"><h3>Regjistro punën e kryer</h3><form id="projectEntryForm" class="formgrid"><div class="field full"><label>Pozicioni</label><select name="position" required>'+active.map(p=>'<option value="'+p.id+'">'+esc((p.code?p.code+" · ":"")+p.name+" ("+(p.unit||"cope")+")")+'</option>').join("")+'</select></div><div class="field"><label>Sasia</label><input name="quantity" type="number" min=".001" step=".001" required></div><div class="field"><label>Lokacioni / objekti</label><input name="location"></div><div class="field full"><label>Shënim</label><textarea name="note"></textarea></div><button class="primary">Dërgo realizimin</button></form></div>');
   const total=es.reduce((n,e)=>n+(pm.has(e.project_position_id)?Number(e.quantity)*Number(pm.get(e.project_position_id).unit_price):0),0);
   root.insertAdjacentHTML("beforeend",'<div class="card"><h3>Realizimet e regjistruara</h3>'+(admin()?'<b>Vlera totale: '+total.toFixed(2)+' €</b>':"")+'<div class="tablewrap"><table><thead><tr><th>Data</th><th>Pozicioni</th><th>Sasia</th><th>Lokacioni</th><th>Punëtori</th><th>Shënim</th>'+(admin()?"<th>Çmimi</th><th>Vlera</th>":"")+'</tr></thead><tbody>'+es.map(e=>{const p=ps.find(x=>x.id===e.project_position_id),w=cache.profiles.find(x=>x.id===e.worker_id),price=pm.get(e.project_position_id);return '<tr><td>'+esc(e.work_date)+'</td><td>'+esc(p?.name||"—")+'</td><td>'+fmt(e.quantity)+' '+esc(p?.unit||"")+'</td><td>'+esc(e.location||"—")+'</td><td>'+esc(w?.full_name||w?.email||"Punëtor")+'</td><td>'+esc(e.note||"—")+'</td>'+(admin()?'<td>'+fmt(price?.unit_price)+' €</td><td>'+(price?(Number(e.quantity)*Number(price.unit_price)).toFixed(2)+" €":"—")+'</td>':"")+'</tr>'}).join("")+'</tbody></table></div></div>');
+  await renderProjectDailyReports(projectId,root);
   if(admin())$("projectPosForm").onsubmit=async e=>{e.preventDefault();const d=new FormData(e.currentTarget),name=String(d.get("name")||"").trim(),qtyRaw=String(d.get("qty")||"").trim(),priceRaw=String(d.get("price")||"0").trim(),qty=qtyRaw===""?null:Number(qtyRaw),price=Number(priceRaw);if(name.length<2||(qty!==null&&(!Number.isFinite(qty)||qty<0))||!Number.isFinite(price)||price<0){alert("Kontrollo përshkrimin, sasinë dhe çmimin. Vlerat numerike nuk mund të jenë negative.");return}let positionId=null;try{const {data,error}=await db.from("project_positions").insert({project_id:projectId,code:String(d.get("code")||"").trim()||null,name,category:String(d.get("category")||"").trim()||null,unit:String(d.get("unit")||"cope").trim()||"cope",planned_quantity:qty}).select("id").single();if(error)throw error;positionId=data.id;const {error:pe}=await db.from("project_position_prices").insert({project_position_id:positionId,unit_price:price,updated_by:session.user.id});if(pe){await db.from("project_positions").delete().eq("id",positionId);throw pe}await openProjectWork(projectId)}catch(x){alert(x.message||"Pozicioni nuk u ruajt.")}};
   if($("projectEntryForm"))$("projectEntryForm").onsubmit=async e=>{e.preventDefault();const d=new FormData(e.currentTarget);try{const {error}=await db.from("project_work_entries").insert({project_id:projectId,project_position_id:String(d.get("position")),quantity:Number(d.get("quantity")),location:String(d.get("location")||"").trim()||null,note:String(d.get("note")||"").trim()||null});if(error)throw error;await openProjectWork(projectId);alert("Realizimi u regjistrua.")}catch(x){alert(x.message)}};
  }catch(x){root.innerHTML='<div class="card">'+msg("Gabim: "+x.message,"error")+'</div>'}
