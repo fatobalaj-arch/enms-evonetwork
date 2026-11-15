@@ -238,7 +238,16 @@ async function renderInterventions(){
   const claim=e.target.closest("[data-intervention-claim]"),close=e.target.closest("[data-intervention-close]"),reopen=e.target.closest("[data-intervention-reopen]");
   try{
    if(claim){claim.disabled=true;await interventionApi({action:"claim",ticket_id:claim.dataset.interventionClaim});}
-   else if(close){const t=cache.interventions.find(x=>x.id===close.dataset.interventionClose);if(!t)return;const work=prompt("Shkruaj saktë çfarë është punuar te klienti:");if(!work||work.trim().length<3)return;const expense=prompt("Shpenzimet në euro (shkruaj 0 nëse nuk ka):","0");if(expense===null)return;await interventionApi({action:"close",ticket_id:t.id,customer_name:t.customer_name,work_done:work,expenses:expense});}
+   else if(close){
+    const t=cache.interventions.find(x=>x.id===close.dataset.interventionClose);if(!t)return;
+    const article=close.closest("article");if(!article)return;
+    const prior=article.querySelector("[data-intervention-close-form]");if(prior){prior.remove();return;}
+    const formRoot=document.createElement("div");formRoot.dataset.interventionCloseForm="true";
+    formRoot.innerHTML='<div class="notice"><form class="formgrid" data-close-ticket-form><div class="field full"><label>Emri i klientit</label><input name="customer_name" required maxlength="200" value="'+esc(t.customer_name)+'"></div><div class="field full"><label>Çfarë është punuar? *</label><textarea name="work_done" required minlength="3" maxlength="4000" placeholder="Përshkruaj ndërhyrjen dhe zgjidhjen..."></textarea></div><div class="field"><label>Shpenzimet (€) *</label><input name="expenses" type="number" min="0" step="0.01" value="0" required></div><div class="field full"><button class="primary" type="submit">Ruaj raportin dhe mbyll tiketën</button></div></form></div>';
+    article.appendChild(formRoot);
+    formRoot.querySelector("form").addEventListener("submit",async ev=>{ev.preventDefault();const form=ev.currentTarget,values=Object.fromEntries(new FormData(form)),submit=form.querySelector("button[type=submit]");submit.disabled=true;try{await interventionApi({action:"close",ticket_id:t.id,...values});await renderInterventions();}catch(err){alert(err.message||"Tiketa nuk u mbyll.");submit.disabled=false;}});
+    return;
+   }
    else if(reopen){if(!confirm("A dëshiron ta rihapësh këtë tiketë?"))return;await interventionApi({action:"reopen",ticket_id:reopen.dataset.interventionReopen});}
    else return;
    await renderInterventions();
