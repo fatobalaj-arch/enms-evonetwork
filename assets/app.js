@@ -925,7 +925,7 @@ async function renderGponPage(){
     for(const item of report.evo_gpon_report_items||[]){
      const sourceLabel=[item.position_code,item.position_name,item.category].filter(Boolean).join(" ").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL");
      if(/splitter|spliter/.test(sourceLabel)&&/test|testim|testu/.test(sourceLabel))continue;
-     const name=normalizeGponProduct(item),unit=normalizeGponUnit(item.unit),rawCategory=String(item.category||"").trim(),category=name==="Splaisime"?"Spajsime":/^XHUNT(?: |$)/.test(name)?"XHUNT":/^Flet /.test(name)?"Flet":/^ADSS /.test(name)?"Kabllo":name==="FDB"?"FDB":name==="SPLITER"?"SPLITER":name==="PAJISJE ANKORUESE PËR FLET"?"Pajisje ankoruese për FLET":name==="PASTRIMI I PUSETEVE"?"Punë infrastrukturore":rawCategory;
+     const name=normalizeGponProduct(item),unit=normalizeGponUnit(item.unit),rawCategory=String(item.category||"").trim(),category=name==="Splaisime"?"Spajsime":/^XHUNT(?: |$)/.test(name)?"XHUNT":/^Flet /.test(name)?"Flet":/^ADSS /.test(name)?"Kabllo":name==="FDB"?"FDB":name==="SPLITER"?"SPLITER":name==="PAJISJE ANKORUESE ADSS"?"Pajisje ankoruese ADSS":name==="PAJISJE ANKORUESE PËR FLET"?"Pajisje ankoruese për FLET":name==="PASTRIMI I PUSETEVE"?"Punë infrastrukturore":rawCategory;
      const productKey=name.toLocaleLowerCase("sq-AL").replace(/\s+/g," ").trim();
      const key=[productKey,unit.toLocaleLowerCase("sq-AL")].join("|");
      const line=quantitySummary.get(key)||{name,category,unit,reported:0,approved:0,value:0,missingPrice:false,reports:new Set()};
