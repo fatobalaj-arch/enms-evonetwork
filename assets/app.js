@@ -893,7 +893,9 @@ async function gponApi(payload){
  return x;
 }
 async function renderGponPage(){
- const v=$("view");v.innerHTML=shell("Rahovica – Zgjerimi GPON","Raporte të veçanta nga terreni · Aprovim administrativ · Kolaudim final");
+ const v=$("view");v.innerHTML=shell("Rahovica – Zgjerimi GPON","Raporte të veçanta nga terreni · Aprovim administrativ · Kolaudim final",'<button type="button" id="gponManualRefresh">↻ Rifresko</button>');
+ const gponManualRefresh=$("gponManualRefresh");
+ if(gponManualRefresh)gponManualRefresh.onclick=async()=>{gponManualRefresh.disabled=true;gponManualRefresh.textContent="Duke rifreskuar…";try{await renderGponPage();}finally{const current=$("gponManualRefresh");if(current){current.disabled=false;current.textContent="↻ Rifresko";}}};
  try{
   const data=await gponApi({action:"list"}),reports=data.reports||[],positions=data.positions||[];
   let projectPriceRows=[];
@@ -1089,13 +1091,9 @@ async function render(){
    '<div id="directorNoticesPanel"></div>'+
    (!admin()?workerPriorityPanelHtml():"")+
    "";
-  if(dashboardRefreshTimer)clearInterval(dashboardRefreshTimer);
-  // Keep both administrator and worker dashboards synchronized with server-side changes.
-  // Do not refresh while the director is editing a notice, to preserve the draft.
-  if(dashboardRefreshTimer)clearInterval(dashboardRefreshTimer);
-  dashboardRefreshTimer=setInterval(()=>{
-   if(page==="dashboard"&&!$("directorNoticeCreate"))refresh().catch(e=>console.error("[EVO dashboard refresh]",e));
-  },30000);
+  // No background dashboard refresh: data changes only when the user requests a refresh
+  // or performs an action that explicitly reloads the relevant section.
+  if(dashboardRefreshTimer){clearInterval(dashboardRefreshTimer);dashboardRefreshTimer=null;}
   if(!admin())bindPriorityTaskToggles(v);
   loadDirectorNotices();
  }else if(page==="priorities"){
