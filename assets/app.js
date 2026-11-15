@@ -1120,6 +1120,7 @@ async function openGponExpansion(projectId){
   const fibers=done.filter(x=>x.category==="splice").reduce((n,x)=>n+Number(x.quantity||0),0);
   const fdbs=done.filter(x=>x.category==="fdb"||x.category==="ftb").reduce((n,x)=>n+Number(x.quantity||0),0);
   const equipmentCount=done.filter(x=>x.category==="equipment").reduce((n,x)=>n+Number(x.quantity||0),0);
+  const pending=gponExpansionRecords.filter(x=>x.status!=="completed").length;
   const fmt=n=>Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:3});
   root.innerHTML=
    '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0">Rahovica – Zgjerimi GPON</h2><p class="small muted" style="margin:6px 0 0">Evidencë e rrjetit GPON · vetëm punime infrastrukture dhe rrjeti</p></div><button type="button" onclick="go(\'projects\')">Kthehu te projektet</button></div>'+
