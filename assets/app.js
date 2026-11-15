@@ -165,6 +165,18 @@ async function refresh(){
    rows("projects"),rows("work_positions","name"),rows("work_reports","created_at"),rows("work_report_items")
   ]);
   cache.projects=projects;cache.positions=positions;cache.reports=reports;cache.items=items;
+  // GPON reports mirrored from work_reports carry source_report_id and must not be counted twice.
+  // Include only standalone GPON submissions that have no work_reports source record.
+  if(admin()){
+   const [gponReports,gponItems]=await Promise.all([rows("evo_gpon_reports","created_at"),rows("evo_gpon_report_items","created_at")]);
+   const standalone=gponReports.filter(r=>!r.source_report_id);
+   const standaloneIds=new Set(standalone.map(r=>r.id));
+   cache.reports=[...reports,...standalone.map(r=>({...r,worker_id:r.submitted_by,status:r.status}))];
+   cache.items=[...items,...gponItems.filter(i=>standaloneIds.has(i.report_id)).map(i=>({
+    ...i,quantity:i.approved_quantity??i.quantity,unit_price:i.approved_unit_price??i.unit_price,
+    description:i.position_name||i.note||"",unit:i.unit||"njësi"
+   }))];
+  }
   if(profile?.role==="worker"){try{localStorage.setItem("evo_report_options_v1:"+session.user.id,JSON.stringify({projects:projects.filter(p=>p.status==="active"),positions:positions.filter(p=>p.is_active!==false),saved_at:new Date().toISOString()}))}catch(_){} }
   if(admin()){
    const {data:authSession}=await db.auth.getSession();
@@ -681,7 +693,7 @@ function financeSummary(){
   const price=item.unit_price==null?null:Number(item.unit_price);
   if(price===null||!Number.isFinite(price)){
    unpriced++;unpricedQuantity+=Number(item.quantity)||0;
-   unpricedDetails.push({date:report?.report_date||"",project:project?.name||"Pa projekt",name:p?.name||item.description||"Pozicion pa emër",quantity:Number(item.quantity)||0,unit:item.unit||p?.unit||"njësi"});
+   unpricedDetails.push({date:report?.report_date||"",project:project?.name||"Pa projekt",name:positionName,quantity:Number(item.quantity)||0,unit:item.unit||p?.unit||"njësi"});
    if(report?.report_date)daily[report.report_date].unpriced++;
    continue;
   }
