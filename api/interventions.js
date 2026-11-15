@@ -16,11 +16,11 @@ module.exports=async function handler(req,res){
   if(pe||!profile||profile.is_active===false||!["admin","worker"].includes(profile.role))return send(res,403,{error:"Llogaria nuk është aktive."});
   const isAdmin=profile.role==="admin",uid=auth.user.id,b=req.body||{},action=clean(b.action,30);
   if(action==="list"){
-   const {data:tickets,error}=await db.from("evo_interventions").select("*").order("created_at",{ascending:false}).limit(2000);if(error)throw error;
-   const ids=[...new Set((tickets||[]).flatMap(t=>[t.created_by,t.claimed_by,t.closed_by]).filter(Boolean))];
+   const fetchAll=async(table)=>{const all=[],size=1000;for(let offset=0;offset<50000;offset+=size){const {data,error}=await db.from(table).select("*").order("created_at",{ascending:false}).order("id",{ascending:true}).range(offset,offset+size-1);if(error)throw error;all.push(...(data||[]));if(!data||data.length<size)return all;}throw new Error("Historiku i intervenimeve tejkalon kufirin e sigurt të leximit.");};
+   const [tickets,events]=await Promise.all([fetchAll("evo_interventions"),fetchAll("evo_intervention_events")]);
+   const ids=[...new Set([...tickets.flatMap(t=>[t.created_by,t.claimed_by,t.closed_by]),...events.map(e=>e.actor_id)].filter(Boolean))];
    const {data:people,error:we}=ids.length?await db.from("profiles").select("id,full_name,role").in("id",ids):{data:[],error:null};if(we)throw we;
-   const {data:events,error:ee}=await db.from("evo_intervention_events").select("*").order("created_at",{ascending:false}).limit(5000);if(ee)throw ee;
-   return send(res,200,{tickets:tickets||[],people:people||[],events:events||[]});
+   return send(res,200,{tickets,people:people||[],events});
   }
   const id=b.ticket_id?clean(b.ticket_id,60):null;
   if(action!=="create"&&!uuid(id))return send(res,400,{error:"Tiketa nuk është e vlefshme."});
