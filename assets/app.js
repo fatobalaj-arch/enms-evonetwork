@@ -904,6 +904,7 @@ async function renderGponPage(){
     if(/spl[ae]is|spaj(?:sim|sime)|splice|splicing/.test(identity))return "Splaisime";
     if(/pajisje ankoruese per flet|\b(?:kapse\s*flat|fundore)\b/.test(identity))return "PAJISJE ANKORUESE PËR FLET";
     if(/\b(?:xhunt|xhunte)\b/.test(identity))return fiber?("XHUNT "+fiber+"F"):"XHUNT";
+    if(/\bsplitter\b|\bspliter\b/.test(identity))return "SPLITER";
     if(/\bfdb\b|\bf\s*\.?d\s*\.?b\b|\bftb\s*1x8\b|16\s*fije.*(?:kuti|shperndar|distribut)|(?:kuti|shperndar|distribut).*16\s*fije/.test(identity+" "+raw))return "FDB";
     if(/gjetja.*pastrimi.*puset|pastrimi.*puset/.test(identity))return "PASTRIMI I PUSETEVE";
     if(/\b(?:flet|flat)\b/.test(identity))return fiber?("Flet "+fiber+"F"):"Flet (lloji për verifikim)";
@@ -921,7 +922,7 @@ async function renderGponPage(){
    for(const report of reports){
     if(!["submitted","approved"].includes(report.status))continue;
     for(const item of report.evo_gpon_report_items||[]){
-     const name=normalizeGponProduct(item),unit=normalizeGponUnit(item.unit),rawCategory=String(item.category||"").trim(),category=name==="Splaisime"?"Spajsime":/^XHUNT(?: |$)/.test(name)?"XHUNT":/^Flet /.test(name)?"Flet":/^ADSS /.test(name)?"Kabllo":name==="FDB"?"FDB":name==="PAJISJE ANKORUESE PËR FLET"?"Pajisje ankoruese për FLET":name==="PASTRIMI I PUSETEVE"?"Punë infrastrukturore":rawCategory;
+     const name=normalizeGponProduct(item),unit=normalizeGponUnit(item.unit),rawCategory=String(item.category||"").trim(),category=name==="Splaisime"?"Spajsime":/^XHUNT(?: |$)/.test(name)?"XHUNT":/^Flet /.test(name)?"Flet":/^ADSS /.test(name)?"Kabllo":name==="FDB"?"FDB":name==="SPLITER"?"SPLITER":name==="PAJISJE ANKORUESE PËR FLET"?"Pajisje ankoruese për FLET":name==="PASTRIMI I PUSETEVE"?"Punë infrastrukturore":rawCategory;
      const productKey=name.toLocaleLowerCase("sq-AL").replace(/\s+/g," ").trim();
      const key=[productKey,unit.toLocaleLowerCase("sq-AL")].join("|");
      const line=quantitySummary.get(key)||{name,category,unit,reported:0,approved:0,value:0,missingPrice:false,reports:new Set()};
