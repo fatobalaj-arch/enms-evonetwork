@@ -902,6 +902,7 @@ async function renderGponPage(){
     const raw=[identity,item.category||""].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
     const fiber=(identity.match(/\b(\d{1,3})\s*(?:fije|f|fib(?:er|re))\b/)||identity.match(/\b(?:xhunt|flet|flat|adss)\s*(\d{1,3})\b/)||[])[1];
     if(/spl[ae]is|spaj(?:sim|sime)|splice|splicing/.test(identity))return "Splaisime";
+    if(/\badss\b/.test(identity)&&/ankor|mbajt|fundore/.test(identity))return "PAJISJE ANKORUESE ADSS";
     if(/pajisje ankoruese per flet|\b(?:kapse\s*flat|fundore)\b/.test(identity))return "PAJISJE ANKORUESE PËR FLET";
     if(/\b(?:xhunt|xhunte)\b/.test(identity))return fiber?("XHUNT "+fiber+"F"):"XHUNT";
     if(/\bsplitter\b|\bspliter\b/.test(identity))return "SPLITER";
@@ -922,7 +923,9 @@ async function renderGponPage(){
    for(const report of reports){
     if(!["submitted","approved"].includes(report.status))continue;
     for(const item of report.evo_gpon_report_items||[]){
-     const name=normalizeGponProduct(item),unit=normalizeGponUnit(item.unit),rawCategory=String(item.category||"").trim(),category=name==="Splaisime"?"Spajsime":/^XHUNT(?: |$)/.test(name)?"XHUNT":/^Flet /.test(name)?"Flet":/^ADSS /.test(name)?"Kabllo":name==="FDB"?"FDB":name==="SPLITER"?"SPLITER":name==="PAJISJE ANKORUESE PËR FLET"?"Pajisje ankoruese për FLET":name==="PASTRIMI I PUSETEVE"?"Punë infrastrukturore":rawCategory;
+     const sourceLabel=[item.position_code,item.position_name,item.category].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
+     if(/splitter|spliter/.test(sourceLabel)&&/test|testim|testu/.test(sourceLabel))continue;
+     const name=normalizeGponProduct(item),unit=normalizeGponUnit(item.unit),rawCategory=String(item.category||"").trim(),category=name==="Splaisime"?"Spajsime":/^XHUNT(?: |$)/.test(name)?"XHUNT":/^Flet /.test(name)?"Flet":/^ADSS /.test(name)?"Kabllo":name==="FDB"?"FDB":name==="SPLITER"?"SPLITER":name==="PAJISJE ANKORUESE ADSS"?"Pajisje ankoruese ADSS":name==="PAJISJE ANKORUESE PËR FLET"?"Pajisje ankoruese për FLET":name==="PASTRIMI I PUSETEVE"?"Punë infrastrukturore":rawCategory;
      const productKey=name.toLocaleLowerCase("sq-AL").replace(/\s+/g," ").trim();
      const key=[productKey,unit.toLocaleLowerCase("sq-AL")].join("|");
      const line=quantitySummary.get(key)||{name,category,unit,reported:0,approved:0,value:0,missingPrice:false,reports:new Set()};
@@ -954,7 +957,7 @@ async function renderGponPage(){
     html+='<div class="card" id="gponVerifyQueue"><h3>Verifikimi dhe korrigjimi i pozicioneve</h3><p class="muted">Pozicionet e paspecifikuara qëndrojnë këtu derisa t’u caktohet lloji i saktë. Zgjidh pozicionin dhe shtyp “Në rregull”. Vetëm pas konfirmimit kalojnë në rubrikën përkatëse.</p>';
     for(const entry of pendingClassification){
      const it=entry.item,report=entry.report;
-     const options=positions.filter(p=>/^(flet|flat|kabllo)$/i.test(String(p.category||""))||/\\b(flet|flat)\\b/i.test(String(p.name||"")));
+     const options=positions.filter(p=>/^(flet|flat|kabllo)$/i.test(String(p.category||""))||/\b(flet|flat)\b/i.test(String(p.name||"")));
      html+='<div class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(it.position_name)+'</b><span class="pill amber">Në verifikim</span></div><p class="muted small">'+esc(report.report_date)+' · '+esc(report.submitter_name)+' · '+esc(report.location||"Pa lokacion")+' · Sasia: <b>'+fmtQty(it.quantity)+' '+esc(it.unit)+'</b></p><div class="formgrid"><div class="field"><label>Korrigjo emërtimin</label><select data-gpon-classify-select="'+it.id+'"><option value="">Zgjedh llojin e saktë</option>'+options.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' ('+esc(p.unit)+')</option>').join("")+'</select></div><div class="field"><label>Veprimi</label><button type="button" class="primary" data-gpon-classify="'+it.id+'">Në rregull – konfirmo</button></div></div></div>';
     }
     html+='</div>';
