@@ -982,7 +982,7 @@ async function renderGponPage(){
   html+='<div class="card"><h3>Raportet e Arianitit dhe ekipit</h3>';
   if(!reports.length)html+='<p class="muted">Ende nuk ka raporte të dorëzuara.</p>';
   for(const r of reports){
-   html+='<article class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between"><div><b>'+esc(r.submitter_name)+'</b><div class="muted small">'+esc(r.report_date)+' · '+esc(r.location||"Lokacion i papërcaktuar")+'</div></div><span class="pill '+(r.status==="approved"?"green":r.status==="returned"?"red":"amber")+'">'+statuses[r.status]+'</span></div><p>'+esc(r.description||"")+'</p><div class="tablewrap"><table><thead><tr><th>Pozicioni / Burimi</th><th>Rubrika</th><th>Njësia</th><th>Sasia raportuar</th><th>Sasia e ofruar</th><th>Sasia e aprovuar</th><th>Çmimi</th>${admin()?"<th>Ndrysho</th>":""}</tr></thead><tbody>';
+   html+='<article class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between"><div><b>'+esc(r.submitter_name)+'</b><div class="muted small">'+esc(r.report_date)+' · '+esc(r.location||"Lokacion i papërcaktuar")+'</div></div><span class="pill '+(r.status==="approved"?"green":r.status==="returned"?"red":"amber")+'">'+statuses[r.status]+'</span></div><p>'+esc(r.description||"")+'</p><div class="tablewrap"><table><thead><tr><th>Pozicioni / Burimi</th><th>Rubrika</th><th>Njësia</th><th>Sasia raportuar</th><th>Sasia e ofruar</th><th>Sasia e aprovuar</th><th>Çmimi</th>'+(admin()?'<th>Ndrysho</th>':'')+'</tr></thead><tbody>';
    const reportItems=r.evo_gpon_report_items||[];
    for(const it of reportItems){
     const shownName=normalizeGponProduct(it);
