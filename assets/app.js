@@ -899,13 +899,15 @@ async function renderGponPage(){
   const quantitySummary=new Map();
    const normalizeGponProduct=(item)=>{
     const identity=[item.position_code,item.position_name].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
-    const raw=[identity,item.category||""].join(" ").toLocaleLowerCase("sq-AL");
+    const raw=[identity,item.category||""].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
+    const fiber=(identity.match(/\b(\d{1,3})\s*(?:fije|f|fib(?:er|re))\b/)||identity.match(/\b(?:xhunt|flet|flat|adss)\s*(\d{1,3})\b/)||[])[1];
     if(/spl[ae]is|spaj(?:sim|sime)|splice|splicing/.test(identity))return "Splaisime";
-    if(/\b(?:shtreng[uë]ese|kapse|fundore)\b/.test(identity))return String(item.position_name||item.position_code).trim().replace(/\s+/g," ");
-    const fiber=(identity.match(/\b(\d{1,3})\s*(?:fije|f|fib(?:er|re))\b/)||identity.match(/\b(?:flet|flat|adss)\s*(\d{1,3})\b/)||[])[1];
+    if(/pajisje ankoruese per flet|\b(?:kapse\s*flat|fundore)\b/.test(identity))return "PAJISJE ANKORUESE PËR FLET";
+    if(/\b(?:xhunt|xhunte)\b/.test(identity))return fiber?("XHUNT "+fiber+"F"):"XHUNT";
+    if(/\bfdb\b|\bf\s*\.?d\s*\.?b\b|\bftb\s*1x8\b|16\s*fije.*(?:kuti|shperndar|distribut)|(?:kuti|shperndar|distribut).*16\s*fije/.test(identity+" "+raw))return "FDB";
+    if(/gjetja.*pastrimi.*puset|pastrimi.*puset/.test(identity))return "PASTRIMI I PUSETEVE";
     if(/\b(?:flet|flat)\b/.test(identity))return fiber?("Flet "+fiber+"F"):"Flet (lloji për verifikim)";
-    if(/\badss\b/.test(identity)||(/kabllot optike ajrore adss/.test(raw)&&fiber))return fiber?("ADSS "+fiber+"F"):"ADSS (lloji për verifikim)";
-    if(/\b(?:f\s*\.?d\s*\.?b|fdb)\b/.test(identity))return "FDB";
+    if(/\badss\b/.test(identity)||(/kabllot optike ajrore adss/.test(raw)&&fiber))return fiber==="18"?"ADSS 24F":fiber?("ADSS "+fiber+"F"):"ADSS (lloji për verifikim)";
     if(/\bkaset(?:e|a)?\b/.test(identity))return "Kasetë";
     return String(item.position_name||item.position_code||"Pozicion pa emër").trim().replace(/\s+/g," ");
    };
@@ -919,7 +921,7 @@ async function renderGponPage(){
    for(const report of reports){
     if(!["submitted","approved"].includes(report.status))continue;
     for(const item of report.evo_gpon_report_items||[]){
-     const name=normalizeGponProduct(item),unit=normalizeGponUnit(item.unit),rawCategory=String(item.category||"").trim(),category=name==="Splaisime"?"Spajsime":/^Flet /.test(name)?"Flet":/^ADSS /.test(name)?"Kabllo":name==="FDB"?"FDB":rawCategory;
+     const name=normalizeGponProduct(item),unit=normalizeGponUnit(item.unit),rawCategory=String(item.category||"").trim(),category=name==="Splaisime"?"Spajsime":/^XHUNT(?: |$)/.test(name)?"XHUNT":/^Flet /.test(name)?"Flet":/^ADSS /.test(name)?"Kabllo":name==="FDB"?"FDB":name==="PAJISJE ANKORUESE PËR FLET"?"Pajisje ankoruese për FLET":name==="PASTRIMI I PUSETEVE"?"Punë infrastrukturore":rawCategory;
      const productKey=name.toLocaleLowerCase("sq-AL").replace(/\s+/g," ").trim();
      const key=[productKey,unit.toLocaleLowerCase("sq-AL")].join("|");
      const line=quantitySummary.get(key)||{name,category,unit,reported:0,approved:0,value:0,missingPrice:false,reports:new Set()};
@@ -961,7 +963,7 @@ async function renderGponPage(){
    const approvedPositionCount=summaryRows.filter(x=>x.approved>0).length;
    html+='<div class="card gpon-position-summary"><h3>Përmbledhja totale e punimeve sipas pozicionit</h3><p class="muted">Sasitë mblidhen sipas produktit të standardizuar dhe njësisë në të gjitha raportet e dorëzuara ose aprovuara. Emërtimet e ndryshme të splaisimeve bashkohen te Splaisime. Raportet e kthyera për korrigjim përjashtohen.</p><div class="grid gpon-summary-stats"><div class="card"><div class="stat">'+summaryRows.length+'</div><div class="statlabel">Pozicione të evidentuara</div></div><div class="card"><div class="stat">'+approvedPositionCount+'</div><div class="statlabel">Pozicione me sasi të aprovuar</div></div></div>';
    if(summaryRows.length){
-    const fletRows=summaryRows.filter(x=>x.category==="Flet"),otherRows=summaryRows.filter(x=>x.category!=="Flet");
+    const fletRows=summaryRows.filter(x=>x.category==="Flet"),xhuntRows=summaryRows.filter(x=>x.category==="XHUNT"),otherRows=summaryRows.filter(x=>x.category!=="Flet"&&x.category!=="XHUNT");
     const renderSummaryTable=(rows,withTotal=false)=>{
      if(!rows.length)return "";
      let out='<div class="tablewrap gpon-summary-table"><table class="gpon-summary-grid"><thead><tr><th>Përshkrimi i pozicionit</th><th>Rubrika</th><th>Njësia</th><th>Sasia totale e raportuar</th><th>Sasia e aprovuar</th><th>Vlera e aprovuar (€)</th><th>Raporte</th></tr></thead><tbody>';
@@ -970,6 +972,7 @@ async function renderGponPage(){
      return out+'</tbody></table></div>';
     };
     if(fletRows.length)html+='<h3>Rubrika: Flet</h3><p class="muted">Emërtimet “Flet” dhe “Flat” vendosen në një rubrikë. Sasitë totale llogariten veçmas sipas njësisë.</p>'+renderSummaryTable(fletRows);
+    if(xhuntRows.length)html+='<h3>Rubrika: XHUNT</h3><p class="muted">Një rubrikë e vetme XHUNT, me llojet 12F, 24F, 48F, 72F dhe 96F të ndara sipas produktit.</p>'+renderSummaryTable(xhuntRows);
     if(otherRows.length)html+='<h3>Pozicionet e tjera</h3>'+renderSummaryTable(otherRows);
    }else html+='<p class="muted">Sasitë do të shfaqen pasi të dorëzohet raporti i parë.</p>';
 
