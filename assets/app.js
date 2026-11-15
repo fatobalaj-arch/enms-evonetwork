@@ -1104,6 +1104,9 @@ async function render(){
 
 let gponExpansionRecords=[];
 async function renderProjectDailyReports(projectId,root){
+ // Raportet e projektit dhe vlerat financiare janë vetëm për administratorin.
+ // Punëtori sheh vetëm raportin e vet ditor në faqen Raportet e punës.
+ if(!admin())return;
  const {data:reports,error}=await db.from("work_reports").select("id,worker_id,project_id,report_date,description,status,review_note,created_at").eq("project_id",projectId).order("report_date",{ascending:false}).order("created_at",{ascending:false});
  if(error)throw error;
  const list=reports||[],ids=list.map(x=>x.id);
