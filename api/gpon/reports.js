@@ -5,15 +5,19 @@ const xmlCell=(v,type)=>'<Cell><Data ss:Type="'+(type||"String")+'">'+esc(v)+'</
 function canonicalGponItem(name,category,unit){
  const original=String(name||"").trim(),raw=(original+" "+String(category||"")).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
  const fiber=(raw.match(/\b(\d{1,3})\s*(?:fije|f|fib(?:er|re))\b/)||raw.match(/\b(?:xhunt|flet|flat|adss)\s*(\d{1,3})\b/)||[])[1];
- if(/spl[ae]is|spaj(?:sim|sime)|splice|splicing/.test(raw))return {position_name:"Splaisime",category:"Spajsime",unit:unit||"fije"};
+ if(/spl[ae]is|spaj(?:sim|sime)|splice|splicing/.test(raw))return {position_name:"Splaisime",category:"Spajsime",unit:"fije"};
  if(/\badss\b/.test(raw)&&/ankor|mbajt|fundore/.test(raw))return {position_name:"PAJISJE ANKORUESE ADSS",category:"Pajisje ankoruese ADSS",unit:"copë"};
- if(/pajisje ankoruese per flet|\b(?:kapse\s*flat|fundore)\b/.test(raw))return {position_name:"PAJISJE ANKORUESE PËR FLET",category:"Pajisje ankoruese për FLET",unit:"copë"};
+ if(/pajisje ankoruese per flet|\bkapse\s*flat\b/.test(raw))return {position_name:"PAJISJE ANKORUESE PËR FLET",category:"Pajisje ankoruese për FLET",unit:"copë"};
+ if(/\bfundore\b/.test(raw))return {position_name:"PAJISJE ANKORUESE – LLOJI PËR VERIFIKIM",category:"Pajisje ankoruese",unit:"copë"};
  if(/\b(?:xhunt|xhunte)\b/.test(raw))return {position_name:fiber?"XHUNT "+fiber+"F":"XHUNT",category:"XHUNT",unit:"copë"};
+ if(/\bfdb\b|\bf\s*\.?d\s*\.?b\b|\bftb\s*1x8\b|1x8.{0,30}sc\s*\/\s*upc|kuti\s+shperndares.{0,80}spliter\s+te\s+integruar|16\s*fije.*(?:kuti|shperndar|distribut)|(?:kuti|shperndar|distribut).*16\s*fije/.test(raw))return {position_name:"FDB",category:"FDB",unit:"copë"};
  if(/\bsplitter\b|\bspliter\b/.test(raw))return {position_name:"SPLITER",category:"SPLITER",unit:"copë"};
- if(/\bfdb\b|\bf\s*\.?d\s*\.?b\b|\bftb\s*1x8\b|16\s*fije.*(?:kuti|shperndar|distribut)|(?:kuti|shperndar|distribut).*16\s*fije/.test(raw))return {position_name:"FDB",category:"FDB",unit:"copë"};
  if(/gjetja.*pastrimi.*puset|pastrimi.*puset/.test(raw))return {position_name:"PASTRIMI I PUSETEVE",category:"Punë infrastrukturore",unit:"copë"};
- if(/\badss\b/.test(raw)&&fiber==="18")return {position_name:"ADSS 24F",category:"Kabllo",unit:unit||"m"};
- if(/\bflet\b|\bflat\b/.test(raw)&&fiber)return {position_name:"Flet "+fiber+"F",category:"Kabllo",unit:unit||"m"};
+ if(/\badss\b/.test(raw)&&fiber==="18")return {position_name:"ADSS (kapaciteti për verifikim)",category:"Kabllo",unit:unit||"m"};
+ if(/\bkabllo optike 12f\b/.test(raw))return {position_name:"Flet 12F",category:"Flet",unit:"m"};
+ if(/\bflet\b|\bflat\b/.test(raw)&&fiber&&["2","4","8","12"].includes(fiber))return {position_name:"Flet "+fiber+"F",category:"Flet",unit:"m"};
+ if(/\bflet\b|\bflat\b/.test(raw))return {position_name:"Flet (kapaciteti për verifikim)",category:"Flet",unit:unit||"m"};
+ if(/\bkabllo optike 72f\b/.test(raw))return {position_name:"ADSS 72F",category:"Kabllo",unit:"m"};
  if(/\badss\b/.test(raw)&&fiber)return {position_name:"ADSS "+fiber+"F",category:"Kabllo",unit:unit||"m"};
  return {position_name:original,category:String(category||"").trim()||null,unit:String(unit||"").trim()};
 }
