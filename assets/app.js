@@ -898,23 +898,28 @@ async function renderGponPage(){
   const statuses={submitted:"Në pritje",approved:"Aprovuar",returned:"Kthyer për korrigjim"};
   const quantitySummary=new Map();
    const normalizeGponProduct=(item)=>{
-    const raw=[item.position_code,item.position_name,item.category].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
-    if(/spl[ae]is|spaj(?:sim|sime)|splice|splicing/.test(raw))return "Splaisime";
-    const fiber=(raw.match(/\b(\d{1,3})\s*(?:fije|f|fib(?:er|re))\b/)||raw.match(/\b(?:flet|flat|adss)\s*(\d{1,3})\b/)||[])[1];
-    if(/\b(?:flet|flat)\b/.test(raw)){
-     return fiber?("Flet "+fiber+"F"):"Flet (lloji për verifikim)";
-    }
-    if(/\badss\b/.test(raw)){
-     return fiber?("ADSS "+fiber+"F"):"ADSS (lloji për verifikim)";
-    }
-    if(/\b(?:f\s*\.?d\s*\.?b|fdb|ftb)\b/.test(raw))return "FDB";
-    if(/\bkaset(?:e|a)?\b/.test(raw))return "Kasetë";
+    const identity=[item.position_code,item.position_name].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
+    const raw=[identity,item.category||""].join(" ").toLocaleLowerCase("sq-AL");
+    if(/spl[ae]is|spaj(?:sim|sime)|splice|splicing/.test(identity))return "Splaisime";
+    if(/\b(?:shtreng[uë]ese|kapse|fundore)\b/.test(identity))return String(item.position_name||item.position_code).trim().replace(/\s+/g," ");
+    const fiber=(identity.match(/\b(\d{1,3})\s*(?:fije|f|fib(?:er|re))\b/)||identity.match(/\b(?:flet|flat|adss)\s*(\d{1,3})\b/)||[])[1];
+    if(/\b(?:flet|flat)\b/.test(identity))return fiber?("Flet "+fiber+"F"):"Flet (lloji për verifikim)";
+    if(/\badss\b/.test(identity)||(/kabllot optike ajrore adss/.test(raw)&&fiber))return fiber?("ADSS "+fiber+"F"):"ADSS (lloji për verifikim)";
+    if(/\b(?:f\s*\.?d\s*\.?b|fdb|ftb)\b/.test(identity))return "FDB";
+    if(/\bkaset(?:e|a)?\b/.test(identity))return "Kasetë";
     return String(item.position_name||item.position_code||"Pozicion pa emër").trim().replace(/\s+/g," ");
+   };
+   const normalizeGponUnit=(unit)=>{
+    const value=String(unit||"").trim().toLocaleLowerCase("sq-AL");
+    if(["cop","copë","cope","copë.","cop."].includes(value))return "copë";
+    if(["m","metër","meter","metra"].includes(value))return "m";
+    if(["fije","fijë"].includes(value))return "fije";
+    return String(unit||"").trim();
    };
    for(const report of reports){
     if(!["submitted","approved"].includes(report.status))continue;
     for(const item of report.evo_gpon_report_items||[]){
-     const name=normalizeGponProduct(item),unit=String(item.unit||"").trim(),rawCategory=String(item.category||"").trim(),category=name==="Splaisime"?"Splaisime":/^Flet /.test(name)?"Flet":name==="FDB"?"FDB":rawCategory;
+     const name=normalizeGponProduct(item),unit=normalizeGponUnit(item.unit),rawCategory=String(item.category||"").trim(),category=name==="Splaisime"?"Spajsime":/^Flet /.test(name)||/^ADSS /.test(name)?"Kabllo":name==="FDB"?"FDB":rawCategory;
      const productKey=name.toLocaleLowerCase("sq-AL").replace(/\s+/g," ").trim();
      const key=[productKey,unit.toLocaleLowerCase("sq-AL")].join("|");
      const line=quantitySummary.get(key)||{name,category,unit,reported:0,approved:0,value:0,missingPrice:false,reports:new Set()};
@@ -961,13 +966,11 @@ async function renderGponPage(){
      if(!rows.length)return "";
      let out='<div class="tablewrap gpon-summary-table"><table class="gpon-summary-grid"><thead><tr><th>Përshkrimi i pozicionit</th><th>Rubrika</th><th>Njësia</th><th>Sasia totale e raportuar</th><th>Sasia e aprovuar</th><th>Vlera e aprovuar (€)</th><th>Raporte</th></tr></thead><tbody>';
      for(const x of rows)out+='<tr><td data-label="Pozicioni"><b>'+esc(x.name)+'</b></td><td data-label="Rubrika">'+esc(x.category||"—")+'</td><td data-label="Njësia">'+esc(x.unit)+'</td><td data-label="Sasia e raportuar">'+fmtQty(x.reported)+'</td><td data-label="Sasia e aprovuar"><b>'+fmtQty(x.approved)+'</b></td><td data-label="Vlera e aprovuar (€)">'+(x.missingPrice?'Çmimi mungon':x.value.toLocaleString('sq-AL',{minimumFractionDigits:2,maximumFractionDigits:2}))+'</td><td data-label="Raporte">'+x.reports.size+'</td></tr>';
-     if(withTotal)for(const x of rows){
-      out+='<tr class="gpon-total-row"><td><b>TOTALI · '+esc(x.name)+'</b></td><td>'+esc(x.category||"—")+'</td><td>'+esc(x.unit)+'</td><td><b>'+fmtQty(x.reported)+'</b></td><td><b>'+fmtQty(x.approved)+'</b></td><td><b>'+(x.missingPrice?'Çmimi mungon':x.value.toLocaleString('sq-AL',{minimumFractionDigits:2,maximumFractionDigits:2}))+'</b></td><td>'+x.reports.size+'</td></tr>';
-     }
+     // Each normalized product row already is its total; never repeat it as a second TOTALI row.
      return out+'</tbody></table></div>';
     };
-    if(fletRows.length)html+='<h3>Rubrika: Flet</h3><p class="muted">Emërtimet “Flet” dhe “Flat” vendosen në një rubrikë. Sasitë totale llogariten veçmas sipas njësisë.</p>'+renderSummaryTable(fletRows,true);
-    if(otherRows.length)html+='<h3>Pozicionet e tjera</h3>'+renderSummaryTable(otherRows,true);
+    if(fletRows.length)html+='<h3>Rubrika: Flet</h3><p class="muted">Emërtimet “Flet” dhe “Flat” vendosen në një rubrikë. Sasitë totale llogariten veçmas sipas njësisë.</p>'+renderSummaryTable(fletRows);
+    if(otherRows.length)html+='<h3>Pozicionet e tjera</h3>'+renderSummaryTable(otherRows);
    }else html+='<p class="muted">Sasitë do të shfaqen pasi të dorëzohet raporti i parë.</p>';
 
    html+='</div>';
