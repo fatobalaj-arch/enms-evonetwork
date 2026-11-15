@@ -39,7 +39,7 @@ async function optionsHandler(req, res) {
 
     const [projectsResult, positionsResult] = await Promise.all([
       admin.from("projects").select("id,name,location,status").eq("status", "active").order("name", { ascending: true }),
-      admin.from("work_positions").select("id,name,code,unit,is_active").eq("is_active", true).order("name", { ascending: true })
+      admin.from("work_positions").select("id,name,code,unit,is_active,source_catalog_id").eq("is_active", true).not("source_catalog_id", "is", null).order("name", { ascending: true })
     ]);
     if (projectsResult.error) {
       console.error("[ENMS report options projects]", { code: projectsResult.error.code, message: projectsResult.error.message });
