@@ -907,7 +907,7 @@ async function renderGponPage(){
    const saved=item.approved_unit_price??item.unit_price;
    if(saved!==null&&saved!==undefined&&saved!=="")return Number(saved);
    const position=positions.find(p=>p.id===item.position_id);
-   return position&&gponPriceMap.has(position.id)?gponPriceMap.get(position.id):null;
+   return position&&normalizeGponUnit(item.unit)===normalizeGponUnit(position.unit)&&gponPriceMap.has(position.id)?gponPriceMap.get(position.id):null;
   };
   const statuses={submitted:"Në pritje",approved:"Aprovuar",returned:"Kthyer për korrigjim"};
   const quantitySummary=new Map();
@@ -946,7 +946,7 @@ async function renderGponPage(){
      if(/statusi i segmentit|segment status|segment infrastructure status/.test(rawProductLabel))continue;
      const sourceLabel=[item.position_code,item.position_name,item.category].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
      if(/splitter|spliter/.test(sourceLabel)&&/test|testim|testu/.test(sourceLabel))continue;
-     const name=normalizeGponProduct(item),unit=normalizeGponUnit(item.unit),rawCategory=String(item.category||"").trim(),category=name==="Splaisime"?"Spajsime":/^XHUNT(?: |$)/.test(name)?"Xhuntat":/^Flet /.test(name)?"Kabllo":/^ADSS /.test(name)?"Kabllo":name==="FDB"?"FDB":name==="SPLITER"?"SPLITER":name==="PAJISJE ANKORUESE ADSS"?"Pajisje ankoruese ADSS":name==="PAJISJE ANKORUESE PËR FLET"?"Pajisje ankoruese për FLET":name==="PASTRIMI I PUSETEVE"?"Punë infrastrukturore":rawCategory;
+     const name=normalizeGponProduct(item),unit=normalizeGponUnit(item.unit),rawCategory=String(item.category||"").trim(),category=/^ADSS /.test(name)&&unit!=="m"?"Për verifikim":name==="Splaisime"?"Spajsime":/^XHUNT(?: |$)/.test(name)?"Xhuntat":/^Flet /.test(name)?"Kabllo":/^ADSS /.test(name)?"Kabllo":name==="FDB"?"FDB":name==="SPLITER"?"SPLITER":name==="PAJISJE ANKORUESE ADSS"?"Pajisje ankoruese ADSS":name==="PAJISJE ANKORUESE PËR FLET"?"Pajisje ankoruese për FLET":name==="PASTRIMI I PUSETEVE"?"Punë infrastrukturore":rawCategory;
      const productKey=name.toLocaleLowerCase("sq-AL").replace(/\s+/g," ").trim();
      const key=[productKey,unit.toLocaleLowerCase("sq-AL")].join("|");
      const line=quantitySummary.get(key)||{name,category,unit,reported:0,approved:0,value:0,missingPrice:false,reports:new Set()};
@@ -988,7 +988,7 @@ async function renderGponPage(){
    const approvedPositionCount=summaryRows.filter(x=>x.approved>0).length;
    html+='<div class="card gpon-position-summary"><h3>Përmbledhja totale e punimeve sipas pozicionit</h3><p class="muted">Sasitë mblidhen sipas produktit të standardizuar dhe njësisë në të gjitha raportet e dorëzuara ose aprovuara. Emërtimet e ndryshme të splaisimeve bashkohen te Splaisime. Raportet e kthyera për korrigjim përjashtohen.</p><div class="grid gpon-summary-stats"><div class="card"><div class="stat">'+summaryRows.length+'</div><div class="statlabel">Pozicione të evidentuara</div></div><div class="card"><div class="stat">'+approvedPositionCount+'</div><div class="statlabel">Pozicione me sasi të aprovuar</div></div></div>';
    if(summaryRows.length){
-    const cableRows=summaryRows.filter(x=>x.category==="Kabllo"),otherRows=summaryRows.filter(x=>x.category!=="Kabllo");
+    const cableRows=summaryRows.filter(x=>x.category==="Kabllo"),verifyRows=summaryRows.filter(x=>x.category==="Për verifikim"),otherRows=summaryRows.filter(x=>x.category!=="Kabllo"&&x.category!=="Për verifikim");
     const renderSummaryTable=(rows,withTotal=false)=>{
      if(!rows.length)return "";
      let out='<div class="tablewrap gpon-summary-table"><table class="gpon-summary-grid"><thead><tr><th>Përshkrimi i pozicionit</th><th>Rubrika</th><th>Njësia</th><th>Sasia totale e raportuar</th><th>Sasia e aprovuar</th><th>Vlera e aprovuar (€)</th><th>Raporte</th></tr></thead><tbody>';
@@ -998,6 +998,7 @@ async function renderGponPage(){
     };
     if(cableRows.length)html+='<h3>Rubrika: Kabllot</h3><p class="muted">Të gjitha kabllot paraqiten në një rubrikë; ADSS 72F, ADSS 48F, FLET 12F, FLET 4F etj. mbeten rreshta të veçantë me sasitë e tyre.</p>'+renderSummaryTable(cableRows);
     if(otherRows.length)html+='<h3>Rubrika: FDB, Xhuntat dhe pozicionet e tjera</h3><p class="muted">FDB, xhuntat 24F/48F/72F e kapacitete të tjera, splaisimet dhe pajisjet paraqiten veçmas nga kabllot.</p>'+renderSummaryTable(otherRows);
+    if(verifyRows.length)html+='<h3>Rubrika: Për verifikim</h3><p class="muted">Kabllot ADSS me njësi tjetër nga metri nuk përzihen me sasitë e kabllove; mbahen veçmas derisa të verifikohet njësia.</p>'+renderSummaryTable(verifyRows);
    }else html+='<p class="muted">Sasitë do të shfaqen pasi të dorëzohet raporti i parë.</p>';
 
    html+='</div>';
