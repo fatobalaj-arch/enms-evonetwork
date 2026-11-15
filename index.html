@@ -361,14 +361,13 @@ p{line-height:1.55}
  .gpon-summary-stats>.card{padding:12px}
  .gpon-summary-stats .stat{font-size:clamp(22px,7vw,29px)}
  .gpon-summary-stats .statlabel{font-size:12px;line-height:1.4}
- .gpon-summary-table{overflow:visible}
- .gpon-summary-grid{display:block;width:100%;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0}
- .gpon-summary-grid thead{display:none}
- .gpon-summary-grid tbody{display:grid;grid-template-columns:minmax(0,1fr);gap:11px;width:100%}
- .gpon-summary-grid tbody tr{display:block;width:100%;min-width:0;padding:10px 12px;border:1px solid rgba(41,199,223,.28);border-radius:12px;background:rgba(4,14,31,.58)}
- .gpon-summary-grid tbody td{display:grid;grid-template-columns:minmax(112px,38%) minmax(0,1fr);gap:9px;align-items:start;width:100%;min-width:0;padding:8px 0;border:0;border-bottom:1px solid rgba(226,28,43,.18);font-size:13px;white-space:normal;overflow-wrap:anywhere;word-break:normal}
- #view .gpon-summary-grid tbody td:before{content:attr(data-label)!important;font-size:10px;font-weight:800;letter-spacing:.35px;line-height:1.4;color:var(--muted);text-transform:uppercase}
- .gpon-summary-grid tbody td:last-child{border-bottom:0}
+ .gpon-summary-table{width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+ .gpon-summary-grid{display:table;width:100%;min-width:780px;table-layout:auto;border-collapse:collapse}
+ .gpon-summary-grid thead{display:table-header-group}
+ .gpon-summary-grid tbody{display:table-row-group;width:auto}
+ .gpon-summary-grid tbody tr{display:table-row;width:auto;min-width:0;padding:0;border:0;border-radius:0;background:transparent}
+ .gpon-summary-grid tbody td{display:table-cell;width:auto;min-width:0;padding:10px 9px;border-bottom:1px solid rgba(226,28,43,.18);font-size:13px;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+ #view .gpon-summary-grid tbody td:before{content:none!important;display:none!important}
 }
 
 /* EVO responsive header + page spacing: phones, tablets, laptops and desktops */
