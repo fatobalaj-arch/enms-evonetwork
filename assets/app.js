@@ -1112,14 +1112,14 @@ async function openGponExpansion(projectId){
   const {data,error}=await db.from("evo_gpon_expansion_records").select("*").eq("project_id",projectId).order("work_date",{ascending:false}).order("category",{ascending:true});
   if(error)throw error;
   gponExpansionRecords=data||[];
-  const labels={cable:"Kabllo",joint:"Xhunta",splice:"Spajsim",fdb:"FDB",ftb:"FTB",splitter:"Splitter",infrastructure:"Infrastrukturë"};
+  const labels={cable:"Kabllo",joint:"Xhunta",splice:"Splaisime",fdb:"FDB",ftb:"FDB",splitter:"Splitter",infrastructure:"Infrastrukturë",equipment:"Pajisje ankoruese / përforcuese"};
   const statuses={completed:"E kryer",pending:"Në pritje",verify:"Për verifikim"};
   const done=gponExpansionRecords.filter(x=>x.status==="completed");
   const meters=done.filter(x=>x.category==="cable"&&x.unit==="m").reduce((n,x)=>n+Number(x.quantity||0),0);
   const joints=done.filter(x=>x.category==="joint").reduce((n,x)=>n+Number(x.quantity||0),0);
   const fibers=done.filter(x=>x.category==="splice").reduce((n,x)=>n+Number(x.quantity||0),0);
-  const fdbs=done.filter(x=>x.category==="fdb").reduce((n,x)=>n+Number(x.quantity||0),0);
   const fdbs=done.filter(x=>x.category==="fdb"||x.category==="ftb").reduce((n,x)=>n+Number(x.quantity||0),0);
+  const equipmentCount=done.filter(x=>x.category==="equipment").reduce((n,x)=>n+Number(x.quantity||0),0);
   const fmt=n=>Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:3});
   root.innerHTML=
    '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0">Rahovica – Zgjerimi GPON</h2><p class="small muted" style="margin:6px 0 0">Evidencë e rrjetit GPON · vetëm punime infrastrukture dhe rrjeti</p></div><button type="button" onclick="go(\'projects\')">Kthehu te projektet</button></div>'+
@@ -1127,7 +1127,8 @@ async function openGponExpansion(projectId){
    '<div class="card" style="margin:0"><div class="small muted">Metrazh kabllosh i raportuar</div><h2>'+fmt(meters)+' m</h2><div class="small muted">Shuma e rreshtave të kryer; jo domosdoshmërisht trase unike</div></div>'+
    '<div class="card" style="margin:0"><div class="small muted">Xhunta</div><h2>'+fmt(joints)+'</h2></div>'+
    '<div class="card" style="margin:0"><div class="small muted">Fije të spajsuara</div><h2>'+fmt(fibers)+'</h2></div>'+
-   '<div class="card" style="margin:0"><div class="small muted">FTB 1x8</div><h2>'+fmt(ftbs)+'</h2></div>'+
+   '<div class="card" style="margin:0"><div class="small muted">FDB</div><h2>'+fmt(fdbs)+'</h2></div>'+
+   '<div class="card" style="margin:0"><div class="small muted">Pajisje ankoruese / përforcuese</div><h2>'+fmt(equipmentCount)+'</h2></div>'+
    '<div class="card" style="margin:0"><div class="small muted">Në pritje / verifikim</div><h2>'+fmt(pending)+'</h2></div></div>'+
    '<div class="notice" style="margin-top:14px">Nuk përfshihen instalimet e klientëve, Drop, Dakoni apo punët e projekteve të tjera. Flet 4F nuk ka metrazh të konfirmuar në eksportin e bisedës.</div></div>'+
    '<div class="card"><div class="row" style="justify-content:space-between;align-items:end;flex-wrap:wrap"><div class="field" style="min-width:180px;flex:1"><label for="gponCategoryFilter">Kategoria</label><select id="gponCategoryFilter"><option value="all">Të gjitha kategoritë</option>'+Object.keys(labels).map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join("")+'</select></div><div class="field" style="min-width:220px;flex:2"><label for="gponSearch">Kërko lokacionin / punimin</label><input id="gponSearch" type="search" placeholder="p.sh. ADSS, Talinoc, 72F…"></div><div class="small muted" id="gponCount"></div></div>'+
