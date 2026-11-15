@@ -96,6 +96,28 @@ module.exports=async function(req,res){
    if(eventErr)return res.status(500).json({error:"Pozicioni u ndryshua, por evidenca e auditimit dështoi: "+eventErr.message});
    return res.status(200).json({ok:true,item_id:item.id,position:after,quantity:item.quantity});
   }
+  if(action==="edit_item"){
+   if(!isAdmin)return res.status(403).json({error:"Vetëm administratori mund të ndryshojë evidencat."});
+   const itemId=String(body.item_id||"");
+   if(!UUID.test(itemId))return res.status(400).json({error:"Evidenca nuk është valide."});
+   const {data:finalized,error:finalErr}=await admin.from("evo_gpon_finalizations").select("id").eq("project_id",project.id).maybeSingle();
+   if(finalErr)return res.status(500).json({error:"Statusi i kolaudimit nuk u verifikua."});
+   if(finalized)return res.status(409).json({error:"Projekti është kolauduar finalisht. Evidencat nuk mund të ndryshohen."});
+   const {data:item,error:itemErr}=await admin.from("evo_gpon_report_items").select("*").eq("id",itemId).maybeSingle();
+   if(itemErr||!item)return res.status(404).json({error:"Evidenca nuk u gjet."});
+   const {data:report,error:reportErr}=await admin.from("evo_gpon_reports").select("id,project_id,status").eq("id",item.report_id).eq("project_id",project.id).maybeSingle();
+   if(reportErr||!report)return res.status(404).json({error:"Raporti nuk i përket projektit Rahovica GPON."});
+   const name=String(body.position_name||"").trim(),category=String(body.category||"").trim(),unit=String(body.unit||"").trim();
+   const quantity=Number(body.quantity),approved=Number(body.approved_quantity),price=body.approved_unit_price===""||body.approved_unit_price==null?null:Number(body.approved_unit_price);
+   if(!name||name.length>180||!unit||unit.length>30||!Number.isFinite(quantity)||quantity<0||quantity>100000000||!Number.isFinite(approved)||approved<0||approved>100000000||(price!==null&&(!Number.isFinite(price)||price<0||price>100000000)))return res.status(400).json({error:"Kontrollo emërtimin, njësinë, sasitë dhe çmimin."});
+   const before={position_id:item.position_id,position_code:item.position_code,position_name:item.position_name,category:item.category,unit:item.unit,quantity:item.quantity,approved_quantity:item.approved_quantity,approved_unit_price:item.approved_unit_price};
+   const after={position_id:null,position_code:null,position_name:name,category:category||null,unit,quantity,approved_quantity:approved,approved_unit_price:price};
+   const {error:updateErr}=await admin.from("evo_gpon_report_items").update(after).eq("id",itemId).eq("report_id",report.id);
+   if(updateErr)return res.status(500).json({error:"Ndryshimi nuk u ruajt: "+updateErr.message});
+   const {error:eventErr}=await admin.from("evo_gpon_report_events").insert({report_id:report.id,actor_id:a.user.id,action:"item_edited",note:"Administratori ndryshoi evidencën: "+item.position_name+" → "+name,payload:{item_id:itemId,before,after}});
+   if(eventErr)return res.status(500).json({error:"Ndryshimi u ruajt, por regjistrimi i historikut dështoi: "+eventErr.message});
+   return res.status(200).json({ok:true,item_id:itemId,before,after});
+  }
   if(action==="review"){
    if(!isAdmin)return res.status(403).json({error:"Vetëm administratori mund të aprovojë raportet."});
    const id=String(body.report_id||"");if(!UUID.test(id))return res.status(400).json({error:"Raporti nuk është valid."});
