@@ -1055,6 +1055,8 @@ async function renderGponPage(){
    const fin=$("gponFinalize");if(fin)fin.onclick=async()=>{if(!confirm("Konfirmo kolaudimin final të të gjitha raporteve të aprovuara? Ky veprim krijon snapshot final."))return;fin.disabled=true;try{await gponApi({action:"finalize"});await renderGponPage();}catch(e){$("gponFinalizeMsg").innerHTML=msg(e.message,"error");fin.disabled=false;}};
    const ex=$("gponExport");if(ex)ex.onclick=async()=>{try{const blob=await gponApi({action:"export"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Rahovica-GPON-Kolaudimi.xlsx";a.click();URL.revokeObjectURL(url);}catch(e){alert(e.message);}};
   }
+  const rahovicaProject=cache.projects.find(p=>/rahovic/i.test(p.name||"")&&/gpon/i.test(p.name||""));
+  if(rahovicaProject)await renderProjectDailyReports(rahovicaProject.id,v);
  }catch(e){v.insertAdjacentHTML("beforeend",msg(e.message,"error"));}
 }
 
