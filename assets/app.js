@@ -1111,7 +1111,7 @@ async function renderProjectDailyReports(projectId,root){
  if(ids.length){
   const [ir,pr]=await Promise.all([
    db.from("work_report_items").select("report_id,position_id,quantity,unit,description,unit_price").in("report_id",ids),
-   db.from("work_positions").select("id,name,unit").eq("is_active",true)
+   db.from("work_positions").select("id,name,unit,is_active,source_catalog_id")
   ]);
   if(ir.error)throw ir.error;if(pr.error)throw pr.error;
   items=ir.data||[];positions=pr.data||[];
@@ -1119,7 +1119,8 @@ async function renderProjectDailyReports(projectId,root){
  const pm=new Map(positions.map(p=>[p.id,p]));
  const approvedReports=list.filter(r=>r.status==="approved");
  const approvedIds=new Set(approvedReports.map(r=>r.id));
- const approvedItems=items.filter(i=>approvedIds.has(i.report_id));
+ const billablePositionIds=new Set(positions.filter(p=>p.is_active===true&&p.source_catalog_id).map(p=>p.id));
+ const approvedItems=items.filter(i=>approvedIds.has(i.report_id)&&billablePositionIds.has(i.position_id));
  const unpricedItems=approvedItems.filter(i=>i.unit_price===null||i.unit_price===undefined||!Number.isFinite(Number(i.unit_price)));
  const approvedValue=approvedItems.reduce((sum,i)=>sum+(i.unit_price===null||i.unit_price===undefined||!Number.isFinite(Number(i.unit_price))?0:Number(i.quantity||0)*Number(i.unit_price)),0);
  const euro=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"});
@@ -1280,7 +1281,7 @@ function filterPositions(value){
 }
 function positionTable(){
  if(!cache.positions.length)return empty("Katalogu është bosh.");
- const sorted=[...cache.positions].sort((a,b)=>(a.is_active===false)-(b.is_active===false)||String(a.name||"").localeCompare(String(b.name||""),"sq"));
+ const sorted=cache.positions.filter(x=>x.is_active!==false).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"sq"));
  const rows=sorted.map(x=>'<tr><td>'+esc(x.code||"—")+'</td><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.category||"—")+'</td><td>'+esc(x.unit||"—")+'</td>'+
  (admin()?"<td>"+(priceFor(x.id)==null?"—":priceFor(x.id).toFixed(2)+" €")+"</td>":"")+
  '<td>'+pill(x.is_active!==false)+'</td>'+(admin()?'<td><div class="actions"><button type="button" onclick="editPositionPrice(\''+x.id+'\')">Ndrysho çmimin</button><button type="button" class="'+(x.is_active===false?"primary":"danger")+'" onclick="togglePositionActive(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Aktivizo":"Çaktivizo")+'</button></div></td>':"")+'</tr>').join("");
