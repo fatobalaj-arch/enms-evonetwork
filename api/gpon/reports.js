@@ -2,6 +2,20 @@ const { createClient } = require("@supabase/supabase-js");
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const esc=v=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
 const xmlCell=(v,type)=>'<Cell><Data ss:Type="'+(type||"String")+'">'+esc(v)+'</Data></Cell>';
+function canonicalGponItem(name,category,unit){
+ const original=String(name||"").trim(),raw=(original+" "+String(category||"")).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
+ const fiber=(raw.match(/\b(\d{1,3})\s*(?:fije|f|fib(?:er|re))\b/)||raw.match(/\b(?:xhunt|flet|flat|adss)\s*(\d{1,3})\b/)||[])[1];
+ if(/spl[ae]is|spaj(?:sim|sime)|splice|splicing/.test(raw))return {position_name:"Splaisime",category:"Spajsime",unit:unit||"fije"};
+ if(/pajisje ankoruese per flet|\b(?:kapse\s*flat|fundore)\b/.test(raw))return {position_name:"PAJISJE ANKORUESE PËR FLET",category:"Pajisje ankoruese për FLET",unit:"copë"};
+ if(/\b(?:xhunt|xhunte)\b/.test(raw))return {position_name:fiber?"XHUNT "+fiber+"F":"XHUNT",category:"XHUNT",unit:"copë"};
+ if(/\bfdb\b|\bf\s*\.?d\s*\.?b\b|\bftb\s*1x8\b|16\s*fije.*(?:kuti|shperndar|distribut)|(?:kuti|shperndar|distribut).*16\s*fije/.test(raw))return {position_name:"FDB",category:"FDB",unit:"copë"};
+ if(/gjetja.*pastrimi.*puset|pastrimi.*puset/.test(raw))return {position_name:"PASTRIMI I PUSETEVE",category:"Punë infrastrukturore",unit:"copë"};
+ if(/\badss\b/.test(raw)&&fiber==="18")return {position_name:"ADSS 24F",category:"Kabllo",unit:unit||"m"};
+ if(/\bflet\b|\bflat\b/.test(raw)&&fiber)return {position_name:"Flet "+fiber+"F",category:"Kabllo",unit:unit||"m"};
+ if(/\badss\b/.test(raw)&&fiber)return {position_name:"ADSS "+fiber+"F",category:"Kabllo",unit:unit||"m"};
+ return {position_name:original,category:String(category||"").trim()||null,unit:String(unit||"").trim()};
+}
+
 
 function excelColumn(n){let out="";while(n>0){const r=(n-1)%26;out=String.fromCharCode(65+r)+out;n=Math.floor((n-1)/26);}return out;}
 function crc32(buf){let c=0xffffffff;for(const b of buf){c^=b;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;}
@@ -68,7 +82,9 @@ module.exports=async function(req,res){
    for(const x of body.items){
     const name=String(x.position_name||"").trim(),unit=String(x.unit||"").trim(),qty=Number(x.quantity);
     if(!name||name.length>180||!unit||unit.length>30||!Number.isFinite(qty)||qty<=0||qty>100000000)return res.status(400).json({error:"Kontrollo emrin, njësinë dhe sasinë e çdo pozicioni."});
-    clean.push({position_id:UUID.test(String(x.position_id||""))?x.position_id:null,position_code:String(x.position_code||"").slice(0,50)||null,position_name:name,category:String(x.category||"").slice(0,120)||null,unit,quantity:qty,note:String(x.note||"").slice(0,1000)||null});
+    const canonical=canonicalGponItem(name,x.category,unit);
+    if(/^kuti(?:\\b|\\s*[–-])/.test(canonical.position_name.toLocaleLowerCase("sq-AL"))||/objekti 9 vizioni/i.test(name))return res.status(400).json({error:"Pozicioni KUTI regjistrohet vetëm në projektet e objekteve banesore, jo në GPON Rahovica."});
+    clean.push({position_id:UUID.test(String(x.position_id||""))?x.position_id:null,position_code:String(x.position_code||"").slice(0,50)||null,position_name:canonical.position_name,category:canonical.category,unit:canonical.unit,quantity:qty,note:String(x.note||"").slice(0,1000)||null});
    }
    const {data:r,error:re}=await admin.from("evo_gpon_reports").insert({project_id:project.id,report_date:body.report_date,location:String(body.location||"").slice(0,200)||null,submitted_by:a.user.id,submitter_name:profile.full_name||a.user.email||"Punëtor",description:String(body.description||"").slice(0,3000)||null,status:"submitted"}).select("*").single();
    if(re)return res.status(500).json({error:"Raporti nuk u regjistrua: "+re.message});
@@ -107,7 +123,10 @@ module.exports=async function(req,res){
    if(itemErr||!item)return res.status(404).json({error:"Evidenca nuk u gjet."});
    const {data:report,error:reportErr}=await admin.from("evo_gpon_reports").select("id,project_id,status").eq("id",item.report_id).eq("project_id",project.id).maybeSingle();
    if(reportErr||!report)return res.status(404).json({error:"Raporti nuk i përket projektit Rahovica GPON."});
-   const name=String(body.position_name||"").trim(),category=String(body.category||"").trim(),unit=String(body.unit||"").trim();
+   const requestedName=String(body.position_name||"").trim(),requestedCategory=String(body.category||"").trim(),requestedUnit=String(body.unit||"").trim();
+   const canonical=canonicalGponItem(requestedName,requestedCategory,requestedUnit);
+   const name=canonical.position_name,category=canonical.category||"",unit=canonical.unit;
+   if(/^kuti(?:\\b|\\s*[–-])/.test(name.toLocaleLowerCase("sq-AL"))||/objekti 9 vizioni/i.test(requestedName))return res.status(400).json({error:"Pozicioni KUTI i përket projektit të objekteve banesore, jo GPON Rahovica."});
    const quantity=Number(body.quantity),approved=Number(body.approved_quantity),price=body.approved_unit_price===""||body.approved_unit_price==null?null:Number(body.approved_unit_price);
    if(!name||name.length>180||!unit||unit.length>30||!Number.isFinite(quantity)||quantity<0||quantity>100000000||!Number.isFinite(approved)||approved<0||approved>100000000||(price!==null&&(!Number.isFinite(price)||price<0||price>100000000)))return res.status(400).json({error:"Kontrollo emërtimin, njësinë, sasitë dhe çmimin."});
    const before={position_id:item.position_id,position_code:item.position_code,position_name:item.position_name,category:item.category,unit:item.unit,quantity:item.quantity,approved_quantity:item.approved_quantity,approved_unit_price:item.approved_unit_price};
