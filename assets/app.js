@@ -901,8 +901,8 @@ async function renderGponPage(){
    if(!["submitted","approved"].includes(report.status))continue;
    for(const item of report.evo_gpon_report_items||[]){
     let name=String(item.position_name||"").trim(),unit=String(item.unit||"").trim(),category=String(item.category||"").trim();
-    const fletMatch=/\b(?:flat|flet)\\b/i.test(name)||/\b(?:flat|flet)\\b/i.test(category);
-    if(fletMatch){name=name.replace(/\bflat\\b/gi,"Flet").replace(/\bflet\\b/gi,"Flet").replace(/\s+/g," ").trim();category="Flet";}
+    const fletMatch=/\b(?:flat|flet)\b/i.test(name)||/\b(?:flat|flet)\b/i.test(category);
+    if(fletMatch){name=name.replace(/\bflat\b/gi,"Flet").replace(/\bflet\b/gi,"Flet").replace(/\s+/g," ").trim();category="Flet";}
     const key=[name.toLocaleLowerCase("sq-AL").replace(/\s+/g," "),category.toLocaleLowerCase("sq-AL").replace(/\s+/g," "),unit.toLocaleLowerCase("sq-AL")].join("|");
     const line=quantitySummary.get(key)||{name,category,unit,reported:0,approved:0,value:0,missingPrice:false,reports:new Set()};
     line.reported+=Number(item.quantity)||0;
