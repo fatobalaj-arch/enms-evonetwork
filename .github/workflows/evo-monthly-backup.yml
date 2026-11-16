@@ -137,7 +137,7 @@ jobs:
                       if len(listing) < 1000:
                           break
                       offset += len(listing)
-          (root / "storage" / "object_count.txt").write_text(str(total) + "\\n", encoding="utf-8")
+          (root / "storage" / "object_count.txt").write_text(str(total) + "\n", encoding="utf-8")
           print(f"Downloaded {total} Storage objects across {len(buckets)} buckets.")
           PY
           test -s backup/auth/users.json
@@ -188,10 +188,10 @@ jobs:
           run_url = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
           size = archive.stat().st_size
           body = (
-              "EvoNetwork Supabase backup u krijua dhe u ruajt si GitHub Actions artifact (90 ditë).\\n"
-              f"Arkivi: {archive.name} ({size:,} bytes).\\n"
-              f"Shkarko arkivin nga ekzekutimi: {run_url}\\n"
-              "Checksum SHA256 është ruajtur si skedar në artifact.\\n"
+              "EvoNetwork Supabase backup u krijua dhe u ruajt si GitHub Actions artifact (90 ditë).\n"
+              f"Arkivi: {archive.name} ({size:,} bytes).\n"
+              f"Shkarko arkivin nga ekzekutimi: {run_url}\n"
+              "Checksum SHA256 është ruajtur si skedar në artifact.\n"
               "Përfshihen PostgreSQL, Auth user/identity metadata dhe Storage bucket/object files. "
               "Hash-et e fjalëkalimeve Auth nuk eksportohen; pas rikthimit mund të kërkohet reset fjalëkalimi. "
               "Prova e rikthimit ende duhet kryer para se plani të quhet i plotë."
@@ -199,7 +199,7 @@ jobs:
           if size <= 20_000_000:
               msg.add_attachment(archive.read_bytes(), maintype="application", subtype="gzip", filename=archive.name)
           else:
-              body += "\\nArkivi kalon kufirin e bashkëngjitjes Gmail; përdor lidhjen e ekzekutimit më sipër."
+              body += "\nArkivi kalon kufirin e bashkëngjitjes Gmail; përdor lidhjen e ekzekutimit më sipër."
           msg.set_content(body)
           password = os.environ["GMAIL_APP_PASSWORD"].replace(" ", "")
           with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context()) as smtp:
