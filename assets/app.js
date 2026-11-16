@@ -694,6 +694,10 @@ function ensurePriorityTaskAutoRefresh(){
  if(priorityTaskRefreshTimer)clearInterval(priorityTaskRefreshTimer);
  priorityTaskRefreshTimer=setInterval(async()=>{
   if(!session?.user||!(page==="priorities"||(page==="dashboard"&&!admin())))return;
+  // Never replace the page while a user is entering or editing information.
+  const active=document.activeElement;
+  if((active&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))||
+     document.querySelector("#priorityTaskCreate,#priorityEditModal,#priorityCompletionModal,[contenteditable='true']"))return;
   try{
    const result=await priorityApi({action:"list"});
    cache.priorityTasks=result.tasks||[];
