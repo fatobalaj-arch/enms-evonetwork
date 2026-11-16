@@ -24,7 +24,7 @@ module.exports=async function handler(req,res){
     updates=workerUpdates||[];
     const taskIds=[...new Set(updates.map(x=>x.task_id))];
     if(!taskIds.length)return send(res,200,{tasks:[],updates:[],workers:[]});
-    const {data:assignedTasks,error:ate}=await db.from("evo_priority_tasks").select("id,title,description,location,due_date,created_by,created_at,is_active,claimed_by,claimed_at").eq("is_active",true).in("id",taskIds).order("created_at",{ascending:false});
+    const {data:assignedTasks,error:ate}=await db.from("evo_priority_tasks").select("id,title,description,location,due_date,created_by,created_at,is_active,claimed_by,claimed_at").in("id",taskIds).order("created_at",{ascending:false});
     if(ate)throw ate;
     tasks=assignedTasks||[];
     const activeIds=new Set(tasks.map(x=>x.id));
