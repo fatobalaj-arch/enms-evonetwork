@@ -1281,15 +1281,15 @@ function filterPositions(value){
 function positionTable(){
  if(!cache.positions.length)return empty("Katalogu është bosh.");
  const sorted=cache.positions.filter(x=>x.is_active!==false).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"sq"));
- const rows=sorted.map(x=>'<tr><td>'+esc(x.code||"—")+'</td><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.category||"—")+'</td><td>'+esc(x.unit||"—")+'</td>'+
+ const rows=sorted.map(x=>'<tr><td>'+esc(x.code||"—")+'</td><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.description||"—")+'</td><td>'+esc(x.unit||"—")+'</td>'+
  (admin()?"<td>"+(priceFor(x.id)==null?"—":priceFor(x.id).toFixed(2)+" €")+"</td>":"")+
  '<td>'+pill(x.is_active!==false)+'</td>'+(admin()?'<td><div class="actions"><button type="button" onclick="editPositionPrice(\''+x.id+'\')">Ndrysho çmimin</button><button type="button" class="'+(x.is_active===false?"primary":"danger")+'" onclick="togglePositionActive(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Aktivizo":"Çaktivizo")+'</button></div></td>':"")+'</tr>').join("");
  const cards=sorted.map(x=>'<article class="position-mobile-card"><div class="position-mobile-name">'+esc(x.name)+'</div><dl>'+
- '<div><dt>Kodi</dt><dd>'+esc(x.code||"—")+'</dd></div><div><dt>Kategoria</dt><dd>'+esc(x.category||"—")+'</dd></div><div><dt>Njësia</dt><dd>'+esc(x.unit||"—")+'</dd></div>'+
+ '<div><dt>Kodi</dt><dd>'+esc(x.code||"—")+'</dd></div><div><dt>Përshkrimi</dt><dd>'+esc(x.category||"—")+'</dd></div><div><dt>Njësia</dt><dd>'+esc(x.unit||"—")+'</dd></div>'+
  (admin()?'<div><dt>Çmimi</dt><dd>'+(priceFor(x.id)==null?"—":priceFor(x.id).toFixed(2)+" €")+'</dd></div>':"")+
  '<div><dt>Statusi</dt><dd>'+pill(x.is_active!==false)+'</dd></div></dl>'+
  (admin()?'<div class="actions"><button type="button" onclick="editPositionPrice(\''+x.id+'\')">Ndrysho çmimin</button><button type="button" class="'+(x.is_active===false?"primary":"danger")+'" onclick="togglePositionActive(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Aktivizo":"Çaktivizo")+'</button></div>':"")+'</article>').join("");
- return '<div class="position-desktop-table"><table><thead><tr><th>Kodi</th><th>Pozicioni</th><th>Kategoria</th><th>Njësia</th>'+(admin()?"<th>Çmimi</th>":"")+'<th>Statusi</th>'+(admin()?"<th>Veprime</th>":"")+'</tr></thead><tbody>'+rows+'</tbody></table></div><div class="position-mobile-list">'+cards+'</div>';
+ return '<div class="position-desktop-table"><table><thead><tr><th>Kodi</th><th>Pozicioni</th><th>Përshkrimi</th><th>Njësia</th>'+(admin()?"<th>Çmimi</th>":"")+'<th>Statusi</th>'+(admin()?"<th>Veprime</th>":"")+'</tr></thead><tbody>'+rows+'</tbody></table></div><div class="position-mobile-list">'+cards+'</div>';
 }
 async function togglePositionActive(id,activate){
  if(!admin()){alert("Ky veprim lejohet vetëm për administratorin.");return}
