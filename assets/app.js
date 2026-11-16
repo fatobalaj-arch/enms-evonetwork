@@ -319,13 +319,19 @@ function bindPriorityTaskToggles(root){
  root.addEventListener("submit",async event=>{
   const form=event.target.closest("form[data-intervention-close-form]");
   if(!form||!root.contains(form))return;
-  event.preventDefault();const button=form.querySelector('button[type="submit"]'),field=form.querySelector('textarea[name="comment"]'),comment=field?.value.trim()||"";
-  if(comment.length<3){alert("Shkruaj komentin e punës para mbylljes.");field?.focus();return}
-  if(button){button.disabled=true;button.textContent="Duke ruajtur..."}
-  try{await priorityApi({action:"close",task_id:form.dataset.taskId,completion_comment:comment});await refresh();}
-  catch(error){if(button){button.disabled=false;button.textContent="Ruaj komentin dhe mbyll intervenimin"}alert(error.message||"Intervenimi nuk u mbyll.");}
+  event.preventDefault();
+  const button=form.querySelector('button[type="submit"]'),comment=form.querySelector('textarea[name="comment"]')?.value.trim()||"",project_id=form.querySelector('[name="project_id"]')?.value||"";
+  const items=[...form.querySelectorAll("[data-intervention-item]")].map(row=>({position_id:row.querySelector('[name="position_id"]')?.value||"",quantity:Number(row.querySelector('[name="quantity"]')?.value),unit:row.querySelector('[name="unit"]')?.value.trim()||""}));
+  if(comment.length<3||!project_id||!items.length||items.some(x=>!x.position_id||!Number.isFinite(x.quantity)||x.quantity<=0||!x.unit)){alert("Zgjidh projektin dhe plotëso së paku një pozicion me sasi e njësi, pastaj shkruaj punën e kryer.");return}
+  if(button){button.disabled=true;button.textContent="Duke dërguar raportin..."}
+  try{await priorityApi({action:"close",task_id:form.dataset.taskId,completion_comment:comment,project_id,items});await refresh();}
+  catch(error){if(button){button.disabled=false;button.textContent="Përfundo Punën dhe Dërgo Raportin"}alert(error.message||"Raporti nuk u dërgua dhe intervenimi nuk u mbyll.");}
  });
  root.addEventListener("click",async event=>{
+  const addItem=event.target.closest("[data-intervention-add-item]");
+  if(addItem&&root.contains(addItem)){const box=addItem.parentElement.querySelector("[data-intervention-items]");if(box)box.insertAdjacentHTML("beforeend",interventionItemRow("<option value=\"\">Zgjidh pozicionin</option>"));return}
+  const removeItem=event.target.closest("[data-intervention-remove-item]");
+  if(removeItem&&root.contains(removeItem)){const box=removeItem.closest("[data-intervention-items]");if(box?.querySelectorAll("[data-intervention-item]").length>1)removeItem.closest("[data-intervention-item]").remove();return}
   const release=event.target.closest("[data-priority-release]");
   if(release&&root.contains(release)){
    event.preventDefault();if(release.disabled)return;
@@ -378,13 +384,19 @@ function dashboardInterventionsHtml(){
  const tasks=cache.priorityTasks;
  if(cache.priorityError)return '<section class="card"><h3>🔴 Intervenimet</h3>'+msg("Nuk u ngarkuan intervenimet: "+esc(cache.priorityError),"error")+'</section>';
  if(!tasks.length)return '<section class="card"><h3>🔴 Intervenimet</h3><p class="muted">Nuk ka intervenime të regjistruara.</p></section>';
+ const projects=(cache.projects||[]).filter(x=>x.status==="active"),positions=(cache.positions||[]).filter(x=>x.is_active!==false);
+ const projectOptions='<option value="">Zgjidh projektin</option>'+projects.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
+ const positionOptions='<option value="">Zgjidh pozicionin</option>'+positions.map(x=>'<option value="'+esc(x.id)+'" data-unit="'+esc(x.unit||"")+'">'+esc(admin()?x.name:shortWorkerPositionName(x.name))+'</option>').join("");
  const rows=tasks.map((t,i)=>{
   const updates=cache.priorityUpdates.filter(x=>x.task_id===t.id),closedUpdate=updates.find(x=>x.status==="completed"&&x.completion_comment),person=t.claimed_by?cache.priorityWorkers.find(x=>x.id===t.claimed_by):null;
   const closed=!t.is_active,status=closed?"E mbyllur":"E hapur",tone=closed?"green":"red";
-  const comment=!admin()&&!closed?'<form data-intervention-close-form="true" data-task-id="'+esc(t.id)+'" style="display:grid;gap:8px;margin-top:10px"><textarea name="comment" rows="2" maxlength="3000" required placeholder="Shkruaj punën e kryer dhe komentin..."></textarea><button class="primary" type="submit">Përfundo Punën</button></form>':(closedUpdate?.completion_comment?'<div class="notice success" style="margin-top:8px"><b>Komenti i mbylljes:</b><div style="white-space:pre-wrap;margin-top:5px">'+esc(closedUpdate.completion_comment)+'</div></div>':'');
-  return '<article class="card" style="border-left:5px solid '+(closed?"#22c55e":"#ef4444")+';margin:0;padding:12px;min-width:0"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b>'+(i+1)+'. '+esc(t.title)+'</b><span class="pill '+tone+'">'+status+'</span></div><div class="small muted">'+esc(t.location||"")+' · '+esc(t.due_date||"")+'</div><div style="white-space:pre-wrap;margin-top:6px">'+esc(t.description||"")+'</div>'+(person?'<div class="small muted" style="margin-top:5px">Përgjegjës: '+esc(person.full_name||"Punëtor")+'</div>':'')+comment+'</article>';
+  const form=!admin()&&!closed?'<form data-intervention-close-form="true" data-task-id="'+esc(t.id)+'" style="display:grid;gap:8px;margin-top:10px"><label>Projekti ku u krye puna<select name="project_id" required>'+projectOptions+'</select></label><div class="field"><label>Pozicionet dhe sasitë</label><div data-intervention-items>'+interventionItemRow(positionOptions)+'</div><button type="button" data-intervention-add-item>+ Shto pozicion</button></div><textarea name="comment" rows="2" maxlength="3000" required placeholder="Shkruaj punën e kryer..."></textarea><button class="primary" type="submit">Përfundo Punën dhe Dërgo Raportin</button></form>':(closedUpdate?.completion_comment?'<div class="notice success" style="margin-top:8px"><b>Komenti i mbylljes:</b><div style="white-space:pre-wrap;margin-top:5px">'+esc(closedUpdate.completion_comment)+'</div></div>':'');
+  return '<article class="card" style="border-left:5px solid '+(closed?"#22c55e":"#ef4444")+';margin:0;padding:12px;min-width:0"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b>'+(i+1)+'. '+esc(t.title)+'</b><span class="pill '+tone+'">'+status+'</span></div><div class="small muted">'+esc(t.location||"")+' · '+esc(t.due_date||"")+'</div><div style="white-space:pre-wrap;margin-top:6px">'+esc(t.description||"")+'</div>'+(person?'<div class="small muted" style="margin-top:5px">Përgjegjës: '+esc(person.full_name||"Punëtor")+'</div>':'')+form+'</article>';
  }).join("");
- return '<section class="card"><div class="row" style="justify-content:space-between"><h3>🔴 Intervenimet</h3><span class="pill">'+tasks.length+' gjithsej</span></div><p class="small muted">Lista e përbashkët për drejtorin dhe të gjithë punëtorët. Shfaqen të gjitha intervenimet.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px;align-items:start">'+rows+'</div>'+(admin()?'<button class="primary" style="margin-top:12px" onclick="go(\'priorities\')">+ Cakto intervenim</button>':"")+'</section>';
+ return '<section class="card"><div class="row" style="justify-content:space-between"><h3>🔴 Intervenimet</h3><span class="pill">'+tasks.length+' gjithsej</span></div><p class="small muted">Lista e përbashkët për drejtorin dhe të gjithë punëtorët. Të gjitha intervenimet shfaqen; statuset janë vetëm të hapura (kuqe) dhe të mbyllura (gjelbër).</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px;align-items:start">'+rows+'</div>'+(admin()?'<button class="primary" style="margin-top:12px" onclick="go(\'priorities\')">+ Cakto intervenim</button>':"")+'</section>';
+}
+function interventionItemRow(options){
+ return '<div class="row" style="align-items:end;gap:8px;margin:6px 0" data-intervention-item><div class="field" style="flex:2"><label>Pozicioni</label><select name="position_id" required>'+options+'</select></div><div class="field" style="flex:1"><label>Sasia</label><input name="quantity" type="number" min="0.001" step="0.001" required placeholder="0"></div><div class="field" style="flex:1"><label>Njësia</label><input name="unit" maxlength="40" required placeholder="m/copë"></div><button type="button" data-intervention-remove-item>Hiq</button></div>';
 }
 function workerPriorityPanelHtml(){return dashboardInterventionsHtml();}
 function installationStatus(s){return ({available:"E lirë",claimed:"E marrë",in_progress:"Në proces",completed:"E kryer",not_possible:"S’bëhet instalimi"}[s]||s)}
