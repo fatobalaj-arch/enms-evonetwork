@@ -329,7 +329,7 @@ function bindPriorityTaskToggles(root){
  });
  root.addEventListener("click",async event=>{
   const addItem=event.target.closest("[data-intervention-add-item]");
-  if(addItem&&root.contains(addItem)){const box=addItem.parentElement.querySelector("[data-intervention-items]");if(box)box.insertAdjacentHTML("beforeend",interventionItemRow("<option value=\"\">Zgjidh pozicionin</option>"));return}
+  if(addItem&&root.contains(addItem)){const box=addItem.parentElement.querySelector("[data-intervention-items]");if(box){const options='<option value="">Zgjidh pozicionin</option>'+(cache.positions||[]).filter(x=>x.is_active!==false).map(x=>'<option value="'+esc(x.id)+'">'+esc(admin()?x.name:shortWorkerPositionName(x.name))+'</option>').join("");box.insertAdjacentHTML("beforeend",interventionItemRow(options));}return}
   const removeItem=event.target.closest("[data-intervention-remove-item]");
   if(removeItem&&root.contains(removeItem)){const box=removeItem.closest("[data-intervention-items]");if(box?.querySelectorAll("[data-intervention-item]").length>1)removeItem.closest("[data-intervention-item]").remove();return}
   const release=event.target.closest("[data-priority-release]");
