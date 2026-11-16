@@ -716,28 +716,29 @@ function ensurePriorityTaskAutoRefresh(){
 function renderPriorityTasks(){
  ensurePriorityTaskAutoRefresh();
  const v=$("view"),adminMode=admin();
- v.innerHTML=shell("Intervenimet",adminMode?"Cakto defekte dhe ndërhyrje teknike në rrjetin GPON; instalimet e klientëve janë në rubrikë të veçantë.":"Shiko të gjitha intervenimet, shto koment dhe mbyll punën e kryer.",adminMode?'<button class="primary" type="button" onclick="showPriorityTaskForm()">+ Cakto ndërhyrje</button>':"")+(adminMode?'<div id="priorityTaskForm"></div>':"")+(cache.priorityError?msg(cache.priorityError,"error"):"")+'<div id="priorityTaskList"></div>';
- const root=$("priorityTaskList");
- const visibleTasks=cache.priorityTasks;
- if(!visibleTasks.length){root.innerHTML='<div class="card">'+empty(adminMode?"Nuk ka ndërhyrje të caktuara.":"Nuk ka ndërhyrje aktive.")+'</div>';return}
+ const visibleTasks=[...(cache.priorityTasks||[])].sort((a,b)=>Number(!!a.is_active)===Number(!!b.is_active)?String(b.due_date||"").localeCompare(String(a.due_date||"")):Number(!!b.is_active)-Number(!!a.is_active));
+ const action=adminMode?'<button class="primary" type="button" onclick="showPriorityTaskForm()">+ Cakto intervenim</button>':"";
+ v.innerHTML=shell("Intervenimet",adminMode?"Regjistri teknik i intervenimeve dhe riparimeve.":"Regjistri i intervenimeve. Shto koment dhe raporto punën e kryer.",action)+(adminMode?'<div id="priorityTaskForm"></div>':"")+(cache.priorityError?msg(cache.priorityError,"error"):"")+
+ '<section class="card" style="padding:10px 14px"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>Regjistri i intervenimeve</b><div class="small muted">Të gjitha intervenimet · më të rejat së pari</div></div><div class="row" style="gap:12px"><span class="pill red">Të hapura: '+visibleTasks.filter(x=>x.is_active).length+'</span><span class="pill green">Të mbyllura: '+visibleTasks.filter(x=>!x.is_active).length+'</span></div></div>'+
+ '<div style="overflow-x:auto;margin-top:12px"><table class="evo-intervention-register" style="width:100%;border-collapse:collapse;min-width:760px"><thead><tr style="text-align:left;border-bottom:2px solid var(--line)"><th style="padding:10px 8px">Statusi</th><th style="padding:10px 8px">Data</th><th style="padding:10px 8px">Intervenimi</th><th style="padding:10px 8px">Lokacioni</th><th style="padding:10px 8px">Përgjegjësi</th><th style="padding:10px 8px">Detajet</th></tr></thead><tbody id="priorityRegisterRows"></tbody></table></div></section>';
+ const root=$("priorityRegisterRows");
+ if(!visibleTasks.length){root.innerHTML='<tr><td colspan="6" style="padding:24px;text-align:center" class="muted">'+(adminMode?"Nuk ka intervenime të regjistruara.":"Nuk ka intervenime të regjistruara.")+'</td></tr>';return}
+ const positionOptions='<option value="">Zgjidh pozicionin</option>'+(cache.positions||[]).filter(x=>x.is_active!==false).map(x=>'<option value="'+esc(x.id)+'">'+esc(adminMode?x.name:shortWorkerPositionName(x.name))+'</option>').join("");
+ const projectOptions='<option value="">Zgjidh projektin</option>'+(cache.projects||[]).filter(x=>x.status==="active").map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
  root.innerHTML=visibleTasks.map(task=>{
-  const updates=cache.priorityUpdates.filter(x=>x.task_id===task.id);
-  const ownUpdate=updates.find(x=>x.worker_id===session.user.id);
-  const claimant=task.claimed_by?cache.priorityWorkers.find(p=>p.id===task.claimed_by):null;
+  const updates=(cache.priorityUpdates||[]).filter(x=>x.task_id===task.id);
+  const claimant=task.claimed_by?(cache.priorityWorkers||[]).find(p=>p.id===task.claimed_by):null;
   const claimantUpdate=task.claimed_by?updates.find(x=>x.worker_id===task.claimed_by):null;
-  const done=claimantUpdate?.status==="completed"?1:0;
-   const head='<div class="row" style="justify-content:space-between"><div><b>'+esc(task.due_date||"Sot")+(task.location?" · "+esc(task.location):"")+"</b></div><span class=\"pill "+(task.is_active?(claimantUpdate?.status==="in_progress"?"amber":"red"):"green")+"\">"+(task.is_active?(claimantUpdate?.status==="in_progress"?"Në proces":"E hapur"):"E mbyllur")+"</span></div>";
-  const detail=task.description?'<p class="muted" style="white-space:pre-wrap">'+esc(task.description)+'</p>':'<p class="muted">Nuk ka udhëzime shtesë.</p>';
-  let workerAction="";
-  if(!adminMode&&task.is_active)workerAction='<form data-intervention-close-form="true" data-task-id="'+esc(task.id)+'" style="display:grid;gap:8px;margin-top:12px"><textarea name="comment" rows="2" maxlength="3000" required placeholder="Shkruaj komentin dhe punën e kryer para mbylljes..."></textarea><button class="primary" type="submit">Ruaj komentin dhe mbyll intervenimin</button></form>';
-   else if(!adminMode&&claimantUpdate?.completion_comment)workerAction='<div class="notice success"><b>Komenti i mbylljes:</b><div style="white-space:pre-wrap;margin-top:6px">'+esc(claimantUpdate.completion_comment)+'</div></div>';
-   let adminInfo="";
-  if(adminMode){
-   adminInfo=task.claimed_by?'<div class="notice">👷 E ka marrë përsipër: <b>'+esc(claimant?.full_name||"Punëtor")+'</b><div class="small muted">Statusi: '+esc(priorityStatus(claimantUpdate?.status||"accepted"))+(task.claimed_at?" · "+new Date(task.claimed_at).toLocaleString("sq-AL"):"")+'</div>'+(claimantUpdate?.completion_comment?'<div style="margin-top:8px;white-space:pre-wrap"><b>Raporti i përfundimit:</b><br>'+esc(claimantUpdate.completion_comment)+'</div>':"")+'</div>'+(task.is_active?'<button type="button" data-priority-release="true" data-task-id="'+esc(task.id)+'" style="margin-top:8px">↩ Liro detyrën</button>':""):'<div class="notice">Ende nuk e ka marrë përsipër asnjë punëtor.</div>';
-  }
-  return '<article class="card"><details class="priority-task-details"><summary style="cursor:pointer;padding:8px 4px;text-align:left"><b style="font-size:1.15em">'+esc(task.title)+'</b><div class="small muted">Shtyp për detajet</div></summary>'+head+detail+'</details>'+(adminMode?adminInfo:workerAction)+'</article>';
+  const closed=!task.is_active,person=claimant?.full_name||"—";
+  const details='<tr class="evo-intervention-detail" id="intervention-detail-'+esc(task.id)+'" hidden><td colspan="6" style="padding:12px 10px;background:var(--surface,rgba(127,127,127,.06));border-bottom:1px solid var(--line)"><div style="display:grid;gap:9px"><div style="white-space:pre-wrap">'+esc(task.description||"Pa përshkrim shtesë.")+'</div>'+
+   (claimantUpdate?.completion_comment?'<div class="notice '+(closed?"success":"")+'"><b>Komenti / raporti:</b><div style="white-space:pre-wrap;margin-top:5px">'+esc(claimantUpdate.completion_comment)+'</div></div>':"")+
+   (!adminMode&&!closed?'<form data-intervention-close-form="true" data-task-id="'+esc(task.id)+'" style="display:grid;gap:9px;margin-top:4px"><label>Projekti<select name="project_id" required>'+projectOptions+'</select></label><div><b>Pozicionet e punës</b><div data-intervention-items>'+interventionItemRow(positionOptions)+'</div><button type="button" data-intervention-add-item>Shto pozicion</button></div><label>Komenti i punës<textarea name="comment" rows="2" maxlength="3000" required placeholder="Përshkruaj riparimin dhe punën e kryer..."></textarea></label><button class="primary" type="submit">Përfundo Punën dhe Dërgo Raportin</button><div class="small muted">Raporti llogaritet automatikisht sipas çmimeve të katalogut. Çmimet nuk shfaqen për punëtorin.</div></form>':"")+
+   (adminMode?'<div class="small muted">'+(task.claimed_by?'Përgjegjës: '+esc(person):"Ende pa përgjegjës")+(claimantUpdate?.completed_at?' · Përfunduar: '+new Date(claimantUpdate.completed_at).toLocaleString("sq-AL"):"")+'</div>':"")+
+   (adminMode&&task.is_active?'<button type="button" data-priority-release="true" data-task-id="'+esc(task.id)+'">↩ Liro intervenimin</button>':"")+'</div></td></tr>';
+  return '<tr style="border-bottom:1px solid var(--line)"><td style="padding:10px 8px"><span class="pill '+(closed?"green":"red")+'">'+(closed?"E mbyllur":"E hapur")+'</span></td><td style="padding:10px 8px;white-space:nowrap">'+esc(task.due_date||"—")+'</td><td style="padding:10px 8px"><b>'+esc(task.title)+'</b></td><td style="padding:10px 8px">'+esc(task.location||"—")+'</td><td style="padding:10px 8px">'+esc(person)+'</td><td style="padding:10px 8px"><button type="button" data-intervention-detail="'+esc(task.id)+'" aria-expanded="false">Hap detajet ▾</button></td></tr>'+details;
  }).join("");
  bindPriorityTaskToggles(v);
+ if(!v.dataset.interventionRegisterBound){v.dataset.interventionRegisterBound="true";v.addEventListener("click",event=>{const button=event.target.closest("[data-intervention-detail]");if(!button||!v.contains(button))return;const row=document.getElementById("intervention-detail-"+button.dataset.interventionDetail);if(!row)return;row.hidden=!row.hidden;button.setAttribute("aria-expanded",String(!row.hidden));button.textContent=row.hidden?"Hap detajet ▾":"Mbyll detajet ▴";});}
 }
 function showPriorityTaskForm(){
  if(!admin())return;const root=$("priorityTaskForm");if(!root)return;
