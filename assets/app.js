@@ -217,48 +217,24 @@ async function directorNoticeApi(payload){
  return result;
 }
 let directorNoticeTimer=null;
-async function loadDirectorNotices(force=false){
- const root=$("directorNoticesPanel");if(!root)return;
- // Mos e rindërto panelin gjatë shkrimit: ruaje formularin dhe draftin aktual.
- if(!force&&$("directorNoticeCreate"))return;
- if(!directorNoticeTimer)directorNoticeTimer=setInterval(()=>{if(page==="dashboard"&&$("directorNoticesPanel"))loadDirectorNotices()},30000);
- if(!root.dataset.noticeBound){
-  root.dataset.noticeBound="true";
-  root.addEventListener("click",event=>{
-   const toggle=event.target.closest("[data-notice-toggle]");
-   if(toggle&&root.contains(toggle)){
-    const panel=toggle.nextElementSibling;if(!panel)return;
-    panel.hidden=!panel.hidden;
-    toggle.setAttribute("aria-expanded",String(!panel.hidden));
-    const hint=toggle.querySelector(".small");
-    if(hint)hint.textContent=panel.hidden?"Shtyp për ta lexuar ▾":"Shtyp për ta mbyllur ▴";
-    return;
-   }
-   const edit=event.target.closest("[data-notice-edit]");
-   if(edit&&root.contains(edit)){const id=edit.dataset.noticeEdit;const article=edit.closest("article");const title=article?.querySelector("[data-notice-title]")?.textContent||"";const body=article?.querySelector("[data-notice-body]")?.textContent||"";editDirectorNotice(id,title,body);return;}
-   const claim=event.target.closest("[data-notice-claim]");
-   if(claim&&root.contains(claim)){claimDirectorNotice(claim.dataset.noticeClaim,claim);return;}
-   const complete=event.target.closest("[data-notice-complete]");
-   if(complete&&root.contains(complete))completeDirectorNotice(complete.dataset.noticeComplete);
-  });
- }
+async function loadInterventionsDashboard(){
+ const root=$("interventionsDashboardPanel");if(!root)return;
  try{
-  const result=await directorNoticeApi({action:"list"}),notices=result.notices||[];
+  const result=await priorityApi({action:"list"});
+  cache.priorityTasks=result.tasks||[];cache.priorityUpdates=result.updates||[];cache.priorityWorkers=result.workers||[];cache.priorityEvents=result.events||[];cache.priorityError=null;
+  const tasks=cache.priorityTasks,updates=cache.priorityUpdates;
+  const counts={new:0,accepted:0,in_progress:0,blocked:0,pending_verification:0,completed:0};
+  updates.forEach(x=>{if(Object.prototype.hasOwnProperty.call(counts,x.status))counts[x.status]++});
+  const active=tasks.filter(t=>t.is_active),pending=counts.new+counts.accepted,working=counts.in_progress+counts.blocked,review=counts.pending_verification;
   if(admin()){
-   if(!force&&$("directorNoticeCreate"))return;
-   root.innerHTML='<section class="card"><div class="row" style="justify-content:space-between"><div><h3>📢 Njoftime informuese</h3><p class="small muted">Mesazhe informative; nuk janë detyra për marrje përsipër.</p></div><button class="primary" type="button" onclick="showDirectorNoticeForm()">+ Dërgo njoftim informues</button><button type="button" onclick="go(&quot;priorities&quot;)">+ Cakto detyrë prioritare</button></div><div id="directorNoticeForm"></div><div id="directorNoticeList"></div></section>';
-   const groups=new Map();
-   notices.forEach(x=>{const n=x.notice;if(!n?.id)return;if(!groups.has(n.id))groups.set(n.id,{notice:n,total:0,completed:0,accepted:0,pending:0});const g=groups.get(n.id);g.total++;if(x.status==="completed")g.completed++;else if(x.status==="accepted")g.accepted++;else g.pending++;});
-   const unique=[...groups.values()];
-   $("directorNoticeList").innerHTML=unique.length?unique.map(g=>{const worker=cache.profiles.find(p=>p.id===g.notice.claimed_by);const claimed=worker?'<div class="small" style="margin-top:6px;color:var(--green)">✓ E mori përsipër: <b>'+esc(worker.full_name||worker.email||"Punëtor")+'</b></div>':'<div class="small muted" style="margin-top:6px">Ende nuk është marrë përsipër.</div>';return '<article style="padding:14px 0;border-top:1px solid var(--line)"><b data-notice-title>'+esc(g.notice.title)+'</b><div class="small muted">'+g.total+' punëtorë · '+g.accepted+' marrë përsipër · '+g.completed+' përfunduar · '+g.pending+' në pritje</div>'+claimed+'<div class="muted" data-notice-body style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px">'+esc(g.notice.body)+'</div><button type="button" data-notice-edit="'+esc(g.notice.id)+'" style="margin-top:10px">✏️ Ndrysho njoftimin</button></article>'}).join(""):'<p class="muted">Nuk ka njoftime të publikuara.</p>';
+   root.innerHTML='<section class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h3>🛠️ INTERVENIMET</h3><p class="small muted">Menaxho intervenimet, cakto punëtorët, kontrollo progresin dhe verifiko përfundimin.</p></div><button class="primary" type="button" onclick="go(\'priorities\')">Hap menaxhimin e intervenimeve</button></div><div class="grid cols-4" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px"><div class="stat"><b>'+active.length+'</b><div class="small muted">Aktive</div></div><div class="stat"><b>'+pending+'</b><div class="small muted">Në pritje</div></div><div class="stat"><b>'+working+'</b><div class="small muted">Në proces / pengesë</div></div><div class="stat"><b>'+review+'</b><div class="small muted">Për verifikim</div></div></div><div class="small muted" style="margin-top:10px">'+counts.completed+' të përfunduara dhe të verifikuara</div></section>';
   }else{
-   if(!notices.length){root.innerHTML="";return;}
-   const interventionRows=[];
-   notices.forEach(x=>{const n=x.notice||{},accepted=x.status==="accepted",date=n.created_at?new Date(n.created_at).toLocaleDateString("sq-AL"):"—";const action=accepted?'<span class="small" style="color:var(--green)">✓ E marrë</span><br><button type="button" data-notice-complete="'+esc(n.id)+'">Përfundova</button>':'<button class="primary" type="button" data-notice-claim="'+esc(n.id)+'">Merr përsipër</button>';interventionRows.push('<tr style="border-top:1px solid var(--line);background:'+(x.status==="completed"?"rgba(34,197,94,.13)":"rgba(239,68,68,.13)")+'"><td style="padding:9px">Njoftim</td><td style="padding:9px"><b>'+esc(n.title||"Njoftim")+'</b><div hidden data-notice-body style="white-space:pre-wrap;margin-top:6px">'+esc(n.body||"")+'</div><button type="button" data-notice-toggle="true" aria-expanded="false" style="padding:3px 7px">Lexo ▾</button></td><td style="padding:9px;white-space:nowrap">'+date+'</td><td style="padding:9px">'+action+'</td></tr>');});
-   cache.priorityTasks.filter(t=>t.is_active).forEach(task=>{const update=cache.priorityUpdates.find(x=>x.task_id===task.id&&x.worker_id===session.user.id),claimant=task.claimed_by?cache.priorityWorkers.find(p=>p.id===task.claimed_by):null,date=task.created_at?new Date(task.created_at).toLocaleDateString("sq-AL"):"—";let action="";if(!task.claimed_by)action='<button class="primary" type="button" data-priority-claim="true" data-task-id="'+esc(task.id)+'">Merr përsipër</button>';else if(task.claimed_by===session.user.id&&update?.status==="completed")action='<span class="small" style="color:var(--green)">✓ Përfunduar</span>';else if(task.claimed_by===session.user.id&&update){const next=update.status==="accepted"?"in_progress":"completed";action='<span class="small muted">'+esc(priorityStatus(update.status))+'</span><br><button class="primary" type="button" data-priority-action="true" data-task-id="'+esc(task.id)+'" data-next-status="'+next+'">'+(next==="in_progress"?"Fillo":"Përfundova")+'</button>';}else action='<span class="small muted">🔒 '+esc(claimant?.full_name||"E marrë")+'</span>';interventionRows.push('<tr style="border-top:1px solid var(--line);background:'+(update?.status==="completed"?"rgba(34,197,94,.13)":"rgba(239,68,68,.13)")+'"><td style="padding:9px">Intervenim</td><td style="padding:9px"><b>'+esc(task.title)+'</b><div class="small muted" style="white-space:pre-wrap">'+esc(task.description||"")+'</div></td><td style="padding:9px">'+esc(task.location||"—")+'<div class="small muted">'+date+'</div></td><td style="padding:9px">'+action+'</td></tr>');});
-   root.innerHTML='<section class="card"><h3>INTERVENIMET</h3><div class="tablewrap"><table class="data-table" style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:9px">Lloji</th><th style="text-align:left;padding:9px">Përshkrimi</th><th style="text-align:left;padding:9px">Lokacioni / Data</th><th style="text-align:left;padding:9px">Veprimi</th></tr></thead><tbody>'+(interventionRows.join("")||'<tr><td colspan="4" class="muted" style="padding:12px">Nuk ka intervenime të reja.</td></tr>')+'</tbody></table></div></section>';
+   const mine=tasks.filter(t=>t.is_active&&updates.some(u=>u.task_id===t.id&&u.worker_id===session.user.id)||t.is_active&&!t.claimed_by);
+   const rows=mine.map(task=>{const up=updates.find(x=>x.task_id===task.id&&x.worker_id===session.user.id);let action="";if(!task.claimed_by)action='<button class="primary" type="button" data-priority-claim="true" data-task-id="'+esc(task.id)+'">Merr përsipër</button>';else if(task.claimed_by===session.user.id&&up){const next=up.status==="accepted"?"in_progress":up.status==="in_progress"?"pending_verification":up.status==="blocked"?"in_progress":null;action='<span class="small muted">'+esc(priorityStatus(up.status))+'</span>'+(next?'<br><button class="primary" type="button" data-priority-action="true" data-task-id="'+esc(task.id)+'" data-next-status="'+next+'">'+(next==="in_progress"?"Fillo / vazhdo":"Dorëzo për verifikim")+'</button>':"");}else action='<span class="small muted">E marrë nga punëtor tjetër</span>';return '<article style="padding:12px 0;border-top:1px solid var(--line)"><b>'+esc(task.title)+'</b><div class="small muted">'+esc(task.location||"Pa lokacion")+' · '+esc(task.due_at?new Date(task.due_at).toLocaleString("sq-AL"):"Pa afat")+'</div><p class="small">'+esc(task.description||"")+'</p>'+action+'</article>'}).join("");
+   root.innerHTML=rows?'<section class="card"><h3>🛠️ INTERVENIMET</h3>'+rows+'</section>':'<section class="card"><h3>🛠️ INTERVENIMET</h3><p class="muted">Nuk ke intervenime të caktuara ose të lira për momentin.</p></section>';
+   bindPriorityTaskToggles(root);
   }
- }catch(error){if(!force&&$("directorNoticeCreate"))return;root.innerHTML='<div class="card">'+msg("Njoftimet nuk u ngarkuan: "+error.message,"error")+'</div>'; }
+ }catch(error){root.innerHTML='<section class="card"><h3>🛠️ INTERVENIMET</h3>'+msg("Intervenimet nuk u ngarkuan: "+(error.message||"Gabim"),"error")+'</section>';}
 }
 function showDirectorNoticeForm(){
  if(!admin())return;const root=$("directorNoticeForm");if(!root)return;
@@ -1067,13 +1043,13 @@ async function render(){
    (admin()?stat("Raporte në pritje",cache.reports.filter(r=>r.status==="pending").length,"Kërkojnë shqyrtim","reports"):"")+'</div>'+dashboardDetailHtml()+
    '<div class="card"><h3>Mirë se erdhe, '+esc(profile.full_name||session.user.email)+'</h3><p class="muted">'+(admin()?"Menaxho projektet, katalogun, punëtorët dhe miratimin e raporteve.":"Zgjidh projektin dhe pozicionet e realizuara për raportin ditor.")+'</p><button class="primary" onclick="go(\'reports\')">Hap raportet e punës</button></div>'+
 
-   '<div id="directorNoticesPanel"></div>'+
+   '<div id="interventionsDashboardPanel"></div>'+
    "";
   // No background dashboard refresh: data changes only when the user requests a refresh
   // or performs an action that explicitly reloads the relevant section.
   if(dashboardRefreshTimer){clearInterval(dashboardRefreshTimer);dashboardRefreshTimer=null;}
   if(!admin())bindPriorityTaskToggles(v);
-  loadDirectorNotices();
+  loadInterventionsDashboard();
  }else if(page==="priorities"){
   renderPriorityTasks();
  }else if(page==="installations"){
