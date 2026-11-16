@@ -135,7 +135,7 @@ $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dat
 async function go(p,fromPop=false){
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Detyrat prioritare",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja",earth:"Google Earth"};
+ const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja",earth:"Google Earth"};
  $("topTitle").textContent=names[p]||p;
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -368,9 +368,9 @@ async function handlePriorityTaskAction(button){
 function workerPriorityPanelHtml(){
  ensurePriorityTaskAutoRefresh();
  const active=cache.priorityTasks.filter(task=>task.is_active);
- if(cache.priorityError)return '<section class="card"><h3>🔴 Detyrat prioritare</h3>'+msg("Nuk u arrit ngarkimi i detyrave: "+esc(cache.priorityError),"error")+'</section>';
- if(!active.length)return '<section class="card" style="border-width:2px"><h3>🔴 Detyrat prioritare</h3><div class="small muted">Këtu shfaqen të gjitha detyrat e punës që presin të merren përsipër.</div><div class="pill" style="margin-top:12px">0 aktive</div><p class="muted">Për momentin nuk ka ndërhyrje teknike të caktuara.</p></section>';
- return '<section class="card" style="border-width:2px"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 5px">🔴 Detyrat prioritare</h3><div class="small muted">Secili punëtor mund ta marrë përsipër vetëm një person për çdo detyrë.</div></div><span class="pill amber">'+active.length+' aktive</span></div>'+active.map(task=>{
+ if(cache.priorityError)return '<section class="card"><h3>🔴 Intervenimet</h3>'+msg("Nuk u arrit ngarkimi i detyrave: "+esc(cache.priorityError),"error")+'</section>';
+ if(!active.length)return '<section class="card" style="border-width:2px"><h3>🔴 Intervenimet</h3><div class="small muted">Këtu shfaqen të gjitha detyrat e punës që presin të merren përsipër.</div><div class="pill" style="margin-top:12px">0 aktive</div><p class="muted">Për momentin nuk ka ndërhyrje teknike të caktuara.</p></section>';
+ return '<section class="card" style="border-width:2px"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 5px">🔴 Intervenimet</h3><div class="small muted">Secili punëtor mund ta marrë përsipër vetëm një person për çdo detyrë.</div></div><span class="pill amber">'+active.length+' aktive</span></div>'+active.map(task=>{
   const update=cache.priorityUpdates.find(x=>x.task_id===task.id&&x.worker_id===session.user.id);
   const claimant=task.claimed_by?cache.priorityWorkers.find(p=>p.id===task.claimed_by):null;
   const location=task.location?'<div class="small muted">📍 '+esc(task.location)+'</div>':"";
@@ -696,7 +696,7 @@ function ensurePriorityTaskAutoRefresh(){
    cache.priorityError=null;
    if(page==="priorities")renderPriorityTasks();else render();
   }catch(error){
-   cache.priorityError=error?.message||"Nuk u rifreskuan detyrat prioritare.";
+   cache.priorityError=error?.message||"Nuk u rifreskuan ndërhyrjet.";
    console.error("[EVO priority auto-refresh]",error);
   }
  },20000);
@@ -704,10 +704,10 @@ function ensurePriorityTaskAutoRefresh(){
 function renderPriorityTasks(){
  ensurePriorityTaskAutoRefresh();
  const v=$("view"),adminMode=admin();
- v.innerHTML=shell("Detyrat prioritare",adminMode?"Cakto defekte dhe ndërhyrje teknike në rrjetin GPON; instalimet e klientëve janë në rubrikë të veçantë.":"Shiko ndërhyrjet teknike dhe merr përsipër një detyrë të lirë.",adminMode?'<button class="primary" type="button" onclick="showPriorityTaskForm()">+ Cakto punë prioritare</button>':"")+(adminMode?'<div id="priorityTaskForm"></div>':"")+(cache.priorityError?msg(cache.priorityError,"error"):"")+'<div id="priorityTaskList"></div>';
+ v.innerHTML=shell("Intervenimet",adminMode?"Cakto defekte dhe ndërhyrje teknike në rrjetin GPON; instalimet e klientëve janë në rubrikë të veçantë.":"Shiko ndërhyrjet teknike dhe merr përsipër një detyrë të lirë.",adminMode?'<button class="primary" type="button" onclick="showPriorityTaskForm()">+ Cakto ndërhyrje</button>':"")+(adminMode?'<div id="priorityTaskForm"></div>':"")+(cache.priorityError?msg(cache.priorityError,"error"):"")+'<div id="priorityTaskList"></div>';
  const root=$("priorityTaskList");
  const visibleTasks=cache.priorityTasks.filter(task=>adminMode||task.is_active);
- if(!visibleTasks.length){root.innerHTML='<div class="card">'+empty(adminMode?"Nuk ka detyra prioritare të caktuara.":"Nuk ka detyra prioritare aktive.")+'</div>';return}
+ if(!visibleTasks.length){root.innerHTML='<div class="card">'+empty(adminMode?"Nuk ka ndërhyrje të caktuara.":"Nuk ka ndërhyrje aktive.")+'</div>';return}
  root.innerHTML=visibleTasks.map(task=>{
   const updates=cache.priorityUpdates.filter(x=>x.task_id===task.id);
   const ownUpdate=updates.find(x=>x.worker_id===session.user.id);
