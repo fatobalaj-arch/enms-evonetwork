@@ -776,7 +776,11 @@ function financeSummary(){
  for(const item of cache.items.filter(i=>ids.has(i.report_id))){
   const report=approved.find(r=>r.id===item.report_id);
   const p=cache.positions.find(x=>x.id===item.position_id);
-  const price=item.unit_price==null?null:Number(item.unit_price);
+  // Preserve the report's saved unit price; if older imported reports have no snapshot,
+  // fall back to the administrator's current catalog price for that position.
+  const savedPrice=item.unit_price==null||item.unit_price===""?null:Number(item.unit_price);
+  const catalogPrice=priceFor(item.position_id);
+  const price=savedPrice!==null&&Number.isFinite(savedPrice)?savedPrice:catalogPrice;
   if(price===null||!Number.isFinite(price)){unpriced++;if(report?.report_date)daily[report.report_date].unpriced++;continue}
   const amount=Number(item.quantity||0)*price;
   if(isDropPosition(p)){drop+=amount;if(report?.report_date)daily[report.report_date].drop+=amount}
