@@ -114,7 +114,7 @@ module.exports=async function(req,res){
    const after={position_id:position.id,position_code:position.code,position_name:position.name,category:position.category,unit:position.unit};
    const {error:updateErr}=await admin.from("evo_gpon_report_items").update(after).eq("id",item.id).eq("report_id",report.id);
    if(updateErr)return res.status(500).json({error:"Korrigjimi nuk u ruajt: "+updateErr.message});
-   const {error:eventErr}=await admin.from("evo_gpon_report_events").insert({report_id:report.id,actor_id:a.user.id,action:"position_verified",note:"Pozicioni u verifikua dhe u korrigjua: "+item.position_name+" → "+position.name,payload:{item_id:item.id,before,after,quantity:item.quantity}});
+   const {error:eventErr}=await admin.from("evo_gpon_report_events").insert({report_id:report.id,actor_id:a.user.id,action:"edited",note:"Pozicioni u verifikua dhe u korrigjua: "+item.position_name+" → "+position.name,payload:{item_id:item.id,before,after,quantity:item.quantity}});
    if(eventErr)return res.status(500).json({error:"Pozicioni u ndryshua, por evidenca e auditimit dështoi: "+eventErr.message});
    return res.status(200).json({ok:true,item_id:item.id,position:after,quantity:item.quantity});
   }
@@ -139,7 +139,7 @@ module.exports=async function(req,res){
    const after={position_id:null,position_code:null,position_name:name,category:category||null,unit,quantity,approved_quantity:approved,approved_unit_price:price};
    const {error:updateErr}=await admin.from("evo_gpon_report_items").update(after).eq("id",itemId).eq("report_id",report.id);
    if(updateErr)return res.status(500).json({error:"Ndryshimi nuk u ruajt: "+updateErr.message});
-   const {error:eventErr}=await admin.from("evo_gpon_report_events").insert({report_id:report.id,actor_id:a.user.id,action:"item_edited",note:"Administratori ndryshoi evidencën: "+item.position_name+" → "+name,payload:{item_id:itemId,before,after}});
+   const {error:eventErr}=await admin.from("evo_gpon_report_events").insert({report_id:report.id,actor_id:a.user.id,action:"edited",note:"Administratori ndryshoi evidencën: "+item.position_name+" → "+name,payload:{item_id:itemId,before,after}});
    if(eventErr)return res.status(500).json({error:"Ndryshimi u ruajt, por regjistrimi i historikut dështoi: "+eventErr.message});
    return res.status(200).json({ok:true,item_id:itemId,before,after});
   }
