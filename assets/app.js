@@ -113,7 +113,7 @@ const SUPABASE_URL="https://nuuwdhqifawprtdcghkz.supabase.co";
 const SUPABASE_KEY="sb_publishable_-pYlC7eWmxmMNS1EBWa5DQ_2lWqHt8O";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let session=null,profile=null,page="dashboard";
-let cache={projects:[],positions:[],prices:[],profiles:[],reports:[],items:[],priorityTasks:[],priorityUpdates:[],priorityWorkers:[],installations:[],installationBatches:[],installationEntries:[],installationWorkers:[],installationError:null};
+let cache={projects:[],positions:[],historyPositions:[],prices:[],profiles:[],reports:[],items:[],priorityTasks:[],priorityUpdates:[],priorityWorkers:[],installations:[],installationBatches:[],installationEntries:[],installationWorkers:[],installationError:null};
 const applyEvoTheme=name=>{const theme=["classic","midnight","light"].includes(name)?name:"midnight";document.documentElement.dataset.evoTheme=theme;try{localStorage.setItem("evo-theme",theme)}catch(_){}document.querySelectorAll("[data-theme-choice]").forEach(b=>b.classList.toggle("selected",b.dataset.themeChoice===theme));};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -169,7 +169,8 @@ async function refresh(){
   if(officialCatalog.error)throw officialCatalog.error;
   const officialCatalogIds=new Set((officialCatalog.data||[]).map(x=>x.id));
   const positions=allPositions.filter(p=>p.is_active!==false&&p.source_catalog_id&&officialCatalogIds.has(p.source_catalog_id));
-  cache.projects=projects;cache.positions=positions;cache.reports=reports;cache.items=items;
+  // Keep legacy position labels for historical reports only; they remain inactive and are not offered for new work.
+  cache.projects=projects;cache.positions=positions;cache.historyPositions=allPositions;cache.reports=reports;cache.items=items;
   if(profile?.role==="worker"){try{localStorage.setItem("evo_report_options_v1:"+session.user.id,JSON.stringify({projects:projects.filter(p=>p.status==="active"),positions,saved_at:new Date().toISOString()}))}catch(_){} }
   if(admin()){
    const {data:authSession}=await db.auth.getSession();
@@ -1309,6 +1310,7 @@ function shortWorkerPositionName(name){
 }
 
 let reportArchiveFrom="",reportArchiveTo="",reportArchiveWorker="",reportArchiveQuery="";
+function reportPosition(positionId){return cache.positions.find(p=>p.id===positionId)||cache.historyPositions.find(p=>p.id===positionId)||null;}
 function reportArchiveHtml(){
  const workers=cache.profiles.filter(p=>p.role==="worker").sort((a,b)=>String(a.full_name||a.email||"").localeCompare(String(b.full_name||b.email||""),"sq"));
  return '<section class="card report-archive-card"><div class="report-archive-title"><div><h3>📁 Arkivi i raporteve</h3><p class="muted small">Raportet ruhen sipas datës dhe punëtorit. Zgjidh periudhën për të parë historikun.</p></div><span class="pill green">'+cache.reports.length+' raporte</span></div><div class="report-archive-filters"><div class="field"><label for="reportArchiveFrom">Nga data</label><input id="reportArchiveFrom" type="date" value="'+esc(reportArchiveFrom)+'" onchange="reportArchiveFrom=this.value;renderReportArchive()"></div><div class="field"><label for="reportArchiveTo">Deri më</label><input id="reportArchiveTo" type="date" value="'+esc(reportArchiveTo)+'" onchange="reportArchiveTo=this.value;renderReportArchive()"></div><div class="field"><label for="reportArchiveWorker">Punëtori</label><select id="reportArchiveWorker" onchange="reportArchiveWorker=this.value;renderReportArchive()"><option value="">Të gjithë punëtorët</option>'+workers.map(w=>'<option value="'+esc(w.id)+'" '+(reportArchiveWorker===w.id?'selected':'')+'>'+esc(w.full_name||w.email||"Punëtor")+'</option>').join("")+'</select></div><div class="field"><label for="reportArchiveQuery">Kërko projekt / pozicion</label><input id="reportArchiveQuery" type="search" value="'+esc(reportArchiveQuery)+'" placeholder="p.sh. Rahovica, ADSS..." oninput="reportArchiveQuery=this.value;renderReportArchive()"></div></div><div class="report-archive-quick"><button type="button" onclick="setReportArchiveRange(7)">7 ditët e fundit</button><button type="button" onclick="setReportArchiveRange(30)">30 ditët e fundit</button><button type="button" onclick="clearReportArchiveFilters()">Pastro filtrat</button></div><div id="reportArchiveResults" aria-live="polite"></div></section>';
@@ -1332,7 +1334,7 @@ function renderReportArchive(){
   if(reportArchiveWorker&&r.worker_id!==reportArchiveWorker)return false;
   if(q){
    const worker=cache.profiles.find(p=>p.id===r.worker_id),project=cache.projects.find(p=>p.id===r.project_id);
-   const details=cache.items.filter(i=>i.report_id===r.id).map(i=>cache.positions.find(p=>p.id===i.position_id)?.name||"").join(" ");
+   const details=cache.items.filter(i=>i.report_id===r.id).map(i=>reportPosition(i.position_id)?.name||"").join(" ");
    const hay=[worker?.full_name,worker?.email,project?.name,r.description,details,r.report_date].join(" ").toLocaleLowerCase("sq");
    if(!hay.includes(q))return false;
   }
@@ -1347,7 +1349,7 @@ function reportTable(list){
   const items=cache.items.filter(i=>i.report_id===r.id);
   const project=cache.projects.find(p=>p.id===r.project_id);
   const worker=cache.profiles.find(p=>p.id===r.worker_id);
-  const detail=items.map(i=>{const p=cache.positions.find(x=>x.id===i.position_id);const rawName=p?.name||"Pozicion";const shownName=admin()?rawName:shortWorkerPositionName(rawName);return shownName+": "+i.quantity+" "+(i.unit||p?.unit||"");}).join("; ");
+  const detail=items.map(i=>{const p=reportPosition(i.position_id);const rawName=p?.name||"Pozicion";const shownName=admin()?rawName:shortWorkerPositionName(rawName);return shownName+": "+i.quantity+" "+(i.unit||p?.unit||"");}).join("; ");
   return '<tr class="report-row"><td data-label="Data">'+esc(r.report_date||"—")+'</td><td data-label="Punëtori">'+esc(worker?.full_name||worker?.email||"—")+'</td><td data-label="Projekti">'+esc(project?.name||"—")+'</td><td data-label="Përshkrimi / pozicionet" class="report-detail">'+esc(detail||r.description||"—")+(admin()&&r.calculated_total!=null?'<div class="small"><b>Vlera e kalkuluar: '+Number(r.calculated_total).toLocaleString("sq-AL",{style:"currency",currency:"EUR"})+'</b></div>':"")+'</td><td data-label="Statusi">'+pill(r.status||"pending")+'</td><td data-label="Veprime"><div class="actions">'+(admin()&&r.status==="pending"?'<button onclick="reviewReport(\''+r.id+'\',\'approved\')">Mirato</button><button class="danger" onclick="reviewReport(\''+r.id+'\',\'rejected\')">Refuzo</button>':"")+'</div></td></tr>';
  }).join("")+'</tbody></table></div>';
 }
@@ -1358,7 +1360,7 @@ function showRecentReport(id){
  const items=cache.items.filter(i=>i.report_id===r.id);
  const project=cache.projects.find(p=>p.id===r.project_id);
  const worker=cache.profiles.find(p=>p.id===r.worker_id);
- const rows=items.map(i=>{const p=cache.positions.find(x=>x.id===i.position_id);return '<div class="evo-report-modal-item"><b>'+esc(p?.name||"Pozicion")+'</b><div class="muted small">'+esc(String(i.quantity??"—"))+' '+esc(i.unit||p?.unit||"")+'</div></div>'}).join("");
+ const rows=items.map(i=>{const p=reportPosition(i.position_id);return '<div class="evo-report-modal-item"><b>'+esc(p?.name||"Pozicion")+'</b><div class="muted small">'+esc(String(i.quantity??"—"))+' '+esc(i.unit||p?.unit||"")+'</div></div>'}).join("");
  document.getElementById("evoRecentReportModal")?.remove();
  const modal=document.createElement("div");modal.id="evoRecentReportModal";modal.className="evo-report-modal";
  modal.innerHTML='<section class="evo-report-modal-panel" role="dialog" aria-modal="true" aria-labelledby="evoRecentReportTitle"><div class="evo-report-modal-head"><div><h3 id="evoRecentReportTitle">Detajet e raportit</h3><div class="muted small">'+esc(r.report_date||"—")+' · '+esc(project?.name||"Pa projekt")+'</div></div><button type="button" aria-label="Mbyll" id="evoRecentReportClose">✕</button></div><div class="recent-report-worker"><span>PUNËTORI</span><b>'+esc(worker?.full_name||worker?.email||"—")+'</b></div><div><b>Statusi:</b> '+pill(r.status||"pending")+'</div><h4>Pozicionet e realizuara</h4><div class="evo-report-modal-items">'+(rows||'<p class="muted">Nuk ka pozicione të regjistruara.</p>')+'</div>'+(r.description?'<h4>Përshkrimi / shënimi</h4><p>'+esc(r.description)+'</p>':"")+'<div class="evo-report-modal-actions">'+(admin()&&r.status==="pending"?'<button type="button" class="primary" id="evoRecentApprove">Mirato raportin</button><button type="button" class="danger" id="evoRecentReject">Refuzo raportin</button>':"")+'<button type="button" id="evoRecentReportDone">Mbyll</button></div></section>';
@@ -1379,7 +1381,7 @@ function recentReportCards(list){
   const items=cache.items.filter(i=>i.report_id===r.id);
   const project=cache.projects.find(p=>p.id===r.project_id);
   const worker=cache.profiles.find(p=>p.id===r.worker_id);
-  const detail=items.map(i=>{const p=cache.positions.find(x=>x.id===i.position_id);return (p?.name||"Pozicion")+": "+i.quantity+" "+(i.unit||p?.unit||"");}).join(" • ");
+  const detail=items.map(i=>{const p=reportPosition(i.position_id);return (p?.name||"Pozicion")+": "+i.quantity+" "+(i.unit||p?.unit||"");}).join(" • ");
   const actions='<div class="recent-report-actions"><button type="button" onclick="showRecentReport(\''+r.id+'\')">Lexo raportin</button>'+(admin()&&r.status==="pending"?'<button type="button" class="primary" onclick="reviewRecentReport(\''+r.id+'\',\'approved\')">Mirato</button><button type="button" class="danger" onclick="reviewRecentReport(\''+r.id+'\',\'rejected\')">Refuzo</button>':"")+'</div>';
   return '<article class="recent-report"><div class="recent-report-head"><div><div class="recent-report-date">'+esc(r.report_date||"—")+'</div><div class="recent-report-project">'+esc(project?.name||"Pa projekt")+'</div></div>'+pill(r.status||"pending")+'</div><div class="recent-report-worker"><span>PUNËTORI</span><b>'+esc(worker?.full_name||worker?.email||"—")+'</b></div><div class="recent-report-detail">'+esc(detail||r.description||"Pa përshkrim")+'</div>'+actions+'</article>';
  }).join("")+'</div>';
