@@ -216,6 +216,18 @@ module.exports = async function handler(req, res) {
       if(error) return res.status(400).json({error:"Statusi nuk u ndryshua."});
       return res.status(200).json({ok:true});
     }
+    if(body.action==="set_report_item_price") {
+      const itemId=String(body.item_id||"");
+      const price=Number(body.unit_price);
+      if(!itemId||!Number.isFinite(price)||price<0||price>1000000) return res.status(400).json({error:"Çmimi duhet të jetë numër i vlefshëm dhe jo negativ."});
+      const {data:item,error:itemError}=await admin.from("work_report_items").select("id,report_id,unit_price").eq("id",itemId).maybeSingle();
+      if(itemError||!item) return res.status(404).json({error:"Pozicioni i raportit nuk u gjet."});
+      if(item.unit_price!==null) return res.status(409).json({error:"Ky pozicion tashmë ka çmim historik. Nuk lejohet mbishkrimi."});
+      const {data:updated,error:updateError}=await admin.from("work_report_items").update({unit_price:price}).eq("id",itemId).is("unit_price",null).select("id,unit_price").maybeSingle();
+      if(updateError) return res.status(400).json({error:"Çmimi i raportit nuk u ruajt: "+updateError.message});
+      if(!updated) return res.status(409).json({error:"Pozicioni u ndryshua njëkohësisht. Rifresko raportin."});
+      return res.status(200).json({ok:true,item:updated,scope:"report_item_only"});
+    }
     if(body.action==="review_report") {
       const id=String(body.report_id||""),status=String(body.status||""),note=String(body.note||"").slice(0,2000);
       if(!id||!["approved","rejected"].includes(status)) return res.status(400).json({error:"Të dhënat e miratimit nuk janë të vlefshme."});
