@@ -58,6 +58,7 @@ module.exports=async function handler(req,res){
    const {data:task,error:ce}=await db.from("evo_priority_tasks").insert({title,description,location,due_date:due,due_at:dueAt,priority,category,created_by:auth.user.id}).select("*").single();if(ce||!task)throw ce||new Error("Detyra nuk u krijua.");
    const {error:ae2}=await db.from("evo_priority_task_updates").insert(assignedWorkers.map(w=>({task_id:task.id,worker_id:w.id,status:"new"})));
    if(ae2){await db.from("evo_priority_tasks").delete().eq("id",task.id);throw ae2}
+   await db.from("evo_priority_task_events").insert({task_id:task.id,actor_id:auth.user.id,event_type:"created",note:"Intervenimi u krijua dhe iu caktua "+assignedWorkers.length+" punëtorëve."});
    let sent=0,failed=0,withoutSubscription=assignedWorkers.length;
    if(process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT){
     webpush.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
@@ -73,6 +74,7 @@ module.exports=async function handler(req,res){
    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)||title.length<2||title.length>160||location.length<3||location.length>300||description.length<5||description.length>4000)return send(res,400,{error:"Kontrollo titullin, lokacionin dhe përshkrimin."});
    const {data:updated,error:ue}=await db.from("evo_priority_tasks").update({title,description,location,priority:["low","normal","high","urgent"].includes(b.priority)?b.priority:"normal",category:["network","fiber","equipment","client","other"].includes(b.category)?b.category:"other",due_at:b.due_at&&Number.isFinite(Date.parse(b.due_at))?new Date(b.due_at).toISOString():null,updated_at:new Date().toISOString()}).eq("id",id).select("id,title,description,location,due_date,due_at,priority,category,created_at,is_active,claimed_by,claimed_at").maybeSingle();
    if(ue)throw ue;if(!updated)return send(res,404,{error:"Intervenimi nuk u gjet."});
+   await db.from("evo_priority_task_events").insert({task_id:id,actor_id:auth.user.id,event_type:"edited",note:"Drejtori korrigjoi të dhënat e intervenimit."});
    return send(res,200,{ok:true,task:updated});
   }
   if(action==="set_active"){
@@ -81,6 +83,7 @@ module.exports=async function handler(req,res){
    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return send(res,400,{error:"Intervenimi nuk është i vlefshëm."});
    const {data:updated,error:ue}=await db.from("evo_priority_tasks").update({is_active:active,closed_at:active?null:new Date().toISOString(),closed_by:active?null:auth.user.id,updated_at:new Date().toISOString()}).eq("id",id).select("id,is_active").maybeSingle();
    if(ue)throw ue;if(!updated)return send(res,404,{error:"Intervenimi nuk u gjet."});
+   await db.from("evo_priority_task_events").insert({task_id:id,actor_id:auth.user.id,event_type:active?"reopened":"closed",note:active?"Drejtori e rihapi intervenimin.":"Drejtori e mbylli intervenimin."});
    return send(res,200,{ok:true,task:updated});
   }
   if(["verify","return_to_work","cancel_task"].includes(action)){
