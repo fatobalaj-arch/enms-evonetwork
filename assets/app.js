@@ -316,6 +316,15 @@ async function releasePriorityTask(taskId,button){
 function bindPriorityTaskToggles(root){
  if(!root||root.dataset.priorityHandlersBound==="true")return;
  root.dataset.priorityHandlersBound="true";
+ root.addEventListener("submit",async event=>{
+  const form=event.target.closest("form[data-intervention-close-form]");
+  if(!form||!root.contains(form))return;
+  event.preventDefault();const button=form.querySelector('button[type="submit"]'),field=form.querySelector('textarea[name="comment"]'),comment=field?.value.trim()||"";
+  if(comment.length<3){alert("Shkruaj komentin e punës para mbylljes.");field?.focus();return}
+  if(button){button.disabled=true;button.textContent="Duke ruajtur..."}
+  try{await priorityApi({action:"close",task_id:form.dataset.taskId,completion_comment:comment});await refresh();}
+  catch(error){if(button){button.disabled=false;button.textContent="Ruaj komentin dhe mbyll intervenimin"}alert(error.message||"Intervenimi nuk u mbyll.");}
+ });
  root.addEventListener("click",async event=>{
   const release=event.target.closest("[data-priority-release]");
   if(release&&root.contains(release)){
@@ -705,7 +714,7 @@ function renderPriorityTasks(){
   const claimant=task.claimed_by?cache.priorityWorkers.find(p=>p.id===task.claimed_by):null;
   const claimantUpdate=task.claimed_by?updates.find(x=>x.worker_id===task.claimed_by):null;
   const done=claimantUpdate?.status==="completed"?1:0;
-  const head='<div class="row" style="justify-content:space-between"><div><b>'+esc(task.due_date||"Sot")+(task.location?" · "+esc(task.location):"")+'</b></div><span class="pill '+(task.is_active?"amber":"green")+'">'+(task.is_active?"Aktive":"E përfunduar")+'</span></div>';
+   const head='<div class="row" style="justify-content:space-between"><div><b>'+esc(task.due_date||"Sot")+(task.location?" · "+esc(task.location):"")+"</b></div><span class=\"pill "+(task.is_active?(claimantUpdate?.status==="in_progress"?"amber":"red"):"green")+"\">"+(task.is_active?(claimantUpdate?.status==="in_progress"?"Në proces":"E hapur"):"E mbyllur")+"</span></div>";
   const detail=task.description?'<p class="muted" style="white-space:pre-wrap">'+esc(task.description)+'</p>':'<p class="muted">Nuk ka udhëzime shtesë.</p>';
   let workerAction="";
   if(!adminMode&&task.is_active)workerAction='<form data-intervention-close-form="true" data-task-id="'+esc(task.id)+'" style="display:grid;gap:8px;margin-top:12px"><textarea name="comment" rows="2" maxlength="3000" required placeholder="Shkruaj komentin dhe punën e kryer para mbylljes..."></textarea><button class="primary" type="submit">Ruaj komentin dhe mbyll intervenimin</button></form>';
