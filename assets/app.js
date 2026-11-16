@@ -775,51 +775,34 @@ function financeSummary(){
  const todayLocal=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const approved=cache.reports.filter(r=>r.status==="approved"&&(r.report_date||"").startsWith(selectedFinanceMonth)&&r.report_date<=todayLocal);
  const ids=new Set(approved.map(r=>r.id));
- const daily={};
- let primary=0,drop=0,unpriced=0;
- for(const r of approved){if(r.report_date&&!daily[r.report_date])daily[r.report_date]={primary:0,drop:0,unpriced:0}}
+ const daily=new Map();
+ let total=0,unpriced=0,invalid=0;
+ for(const report of approved){if(report.report_date)daily.set(report.report_date,{amount:0,items:0,unpriced:0});}
  for(const item of cache.items.filter(i=>ids.has(i.report_id))){
   const report=approved.find(r=>r.id===item.report_id);
-  const p=cache.positions.find(x=>x.id===item.position_id);
   const price=item.unit_price==null?null:Number(item.unit_price);
-  if(price===null||!Number.isFinite(price)){unpriced++;if(report?.report_date)daily[report.report_date].unpriced++;continue}
-  const amount=Number(item.quantity||0)*price;
-  if(isDropPosition(p)){drop+=amount;if(report?.report_date)daily[report.report_date].drop+=amount}
-  else{primary+=amount;if(report?.report_date)daily[report.report_date].primary+=amount}
+  const quantity=Number(item.quantity);
+  if(price===null||!Number.isFinite(price)){unpriced++;if(report?.report_date&&daily.has(report.report_date))daily.get(report.report_date).unpriced++;continue}
+  if(!Number.isFinite(quantity)){invalid++;continue}
+  const amount=quantity*price;
+  total+=amount;
+  if(report?.report_date&&daily.has(report.report_date)){const row=daily.get(report.report_date);row.amount+=amount;row.items++;}
  }
- const [financeYear,financeMonth]=selectedFinanceMonth.split("-").map(Number);
- const currentMonthKey=todayLocal.slice(0,7),daysInMonth=new Date(Date.UTC(financeYear,financeMonth,0)).getUTCDate();
- const maxDay=selectedFinanceMonth<currentMonthKey?daysInMonth:selectedFinanceMonth===currentMonthKey?Number(todayLocal.slice(8,10)):0;
- let actualWorkingDays=0,forecastWorkingDays=0;
- for(let day=1;day<=daysInMonth;day++){
-  const date=new Date(Date.UTC(financeYear,financeMonth-1,day)),weekday=date.getUTCDay(),key=selectedFinanceMonth+"-"+String(day).padStart(2,"0");
-  if(weekday>=1&&weekday<=5){if(day<=maxDay)actualWorkingDays++;else forecastWorkingDays++}
-  if(day<=maxDay&&!daily[key])daily[key]={primary:0,drop:0,unpriced:0};
- }
- const dates=Object.keys(daily).sort();
- const gross=primary+drop,vat=gross*18/118,net=gross-vat,deduction=net*.20,after=net-deduction;
- const expenses=actualWorkingDays*500,balance=after-expenses;
- const forecastExpenses=forecastWorkingDays*500,projectedBalance=balance-forecastExpenses;
- const euro=n=>n.toLocaleString("sq-AL",{style:"currency",currency:"EUR"});
+ const euro=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"});
+ const dates=[...daily.keys()].sort();
  const dailyRows=dates.map(date=>{
-  const d=daily[date],g=d.primary+d.drop,v=g*18/118,n=g-v,cut=n*.20,day=new Date(date+"T00:00:00Z").getUTCDay(),cost=day>=1&&day<=5&&Number(date.slice(8,10))<=maxDay?500:0,bal=n-cut-cost;
-  return '<tr><td>'+date+'</td><td>'+euro(d.primary)+'</td><td>'+euro(d.drop)+'</td><td>'+euro(g)+'</td><td>'+euro(v)+'</td><td>'+euro(cut)+'</td><td>'+euro(cost)+'</td><td><b>'+euro(bal)+'</b></td></tr>';
+  const row=daily.get(date);
+  return '<tr><td>'+date+'</td><td>'+row.items+'</td><td>'+euro(row.amount)+'</td><td>'+row.unpriced+'</td></tr>';
  }).join("");
- return '<div class="card"><div class="row" style="justify-content:space-between"><div><h3>Raporti financiar mujor</h3><p class="small muted">Realizimet dhe shpenzimet reale deri në datën e sotme; parashikimi paraqitet veçmas.</p></div><div class="field" style="min-width:170px"><label>Muaji i raportit</label><input type="month" value="'+selectedFinanceMonth+'" onchange="setFinanceMonth(this.value)"></div></div>'+
- '<div class="grid">'+stat("Zgjerimi i rrjetit",euro(primary),"Pa instalimet Drop")+
- stat("Instalimet Drop",euro(drop),"Të ndara nga rrjeti primar")+
- stat("Bruto gjithsej",euro(gross),"Vlera me TVSH")+
- stat("TVSH (18/118)",euro(vat),"Pjesa e TVSH-së")+
- stat("Pa TVSH",euro(net),"Bruto minus TVSH")+
- stat("Zbritja e marrëveshjes (20%)",euro(deduction),"Mbi vlerën pa TVSH")+
- stat("Pas zbritjes",euro(after),"Të hyrat pas marrëveshjes")+
- stat("Shpenzimet reale",euro(expenses),actualWorkingDays+" ditë pune të kaluara × 500 €")+
- stat("Bilanci real",euro(balance),"Deri më "+todayLocal)+
- stat("Shpenzime të parashikuara",euro(forecastExpenses),forecastWorkingDays+" ditë pune të mbetura × 500 €")+
- stat("Bilanci i parashikuar",euro(projectedBalance),"Nëse realizohen shpenzimet e planifikuara")+'</div>'+
- (unpriced?'<div class="notice">Kujdes: '+unpriced+' pozicione të miratuara nuk kanë çmim të caktuar dhe nuk janë përfshirë në të hyra.</div>':"")+
- '<h3>Detajet ditore</h3><div class="tablewrap">'+(dates.length?'<table><thead><tr><th>Data</th><th>Rrjeti primar</th><th>Drop</th><th>Bruto</th><th>TVSH</th><th>Zbritja 20%</th><th>Shpenzime reale</th><th>Bilanci ditor</th></tr></thead><tbody>'+dailyRows+'</tbody></table>':empty("Nuk ka raporte të miratuara për këtë muaj."))+'</div>'+
- '<div class="small muted" style="margin-top:12px">Shpenzimet reale llogariten vetëm për ditët e punës që kanë kaluar deri në datën lokale. Shpenzimet e ditëve të mbetura shfaqen veçmas si parashikim; fundjavat nuk llogariten. Raportet e datave të ardhshme nuk përfshihen në realizimet.</div></div>';
+ return '<div class="card"><div class="row" style="justify-content:space-between"><div><h3>Vlera e punimeve të aprovuara</h3><p class="small muted">Përmbledhje e realizimeve sipas raporteve të aprovuara. Kjo nuk është llogaritje e financave të kontratës së projektit.</p></div><div class="field" style="min-width:170px"><label>Muaji i raportit</label><input type="month" value="'+selectedFinanceMonth+'" onchange="setFinanceMonth(this.value)"></div></div>'+
+ '<div class="grid">'+stat("Vlera e punimeve",euro(total),"Vetëm raportet e aprovuara")+
+ stat("Raporte të aprovuara",String(approved.length),"Për muajin e zgjedhur")+
+ stat("Pozicione pa çmim",String(unpriced),"Nuk përfshihen në vlerë")+
+ stat("Sasi të pavlefshme",String(invalid),"Duhet kontrolluar në raport")+'</div>'+
+ (unpriced?'<div class="notice">Kujdes: '+unpriced+' pozicione të aprovuara nuk kanë çmim historik dhe nuk janë përfshirë në vlerën e punimeve.</div>':"")+
+ (invalid?'<div class="notice error">Kujdes: '+invalid+' pozicione kanë sasi të pavlefshme dhe kërkojnë kontroll.</div>':"")+
+ '<h3>Detajet ditore</h3><div class="tablewrap">'+(dates.length?'<table><thead><tr><th>Data</th><th>Pozicione me çmim</th><th>Vlera e punimeve</th><th>Pa çmim</th></tr></thead><tbody>'+dailyRows+'</tbody></table>':empty("Nuk ka raporte të miratuara për këtë muaj."))+'</div>'+
+ '<div class="small muted" style="margin-top:12px">TVSH-ja, zbritja 1.18%, zbritja 20%, pagesat e pranuara, bilanci i kontratës, shpenzimet operative dhe pagat nuk llogariten këtu. Ato do të paraqiten në modulet e tyre të ndara, sipas të dhënave reale të secilit projekt.</div></div>';
 }
 
 let dashboardOpenDetail=null;
