@@ -302,7 +302,7 @@ async function completeDirectorNotice(reportId){
  try{await directorNoticeApi({action:"complete",report_id:reportId});await loadDirectorNotices(true)}catch(error){alert(error.message||"Njoftimi nuk u përfundua.")}
 }
 
-function priorityStatus(status){return ({new:"E re",accepted:"E pranuar",in_progress:"Në realizim",completed:"E përfunduar"}[status]||status||"—")}
+function priorityStatus(status){return ({new:"Në pritje",accepted:"E pranuar",in_progress:"Në proces",completed:"E përfunduar"}[status]||status||"—")}
 async function releasePriorityTask(taskId,button){
  if(!taskId||!confirm("Liroje këtë detyrë dhe ktheje në dispozicion për të gjithë punëtorët aktivë?"))return;
  if(button){button.disabled=true;button.textContent="Duke liruar...";}
@@ -717,11 +717,12 @@ function renderPriorityTasks(){
   const claimant=task.claimed_by?cache.priorityWorkers.find(p=>p.id===task.claimed_by):null;
   const claimantUpdate=task.claimed_by?updates.find(x=>x.worker_id===task.claimed_by):null;
   const done=claimantUpdate?.status==="completed"?1:0;
-  const head='<div class="row" style="justify-content:space-between"><div><b>'+esc(task.due_date||"Sot")+(task.location?" · "+esc(task.location):"")+'</b></div><span class="pill '+(task.is_active?"amber":"green")+'">'+(task.is_active?"Aktive":"E përfunduar")+'</span></div>';
+  const head='<div class="row" style="justify-content:space-between"><div><b>'+esc(task.due_date||"Sot")+(task.location?" · "+esc(task.location):"")+'</b></div><span class="pill '+(task.is_active?"amber":"green")+'">'+(task.is_active?"Aktive":(claimantUpdate?.status==="completed"?"E përfunduar":"E mbyllur"))+'</span></div>';
   const detail=task.description?'<p class="muted" style="white-space:pre-wrap">'+esc(task.description)+'</p>':'<p class="muted">Nuk ka udhëzime shtesë.</p>';
   let workerAction="";
   if(!adminMode){
    if(!task.claimed_by&&task.is_active)workerAction='<button class="primary" type="button" data-priority-claim="true" data-task-id="'+esc(task.id)+'">Merr përsipër</button>';
+   else if(!task.is_active&&!(task.claimed_by===session.user.id&&ownUpdate&&ownUpdate.status==="completed"))workerAction='<div class="notice">Ky intervenim është mbyllur nga drejtori.</div>';
    else if(task.claimed_by===session.user.id&&ownUpdate&&ownUpdate.status==="completed"){
     workerAction='<div class="notice success">✓ Detyra u përfundua'+(ownUpdate.completion_comment?'<div style="margin-top:8px;white-space:pre-wrap">'+esc(ownUpdate.completion_comment)+'</div>':"")+'</div>';
    }else if(task.claimed_by===session.user.id&&ownUpdate){
