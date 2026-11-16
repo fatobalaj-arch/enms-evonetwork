@@ -1089,7 +1089,7 @@ async function renderProjectDailyReports(projectId,root){
  if(ids.length){
   const [ir,pr]=await Promise.all([
    db.from("work_report_items").select("report_id,position_id,quantity,unit,description,unit_price").in("report_id",ids),
-   db.from("work_positions").select("id,name,unit").eq("is_active",true)
+   db.from("work_positions").select("id,name,unit")
   ]);
   if(ir.error)throw ir.error;if(pr.error)throw pr.error;
   items=ir.data||[];positions=pr.data||[];
