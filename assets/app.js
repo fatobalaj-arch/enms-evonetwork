@@ -1337,13 +1337,32 @@ function reportTable(list){
  }).join("")+'</tbody></table></div>';
 }
 
+async function saveReportItemPrice(itemId){
+ if(!admin()){alert("Vetëm administratori mund ta plotësojë çmimin.");return}
+ const input=document.getElementById("reportItemPrice_"+itemId);
+ const value=Number(input?.value);
+ if(!input||input.value.trim()===""||!Number.isFinite(value)||value<0){alert("Shëno një çmim të vlefshëm.");return}
+ if(!confirm("Ky çmim do të ruhet vetëm në këtë pozicion të raportit. Katalogu zyrtar nuk ndryshon. Vazhdon?"))return;
+ try{
+  const {data}=await db.auth.getSession();
+  const token=data?.session?.access_token;
+  if(!token)throw new Error("Sesioni skadoi. Hyr përsëri.");
+  const response=await fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({action:"set_report_item_price",item_id:itemId,unit_price:value})});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error||"Çmimi nuk u ruajt.");
+  await refresh();
+  const reportId=cache.items.find(x=>x.id===itemId)?.report_id;
+  if(reportId)showRecentReport(reportId);
+  alert("Çmimi u ruajt vetëm në këtë raport.");
+ }catch(error){alert(error?.message||"Gabim gjatë ruajtjes së çmimit.");}
+}
 function showRecentReport(id){
  const r=cache.reports.find(x=>x.id===id);
  if(!r){alert("Raporti nuk u gjet. Rifresko listën dhe provo përsëri.");return}
  const items=cache.items.filter(i=>i.report_id===r.id);
  const project=cache.projects.find(p=>p.id===r.project_id);
  const worker=cache.profiles.find(p=>p.id===r.worker_id);
- const rows=items.map(i=>{const p=reportPosition(i.position_id);return '<div class="evo-report-modal-item"><b>'+esc(p?.name||"Pozicion")+'</b><div class="muted small">'+esc(String(i.quantity??"—"))+' '+esc(i.unit||p?.unit||"")+'</div></div>'}).join("");
+ const rows=items.map(i=>{const p=reportPosition(i.position_id);const missing=i.unit_price==null;return '<div class="evo-report-modal-item"><b>'+esc(p?.name||"Pozicion")+'</b><div class="muted small">'+esc(String(i.quantity??"—"))+' '+esc(i.unit||p?.unit||"")+'</div>'+(i.unit_price!=null?'<div class="small">Çmimi historik: '+esc(String(i.unit_price))+' €</div>':(admin()?'<div class="field" style="margin-top:8px"><label>Çmimi për këtë raport (€)</label><input type="number" min="0" max="1000000" step="0.0001" id="reportItemPrice_'+esc(i.id)+'" placeholder="Shëno çmimin"><button type="button" class="primary" style="margin-top:6px" onclick="saveReportItemPrice(\''+esc(i.id)+'\')">Ruaj çmimin në këtë raport</button></div>':'<div class="small muted">Çmimi ende nuk është plotësuar.</div>'))+'</div>'}).join("");
  document.getElementById("evoRecentReportModal")?.remove();
  const modal=document.createElement("div");modal.id="evoRecentReportModal";modal.className="evo-report-modal";
  modal.innerHTML='<section class="evo-report-modal-panel" role="dialog" aria-modal="true" aria-labelledby="evoRecentReportTitle"><div class="evo-report-modal-head"><div><h3 id="evoRecentReportTitle">Detajet e raportit</h3><div class="muted small">'+esc(r.report_date||"—")+' · '+esc(project?.name||"Pa projekt")+'</div></div><button type="button" aria-label="Mbyll" id="evoRecentReportClose">✕</button></div><div class="recent-report-worker"><span>PUNËTORI</span><b>'+esc(worker?.full_name||worker?.email||"—")+'</b></div><div><b>Statusi:</b> '+pill(r.status||"pending")+'</div><h4>Pozicionet e realizuara</h4><div class="evo-report-modal-items">'+(rows||'<p class="muted">Nuk ka pozicione të regjistruara.</p>')+'</div>'+(r.description?'<h4>Përshkrimi / shënimi</h4><p>'+esc(r.description)+'</p>':"")+'<div class="evo-report-modal-actions">'+(admin()&&r.status==="pending"?'<button type="button" class="primary" id="evoRecentApprove">Mirato raportin</button><button type="button" class="danger" id="evoRecentReject">Refuzo raportin</button>':"")+'<button type="button" id="evoRecentReportDone">Mbyll</button></div></section>';
@@ -1722,7 +1741,7 @@ async function reviewReport(id,statusValue){
 }
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
- openProjectWork,editProjectPosition,deactivateProjectPosition,importLot4ToProject,exportProjectCollation,
+ saveReportItemPrice, openProjectWork,editProjectPosition,deactivateProjectPosition,importLot4ToProject,exportProjectCollation,
  syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,editInstall,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,setInstallStatus,addInstallEntry,reopenInstall,releaseInstall,formPosition,formReport,filterPositions,filterReportPosition,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,togglePriorityTaskDetails,handlePriorityTaskAction,
 togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,showRecentReport,reviewRecentReport,resetWorkReports,setFinanceMonth
 });
