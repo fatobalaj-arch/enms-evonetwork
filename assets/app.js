@@ -366,42 +366,18 @@ async function handlePriorityTaskAction(button){
  catch(error){button.disabled=false;button.textContent=original;alert(error?.message||"Statusi nuk u ndryshua. Provo përsëri.");}
 }
 function dashboardInterventionsHtml(){
- const adminMode=admin(),tasks=cache.priorityTasks.filter(t=>adminMode||t.is_active);
- if(cache.priorityError)return '<section class="card"><h3>🔴 Intervenimet</h3>'+msg(esc(cache.priorityError),"error")+'</section>';
+ const tasks=cache.priorityTasks;
+ if(cache.priorityError)return '<section class="card"><h3>🔴 Intervenimet</h3>'+msg("Nuk u ngarkuan intervenimet: "+esc(cache.priorityError),"error")+'</section>';
  if(!tasks.length)return '<section class="card"><h3>🔴 Intervenimet</h3><p class="muted">Nuk ka intervenime të regjistruara.</p></section>';
  const rows=tasks.map((t,i)=>{
-  const ups=cache.priorityUpdates.filter(x=>x.task_id===t.id),mine=ups.find(x=>x.worker_id===session.user.id),u=t.claimed_by?ups.find(x=>x.worker_id===t.claimed_by):null,person=t.claimed_by?cache.priorityWorkers.find(x=>x.id===t.claimed_by):null;
-  let action="";
-  if(adminMode&&t.claimed_by)action=(u?.completion_comment?'<p class="small"><b>Raporti:</b> '+esc(u.completion_comment)+'</p>':"")+(t.is_active?'<button data-priority-release="true" data-task-id="'+esc(t.id)+'">Liro intervenimin</button>':"");
-  if(!adminMode&&!t.claimed_by&&t.is_active)action='<button class="primary" data-priority-claim="true" data-task-id="'+esc(t.id)+'">Merr përsipër</button>';
-  else if(!adminMode&&t.claimed_by===session.user.id&&mine?.status!=="completed")action='<button class="primary" data-priority-action="true" data-task-id="'+esc(t.id)+'" data-next-status="'+(mine?.status==="accepted"?"in_progress":"completed")+'">'+(mine?.status==="accepted"?"Fillo punën":"Shëno si të përfunduar")+'</button>';
-  const claimed=t.claimed_by?'<div class="small">Përgjegjës: <b>'+esc(person?.full_name||"Punëtor")+'</b> · '+esc(priorityStatus(u?.status||"accepted"))+'</div>':'<div class="small muted">Ende pa përgjegjës</div>';
-  return '<article style="display:grid;grid-template-columns:30px 1fr;gap:10px;padding:12px 0;border-top:1px solid var(--line)"><b>'+(i+1)+'.</b><div><b>'+esc(t.title)+'</b><div class="small muted">'+esc(t.location||"")+' · '+esc(t.due_date||"")+' · '+(t.is_active?"Aktive":"E përfunduar")+'</div><div style="white-space:pre-wrap;margin:6px 0">'+esc(t.description||"")+'</div>'+claimed+(action?'<div style="margin-top:8px">'+action+'</div>':"")+'</div></article>';
+  const updates=cache.priorityUpdates.filter(x=>x.task_id===t.id),u=t.claimed_by?updates.find(x=>x.worker_id===t.claimed_by):null,person=t.claimed_by?cache.priorityWorkers.find(x=>x.id===t.claimed_by):null;
+  const status=!t.is_active?"E mbyllur":(u?.status==="in_progress"?"Në proces":"E hapur"),tone=!t.is_active?"green":(u?.status==="in_progress"?"amber":"red");
+  const comment=t.is_active?'<form data-intervention-close-form="true" data-task-id="'+esc(t.id)+'" style="display:grid;gap:8px;margin-top:12px"><textarea name="comment" rows="2" maxlength="3000" required placeholder="Shkruaj komentin dhe punën e kryer para mbylljes..."></textarea><button class="primary" type="submit">Ruaj komentin dhe mbyll intervenimin</button></form>':(u?.completion_comment?'<div class="notice success" style="margin-top:10px"><b>Komenti i mbylljes:</b><div style="white-space:pre-wrap;margin-top:5px">'+esc(u.completion_comment)+'</div></div>':'');
+  return '<article class="card" style="border-left:5px solid '+(tone==="red"?"#ef4444":tone==="green"?"#22c55e":"#eab308")+';margin-top:10px"><div class="row" style="justify-content:space-between;align-items:center"><b>'+(i+1)+'. '+esc(t.title)+'</b><span class="pill '+tone+'">'+status+'</span></div><div class="small muted">'+esc(t.location||"")+' · '+esc(t.due_date||"")+'</div><div style="white-space:pre-wrap;margin-top:8px">'+esc(t.description||"")+'</div>'+(person?'<div class="small muted" style="margin-top:6px">Përgjegjës: '+esc(person.full_name||"Punëtor")+'</div>':'')+comment+'</article>';
  }).join("");
- return '<section class="card"><div class="row" style="justify-content:space-between"><h3>🔴 Intervenimet</h3><span class="pill">'+tasks.length+' gjithsej</span></div><p class="small muted">Të gjitha intervenimet në një rubrikë të vetme, me numër rendor.</p>'+rows+(adminMode?'<button class="primary" onclick="go(\'priorities\')">+ Cakto intervenim</button>':"")+'</section>';
+ return '<section class="card"><div class="row" style="justify-content:space-between"><h3>🔴 Intervenimet</h3><span class="pill">'+tasks.length+' gjithsej</span></div><p class="small muted">Lista e përbashkët për drejtorin dhe të gjithë punëtorët.</p>'+rows+(admin()?'<button class="primary" style="margin-top:12px" onclick="go(\'priorities\')">+ Cakto intervenim</button>':"")+'</section>';
 }
-function workerPriorityPanelHtml(){
- ensurePriorityTaskAutoRefresh();
- const active=cache.priorityTasks.filter(task=>task.is_active);
- if(cache.priorityError)return '<section class="card"><h3>🔴 Intervenimet</h3>'+msg("Nuk u arrit ngarkimi i detyrave: "+esc(cache.priorityError),"error")+'</section>';
- if(!active.length)return '<section class="card" style="border-width:2px"><h3>🔴 Intervenimet</h3><div class="small muted">Këtu shfaqen të gjitha detyrat e punës që presin të merren përsipër.</div><div class="pill" style="margin-top:12px">0 aktive</div><p class="muted">Për momentin nuk ka ndërhyrje teknike të caktuara.</p></section>';
- return '<section class="card" style="border-width:2px"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0 0 5px">🔴 Intervenimet</h3><div class="small muted">Secili punëtor mund ta marrë përsipër vetëm një person për çdo detyrë.</div></div><span class="pill amber">'+active.length+' aktive</span></div>'+active.map(task=>{
-  const update=cache.priorityUpdates.find(x=>x.task_id===task.id&&x.worker_id===session.user.id);
-  const claimant=task.claimed_by?cache.priorityWorkers.find(p=>p.id===task.claimed_by):null;
-  const location=task.location?'<div class="small muted">📍 '+esc(task.location)+'</div>':"";
-  const description=task.description?'<p class="muted" style="margin:8px 0;white-space:pre-wrap">'+esc(task.description)+'</p>':'<p class="muted">Nuk ka udhëzime shtesë.</p>';
-  let action="";
-  if(!task.claimed_by)action='<button class="primary" type="button" data-priority-claim="true" data-task-id="'+esc(task.id)+'">Merr përsipër</button>';
-  else if(task.claimed_by===session.user.id&&update&&update.status==="completed"){
-   action='<div class="notice success">✓ Detyra u përfundua'+(update.completion_comment?'<div style="margin-top:8px;white-space:pre-wrap">'+esc(update.completion_comment)+'</div>':"")+'</div>';
-  }else if(task.claimed_by===session.user.id&&update){
-   const next=update.status==="accepted"?"in_progress":"completed";
-   const label=update.status==="accepted"?"Fillo punën":"Shëno si të përfunduar";
-   action='<div class="row" style="justify-content:space-between"><span class="pill amber">'+priorityStatus(update.status)+'</span><button class="primary" type="button" data-priority-action="true" data-task-id="'+esc(task.id)+'" data-next-status="'+next+'">'+label+'</button></div>';
-  }else action='<div class="notice">🔒 E ka marrë përsipër: <b>'+esc(claimant?.full_name||"Punëtor")+'</b></div>';
-  return '<article style="padding:14px 0 4px;border-top:1px solid rgba(226,28,43,.35);margin-top:12px"><details class="priority-task-details"><summary style="cursor:pointer;padding:8px 4px;text-align:left"><b style="font-size:1.15em">'+esc(task.title)+'</b><div class="small muted">Shtyp për detajet</div></summary><div style="padding:10px 8px 10px 14px;border-left:3px solid var(--blue);margin:4px 0 8px">'+location+description+'</div></details><div style="margin-top:10px">'+action+'</div></article>';
- }).join("")+'</section>';
-}
+function workerPriorityPanelHtml(){return dashboardInterventionsHtml();}
 function installationStatus(s){return ({available:"E lirë",claimed:"E marrë",in_progress:"Në proces",completed:"E kryer",not_possible:"S’bëhet instalimi"}[s]||s)}
 let installationRefreshTimer=null;
 function renderInstallations(){
@@ -732,17 +708,9 @@ function renderPriorityTasks(){
   const head='<div class="row" style="justify-content:space-between"><div><b>'+esc(task.due_date||"Sot")+(task.location?" · "+esc(task.location):"")+'</b></div><span class="pill '+(task.is_active?"amber":"green")+'">'+(task.is_active?"Aktive":"E përfunduar")+'</span></div>';
   const detail=task.description?'<p class="muted" style="white-space:pre-wrap">'+esc(task.description)+'</p>':'<p class="muted">Nuk ka udhëzime shtesë.</p>';
   let workerAction="";
-  if(!adminMode){
-   if(!task.claimed_by&&task.is_active)workerAction='<button class="primary" type="button" data-priority-claim="true" data-task-id="'+esc(task.id)+'">Merr përsipër</button>';
-   else if(task.claimed_by===session.user.id&&ownUpdate&&ownUpdate.status==="completed"){
-    workerAction='<div class="notice success">✓ Detyra u përfundua'+(ownUpdate.completion_comment?'<div style="margin-top:8px;white-space:pre-wrap">'+esc(ownUpdate.completion_comment)+'</div>':"")+'</div>';
-   }else if(task.claimed_by===session.user.id&&ownUpdate){
-    const next=ownUpdate.status==="accepted"?"in_progress":"completed";
-    const label=ownUpdate.status==="accepted"?"Fillo punën":"Shëno si të përfunduar";
-    workerAction='<div class="row" style="justify-content:space-between"><span class="pill amber">'+priorityStatus(ownUpdate.status)+'</span><button class="primary" type="button" data-priority-action="true" data-task-id="'+esc(task.id)+'" data-next-status="'+next+'">'+label+'</button></div>';
-   }else if(task.claimed_by)workerAction='<div class="notice">🔒 E ka marrë përsipër: <b>'+esc(claimant?.full_name||"Punëtor")+'</b></div>';
-  }
-  let adminInfo="";
+  if(!adminMode&&task.is_active)workerAction='<form data-intervention-close-form="true" data-task-id="'+esc(task.id)+'" style="display:grid;gap:8px;margin-top:12px"><textarea name="comment" rows="2" maxlength="3000" required placeholder="Shkruaj komentin dhe punën e kryer para mbylljes..."></textarea><button class="primary" type="submit">Ruaj komentin dhe mbyll intervenimin</button></form>';
+   else if(!adminMode&&claimantUpdate?.completion_comment)workerAction='<div class="notice success"><b>Komenti i mbylljes:</b><div style="white-space:pre-wrap;margin-top:6px">'+esc(claimantUpdate.completion_comment)+'</div></div>';
+   let adminInfo="";
   if(adminMode){
    adminInfo=task.claimed_by?'<div class="notice">👷 E ka marrë përsipër: <b>'+esc(claimant?.full_name||"Punëtor")+'</b><div class="small muted">Statusi: '+esc(priorityStatus(claimantUpdate?.status||"accepted"))+(task.claimed_at?" · "+new Date(task.claimed_at).toLocaleString("sq-AL"):"")+'</div>'+(claimantUpdate?.completion_comment?'<div style="margin-top:8px;white-space:pre-wrap"><b>Raporti i përfundimit:</b><br>'+esc(claimantUpdate.completion_comment)+'</div>':"")+'</div>'+(task.is_active?'<button type="button" data-priority-release="true" data-task-id="'+esc(task.id)+'" style="margin-top:8px">↩ Liro detyrën</button>':""):'<div class="notice">Ende nuk e ka marrë përsipër asnjë punëtor.</div>';
   }
@@ -1065,16 +1033,8 @@ async function renderGponPage(){
 async function render(){
  if(!profile)return;const v=$("view");
  if(page==="dashboard"){
-  const mine=cache.reports.filter(r=>admin()||r.worker_id===session.user.id);
-  v.innerHTML=shell("Përmbledhje","Gjendja aktuale e EVO",admin()?'<button id="evoResetReportsBtn" class="danger" onclick="resetWorkReports()">Mbyll muajin & Reset punimet</button>':"")+
-   '<div class="grid">'+stat("Projekte aktive",cache.projects.filter(x=>x.status==="active").length,"Projektet e regjistruara",admin()?"projects":"")+
-   (admin()?stat("Pozicione në katalog",cache.positions.filter(x=>x.is_active!==false).length,"Katalogu qendror","positions"):"")+
-   stat(admin()?"Punëtorë":"Raportet e mia",admin()?cache.profiles.filter(x=>x.role==="worker").length:mine.length,admin()?"Llogari punëtorësh":"Raportet e dërguara")+
-   (admin()?stat("Raporte në pritje",cache.reports.filter(r=>r.status==="pending").length,"Kërkojnë shqyrtim","reports"):"")+'</div>'+dashboardDetailHtml()+
-   '<div class="card"><h3>Mirë se erdhe, '+esc(profile.full_name||session.user.email)+'</h3><p class="muted">'+(admin()?"Menaxho projektet, katalogun, punëtorët dhe miratimin e raporteve.":"Zgjidh projektin dhe pozicionet e realizuara për raportin ditor.")+'</p><button class="primary" onclick="go(\'reports\')">Hap raportet e punës</button></div>'+
-
-   '<div id="dashboardInterventionsPanel">'+dashboardInterventionsHtml()+'</div>'+
-   "";
+  v.innerHTML=shell("Paneli kryesor","Intervenimet dhe gjendja e tyre.",admin()?'<button id="evoResetReportsBtn" class="danger" onclick="resetWorkReports()">Mbyll muajin & Reset punimet</button>':"")+
+   '<div id="dashboardInterventionsPanel">'+dashboardInterventionsHtml()+'</div>';
   // No background dashboard refresh: data changes only when the user requests a refresh
   // or performs an action that explicitly reloads the relevant section.
   if(dashboardRefreshTimer){clearInterval(dashboardRefreshTimer);dashboardRefreshTimer=null;}
