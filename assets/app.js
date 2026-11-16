@@ -365,6 +365,21 @@ async function handlePriorityTaskAction(button){
  try{await updatePriorityStatus(taskId,status)}
  catch(error){button.disabled=false;button.textContent=original;alert(error?.message||"Statusi nuk u ndryshua. Provo përsëri.");}
 }
+function dashboardInterventionsHtml(){
+ const adminMode=admin(),tasks=cache.priorityTasks.filter(t=>adminMode||t.is_active);
+ if(cache.priorityError)return '<section class="card"><h3>🔴 Intervenimet</h3>'+msg(esc(cache.priorityError),"error")+'</section>';
+ if(!tasks.length)return '<section class="card"><h3>🔴 Intervenimet</h3><p class="muted">Nuk ka intervenime të regjistruara.</p></section>';
+ const rows=tasks.map((t,i)=>{
+  const ups=cache.priorityUpdates.filter(x=>x.task_id===t.id),mine=ups.find(x=>x.worker_id===session.user.id),u=t.claimed_by?ups.find(x=>x.worker_id===t.claimed_by):null,person=t.claimed_by?cache.priorityWorkers.find(x=>x.id===t.claimed_by):null;
+  let action="";
+  if(adminMode&&t.claimed_by)action=(u?.completion_comment?'<p class="small"><b>Raporti:</b> '+esc(u.completion_comment)+'</p>':"")+(t.is_active?'<button data-priority-release="true" data-task-id="'+esc(t.id)+'">Liro intervenimin</button>':"");
+  if(!adminMode&&!t.claimed_by&&t.is_active)action='<button class="primary" data-priority-claim="true" data-task-id="'+esc(t.id)+'">Merr përsipër</button>';
+  else if(!adminMode&&t.claimed_by===session.user.id&&mine?.status!=="completed")action='<button class="primary" data-priority-action="true" data-task-id="'+esc(t.id)+'" data-next-status="'+(mine?.status==="accepted"?"in_progress":"completed")+'">'+(mine?.status==="accepted"?"Fillo punën":"Shëno si të përfunduar")+'</button>';
+  const claimed=t.claimed_by?'<div class="small">Përgjegjës: <b>'+esc(person?.full_name||"Punëtor")+'</b> · '+esc(priorityStatus(u?.status||"accepted"))+'</div>':'<div class="small muted">Ende pa përgjegjës</div>';
+  return '<article style="display:grid;grid-template-columns:30px 1fr;gap:10px;padding:12px 0;border-top:1px solid var(--line)"><b>'+(i+1)+'.</b><div><b>'+esc(t.title)+'</b><div class="small muted">'+esc(t.location||"")+' · '+esc(t.due_date||"")+' · '+(t.is_active?"Aktive":"E përfunduar")+'</div><div style="white-space:pre-wrap;margin:6px 0">'+esc(t.description||"")+'</div>'+claimed+(action?'<div style="margin-top:8px">'+action+'</div>':"")+'</div></article>';
+ }).join("");
+ return '<section class="card"><div class="row" style="justify-content:space-between"><h3>🔴 Intervenimet</h3><span class="pill">'+tasks.length+' gjithsej</span></div><p class="small muted">Të gjitha intervenimet në një rubrikë të vetme, me numër rendor.</p>'+rows+(adminMode?'<button class="primary" onclick="go(\'priorities\')">+ Cakto intervenim</button>':"")+'</section>';
+}
 function workerPriorityPanelHtml(){
  ensurePriorityTaskAutoRefresh();
  const active=cache.priorityTasks.filter(task=>task.is_active);
@@ -1058,14 +1073,12 @@ async function render(){
    (admin()?stat("Raporte në pritje",cache.reports.filter(r=>r.status==="pending").length,"Kërkojnë shqyrtim","reports"):"")+'</div>'+dashboardDetailHtml()+
    '<div class="card"><h3>Mirë se erdhe, '+esc(profile.full_name||session.user.email)+'</h3><p class="muted">'+(admin()?"Menaxho projektet, katalogun, punëtorët dhe miratimin e raporteve.":"Zgjidh projektin dhe pozicionet e realizuara për raportin ditor.")+'</p><button class="primary" onclick="go(\'reports\')">Hap raportet e punës</button></div>'+
 
-   '<div id="directorNoticesPanel"></div>'+
-   (!admin()?workerPriorityPanelHtml():"")+
+   '<div id="dashboardInterventionsPanel">'+dashboardInterventionsHtml()+'</div>'+
    "";
   // No background dashboard refresh: data changes only when the user requests a refresh
   // or performs an action that explicitly reloads the relevant section.
   if(dashboardRefreshTimer){clearInterval(dashboardRefreshTimer);dashboardRefreshTimer=null;}
-  if(!admin())bindPriorityTaskToggles(v);
-  loadDirectorNotices();
+  bindPriorityTaskToggles(v);
  }else if(page==="priorities"){
   renderPriorityTasks();
  }else if(page==="installations"){
