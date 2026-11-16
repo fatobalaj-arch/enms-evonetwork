@@ -1233,16 +1233,16 @@ async function loadLot4Catalog(){
  const root=$("lot4CatalogBody");if(!root)return;
  root.innerHTML='<p class="muted">Duke ngarkuar katalogun LOT 4…</p>';
  try{
-  const {data,error}=await db.from("lot4_ferizaj_catalog").select("code,name,category,unit,quantity,price_with_vat").order("category").order("code").limit(500);
+  const {data,error}=await db.from("lot4_ferizaj_catalog").select("code,name,category,unit,quantity,price_with_vat").eq("category","Punët ndërtimore dhe profesionale").order("code").limit(500);
   if(error)throw error;
   cache.lot4Catalog=data||[];
   const draw=(q="")=>{
    const query=String(q||"").trim().toLocaleLowerCase("sq");
-   const list=cache.lot4Catalog.filter(x=>!query||[x.code,x.name,x.category,x.unit].join(" ").toLocaleLowerCase("sq").includes(query));
+   const list=cache.lot4Catalog.filter(x=>!query||[x.code,x.name,x.unit].join(" ").toLocaleLowerCase("sq").includes(query));
    root.querySelector("#lot4Count").textContent=list.length+" / "+cache.lot4Catalog.length+" pozicione";
-   root.querySelector("#lot4Rows").innerHTML=list.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.category)+'</td><td>'+esc(x.unit)+'</td><td style="text-align:right">'+Number(x.quantity).toLocaleString("sq-AL")+'</td><td style="text-align:right">'+Number(x.price_with_vat).toFixed(2)+' €</td></tr>').join("")||'<tr><td colspan="6">Nuk u gjet asnjë pozicion.</td></tr>';
+   root.querySelector("#lot4Rows").innerHTML=list.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.unit)+'</td><td style="text-align:right">'+Number(x.quantity).toLocaleString("sq-AL")+'</td><td style="text-align:right">'+Number(x.price_with_vat).toFixed(2)+' €</td></tr>').join("")||'<tr><td colspan="5">Nuk u gjet asnjë pozicion.</td></tr>';
   };
-  root.innerHTML='<div class="field" style="max-width:480px;margin:12px 0"><label for="lot4Search">Kërko në katalogun LOT 4 – Ferizaj</label><input id="lot4Search" type="search" placeholder="Kodi, emri ose kategoria..." autocomplete="off"></div><div id="lot4Count" class="small muted"></div><div class="tablewrap"><table><thead><tr><th>Kodi</th><th>Përshkrimi</th><th>Kategoria</th><th>Njësia</th><th>Sasia</th><th>Çmimi me TVSH</th></tr></thead><tbody id="lot4Rows"></tbody></table></div>';
+  root.innerHTML='<div class="field" style="max-width:480px;margin:12px 0"><label for="lot4Search">Kërko në katalogun LOT 4 – Ferizaj</label><input id="lot4Search" type="search" placeholder="Kodi, emri ose kategoria..." autocomplete="off"></div><div id="lot4Count" class="small muted"></div><div class="tablewrap"><table><thead><tr><th>Kodi</th><th>Përshkrimi</th><th>Njësia</th><th>Sasia</th><th>Çmimi me TVSH</th></tr></thead><tbody id="lot4Rows"></tbody></table></div>';
   root.querySelector("#lot4Search").addEventListener("input",e=>draw(e.target.value));
   draw();
  }catch(error){root.innerHTML='<div class="notice error">Katalogu LOT 4 nuk u ngarkua: '+esc(error.message||error)+'</div>';}
