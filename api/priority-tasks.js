@@ -62,6 +62,22 @@ module.exports=async function handler(req,res){
    }
    return send(res,201,{ok:true,task,assigned:workers.length,sent,failed,withoutSubscription});
   }
+  if(action==="update_task"){
+   if(p.role!=="admin")return send(res,403,{error:"Vetëm drejtori mund ta korrigjojë intervenimin."});
+   const id=String(b.task_id||""),title=String(b.title||"").trim(),description=String(b.description||"").trim(),location=String(b.location||"").trim();
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)||title.length<2||title.length>160||location.length<3||location.length>300||description.length<5||description.length>4000)return send(res,400,{error:"Kontrollo titullin, lokacionin dhe përshkrimin."});
+   const {data:updated,error:ue}=await db.from("evo_priority_tasks").update({title,description,location}).eq("id",id).select("id,title,description,location,due_date,created_at,is_active,claimed_by,claimed_at").maybeSingle();
+   if(ue)throw ue;if(!updated)return send(res,404,{error:"Intervenimi nuk u gjet."});
+   return send(res,200,{ok:true,task:updated});
+  }
+  if(action==="set_active"){
+   if(p.role!=="admin")return send(res,403,{error:"Vetëm drejtori mund ta hapë ose mbyllë intervenimin."});
+   const id=String(b.task_id||""),active=b.is_active===true;
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return send(res,400,{error:"Intervenimi nuk është i vlefshëm."});
+   const {data:updated,error:ue}=await db.from("evo_priority_tasks").update({is_active:active}).eq("id",id).select("id,is_active").maybeSingle();
+   if(ue)throw ue;if(!updated)return send(res,404,{error:"Intervenimi nuk u gjet."});
+   return send(res,200,{ok:true,task:updated});
+  }
   if(action==="claim"){
    if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtorët mund ta marrin përsipër detyrën."});
    const id=String(b.task_id||"");
