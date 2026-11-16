@@ -1244,13 +1244,13 @@ function positionTable(){
  const sorted=[...cache.positions].sort((a,b)=>(a.is_active===false)-(b.is_active===false)||String(a.name||"").localeCompare(String(b.name||""),"sq"));
  const rows=sorted.map(x=>'<tr><td>'+esc(x.code||"—")+'</td><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.category||"—")+'</td><td>'+esc(x.unit||"—")+'</td>'+
  (admin()?"<td>"+(priceFor(x.id)==null?"—":priceFor(x.id).toFixed(2)+" €")+"</td>":"")+
- '<td>'+pill(x.is_active!==false)+'</td>'+(admin()?'<td><div class="actions"><button type="button" onclick="editPositionPrice(\''+x.id+'\')">Ndrysho çmimin</button><button type="button" class="'+(x.is_active===false?"primary":"danger")+'" onclick="togglePositionActive(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Aktivizo":"Çaktivizo")+'</button></div></td>':"")+'</tr>').join("");
+ '<td>'+pill(x.is_active!==false)+'</td>'+(admin()?'<td><button type="button" class="'+(x.is_active===false?"primary":"danger")+'" onclick="togglePositionActive(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Aktivizo":"Çaktivizo")+'</button></td>':"")+'</tr>').join("");
  const cards=sorted.map(x=>'<article class="position-mobile-card"><div class="position-mobile-name">'+esc(x.name)+'</div><dl>'+
  '<div><dt>Kodi</dt><dd>'+esc(x.code||"—")+'</dd></div><div><dt>Kategoria</dt><dd>'+esc(x.category||"—")+'</dd></div><div><dt>Njësia</dt><dd>'+esc(x.unit||"—")+'</dd></div>'+
  (admin()?'<div><dt>Çmimi</dt><dd>'+(priceFor(x.id)==null?"—":priceFor(x.id).toFixed(2)+" €")+'</dd></div>':"")+
  '<div><dt>Statusi</dt><dd>'+pill(x.is_active!==false)+'</dd></div></dl>'+
- (admin()?'<div class="actions"><button type="button" onclick="editPositionPrice(\''+x.id+'\')">Ndrysho çmimin</button><button type="button" class="'+(x.is_active===false?"primary":"danger")+'" onclick="togglePositionActive(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Aktivizo":"Çaktivizo")+'</button></div>':"")+'</article>').join("");
- return '<div class="position-desktop-table"><table><thead><tr><th>Kodi</th><th>Pozicioni</th><th>Kategoria</th><th>Njësia</th>'+(admin()?"<th>Çmimi</th>":"")+'<th>Statusi</th>'+(admin()?"<th>Veprime</th>":"")+'</tr></thead><tbody>'+rows+'</tbody></table></div><div class="position-mobile-list">'+cards+'</div>';
+ (admin()?'<div class="actions"><button type="button" class="'+(x.is_active===false?"primary":"danger")+'" onclick="togglePositionActive(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Aktivizo":"Çaktivizo")+'</button></div>':"")+'</article>').join("");
+ return '<div class="position-desktop-table"><table><thead><tr><th>Kodi</th><th>Pozicioni</th><th>Kategoria</th><th>Njësia</th>'+(admin()?"<th>Çmimi</th>":"")+'<th>Statusi</th>'+(admin()?"<th>Veprime</th>":"")+'</tr></thead><tbody>'+rows+'</table></div><div class="position-mobile-list">'+cards+'</div>';
 }
 async function togglePositionActive(id,activate){
  if(!admin()){alert("Ky veprim lejohet vetëm për administratorin.");return}
@@ -1426,32 +1426,23 @@ async function deleteProject(id){
  await refresh();go("projects");
 }
 function formPosition(){
- $("positionform").innerHTML='<div class="card"><h3>Pozicion i ri në katalog</h3><form id="fpos" class="formgrid"><div class="field"><label>Kodi</label><input name="code" placeholder="p.sh. GPON-001"></div><div class="field"><label>Emri i pozicionit *</label><input name="name" required maxlength="160"></div><div class="field"><label>Kategoria</label><input name="category" maxlength="80"></div><div class="field"><label>Njësia</label><input name="unit" maxlength="40" placeholder="m, copë, fibër, instalim"></div><div class="field"><label>Çmimi për njësi (€)</label><input name="price" type="number" min="0" step="0.01" placeholder="Lëre bosh nëse nuk caktohet ende"></div><div class="field full"><label>Përshkrimi</label><textarea name="description" maxlength="1000"></textarea></div><div class="field"><button class="primary" type="submit">Ruaj pozicionin</button></div></form></div>';
+ $("positionform").innerHTML='<div class="card"><h3>Pozicion i ri në katalog</h3><form id="fpos" class="formgrid"><div class="field"><label>Kodi</label><input name="code" placeholder="p.sh. GPON-001"></div><div class="field"><label>Emri i pozicionit *</label><input name="name" required maxlength="160"></div><div class="field"><label>Kategoria</label><input name="category" maxlength="80"></div><div class="field"><label>Njësia</label><input name="unit" maxlength="40" placeholder="m, copë, fibër, instalim"></div><div class="field full"><label>Përshkrimi</label><textarea name="description" maxlength="1000"></textarea></div><div class="field"><button class="primary" type="submit">Ruaj pozicionin</button></div></form></div>';
  const form=$("fpos");
  form.onsubmit=async e=>{
   e.preventDefault();
   const button=form.querySelector('button[type="submit"]');
   if(button.disabled)return;
-  const f=new FormData(form),name=String(f.get("name")||"").trim(),priceText=String(f.get("price")||"").trim();
+  const f=new FormData(form),name=String(f.get("name")||"").trim();
   if(!name){alert("Shkruaj emrin e pozicionit.");return}
-  const price=priceText===""?null:Number(priceText);
-  if(priceText!==""&&(!Number.isFinite(price)||price<0)){alert("Çmimi duhet të jetë numër zero ose më i madh.");return}
   const payload={name,code:String(f.get("code")||"").trim()||null,category:String(f.get("category")||"").trim()||null,unit:String(f.get("unit")||"").trim()||null,description:String(f.get("description")||"").trim()||null,is_active:true};
   button.disabled=true;button.textContent="Duke ruajtur…";
   try{
-   const {data,error}=await db.from("work_positions").insert(payload).select("id").single();
+   const {error}=await db.from("work_positions").insert(payload);
    if(error){alert(error.code==="23505"?"Ky pozicion ose kod ekziston në katalog.":error.message);return}
-   if(price!==null){
-    const saved=await db.from("work_position_prices").insert({position_id:data.id,price});
-    if(saved.error){alert("Pozicioni u krijua, por çmimi nuk u ruajt. Hape pozicionin dhe cakto çmimin përsëri. "+saved.error.message);await refresh();go("positions");return}
-   }
    await refresh();go("positions");
   }catch(err){alert("Gabim gjatë ruajtjes së pozicionit: "+(err?.message||String(err)))}
   finally{button.disabled=false;button.textContent="Ruaj pozicionin"}
  };
-}
-async function editPositionPrice(id){
- const current=priceFor(id);const answer=prompt("Çmimi i ri për njësi në euro:",current==null?"":String(current));if(answer===null)return;const value=Number(answer.trim());if(answer.trim()===""||!Number.isFinite(value)||value<0){alert("Shkruaj një çmim të vlefshëm, zero ose më të madh.");return}const existing=cache.prices.find(p=>p.position_id===id);const result=existing?await db.from("work_position_prices").update({price:value,updated_at:new Date().toISOString()}).eq("position_id",id):await db.from("work_position_prices").insert({position_id:id,price:value});if(result.error){alert("Çmimi nuk u ruajt: "+result.error.message);return}await refresh();go("positions");
 }
 function filterReportPosition(input){
  const field=input.parentElement,select=field.querySelector(".ri-position");
@@ -1733,7 +1724,7 @@ async function reviewReport(id,statusValue){
 Object.assign(window,{
  openProjectWork,editProjectPosition,deactivateProjectPosition,importLot4ToProject,exportProjectCollation,
  syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,editInstall,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,setInstallStatus,addInstallEntry,reopenInstall,releaseInstall,formPosition,formReport,filterPositions,filterReportPosition,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,togglePriorityTaskDetails,handlePriorityTaskAction,
- editPositionPrice,togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,showRecentReport,reviewRecentReport,resetWorkReports,setFinanceMonth
+togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,showRecentReport,reviewRecentReport,resetWorkReports,setFinanceMonth
 });
 async function syncWorkerPush(){
  if(!profile||!["worker","admin"].includes(profile.role))return;
