@@ -15,32 +15,10 @@ module.exports=async function handler(req,res){
   if(pe||!p||p.is_active===false||!["admin","worker"].includes(p.role))return send(res,403,{error:"Llogaria nuk është aktive."});
   const b=req.body||{},action=String(b.action||"");
   if(action==="list"){
-   let tasks=[],updates=[];
-   if(p.role==="worker"){
-    // Workers may see only tasks for which an explicit assignment row exists.
-    // Never auto-enrol a worker while listing tasks.
-    const {data:workerUpdates,error:we}=await db.from("evo_priority_task_updates").select("id,task_id,worker_id,status,accepted_at,started_at,completed_at,completion_comment,updated_at").eq("worker_id",auth.user.id).order("updated_at",{ascending:false});
-    if(we)throw we;
-    updates=workerUpdates||[];
-    const taskIds=[...new Set(updates.map(x=>x.task_id))];
-    if(!taskIds.length)return send(res,200,{tasks:[],updates:[],workers:[]});
-    const {data:assignedTasks,error:ate}=await db.from("evo_priority_tasks").select("id,title,description,location,due_date,created_by,created_at,is_active,claimed_by,claimed_at").eq("is_active",true).in("id",taskIds).order("created_at",{ascending:false});
-    if(ate)throw ate;
-    tasks=assignedTasks||[];
-    const activeIds=new Set(tasks.map(x=>x.id));
-    updates=updates.filter(x=>activeIds.has(x.task_id));
-   }else{
-    const {data:allUpdates,error:ue}=await db.from("evo_priority_task_updates").select("id,task_id,worker_id,status,accepted_at,started_at,completed_at,completion_comment,updated_at").order("updated_at",{ascending:false});
-    if(ue)throw ue;
-    updates=allUpdates||[];
-    const ids=[...new Set(updates.map(x=>x.task_id))];
-    if(!ids.length)return send(res,200,{tasks:[],updates:[],workers:[]});
-    const {data:adminTasks,error:te}=await db.from("evo_priority_tasks").select("id,title,description,location,due_date,created_by,created_at,is_active,claimed_by,claimed_at").in("id",ids).order("created_at",{ascending:false});
-    if(te)throw te;
-    tasks=adminTasks||[];
-   }
-   const idsPeople=[...new Set([...tasks.map(x=>x.created_by),...tasks.map(x=>x.claimed_by).filter(Boolean),...updates.map(x=>x.worker_id)])];
-   const {data:people,error:pe2}=await db.from("profiles").select("id,full_name,role,is_active").in("id",idsPeople);if(pe2)throw pe2;
+   const {data:allUpdates,error:ue}=await db.from("evo_priority_task_updates").select("id,task_id,worker_id,status,accepted_at,started_at,completed_at,completion_comment,updated_at").order("updated_at",{ascending:false});if(ue)throw ue;
+   const {data:allTasks,error:te}=await db.from("evo_priority_tasks").select("id,title,description,location,due_date,created_by,created_at,is_active,claimed_by,claimed_at").order("created_at",{ascending:false});if(te)throw te;
+   const tasks=allTasks||[],updates=allUpdates||[],idsPeople=[...new Set([...tasks.map(x=>x.created_by),...tasks.map(x=>x.claimed_by).filter(Boolean),...updates.map(x=>x.worker_id)])];
+   const {data:people,error:pe2}=idsPeople.length?await db.from("profiles").select("id,full_name,role,is_active").in("id",idsPeople):{data:[],error:null};if(pe2)throw pe2;
    return send(res,200,{tasks,updates,workers:people||[]});
   }
   if(action==="create"){
@@ -61,6 +39,17 @@ module.exports=async function handler(req,res){
     else{const targets=subs||[],has=new Set(targets.map(x=>x.user_id));withoutSubscription=workers.filter(w=>!has.has(w.id)).length;const payload=JSON.stringify({title:"🔴 EVO – Detyrë prioritare",body:title+(location?" · "+location:"")+" — duhet të kryhet sot.",url:"/?page=priorities",tag:"evo-priority-"+task.id});for(const s of targets){try{await webpush.sendNotification(s.subscription,payload);sent++}catch(e){failed++;if(e.statusCode===404||e.statusCode===410)await db.from("push_subscriptions").delete().eq("id",s.id)}}}
    }
    return send(res,201,{ok:true,task,assigned:workers.length,sent,failed,withoutSubscription});
+  }
+  if(action==="close"){
+   if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtorët mund ta mbyllin intervenimin."});
+   const id=String(b.task_id||""),comment=String(b.completion_comment||"").trim();
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)||comment.length<3||comment.length>3000)return send(res,400,{error:"Shkruaj komentin e punës (3–3000 karaktere)."});
+   const {data:task,error:taskError}=await db.from("evo_priority_tasks").select("id,is_active").eq("id",id).maybeSingle();if(taskError)throw taskError;if(!task)return send(res,404,{error:"Intervenimi nuk u gjet."});if(!task.is_active)return send(res,409,{error:"Ky intervenim është mbyllur tashmë."});
+   const now=new Date().toISOString(),{data:existing,error:findError}=await db.from("evo_priority_task_updates").select("id").eq("task_id",id).eq("worker_id",auth.user.id).maybeSingle();if(findError)throw findError;
+   if(existing){const {error:e}=await db.from("evo_priority_task_updates").update({status:"completed",completion_comment:comment,completed_at:now,updated_at:now}).eq("id",existing.id);if(e)throw e;}
+   else{const {error:e}=await db.from("evo_priority_task_updates").insert({task_id:id,worker_id:auth.user.id,status:"completed",completion_comment:comment,completed_at:now,updated_at:now});if(e)throw e;}
+   const {error:closeError}=await db.from("evo_priority_tasks").update({is_active:false}).eq("id",id).eq("is_active",true);if(closeError)throw closeError;
+   return send(res,200,{ok:true,closed:true});
   }
   if(action==="claim"){
    if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtorët mund ta marrin përsipër detyrën."});
