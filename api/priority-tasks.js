@@ -58,7 +58,7 @@ module.exports=async function handler(req,res){
    const {data:task,error:ce}=await db.from("evo_priority_tasks").insert({title,description,location,due_date:due,due_at:dueAt,priority,category,created_by:auth.user.id}).select("*").single();if(ce||!task)throw ce||new Error("Detyra nuk u krijua.");
    const {error:ae2}=await db.from("evo_priority_task_updates").insert(assignedWorkers.map(w=>({task_id:task.id,worker_id:w.id,status:"new"})));
    if(ae2){await db.from("evo_priority_tasks").delete().eq("id",task.id);throw ae2}
-   let sent=0,failed=0,withoutSubscription=workers.length;
+   let sent=0,failed=0,withoutSubscription=assignedWorkers.length;
    if(process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT){
     webpush.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
     const {data:subs,error:se}=await db.from("push_subscriptions").select("id,user_id,subscription").in("user_id",assignedWorkers.map(w=>w.id));
@@ -71,7 +71,7 @@ module.exports=async function handler(req,res){
    if(p.role!=="admin")return send(res,403,{error:"Vetëm drejtori mund ta korrigjojë intervenimin."});
    const id=String(b.task_id||""),title=String(b.title||"").trim(),description=String(b.description||"").trim(),location=String(b.location||"").trim();
    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)||title.length<2||title.length>160||location.length<3||location.length>300||description.length<5||description.length>4000)return send(res,400,{error:"Kontrollo titullin, lokacionin dhe përshkrimin."});
-   const {data:updated,error:ue}=await db.from("evo_priority_tasks").update({title,description,location,priority:["low","normal","high","urgent"].includes(b.priority)?b.priority:"normal",category:["network","fiber","equipment","client","other"].includes(b.category)?b.category:"other",due_at:b.due_at&&Number.isFinite(Date.parse(b.due_at))?new Date(b.due_at).toISOString():null,updated_at:new Date().toISOString()}).eq("id",id).select("id,title,description,location,due_date,created_at,is_active,claimed_by,claimed_at").maybeSingle();
+   const {data:updated,error:ue}=await db.from("evo_priority_tasks").update({title,description,location,priority:["low","normal","high","urgent"].includes(b.priority)?b.priority:"normal",category:["network","fiber","equipment","client","other"].includes(b.category)?b.category:"other",due_at:b.due_at&&Number.isFinite(Date.parse(b.due_at))?new Date(b.due_at).toISOString():null,updated_at:new Date().toISOString()}).eq("id",id).select("id,title,description,location,due_date,due_at,priority,category,created_at,is_active,claimed_by,claimed_at").maybeSingle();
    if(ue)throw ue;if(!updated)return send(res,404,{error:"Intervenimi nuk u gjet."});
    return send(res,200,{ok:true,task:updated});
   }
@@ -129,7 +129,7 @@ module.exports=async function handler(req,res){
    const id=String(b.task_id||""),next=String(b.status||""),completionComment=String(b.completion_comment||"").trim();
    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)||!["accepted","in_progress","blocked","pending_verification"].includes(next))return send(res,400,{error:"Statusi nuk është i vlefshëm."});
    const {data:task,error:taskError}=await db.from("evo_priority_tasks").select("id,claimed_by,is_active").eq("id",id).maybeSingle();if(taskError)throw taskError;if(!task||task.claimed_by!==auth.user.id)return send(res,403,{error:"Vetëm punëtori që e ka marrë përsipër mund ta ndryshojë këtë detyrë."});
-   const {data:row,error:re}=await db.from("evo_priority_task_updates").select("id,status,accepted_at,started_at,completed_at,completion_comment,updated_at").eq("task_id",id).eq("worker_id",auth.user.id).maybeSingle();if(re)throw re;if(!row)return send(res,404,{error:"Detyra nuk të është caktuar."});
+   const {data:row,error:re}=await db.from("evo_priority_task_updates").select("id,status,accepted_at,started_at,completed_at,completion_comment,blocker_reason,rejection_reason,updated_at").eq("task_id",id).eq("worker_id",auth.user.id).maybeSingle();if(re)throw re;if(!row)return send(res,404,{error:"Detyra nuk të është caktuar."});
    const allowed={new:["accepted"],accepted:["in_progress"],in_progress:["blocked","pending_verification"],blocked:["in_progress"]};
    if(row.status===next)return send(res,200,{ok:true,already:true,update:row});
    if(!task.is_active)return send(res,409,{error:"Kjo detyrë është mbyllur."});
