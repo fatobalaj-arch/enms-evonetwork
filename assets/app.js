@@ -1176,7 +1176,7 @@ async function openGponExpansion(projectId){
   $("gponCategoryFilter").onchange=draw;
   $("gponSearch").oninput=draw;
   draw();
-  await renderProjectDailyReports(projectId,root);
+  try{await renderProjectDailyReports(projectId,root)}catch(reportError){root.insertAdjacentHTML("beforeend",'<div class="notice error">Raportet ditore nuk u ngarkuan: '+esc(reportError?.message||String(reportError))+'</div>')}
  }catch(error){
   root.innerHTML='<div class="card">'+msg("Evidenca GPON nuk u ngarkua: "+(error?.message||String(error)),"error")+'<button type="button" onclick="openGponExpansion(\''+projectId+'\')">Provo përsëri</button></div>';
  }
