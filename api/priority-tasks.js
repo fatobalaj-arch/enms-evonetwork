@@ -19,12 +19,12 @@ module.exports=async function handler(req,res){
    if(p.role==="worker"){
     // Workers may see only tasks for which an explicit assignment row exists.
     // Never auto-enrol a worker while listing tasks.
-    const {data:workerUpdates,error:we}=await db.from("evo_priority_task_updates").select("id,task_id,worker_id,status,accepted_at,started_at,completed_at,completion_comment,updated_at").eq("worker_id",auth.user.id).order("updated_at",{ascending:false});
+    const {data:workerUpdates,error:we}=await db.from("evo_priority_task_updates").select("id,task_id,worker_id,status,accepted_at,started_at,completed_at,completion_comment,blocker_reason,rejection_reason,updated_at").eq("worker_id",auth.user.id).order("updated_at",{ascending:false});
     if(we)throw we;
     updates=workerUpdates||[];
     const taskIds=[...new Set(updates.map(x=>x.task_id))];
     if(!taskIds.length)return send(res,200,{tasks:[],updates:[],workers:[]});
-    const {data:assignedTasks,error:ate}=await db.from("evo_priority_tasks").select("id,title,description,location,due_date,created_by,created_at,is_active,claimed_by,claimed_at").in("id",taskIds).order("created_at",{ascending:false});
+    const {data:assignedTasks,error:ate}=await db.from("evo_priority_tasks").select("id,title,description,location,due_date,due_at,priority,category,resolution_note,closed_at,closed_by,verified_at,verified_by,updated_at,created_by,created_at,is_active,claimed_by,claimed_at").in("id",taskIds).order("created_at",{ascending:false});
     if(ate)throw ate;
     tasks=assignedTasks||[];
     const activeIds=new Set(tasks.map(x=>x.id));
@@ -50,17 +50,21 @@ module.exports=async function handler(req,res){
    const {data:workers,error:we}=await db.from("profiles").select("id").eq("role","worker").eq("is_active",true);if(we)throw we;
    if(!workers?.length)return send(res,409,{error:"Nuk ka punëtorë aktivë."});
    const due=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-   const {data:task,error:ce}=await db.from("evo_priority_tasks").insert({title,description,location,due_date:due,created_by:auth.user.id}).select("*").single();if(ce||!task)throw ce||new Error("Detyra nuk u krijua.");
-   const {error:ae2}=await db.from("evo_priority_task_updates").insert(workers.map(w=>({task_id:task.id,worker_id:w.id,status:"new"})));
+   const priority=["low","normal","high","urgent"].includes(b.priority)?b.priority:"normal",category=["network","fiber","equipment","client","other"].includes(b.category)?b.category:"network";
+   const dueAt=b.due_at&&Number.isFinite(Date.parse(b.due_at))?new Date(b.due_at).toISOString():null;
+   const selected=Array.isArray(b.worker_ids)?[...new Set(b.worker_ids.filter(x=>typeof x==="string"))]:workers.map(w=>w.id);
+   const assignedWorkers=workers.filter(w=>selected.includes(w.id));if(!assignedWorkers.length)return send(res,400,{error:"Zgjidh së paku një punëtor aktiv."});
+   const {data:task,error:ce}=await db.from("evo_priority_tasks").insert({title,description,location,due_date:due,due_at:dueAt,priority,category,created_by:auth.user.id}).select("*").single();if(ce||!task)throw ce||new Error("Detyra nuk u krijua.");
+   const {error:ae2}=await db.from("evo_priority_task_updates").insert(assignedWorkers.map(w=>({task_id:task.id,worker_id:w.id,status:"new"})));
    if(ae2){await db.from("evo_priority_tasks").delete().eq("id",task.id);throw ae2}
    let sent=0,failed=0,withoutSubscription=workers.length;
    if(process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT){
     webpush.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
-    const {data:subs,error:se}=await db.from("push_subscriptions").select("id,user_id,subscription").in("user_id",workers.map(w=>w.id));
+    const {data:subs,error:se}=await db.from("push_subscriptions").select("id,user_id,subscription").in("user_id",assignedWorkers.map(w=>w.id));
     if(se){console.error("[EVO priority push subscriptions]",se.message)}
-    else{const targets=subs||[],has=new Set(targets.map(x=>x.user_id));withoutSubscription=workers.filter(w=>!has.has(w.id)).length;const payload=JSON.stringify({title:"🔴 EVO – Detyrë prioritare",body:title+(location?" · "+location:"")+" — duhet të kryhet sot.",url:"/?page=priorities",tag:"evo-priority-"+task.id});for(const s of targets){try{await webpush.sendNotification(s.subscription,payload);sent++}catch(e){failed++;if(e.statusCode===404||e.statusCode===410)await db.from("push_subscriptions").delete().eq("id",s.id)}}}
+    else{const targets=subs||[],has=new Set(targets.map(x=>x.user_id));withoutSubscription=assignedWorkers.filter(w=>!has.has(w.id)).length;const payload=JSON.stringify({title:"🔴 EVO – Detyrë prioritare",body:title+(location?" · "+location:"")+" — duhet të kryhet sot.",url:"/?page=priorities",tag:"evo-priority-"+task.id});for(const s of targets){try{await webpush.sendNotification(s.subscription,payload);sent++}catch(e){failed++;if(e.statusCode===404||e.statusCode===410)await db.from("push_subscriptions").delete().eq("id",s.id)}}}
    }
-   return send(res,201,{ok:true,task,assigned:workers.length,sent,failed,withoutSubscription});
+   return send(res,201,{ok:true,task,assigned:assignedWorkers.length,sent,failed,withoutSubscription});
   }
   if(action==="update_task"){
    if(p.role!=="admin")return send(res,403,{error:"Vetëm drejtori mund ta korrigjojë intervenimin."});
@@ -74,9 +78,30 @@ module.exports=async function handler(req,res){
    if(p.role!=="admin")return send(res,403,{error:"Vetëm drejtori mund ta hapë ose mbyllë intervenimin."});
    const id=String(b.task_id||""),active=b.is_active===true;
    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return send(res,400,{error:"Intervenimi nuk është i vlefshëm."});
-   const {data:updated,error:ue}=await db.from("evo_priority_tasks").update({is_active:active}).eq("id",id).select("id,is_active").maybeSingle();
+   const {data:updated,error:ue}=await db.from("evo_priority_tasks").update({is_active:active,closed_at:active?null:new Date().toISOString(),closed_by:active?null:auth.user.id,updated_at:new Date().toISOString()}).eq("id",id).select("id,is_active").maybeSingle();
    if(ue)throw ue;if(!updated)return send(res,404,{error:"Intervenimi nuk u gjet."});
    return send(res,200,{ok:true,task:updated});
+  }
+  if(["verify","return_to_work","cancel_task"].includes(action)){
+   if(p.role!=="admin")return send(res,403,{error:"Vetëm drejtori mund ta verifikojë ose anulojë intervenimin."});
+   const id=String(b.task_id||""),note=String(b.note||"").trim();
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return send(res,400,{error:"Intervenimi nuk është i vlefshëm."});
+   const {data:task,error:te}=await db.from("evo_priority_tasks").select("id,is_active,claimed_by").eq("id",id).maybeSingle();if(te)throw te;if(!task)return send(res,404,{error:"Intervenimi nuk u gjet."});
+   const {data:row,error:re}=await db.from("evo_priority_task_updates").select("id,worker_id,status").eq("task_id",id).eq("worker_id",task.claimed_by||"00000000-0000-0000-0000-000000000000").maybeSingle();if(re)throw re;
+   if(action==="verify"){
+    if(!row||row.status!=="pending_verification")return send(res,409,{error:"Intervenimi nuk pret verifikim."});
+    const {error:ue}=await db.from("evo_priority_task_updates").update({status:"completed",completed_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",row.id);if(ue)throw ue;
+    const {error:ce}=await db.from("evo_priority_tasks").update({is_active:false,verified_at:new Date().toISOString(),verified_by:auth.user.id,closed_at:new Date().toISOString(),closed_by:auth.user.id,updated_at:new Date().toISOString(),resolution_note:note}).eq("id",id);if(ce)throw ce;
+   }else if(action==="return_to_work"){
+    if(!row||row.status!=="pending_verification"||note.length<3)return send(res,400,{error:"Shkruaj arsyen e kthimit për korrigjim."});
+    const {error:ue}=await db.from("evo_priority_task_updates").update({status:"in_progress",rejection_reason:note,updated_at:new Date().toISOString()}).eq("id",row.id);if(ue)throw ue;
+    const {error:ce}=await db.from("evo_priority_tasks").update({is_active:true,closed_at:null,closed_by:null,verified_at:null,verified_by:null,updated_at:new Date().toISOString()}).eq("id",id);if(ce)throw ce;
+   }else{
+    if(note.length<3)return send(res,400,{error:"Shkruaj arsyen e anulimit."});
+    const {error:ce}=await db.from("evo_priority_tasks").update({is_active:false,closed_at:new Date().toISOString(),closed_by:auth.user.id,resolution_note:note,updated_at:new Date().toISOString()}).eq("id",id);if(ce)throw ce;
+   }
+   await db.from("evo_priority_task_events").insert({task_id:id,actor_id:auth.user.id,worker_id:row?.worker_id||null,event_type:action,previous_status:row?.status||null,note});
+   return send(res,200,{ok:true});
   }
   if(action==="claim"){
    if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtorët mund ta marrin përsipër detyrën."});
@@ -101,17 +126,17 @@ module.exports=async function handler(req,res){
   if(action==="update_status"){
    if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtori i caktuar mund ta ndryshojë statusin."});
    const id=String(b.task_id||""),next=String(b.status||""),completionComment=String(b.completion_comment||"").trim();
-   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)||!["accepted","in_progress","completed"].includes(next))return send(res,400,{error:"Statusi nuk është i vlefshëm."});
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)||!["accepted","in_progress","blocked","pending_verification"].includes(next))return send(res,400,{error:"Statusi nuk është i vlefshëm."});
    const {data:task,error:taskError}=await db.from("evo_priority_tasks").select("id,claimed_by,is_active").eq("id",id).maybeSingle();if(taskError)throw taskError;if(!task||task.claimed_by!==auth.user.id)return send(res,403,{error:"Vetëm punëtori që e ka marrë përsipër mund ta ndryshojë këtë detyrë."});
    const {data:row,error:re}=await db.from("evo_priority_task_updates").select("id,status,accepted_at,started_at,completed_at,completion_comment,updated_at").eq("task_id",id).eq("worker_id",auth.user.id).maybeSingle();if(re)throw re;if(!row)return send(res,404,{error:"Detyra nuk të është caktuar."});
-   const order={new:0,accepted:1,in_progress:2,completed:3};
-   if(row.status===next){if(next==="completed"&&task.is_active){const {error:closeError}=await db.from("evo_priority_tasks").update({is_active:false}).eq("id",id).eq("claimed_by",auth.user.id);if(closeError)throw closeError;}return send(res,200,{ok:true,already:true,update:row});}
+   const allowed={new:["accepted"],accepted:["in_progress"],in_progress:["blocked","pending_verification"],blocked:["in_progress"]};
+   if(row.status===next)return send(res,200,{ok:true,already:true,update:row});
    if(!task.is_active)return send(res,409,{error:"Kjo detyrë është mbyllur."});
-   if(order[next]!==order[row.status]+1)return send(res,409,{error:"Statusi i detyrës ka ndryshuar ose është ruajtur më parë. Rifresko panelin për gjendjen e fundit."});
-   if(next==="completed"&&(completionComment.length<3||completionComment.length>3000))return send(res,400,{error:"Shkruaj së paku 3 karaktere për punën e kryer (maksimumi 3000)."});
-   const now=new Date().toISOString(),patch={status:next,updated_at:now};if(next==="completed")patch.completion_comment=completionComment;if(next==="accepted")patch.accepted_at=now;if(next==="in_progress")patch.started_at=now;if(next==="completed")patch.completed_at=now;
+   if(!(allowed[row.status]||[]).includes(next))return send(res,409,{error:"Ky kalim statusi nuk lejohet. Rifresko panelin."});
+   if(next==="pending_verification"&&(completionComment.length<3||completionComment.length>3000))return send(res,400,{error:"Shkruaj së paku 3 karaktere për punën e kryer (maksimumi 3000)."});
+   const now=new Date().toISOString(),blocker=String(b.blocker_reason||"").trim(),patch={status:next,updated_at:now};if(next==="pending_verification")patch.completion_comment=completionComment;if(next==="blocked"){if(blocker.length<3||blocker.length>1000)return send(res,400,{error:"Shkruaj arsyen e pengesës."});patch.blocker_reason=blocker;}if(next==="accepted")patch.accepted_at=now;if(next==="in_progress")patch.started_at=now;
    const {data:updated,error:ue}=await db.from("evo_priority_task_updates").update(patch).eq("id",row.id).eq("status",row.status).select("id,status,accepted_at,started_at,completed_at,completion_comment,updated_at").maybeSingle();if(ue)throw ue;if(!updated)return send(res,409,{error:"Statusi ndryshoi në një pajisje tjetër. Rifresko."});
-   if(next==="completed"){const {error:closeError}=await db.from("evo_priority_tasks").update({is_active:false}).eq("id",id).eq("claimed_by",auth.user.id);if(closeError)throw closeError;}
+   await db.from("evo_priority_task_events").insert({task_id:id,actor_id:auth.user.id,worker_id:auth.user.id,event_type:next,previous_status:row.status,note:next==="blocked"?blocker:completionComment});
    return send(res,200,{ok:true,update:updated});
   }
   return send(res,400,{error:"Veprimi nuk njihet."});
