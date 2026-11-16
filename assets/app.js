@@ -135,7 +135,7 @@ $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dat
 async function go(p,fromPop=false){
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Detyrat prioritare",installations:"Instalimet",projects:"Projektet",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja"};
+ const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja"};
  $("topTitle").textContent=names[p]||p;
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -354,7 +354,7 @@ async function handlePriorityTaskAction(button){
 function workerPriorityPanelHtml(){
  ensurePriorityTaskAutoRefresh();
  const active=cache.priorityTasks.filter(task=>task.is_active);
- if(cache.priorityError)return '<section class="card"><h3>🔴 Detyrat prioritare</h3>'+msg("Nuk u arrit ngarkimi i detyrave: "+esc(cache.priorityError),"error")+'</section>';
+ if(cache.priorityError)return '<section class="card"><h3>🛠️ INTERVENIMET</h3>'+msg("Nuk u arrit ngarkimi i detyrave: "+esc(cache.priorityError),"error")+'</section>';
  const rows=active.map(task=>{
   const update=cache.priorityUpdates.find(x=>x.task_id===task.id&&x.worker_id===session.user.id);
   const claimant=task.claimed_by?cache.priorityWorkers.find(p=>p.id===task.claimed_by):null;
@@ -367,7 +367,7 @@ function workerPriorityPanelHtml(){
   const detail='<b>'+esc(task.title)+'</b>'+(task.description?'<div class="small muted" style="white-space:pre-wrap;margin-top:4px">'+esc(task.description)+'</div>':'');
   return '<tr style="border-top:1px solid var(--line)"><td style="padding:10px;vertical-align:top">'+detail+'</td><td style="padding:10px;vertical-align:top">'+esc(task.location||"—")+'</td><td style="padding:10px;white-space:nowrap;vertical-align:top">'+date+'</td><td style="padding:10px;vertical-align:top">'+action+'</td></tr>';
  }).join("");
- return '<section class="card" style="border-width:2px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">🔴 Detyrat prioritare</h3><span class="pill amber">'+active.length+' aktive</span></div><p class="small muted">Çdo detyrë mund të merret përsipër vetëm nga një punëtor.</p>'+(active.length?'<div style="overflow-x:auto"><table class="data-table" style="width:100%;min-width:520px;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:9px">Detyra / përshkrimi</th><th style="text-align:left;padding:9px">Lokacioni</th><th style="text-align:left;padding:9px">Data</th><th style="text-align:left;padding:9px">Veprimi</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="muted">Nuk ka detyra prioritare aktive.</p>')+'</section>';
+ return '<section class="card" style="border-width:2px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">🛠️ INTERVENIMET</h3><span class="pill amber">'+active.length+' aktive</span></div><p class="small muted">Çdo detyrë mund të merret përsipër vetëm nga një punëtor.</p>'+(active.length?'<div style="overflow-x:auto"><table class="data-table" style="width:100%;min-width:520px;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:9px">Detyra / përshkrimi</th><th style="text-align:left;padding:9px">Lokacioni</th><th style="text-align:left;padding:9px">Data</th><th style="text-align:left;padding:9px">Veprimi</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p class="muted">Nuk ka intervenime aktive.</p>')+'</section>';
 }
 function installationStatus(s){return ({available:"E lirë",claimed:"E marrë",in_progress:"Në proces",completed:"E kryer",not_possible:"S’bëhet instalimi"}[s]||s)}
 let installationRefreshTimer=null;
@@ -672,10 +672,10 @@ function ensurePriorityTaskAutoRefresh(){
 function renderPriorityTasks(){
  ensurePriorityTaskAutoRefresh();
  const v=$("view"),adminMode=admin();
- v.innerHTML=shell("Detyrat prioritare",adminMode?"Cakto defekte dhe ndërhyrje teknike në rrjetin GPON; instalimet e klientëve janë në rubrikë të veçantë.":"Shiko ndërhyrjet teknike dhe merr përsipër një detyrë të lirë.",adminMode?'<button class="primary" type="button" onclick="showPriorityTaskForm()">+ Cakto punë prioritare</button>':"")+(adminMode?'<div id="priorityTaskForm"></div>':"")+(cache.priorityError?msg(cache.priorityError,"error"):"")+'<div id="priorityTaskList"></div>';
+ v.innerHTML=shell("INTERVENIMET",adminMode?"Menaxho intervenimet teknike, cakto punëtorët dhe verifiko përfundimin.":"Shiko intervenimet dhe merr përsipër një punë të lirë.",adminMode?'<button class="primary" type="button" onclick="showPriorityTaskForm()">+ Krijo intervenim</button>':"")+(adminMode?'<div id="priorityTaskForm"></div>':"")+(cache.priorityError?msg(cache.priorityError,"error"):"")+'<div id="priorityTaskList"></div>';
  const root=$("priorityTaskList");
  const visibleTasks=cache.priorityTasks;
- if(!visibleTasks.length){root.innerHTML='<div class="card">'+empty(adminMode?"Nuk ka detyra prioritare të caktuara.":"Nuk ka detyra prioritare aktive.")+'</div>';return}
+ if(!visibleTasks.length){root.innerHTML='<div class="card">'+empty(adminMode?"Nuk ka intervenime të regjistruara.":"Nuk ka intervenime aktive.")+'</div>';return}
  root.innerHTML=visibleTasks.map(task=>{
   const updates=cache.priorityUpdates.filter(x=>x.task_id===task.id);
   const ownUpdate=updates.find(x=>x.worker_id===session.user.id);
