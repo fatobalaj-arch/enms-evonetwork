@@ -41,7 +41,8 @@ module.exports=async function handler(req,res){
    }
    const idsPeople=[...new Set([...tasks.map(x=>x.created_by),...tasks.map(x=>x.claimed_by).filter(Boolean),...updates.map(x=>x.worker_id)])];
    const {data:people,error:pe2}=await db.from("profiles").select("id,full_name,role,is_active").in("id",idsPeople);if(pe2)throw pe2;
-   return send(res,200,{tasks,updates,workers:people||[]});
+   const {data:events,error:ee}=await db.from("evo_priority_task_events").select("id,task_id,actor_id,worker_id,event_type,previous_status,note,created_at").in("task_id",tasks.map(x=>x.id)).order("created_at",{ascending:false}).limit(500);if(ee)throw ee;
+   return send(res,200,{tasks,updates,workers:people||[],events:events||[]});
   }
   if(action==="create"){
    if(p.role!=="admin")return send(res,403,{error:"Vetëm administratori mund të krijojë detyra."});
