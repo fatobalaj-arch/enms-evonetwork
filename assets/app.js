@@ -1413,6 +1413,8 @@ function formProject(projectId=null){
  const val=k=>esc(project?.[k]||"");
  $("projectform").innerHTML='<div class="card"><h3>'+(project?"Ndrysho projektin":"Projekt i ri")+'</h3><form id="fproject" class="formgrid"><div class="field"><label>Emri i projektit *</label><input name="name" required maxlength="160" value="'+val("name")+'" placeholder="Zgjerimi GPON – Talinoc"></div><div class="field"><label>Klienti</label><input name="client_name" maxlength="160" value="'+val("client_name")+'" placeholder="Vala / IPKO / tjetër"></div><div class="field"><label>Lokacioni</label><input name="location" maxlength="200" value="'+val("location")+'" placeholder="Fshati / zona"></div><div class="field"><label>Statusi</label><select name="status"><option value="active" '+(project?.status==="active"||!project?"selected":"")+'>Aktiv</option><option value="paused" '+(project?.status==="paused"?"selected":"")+'>Pezulluar</option><option value="completed" '+(project?.status==="completed"?"selected":"")+'>Përfunduar</option></select></div><div class="field full"><label>Përshkrimi</label><textarea name="description" maxlength="2000">'+val("description")+'</textarea></div><div class="field"><button class="primary" type="submit">'+(project?"Ruaj ndryshimet":"Ruaj projektin")+'</button> <button type="button" onclick="go(\'projects\')">Anulo</button></div></form></div>';
  const form=$("fproject");
+ $("projectform")?.scrollIntoView({behavior:"smooth",block:"start"});
+ form.querySelector('input[name="name"]')?.focus({preventScroll:true});
  form.onsubmit=async e=>{
   e.preventDefault();
   const button=form.querySelector('button[type="submit"]');
@@ -1425,9 +1427,14 @@ function formProject(projectId=null){
   if(duplicate){alert("Ekziston tashmë projekti “"+duplicate.name+"” në këtë lokacion. Hape projektin ekzistues për të shtuar raportet e reja.");return}
   button.disabled=true;button.textContent="Duke ruajtur...";
   try{
-   const query=project?db.from("projects").update(payload).eq("id",project.id):db.from("projects").insert(payload);
-   const {error}=await query;
-   if(error)throw error;
+   if(project){
+    const {data:updated,error}=await db.from("projects").update(payload).eq("id",project.id).select("id").maybeSingle();
+    if(error)throw error;
+    if(!updated)throw new Error("Projekti nuk u ndryshua. Kontrollo hyrjen si administrator dhe lejet e projektit.");
+   }else{
+    const {error}=await db.from("projects").insert(payload);
+    if(error)throw error;
+   }
    await refresh();go("projects");
   }catch(error){alert("Projekti nuk u ruajt: "+(error?.message||"Gabim i panjohur."))}
   finally{if(button.isConnected){button.disabled=false;button.textContent=project?"Ruaj ndryshimet":"Ruaj projektin"}}
@@ -1443,7 +1450,15 @@ async function deleteProject(id){
  if(!confirm("A dëshiron ta fshish projektin '"+(project.name||"")+"'?"))return;
  const {count,error:countError}=await db.from("work_reports").select("id",{count:"exact",head:true}).eq("project_id",id);
  if(countError){alert("Nuk u verifikua historiku i projektit. Për siguri nuk u fshi.");return}
- if((count||0)>0){alert("Ky projekt ka "+count+" raport(e) pune. Nuk mund të fshihet pa humbur historikun. Çaktivizoje në vend të fshirjes.");return}
+ if((count||0)>0){
+  const archive=confirm("Ky projekt ka "+count+" raport(e) pune. Për të ruajtur historikun, projekti nuk mund të fshihet fizikisht. Dëshiron ta arkivosh tani? Ai do të çaktivizohet dhe raportet do të mbeten të paprekura.");
+  if(!archive)return;
+  const {data:updated,error}=await db.from("projects").update({status:"paused"}).eq("id",id).select("id").maybeSingle();
+  if(error){alert("Projekti nuk u arkivua: "+error.message);return}
+  if(!updated){alert("Projekti nuk u arkivua. Kontrollo hyrjen si administrator.");return}
+  await refresh();go("projects");alert("Projekti u arkivua. "+count+" raportet historike u ruajtën.");
+  return;
+ }
  const {error}=await db.from("projects").delete().eq("id",id);
  if(error){alert("Projekti nuk u fshi: "+error.message);return}
  await refresh();go("projects");
