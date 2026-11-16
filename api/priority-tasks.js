@@ -41,15 +41,54 @@ module.exports=async function handler(req,res){
    return send(res,201,{ok:true,task,assigned:workers.length,sent,failed,withoutSubscription});
   }
   if(action==="close"){
-   if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtorët mund ta mbyllin intervenimin."});
-   const id=String(b.task_id||""),comment=String(b.completion_comment||"").trim();
-   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)||comment.length<3||comment.length>3000)return send(res,400,{error:"Shkruaj komentin e punës (3–3000 karaktere)."});
-   const {data:task,error:taskError}=await db.from("evo_priority_tasks").select("id,is_active").eq("id",id).maybeSingle();if(taskError)throw taskError;if(!task)return send(res,404,{error:"Intervenimi nuk u gjet."});if(!task.is_active)return send(res,409,{error:"Ky intervenim është mbyllur tashmë."});
-   const now=new Date().toISOString(),{data:existing,error:findError}=await db.from("evo_priority_task_updates").select("id").eq("task_id",id).eq("worker_id",auth.user.id).maybeSingle();if(findError)throw findError;
-   if(existing){const {error:e}=await db.from("evo_priority_task_updates").update({status:"completed",completion_comment:comment,completed_at:now,updated_at:now}).eq("id",existing.id);if(e)throw e;}
-   else{const {error:e}=await db.from("evo_priority_task_updates").insert({task_id:id,worker_id:auth.user.id,status:"completed",completion_comment:comment,completed_at:now,updated_at:now});if(e)throw e;}
-   const {error:closeError}=await db.from("evo_priority_tasks").update({is_active:false}).eq("id",id).eq("is_active",true);if(closeError)throw closeError;
-   return send(res,200,{ok:true,closed:true});
+   if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtorët mund ta përfundojnë intervenimin."});
+   const id=String(b.task_id||""),comment=String(b.completion_comment||"").trim(),projectId=String(b.project_id||""),items=Array.isArray(b.items)?b.items:[];
+   const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+   if(!uuid.test(id)||!uuid.test(projectId)||comment.length<3||comment.length>3000||!items.length||items.length>100)return send(res,400,{error:"Zgjidh projektin, plotëso së paku një pozicion me sasi dhe shkruaj komentin e punës."});
+   const {data:task,error:taskError}=await db.from("evo_priority_tasks").select("id,title,location,due_date,is_active,claimed_by").eq("id",id).maybeSingle();
+   if(taskError)throw taskError;if(!task)return send(res,404,{error:"Intervenimi nuk u gjet."});if(!task.is_active)return send(res,409,{error:"Ky intervenim është përfunduar tashmë."});
+   if(task.claimed_by&&task.claimed_by!==auth.user.id)return send(res,403,{error:"Ky intervenim i është caktuar një punëtori tjetër."});
+   const {data:existingReport,error:existingError}=await db.from("work_reports").select("id,calculated_total").eq("source_intervention_task_id",id).maybeSingle();
+   if(existingError)throw existingError;if(existingReport)return send(res,200,{ok:true,closed:true,report_id:existingReport.id,calculated_total:Number(existingReport.calculated_total||0),duplicate_prevented:true});
+   const {data:project,error:projectError}=await db.from("projects").select("id,name,status").eq("id",projectId).maybeSingle();
+   if(projectError)throw projectError;if(!project||project.status!=="active")return send(res,400,{error:"Projekti i zgjedhur nuk ekziston ose nuk është aktiv."});
+   const clean=[];
+   for(const item of items){const position_id=String(item?.position_id||""),quantity=Number(item?.quantity),unit=String(item?.unit||"").trim();if(!uuid.test(position_id)||!Number.isFinite(quantity)||quantity<=0||quantity>100000000||!unit||unit.length>40)return send(res,400,{error:"Kontrollo pozicionet, sasitë dhe njësitë e raportit."});clean.push({position_id,quantity,unit,description:String(item?.description||"").slice(0,1000)})}
+   const ids=[...new Set(clean.map(x=>x.position_id))];
+   const [{data:positions,error:positionError},{data:prices,error:priceError}]=await Promise.all([
+    db.from("work_positions").select("id,is_active").in("id",ids),
+    db.from("work_position_prices").select("position_id,price").in("position_id",ids)
+   ]);
+   if(positionError)throw positionError;if(priceError)throw priceError;
+   if(!positions||positions.length!==ids.length||positions.some(x=>x.is_active===false))return send(res,400,{error:"Një pozicion nuk ekziston ose nuk është aktiv në katalog."});
+   const priceMap=new Map((prices||[]).map(x=>[x.position_id,Number(x.price)]));
+   const missing=ids.filter(x=>!priceMap.has(x));if(missing.length)return send(res,400,{error:"Mungon çmimi në katalog për një ose më shumë pozicione. Raporti nuk u mbyll; kërko kontroll nga administratori."});
+   const total=clean.reduce((sum,x)=>sum+x.quantity*priceMap.get(x.position_id),0);
+   const reportDate=task.due_date||new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+   const {data:report,error:reportError}=await db.from("work_reports").insert({worker_id:auth.user.id,project_id:projectId,report_date:reportDate,description:"Intervenimi: "+task.title+" · "+(task.location||"")+"\n"+comment,status:"pending",source_intervention_task_id:id,calculated_total:total}).select("id").single();
+   if(reportError){if(reportError.code==="23505"){const {data:dup}=await db.from("work_reports").select("id,calculated_total").eq("source_intervention_task_id",id).maybeSingle();if(dup)return send(res,200,{ok:true,closed:true,report_id:dup.id,calculated_total:Number(dup.calculated_total||0),duplicate_prevented:true})}throw reportError}
+   const rows=clean.map(x=>({...x,report_id:report.id,unit_price:priceMap.get(x.position_id)}));
+   const {error:itemsError}=await db.from("work_report_items").insert(rows);
+   if(itemsError){await db.from("work_reports").delete().eq("id",report.id);throw itemsError}
+   const now=new Date().toISOString();
+   const {error:closeError}=await db.from("evo_priority_tasks").update({is_active:false,closed_at:now,closed_by:auth.user.id,resolution_note:comment,updated_at:now}).eq("id",id).eq("is_active",true);
+   if(closeError){await db.from("work_reports").delete().eq("id",report.id);throw closeError}
+   const {data:existingUpdate,error:findError}=await db.from("evo_priority_task_updates").select("id").eq("task_id",id).eq("worker_id",auth.user.id).maybeSingle();if(findError)throw findError;
+   if(existingUpdate){const {error:e}=await db.from("evo_priority_task_updates").update({status:"completed",completion_comment:comment,completed_at:now,updated_at:now}).eq("id",existingUpdate.id);if(e)throw e}
+   else{const {error:e}=await db.from("evo_priority_task_updates").insert({task_id:id,worker_id:auth.user.id,status:"completed",completion_comment:comment,completed_at:now,updated_at:now});if(e)throw e}
+   let notified=0;
+   if(process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT){
+    try{
+     webpush.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
+     const [{data:admins,error:adminError},{data:workerProfile}]=await Promise.all([db.from("profiles").select("id").eq("role","admin").eq("is_active",true),db.from("profiles").select("full_name").eq("id",auth.user.id).maybeSingle()]);
+     if(adminError)throw adminError;const adminIds=(admins||[]).map(x=>x.id);
+     if(adminIds.length){const {data:subs,error:subError}=await db.from("push_subscriptions").select("subscription").in("user_id",adminIds);if(subError)throw subError;
+      const payload=JSON.stringify({title:"EVO – Intervenimi u përfundua",body:(workerProfile?.full_name||"Punëtori")+" dërgoi raportin: "+task.title+" · "+total.toFixed(2)+" €",url:"/?page=reports",tag:"evo-intervention-report-"+report.id});
+      for(const sub of subs||[]){try{await webpush.sendNotification(sub.subscription,payload);notified++}catch(e){if(e.statusCode===404||e.statusCode===410){} }}
+     }
+    }catch(e){console.error("[EVO intervention report notification]",e?.message||e)}
+   }
+   return send(res,200,{ok:true,closed:true,report_id:report.id,calculated_total:total,notified});
   }
   if(action==="claim"){
    if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtorët mund ta marrin përsipër detyrën."});
