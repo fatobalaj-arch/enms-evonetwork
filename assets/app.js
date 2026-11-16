@@ -162,11 +162,15 @@ async function refresh(){
  // Administratori po shkruan njoftim: mos e rifresko/rindërto dashboard-in dhe mos humb draftin.
  if(page==="dashboard"&&$("directorNoticeCreate"))return;
  try{
-  const [projects,positions,reports,items]=await Promise.all([
-   rows("projects"),rows("work_positions","name"),rows("work_reports","created_at"),rows("work_report_items")
+  const [projects,allPositions,reports,items,officialCatalog]=await Promise.all([
+   rows("projects"),rows("work_positions","name"),rows("work_reports","created_at"),rows("work_report_items"),
+   db.from("lot4_ferizaj_catalog").select("id").eq("category","Punët ndërtimore dhe profesionale")
   ]);
+  if(officialCatalog.error)throw officialCatalog.error;
+  const officialCatalogIds=new Set((officialCatalog.data||[]).map(x=>x.id));
+  const positions=allPositions.filter(p=>p.is_active!==false&&p.source_catalog_id&&officialCatalogIds.has(p.source_catalog_id));
   cache.projects=projects;cache.positions=positions;cache.reports=reports;cache.items=items;
-  if(profile?.role==="worker"){try{localStorage.setItem("evo_report_options_v1:"+session.user.id,JSON.stringify({projects:projects.filter(p=>p.status==="active"),positions:positions.filter(p=>p.is_active!==false),saved_at:new Date().toISOString()}))}catch(_){} }
+  if(profile?.role==="worker"){try{localStorage.setItem("evo_report_options_v1:"+session.user.id,JSON.stringify({projects:projects.filter(p=>p.status==="active"),positions,saved_at:new Date().toISOString()}))}catch(_){} }
   if(admin()){
    const {data:authSession}=await db.auth.getSession();
    if(!authSession?.session?.access_token)throw new Error("Sesioni i administratorit skadoi. Hyr përsëri.");
