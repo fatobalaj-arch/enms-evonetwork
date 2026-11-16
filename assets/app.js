@@ -769,7 +769,7 @@ function stat(label,value,sub="",detailKey=""){
  return '<button type="button" class="card stat-card" aria-label="Hap detajet: '+esc(label)+'" aria-expanded="'+(dashboardOpenDetail===detailKey?'true':'false')+'" onclick="toggleDashboardDetail(this.dataset.detail)" data-detail="'+detailKey+'"><div class="statlabel">'+label+'</div><div class="stat">'+value+'</div><div class="small muted">'+sub+'</div><div class="stat-hint">Shiko detajet ›</div></button>';
 }
 function empty(s){return '<div class="empty">'+s+'</div>'}
-function pill(s){const c=s==="approved"||s===true?"green":s==="rejected"||s===false?"red":"amber";return '<span class="pill '+c+'">'+esc(s===true?"Aktiv":s===false?"Joaktiv":({pending:"Në pritje",approved:"Miratuar",rejected:"Refuzuar",active:"Aktiv",inactive:"Joaktiv",paused:"Pezulluar",completed:"Përfunduar"}[s]||s||"—"))+'</span>'}
+function pill(s){const c=s==="approved"||s===true?"green":s==="rejected"||s===false?"red":"amber";return '<span class="pill '+c+'">'+esc(s===true?"Aktiv":s===false?"Joaktiv":({pending:"Në pritje",approved:"Miratuar",rejected:"Refuzuar",active:"Aktiv",inactive:"Joaktiv",paused:"Pezulluar",completed:"Përfunduar",archived:"Arkivuar"}[s]||s||"—"))+'</span>'}
 function priceFor(id){const x=cache.prices.find(p=>p.position_id===id);return x&&x.price!=null?Number(x.price):null}
 
 function isDropPosition(p){
@@ -1246,7 +1246,7 @@ async function exportProjectCollation(projectId){
  }
  function projectTable(){
  if(!cache.projects.length)return empty("Nuk ka projekte të regjistruara.");
- const sorted=[...cache.projects].filter(x=>admin()||!String(x.name||"").toLocaleLowerCase("sq").includes("zgjerimi gpon")).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"sq"));
+ const sorted=[...cache.projects].filter(x=>x.status!=="archived"&&(admin()||!String(x.name||"").toLocaleLowerCase("sq").includes("zgjerimi gpon"))).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"sq"));
  const active=sorted.filter(x=>x.status==="active");
  const inactive=sorted.filter(x=>x.status!=="active");
  const card=x=>'<div class="card" style="margin:0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="margin:0 0 8px">'+esc(x.name||"Projekt pa emër")+'</h3><div class="small muted">'+esc(x.client_name||"Pa klient të caktuar")+'</div></div>'+pill(x.status||"active")+'</div><div class="row" style="margin-top:12px;gap:18px"><div><div class="small muted">Lokacioni</div><b>'+esc(x.location||"—")+'</b></div><div><div class="small muted">Krijuar</div><b>'+esc(x.created_at?new Date(x.created_at).toLocaleDateString("sq-AL"):"—")+'</b></div></div>'+(x.description?'<p class="small muted" style="margin:12px 0 0">'+esc(x.description)+'</p>':"")+(admin()?(String(x.name||"").toLocaleLowerCase("sq").includes("zgjerimi gpon")?'<button class="primary" onclick="go(&quot;gpon&quot;)">Hap raportet GPON – Rahovica</button>':(/\bgpon\b/i.test(String(x.name||""))?'<button class="primary" onclick="openGponExpansion(&quot;'+x.id+'&quot;)">Hap evidencën GPON</button>':'<button class="primary" onclick="openProjectWork(&quot;'+x.id+'&quot;)">Pozicionet / Realizimet</button>')):"")+(admin()?'<div class="row" style="margin-top:14px;flex-wrap:wrap"><button onclick="formProject(\''+x.id+'\')">Ndrysho</button><button onclick="toggleProject(\''+x.id+'\','+(x.status!=="active"?"true":"false")+')">'+(x.status==="active"?"Pezullo":"Aktivizo")+'</button><button onclick="deleteProject(\''+x.id+'\')">Fshij</button></div>':"")+'</div>';
@@ -1451,12 +1451,12 @@ async function deleteProject(id){
  const {count,error:countError}=await db.from("work_reports").select("id",{count:"exact",head:true}).eq("project_id",id);
  if(countError){alert("Nuk u verifikua historiku i projektit. Për siguri nuk u fshi.");return}
  if((count||0)>0){
-  const archive=confirm("Ky projekt ka "+count+" raport(e) pune. Për të ruajtur historikun, projekti nuk mund të fshihet fizikisht. Dëshiron ta arkivosh tani? Ai do të çaktivizohet dhe raportet do të mbeten të paprekura.");
+  const archive=confirm("Ky projekt ka "+count+" raport(e) pune. Për të ruajtur historikun, projekti nuk mund të fshihet fizikisht. Dëshiron ta heqësh nga paneli? Projekti do të arkivohet dhe raportet historike do të mbeten të paprekura.");
   if(!archive)return;
-  const {data:updated,error}=await db.from("projects").update({status:"paused"}).eq("id",id).select("id").maybeSingle();
+  const {data:updated,error}=await db.from("projects").update({status:"archived"}).eq("id",id).select("id").maybeSingle();
   if(error){alert("Projekti nuk u arkivua: "+error.message);return}
   if(!updated){alert("Projekti nuk u arkivua. Kontrollo hyrjen si administrator.");return}
-  await refresh();go("projects");alert("Projekti u arkivua. "+count+" raportet historike u ruajtën.");
+  await refresh();go("projects");alert("Projekti u hoq nga paneli dhe u arkivua. "+count+" raportet historike u ruajtën.");
   return;
  }
  const {error}=await db.from("projects").delete().eq("id",id);
