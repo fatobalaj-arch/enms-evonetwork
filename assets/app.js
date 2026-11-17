@@ -298,6 +298,15 @@ function bindPriorityTaskToggles(root){
   if(addItem&&root.contains(addItem)){const box=addItem.parentElement.querySelector("[data-intervention-items]");if(box){const options='<option value="">Zgjidh pozicionin</option>'+(cache.positions||[]).filter(x=>x.is_active!==false).map(x=>'<option value="'+esc(x.id)+'">'+esc(admin()?x.name:shortWorkerPositionName(x.name))+'</option>').join("");box.insertAdjacentHTML("beforeend",interventionItemRow(options));}return}
   const removeItem=event.target.closest("[data-intervention-remove-item]");
   if(removeItem&&root.contains(removeItem)){const box=removeItem.closest("[data-intervention-items]");if(box?.querySelectorAll("[data-intervention-item]").length>1)removeItem.closest("[data-intervention-item]").remove();return}
+  const assignProject=event.target.closest("[data-priority-assign-project]");
+  if(assignProject&&root.contains(assignProject)){
+   event.preventDefault();const detail=assignProject.closest(".evo-intervention-detail"),project_id=detail?.querySelector("[data-priority-project]")?.value||"";
+   if(!project_id){alert("Zgjidh projektin.");return}
+   assignProject.disabled=true;assignProject.textContent="Duke ruajtur...";
+   try{await priorityApi({action:"assign_project",task_id:assignProject.dataset.taskId,project_id});await refresh();if(page==="priorities")renderPriorityTasks();else go("priorities")}
+   catch(error){assignProject.disabled=false;assignProject.textContent="Ruaj projektin";alert(error.message||"Projekti nuk u ruajt.")}
+   return;
+  }
   const release=event.target.closest("[data-priority-release]");
   if(release&&root.contains(release)){
    event.preventDefault();if(release.disabled)return;
@@ -658,7 +667,7 @@ function renderPriorityTasks(){
    (claimantUpdate?.completion_comment?'<div class="notice '+(closed?"success":"")+'"><b>Komenti / raporti:</b><div style="white-space:pre-wrap;margin-top:5px">'+esc(claimantUpdate.completion_comment)+'</div></div>':"")+
    (!adminMode&&!closed?'<form data-intervention-close-form="true" data-task-id="'+esc(task.id)+'" style="display:grid;gap:9px;margin-top:4px"><label>Projekti<select name="project_id" required>'+projectOptions.replace('value="'+esc(t.project_id)+'"','value="'+esc(t.project_id)+'" selected')+'</select></label><div><b>Pozicionet e punës</b><div data-intervention-items>'+interventionItemRow(positionOptions)+'</div><button type="button" data-intervention-add-item>Shto pozicion</button></div><label>Komenti i punës<textarea name="comment" rows="2" maxlength="3000" required placeholder="Përshkruaj riparimin dhe punën e kryer..."></textarea></label><button class="primary" type="submit">Përfundo Punën dhe Dërgo Raportin</button><div class="small muted">Raporti llogaritet automatikisht sipas çmimeve të katalogut. Çmimet nuk shfaqen për punëtorin.</div></form>':"")+
    (adminMode?'<div class="small muted">'+(task.claimed_by?'Përgjegjës: '+esc(person):"Ende pa përgjegjës")+(claimantUpdate?.completed_at?' · Përfunduar: '+new Date(claimantUpdate.completed_at).toLocaleString("sq-AL"):"")+'</div>':"")+
-   (adminMode&&task.is_active?'<button type="button" data-priority-release="true" data-task-id="'+esc(task.id)+'">↩ Liro intervenimin</button>':"")+'</div></td></tr>';
+   (adminMode&&!task.project_id?'<div class="field"><label>Lidhe me projektin</label><select data-priority-project><option value="">Zgjidh projektin</option>'+(cache.projects||[]).filter(x=>x.status==="active").map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("")+'</select><button type="button" data-priority-assign-project="true" data-task-id="'+esc(task.id)+'">Ruaj projektin</button></div>':(task.project_id?'<div class="small muted">Projekti: '+esc((cache.projects||[]).find(x=>x.id===task.project_id)?.name||"I lidhur")+"</div>":"")))+(adminMode&&task.is_active?'<button type="button" data-priority-release="true" data-task-id="'+esc(task.id)+'">↩ Liro intervenimin</button>':"")+'</div></td></tr>';
   return '<tr style="border-bottom:1px solid var(--line)"><td style="padding:10px 8px"><span class="pill '+(closed?"green":"red")+'">'+(closed?"E mbyllur":"E hapur")+'</span></td><td style="padding:10px 8px;white-space:nowrap">'+esc(task.due_date||"—")+'</td><td style="padding:10px 8px"><b>'+esc(task.title)+'</b></td><td style="padding:10px 8px">'+esc(task.location||"—")+'</td><td style="padding:10px 8px">'+esc(person)+'</td><td style="padding:10px 8px"><button type="button" data-intervention-detail="'+esc(task.id)+'" aria-expanded="false">Hap detajet ▾</button></td></tr>'+details;
  }).join("");
  bindPriorityTaskToggles(v);
