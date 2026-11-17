@@ -1161,10 +1161,62 @@ async function reviewProjectTextReport(id,status){
  if(!admin())return;
  const note=prompt(status==="approved"?"Shënim i aprovimit (opsional):":"Shkruaj çfarë duhet korrigjuar:");
  if(note===null)return;
- const {error}=await db.from("evo_project_text_reports").update({status,reviewed_by:session.user.id,reviewed_at:new Date().toISOString(),review_note:note,updated_at:new Date().toISOString()}).eq("id",id);
- if(error){alert("Shqyrtimi dështoi: "+error.message);return}
- alert(status==="approved"?"Raporti u aprovua.":"Raporti u kthye për korrigjim.");
+ try{
+  const {data:report,error:re}=await db.from("evo_project_text_reports").select("*").eq("id",id).single();if(re)throw re;
+  if(status==="approved"){
+   const norm=x=>String(x||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim();
+   const {data:positions,error:pe}=await db.from("project_positions").select("id,name,category,unit,is_active").eq("project_id",report.project_id).eq("is_active",true);if(pe)throw pe;
+   const {data:prices,error:pr}=await db.from("project_position_prices").select("project_position_id,unit_price").in("project_position_id",(positions||[]).map(p=>p.id));if(pr)throw pr;
+   const priceMap=new Map((prices||[]).map(p=>[p.project_position_id,Number(p.unit_price)]));
+   const pieces=String(report.description||"").split(/[,;\\n]+|\\s+dhe\\s+/i).map(x=>x.trim()).filter(Boolean),parsed=[];
+   for(const part of pieces){
+    const m=part.match(/(\\d+(?:[.,]\\d+)?)\\s*(?:m(?:etra)?|metra|km|cope|copa|copë|cope|fije|f|njësi|njesi)\\b/i)||part.match(/(\\d+(?:[.,]\\d+)?)\\s+([a-zëç]+)/i);
+    if(!m)continue;
+    const qty=Number(m[1].replace(",","."));if(!Number.isFinite(qty)||qty<=0)continue;
+    const unitToken=(m[0].match(/(km|metra|m|cope|copa|copë|fije|f|njësi|njesi)\\b/i)||[])[1]||"";
+    const unit=/^km$/i.test(unitToken)?"km":/^(m|metra)$/i.test(unitToken)?"m":/^(f|fije)$/i.test(unitToken)?"fije":"cope";
+    const desc=part.replace(m[0]," ").trim(),d=norm(desc);
+    const fiber=(d.match(/\\b(2|4|8|12|24|48|72|96|144)\\s*(?:f|fije)\\b/)||[])[1]||null;
+    const terms=d.split(" ").filter(x=>x.length>2),candidates=(positions||[]).filter(p=>{
+     const pn=norm(p.name),pc=norm(p.category),combined=pn+" "+pc;
+     if(fiber&&!combined.includes(fiber+"f")&&!combined.includes(fiber+" f")&&!combined.includes(fiber+" fije"))return false;
+     if(/fundore/.test(d))return /fundore/.test(combined);
+     if(/hallka/.test(d))return /hallka/.test(combined);
+     if(/\\bfdb\\b/.test(d))return /\\bfdb\\b/.test(combined);
+     if(/xhunt/.test(d))return /xhunt/.test(combined);
+     if(/spais|spajs|splais|splice/.test(d))return /spais|spajs|splais|splice|spajsime/.test(combined);
+     if(/flet|flat/.test(d))return /flet|flat/.test(combined)&&(!fiber||combined.includes(fiber));
+     if(/adss/.test(d))return /adss/.test(combined)&&(!fiber||combined.includes(fiber));
+     const hits=terms.filter(t=>combined.includes(t));return hits.length>=Math.min(2,terms.length)&&terms.length>0;
+    });
+    const position=candidates.length===1?candidates[0]:null,category=norm(position?.category);
+    const itemType=!position?"unknown":/(material|kabllo|depo|pajisje|aksesore)/.test(category)?"material":/(pune|ndertim|profesional|instalim|montim|spajsime)/.test(category)?"work":"unknown";
+    parsed.push({source_text:part,item_name:desc,quantity:qty,unit,dimensions:fiber?fiber+"F":null,item_type:itemType,matched_position_id:position?.id||null,match_status:position?"matched":"needs_review",approved_unit_price:position&&priceMap.has(position.id)?priceMap.get(position.id):null});
+   }
+   if(!parsed.length)throw new Error("Nuk u identifikuan sasi të qarta në raport. Korrigjo përshkrimin para aprovimit.");
+   const {error:del}=await db.from("evo_project_text_report_items").delete().eq("report_id",id);if(del)throw del;
+   const rows=parsed.map((x,i)=>({...x,report_id:id,line_no:i+1}));
+   const {data:stored,error:ins}=await db.from("evo_project_text_report_items").insert(rows).select("*");if(ins)throw ins;
+   const unresolved=stored.filter(x=>x.match_status!=="matched"||x.item_type==="unknown"||(x.item_type==="work"&&(x.approved_unit_price===null||x.approved_unit_price===undefined)));
+   if(unresolved.length){
+    await db.from("evo_project_text_reports").update({status:"reviewed",reviewed_by:session.user.id,reviewed_at:new Date().toISOString(),review_note:"Kërkohet verifikim manual: "+unresolved.map(x=>x.source_text).join("; "),updated_at:new Date().toISOString()}).eq("id",id);
+    alert("Raporti u analizua, por nuk u aprovua. "+unresolved.length+" rreshta kërkojnë verifikim të pozicionit/kategorisë/çmimit. Nuk u llogaritën në financa.");return;
+   }
+   for(const item of stored){
+    const unitPrice=item.approved_unit_price;
+    const total=item.item_type==="work"?Number(item.quantity)*Number(unitPrice):null;
+    const {error:up}=await db.from("evo_project_text_report_items").update({match_status:"approved",approved_total:total,approved_by:session.user.id,approved_at:new Date().toISOString()}).eq("id",item.id);if(up)throw up;
+    if(item.item_type==="work"){
+     const {error:we}=await db.from("project_work_entries").upsert({project_id:report.project_id,project_position_id:item.matched_position_id,worker_id:report.worker_id,work_date:report.work_date,quantity:item.quantity,location:report.location,note:report.description,source_report_item_id:item.id,approved_unit_price_snapshot:unitPrice,approved_total_snapshot:total},{onConflict:"source_report_item_id"});if(we)throw we;
+    }
+   }
+  }
+  const {error}=await db.from("evo_project_text_reports").update({status,reviewed_by:session.user.id,reviewed_at:new Date().toISOString(),review_note:note,updated_at:new Date().toISOString()}).eq("id",id);if(error)throw error;
+  alert(status==="approved"?"Raporti u analizua dhe u aprovua. Vetëm puna me çmim të konfirmuar hyri në financa; materiali mbeti jashtë të ardhurave.":"Raporti u kthye për korrigjim.");
+  const projectRoot=$("projectWorkPanel");if(projectRoot)await openProjectWork(report.project_id);
+ }catch(error){alert("Shqyrtimi dështoi: "+(error?.message||String(error)))}
 }
+window.reviewProjectTextReport=reviewProjectTextReport;
 async function editProjectPosition(id){
  if(!admin())return;
  const {data,error}=await db.from('project_positions').select('*').eq('id',id).single();if(error){alert(error.message);return}
