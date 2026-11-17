@@ -893,8 +893,8 @@ async function renderFinanceManagement(){
    const reps=approved.filter(r=>r.project_id===p.id),ids=new Set(reps.map(r=>r.id));
    const its=approvedItems.filter(x=>ids.has(x.report_id));
    const known=its.filter(x=>x.unit_price!==null&&Number.isFinite(Number(x.unit_price)));
-   const unknown=its.length-known.length+gpUnknown+ledger.filter(x=>x.approved_unit_price_snapshot===null||x.approved_unit_price_snapshot===undefined).length;
    const ledger=independentProjectEntries.filter(x=>x.project_id===p.id),ledgerAmount=ledger.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.approved_unit_price_snapshot||0),0);
+   const unknown=its.length-known.length+gpUnknown+ledger.filter(x=>x.approved_unit_price_snapshot===null||x.approved_unit_price_snapshot===undefined).length;
    const amount=known.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0)+gpAmount+ledgerAmount;
    return '<tr><td>'+esc(p.name)+'</td><td>'+reps.length+'</td><td>'+its.length+'</td><td>'+unknown+'</td><td>'+eur(amount)+'</td></tr>';
   }).join("");
