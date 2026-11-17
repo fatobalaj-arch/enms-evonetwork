@@ -834,12 +834,14 @@ async function renderFinanceManagement(){
   const approvedGponReports=gponReports.filter(r=>r.status==="approved");
   const approvedGponIds=new Set(approvedGponReports.map(r=>r.id));
   const approvedGponItems=gponItems.filter(x=>approvedGponIds.has(x.report_id));
-  const pricedGponItems=approvedGponItems.filter(x=>x.approved_unit_price!==null&&x.approved_unit_price!==undefined);
-  const unpricedGponItems=approvedGponItems.filter(x=>x.approved_unit_price===null||x.approved_unit_price===undefined);
-  const gponTotal=pricedGponItems.reduce((sum,x)=>sum+Number(x.approved_quantity??x.quantity??0)*Number(x.approved_unit_price),0);
+  const linkedSourceIds=new Set(approvedGponItems.map(x=>x.source_report_item_id).filter(Boolean));
+  const gponPrice=x=>{const p=x.approved_unit_price??x.unit_price;return p===null||p===undefined||p===""?null:Number(p)};
+  const pricedGponItems=approvedGponItems.filter(x=>gponPrice(x)!==null&&Number.isFinite(gponPrice(x)));
+  const unpricedGponItems=approvedGponItems.filter(x=>gponPrice(x)===null||!Number.isFinite(gponPrice(x)));
+  const gponTotal=pricedGponItems.reduce((sum,x)=>sum+Number(x.approved_quantity??x.quantity??0)*gponPrice(x),0);
   const approved=cache.reports.filter(r=>r.status==="approved");
   const approvedIds=new Set(approved.map(r=>r.id));
-  const approvedItems=cache.items.filter(x=>approvedIds.has(x.report_id));
+  const approvedItems=cache.items.filter(x=>approvedIds.has(x.report_id)&&!linkedSourceIds.has(x.id));
   const priced=approvedItems.filter(x=>x.unit_price!==null&&Number.isFinite(Number(x.unit_price)));
   const unpriced=approvedItems.filter(x=>x.unit_price===null||!Number.isFinite(Number(x.unit_price))).concat(unpricedGponItems);
   const workTotal=priced.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0)+gponTotal;
@@ -854,8 +856,8 @@ async function renderFinanceManagement(){
   const projectRows=cache.projects.map(p=>{
    const gpReports=approvedGponReports.filter(r=>r.project_id===p.id),gpIds=new Set(gpReports.map(r=>r.id));
    const gpItems=approvedGponItems.filter(x=>gpIds.has(x.report_id));
-   const gpAmount=gpItems.reduce((sum,x)=>sum+Number(x.approved_quantity??x.quantity??0)*Number(x.approved_unit_price||0),0);
-   const gpUnknown=gpItems.filter(x=>x.approved_unit_price===null||x.approved_unit_price===undefined).length;
+   const gpAmount=gpItems.reduce((sum,x)=>sum+Number(x.approved_quantity??x.quantity??0)*(gponPrice(x)||0),0);
+   const gpUnknown=gpItems.filter(x=>gponPrice(x)===null||!Number.isFinite(gponPrice(x))).length;
    const reps=approved.filter(r=>r.project_id===p.id),ids=new Set(reps.map(r=>r.id));
    const its=approvedItems.filter(x=>ids.has(x.report_id));
    const known=its.filter(x=>x.unit_price!==null&&Number.isFinite(Number(x.unit_price)));
