@@ -65,3 +65,12 @@ For every installation that transitions to `completed`, the billing engine must 
 - The migration backfills already-completed installations once, with conflict protection.
 - Live read-only verification before rollout: the `instalimet` project has 6 completed installations and its assigned contract has both required items with unit `konsumator`. The database schema migration has **not** been applied to production.
 - Still required before production: test in a non-production database; verify close/reopen/reclose, idempotency, snapshot retention, admin-only visibility; then integrate the central ledger with project and director financial reports. No Vercel deployment has been made.
+
+
+## Director finance overview integration (staged)
+- Updated `assets/app.js` finance overview to read posted `evo_billing_entries` and include installation billing totals in the director-wide recognized realization.
+- Added per-project installation billing column, and included installation billing in each project's known realization total.
+- Added a separate KPI and summary line for completed-installation billing, explicitly identified as items 42.0 + 43.0, without drop.
+- The finance page remains admin-only. Ledger RLS is admin-only for authenticated reads; service role performs the trigger/backfill writes.
+- Static JavaScript syntax parse passed after the frontend change.
+- Still not runtime-tested against a non-production Supabase database; the production database and Vercel deployment remain unchanged.
