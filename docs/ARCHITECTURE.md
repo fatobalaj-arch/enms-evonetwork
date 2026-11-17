@@ -43,4 +43,3 @@ Funksionet që përdorin service-role duhet ta verifikojnë vetë tokenin e për
 - Punëtori sheh dhe ndryshon vetëm të dhënat që i lejojnë endpoint-et për rolin worker.
 - Veprimet administrative verifikojnë rolin admin në server dhe në funksionet SQL.
 - Historiku i instalimeve ruhet në tabelën e eventeve; korrigjimet nuk duhet të fshijnë historikun.
-- Paneli dhe raportet janë ndërfaqet kryesore të punës; nuk ka module hartash ose importi GIS.
