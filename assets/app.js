@@ -1400,14 +1400,22 @@ async function openProjectWork(projectId){
   await renderProjectDailyReports(projectId,root);
   await renderProjectTextReports(projectId,root);
   // Unifikuar: ngarko edhe burimet e tjera që lidhen me projektin, jo vetëm raportet e zakonshme.
-  const [gponRes,batchRes,materialRes,billingRes]=await Promise.all([
+  const [gponRes,gponReportRes,batchRes,materialRes,billingRes]=await Promise.all([
    db.from("evo_gpon_expansion_records").select("*").eq("project_id",projectId).order("work_date",{ascending:false}).limit(1000),
+   db.from("evo_gpon_reports").select("id,report_date,location,submitter_name,description,status,submitted_at,review_note").eq("project_id",projectId).order("report_date",{ascending:false}).limit(500),
    db.from("evo_installation_batches").select("id,title,source,received_on,is_published,created_at").eq("project_id",projectId).order("created_at",{ascending:false}),
    db.from("evo_material_movements").select("id,material_id,movement_type,quantity,unit,unit_price,worker_id,note,created_at").eq("project_id",projectId).order("created_at",{ascending:false}).limit(500),
    admin()?db.from("evo_billing_entries").select("id,item_code,description_snapshot,quantity,unit_snapshot,unit_price_snapshot,total_amount,billing_status,posted_at").eq("project_id",projectId).order("created_at",{ascending:false}).limit(500):Promise.resolve({data:[],error:null})
   ]);
-  for(const result of [gponRes,batchRes,materialRes,billingRes])if(result.error)throw result.error;
-  const gponRows=gponRes.data||[],batches=batchRes.data||[],materialRows=materialRes.data||[],billingRows=billingRes.data||[];
+  for(const result of [gponRes,gponReportRes,batchRes,materialRes,billingRes])if(result.error)throw result.error;
+  const gponRows=gponRes.data||[],gponReports=gponReportRes.data||[],batches=batchRes.data||[],materialRows=materialRes.data||[],billingRows=billingRes.data||[];
+  if(gponReports.length){
+   const reportIds=gponReports.map(x=>x.id);
+   const {data:reportItems,error:itemError}=await db.from("evo_gpon_report_items").select("report_id,position_code,position_name,category,unit,quantity,approved_quantity,approved_unit_price,approved_total,note").in("report_id",reportIds);
+   if(itemError)throw itemError;
+   const itemRows=reportItems||[],reportStatus={submitted:"Në pritje",approved:"Aprovuar",returned:"Kthyer për korrigjim"};
+   root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Raportet GPON të dërguara</h3><p class="small muted">'+gponReports.length+' raporte nga punëtorët.</p>'+gponReports.map(r=>{const rows=itemRows.filter(x=>x.report_id===r.id);return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(r.report_date||"—")+' · '+esc(r.location||"Pa lokacion")+'</b><span class="pill">'+esc(reportStatus[r.status]||r.status||"—")+'</span></div><div class="small muted">'+esc(r.submitter_name||"Punëtor")+'</div>'+(r.description?'<p>'+esc(r.description)+'</p>':"")+(rows.length?'<div class="tablewrap"><table><thead><tr><th>Pozicioni</th><th>Kategoria</th><th>Sasia e raportuar</th><th>Sasia e aprovuar</th>'+(admin()?'<th>Çmimi i aprovuar</th><th>Vlera</th>':'')+'</tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.position_code||"")+' '+esc(x.position_name||"—")+'</td><td>'+esc(x.category||"—")+'</td><td>'+fmtProject(x.quantity)+' '+esc(x.unit||"")+'</td><td>'+fmtProject(x.approved_quantity)+' '+esc(x.unit||"")+'</td>'+(admin()?'<td>'+(x.approved_unit_price==null?"Pa çmim":fmtProject(x.approved_unit_price)+" €")+'</td><td>'+(x.approved_total==null?"—":fmtProject(x.approved_total)+" €")+'</td>':'')+'</tr>').join("")+'</tbody></table></div>':'<p class="small muted">Raporti nuk ka pozicione të ndara.</p>')+(r.review_note?'<p class="small muted">Shënim: '+esc(r.review_note)+'</p>':"")+'</article>'}).join("")+'</section>');
+  }
   const fmtProject=n=>Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:3});
   if(gponRows.length){
    const cats={cable:"Kabllo",joint:"Xhunta",splice:"Splaisime",fdb:"FDB",ftb:"FDB",splitter:"Splitter",infrastructure:"Infrastrukturë",equipment:"Pajisje"};
