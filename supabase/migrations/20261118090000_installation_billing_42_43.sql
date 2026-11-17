@@ -33,7 +33,7 @@ grant all on public.evo_billing_entries to service_role;
 drop policy if exists evo_billing_entries_admin_read on public.evo_billing_entries;
 create policy evo_billing_entries_admin_read
   on public.evo_billing_entries for select to authenticated
-  using (public.is_admin());
+  using (private.is_admin());
 
 create or replace function public.evo_sync_installation_billing()
 returns trigger
@@ -104,11 +104,13 @@ begin
 end;
 $$;
 
+revoke all on function public.evo_sync_installation_billing() from public, anon, authenticated;
+
 drop trigger if exists trg_evo_sync_installation_billing on public.evo_installations;
 create trigger trg_evo_sync_installation_billing
-after update of status on public.evo_installations
+after insert or update of status on public.evo_installations
 for each row
-when (old.status is distinct from new.status)
+when (tg_op = 'INSERT' or old.status is distinct from new.status)
 execute function public.evo_sync_installation_billing();
 
 -- Backfill already-completed installations exactly once. Price and description are snapshotted.
