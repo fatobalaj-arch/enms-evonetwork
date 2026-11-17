@@ -834,7 +834,7 @@ async function renderFinanceManagement(){
  const root=$("finBody");
  $("finRefresh").onclick=()=>renderFinanceManagement();
  v.querySelectorAll("[data-fin-tab]").forEach(b=>{b.classList.toggle("primary",b.dataset.finTab===financeSection);b.onclick=()=>{financeSection=b.dataset.finTab;renderFinanceManagement()}});
- const [fr,pr,er,wr,ir,iir,gponReportsResult,gponItemsResult,projectEntriesResult]=await Promise.all([
+ const [fr,pr,er,wr,ir,iir,gponReportsResult,gponItemsResult,projectEntriesResult,billingResult]=await Promise.all([
   db.from("evo_project_finance").select("*"),
   db.from("evo_project_payments").select("*").order("paid_on",{ascending:false}),
   db.from("evo_operating_expenses").select("*").order("expense_date",{ascending:false}),
@@ -843,12 +843,13 @@ async function renderFinanceManagement(){
   db.from("evo_intervention_finance_items").select("*"),
   db.from("evo_gpon_reports").select("*"),
   db.from("evo_gpon_report_items").select("*"),
-  db.from("project_work_entries").select("*")
+  db.from("project_work_entries").select("*"),
+  db.from("evo_billing_entries").select("id,source_module,project_id,source_record_id,source_line_key,item_code,description_snapshot,unit_snapshot,quantity,unit_price_snapshot,total_amount,billing_status,posted_at").eq("billing_status","posted")
  ]);
- const failed=[fr,pr,er,wr,ir,iir,gponReportsResult,gponItemsResult,projectEntriesResult].find(x=>x.error);
+ const failed=[fr,pr,er,wr,ir,iir,gponReportsResult,gponItemsResult,projectEntriesResult,billingResult].find(x=>x.error);
  if(failed){root.innerHTML=msg("Nuk u lexuan të gjitha të dhënat financiare: "+failed.error.message,"error");return}
  const finance=fr.data||[],payments=pr.data||[],expenses=er.data||[],payroll=wr.data||[],interventionFinance=ir.data||[],interventionItems=iir.data||[];
- const gponReports=gponReportsResult.data||[],gponItems=gponItemsResult.data||[],projectEntries=projectEntriesResult.data||[];
+ const gponReports=gponReportsResult.data||[],gponItems=gponItemsResult.data||[],projectEntries=projectEntriesResult.data||[],installationBilling=(billingResult.data||[]).filter(x=>x.source_module==="installation");
  const pname=id=>cache.projects.find(p=>p.id===id)?.name||"Projekt";
  const workerName=id=>cache.profiles.find(p=>p.id===id)?.full_name||cache.profiles.find(p=>p.id===id)?.email||"Punëtor";
  const activeProjects=cache.projects.filter(p=>p.status==="active");
@@ -877,6 +878,7 @@ async function renderFinanceManagement(){
   const unpriced=approvedItems.filter(x=>x.unit_price===null||!Number.isFinite(Number(x.unit_price))).concat(unpricedGponItems,unpricedProjectEntries);
   const projectEntryTotal=pricedProjectEntries.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.approved_unit_price_snapshot||0),0);
   const workTotal=priced.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0)+gponTotal+projectEntryTotal;
+  const installationTotal=installationBilling.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
   const interventionTotal=interventionFinance.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
   const expenseTotal=expenses.reduce((sum,x)=>sum+Number(x.amount||0),0);
   const payrollTotal=payroll.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
@@ -895,21 +897,24 @@ async function renderFinanceManagement(){
    const known=its.filter(x=>x.unit_price!==null&&Number.isFinite(Number(x.unit_price)));
    const ledger=independentProjectEntries.filter(x=>x.project_id===p.id),ledgerAmount=ledger.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.approved_unit_price_snapshot||0),0);
    const unknown=its.length-known.length+gpUnknown+ledger.filter(x=>x.approved_unit_price_snapshot===null||x.approved_unit_price_snapshot===undefined).length;
-   const amount=known.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0)+gpAmount+ledgerAmount;
-   return '<tr><td>'+esc(p.name)+'</td><td>'+reps.length+'</td><td>'+its.length+'</td><td>'+unknown+'</td><td>'+eur(amount)+'</td></tr>';
+   const installationRows=installationBilling.filter(x=>x.project_id===p.id);
+   const installationAmount=installationRows.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
+   const amount=known.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0)+gpAmount+ledgerAmount+installationAmount;
+   return '<tr><td>'+esc(p.name)+'</td><td>'+reps.length+'</td><td>'+its.length+'</td><td>'+unknown+'</td><td>'+eur(installationAmount)+'</td><td>'+eur(amount)+'</td></tr>';
   }).join("");
   root.innerHTML='<div class="grid">'+
    stat("Kontrata Telekom",eur(contract?.contract_total_gross||0),"Vlera e kontratës kryesore")+
    stat("Raporte pune të aprovuara",String(approved.length+approvedGponReports.length),"Të gjitha projektet")+
    stat("Instalime të përfunduara",String(completedInstallations.length),"Sipas listave të Telekomit")+
-   stat("Realizim me çmim të regjistruar",eur(workTotal),(priced.length+pricedGponItems.length)+" pozicione me çmim")+
+   stat("Faturimi i instalimeve",eur(installationTotal),installationBilling.length+" pozicione 42.0 / 43.0")+
+   stat("Realizim me çmim të regjistruar",eur(workTotal+installationTotal),(priced.length+pricedGponItems.length+installationBilling.length)+" pozicione me çmim")+
    stat("Pozicione pa çmim",String(unpriced.length),"Nuk llogariten derisa të verifikohen")+
    stat("Intervenime të mbyllura",eur(interventionTotal),interventionFinance.length+" raporte financiare")+
    stat("Shpenzime operative",eur(expenseTotal),"Regjistri i shpenzimeve")+
    stat("Paga të papaguara",eur(payrollTotal-payrollPaid),"Paga totale minus pagesat")+
    stat("Pagesa të pranuara",eur(paidTotal),"Pagesat e regjistruara për projekte")+
-   '</div><section class="card"><h3>Instalimet e përfunduara</h3><p class="small muted">Numërohen veçmas nga realizimi i punëve ndërtimore, që të mos llogariten dy herë.</p><div class="tablewrap"><table><thead><tr><th>Projekti / lista</th><th>Instalime të përfunduara</th></tr></thead><tbody>'+installationProjectRows+'</tbody></table></div></section><section class="card"><h3>Gjendja sipas projekteve të kontratës</h3><p class="small muted">Vlera e realizimit përfshin vetëm pozicionet e aprovuara që kanë çmim të ruajtur. Pozicionet pa çmim shfaqen veçmas dhe nuk vlerësohen me hamendje.</p><div class="tablewrap"><table><thead><tr><th>Projekti</th><th>Raporte</th><th>Pozicione</th><th>Pa çmim</th><th>Vlera e njohur</th></tr></thead><tbody>'+projectRows+'</tbody></table></div></section>'+
-   '<section class="card"><h3>Përmbledhja e llogaritjes</h3><p>Realizimi i punëve me çmime të ruajtura: <b>'+eur(workTotal)+'</b></p><p>Financat e intervenimeve: <b>'+eur(interventionTotal)+'</b></p><p>Shpenzimet operative të regjistruara: <b>'+eur(expenseTotal)+'</b></p><p>Pagat e papaguara: <b>'+eur(payrollTotal-payrollPaid)+'</b></p><p class="small muted">Këto kategori mbahen të ndara për të mos numëruar dy herë të njëjtën punë. Realizimi i kontratës do të plotësohet kur pozicionet pa çmim të lidhen saktë me listën zyrtare të kontratës.</p></section>';
+   '</div><section class="card"><h3>Instalimet e përfunduara</h3><p class="small muted">Numërohen veçmas nga realizimi i punëve ndërtimore, që të mos llogariten dy herë.</p><div class="tablewrap"><table><thead><tr><th>Projekti / lista</th><th>Instalime të përfunduara</th></tr></thead><tbody>'+installationProjectRows+'</tbody></table></div></section><section class="card"><h3>Gjendja sipas projekteve të kontratës</h3><p class="small muted">Vlera e realizimit përfshin vetëm pozicionet e aprovuara që kanë çmim të ruajtur. Pozicionet pa çmim shfaqen veçmas dhe nuk vlerësohen me hamendje.</p><div class="tablewrap"><table><thead><tr><th>Projekti</th><th>Raporte</th><th>Pozicione</th><th>Pa çmim</th><th>Instalimet (42.0 + 43.0)</th><th>Vlera e njohur</th></tr></thead><tbody>'+projectRows+'</tbody></table></div></section>'+
+   '<section class="card"><h3>Përmbledhja e llogaritjes</h3><p>Realizimi i punëve me çmime të ruajtura: <b>'+eur(workTotal)+'</b></p><p>Faturimi i instalimeve të mbyllura: <b>'+eur(installationTotal)+'</b> (42.0 + 43.0, pa drop)</p><p>Financat e intervenimeve: <b>'+eur(interventionTotal)+'</b></p><p>Shpenzimet operative të regjistruara: <b>'+eur(expenseTotal)+'</b></p><p>Pagat e papaguara: <b>'+eur(payrollTotal-payrollPaid)+'</b></p><p class="small muted">Këto kategori mbahen të ndara për të mos numëruar dy herë të njëjtën punë. Realizimi i kontratës do të plotësohet kur pozicionet pa çmim të lidhen saktë me listën zyrtare të kontratës.</p></section>';
  }else if(financeSection==="contracts"){
   const [contractResult,itemResult]=await Promise.all([
    db.from("evo_contracts").select("*").eq("contract_code","TK-LOT4-FERIZAJ").maybeSingle(),
