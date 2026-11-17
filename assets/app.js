@@ -720,17 +720,20 @@ async function renderFinanceManagement(){
  const root=$("finBody");
  $("finRefresh").onclick=()=>renderFinanceManagement();
  v.querySelectorAll("[data-fin-tab]").forEach(b=>{b.classList.toggle("primary",b.dataset.finTab===financeSection);b.onclick=()=>{financeSection=b.dataset.finTab;renderFinanceManagement()}});
- const [fr,pr,er,wr,ir,iir]=await Promise.all([
+ const [fr,pr,er,wr,ir,iir,gponReportsResult,gponItemsResult]=await Promise.all([
   db.from("evo_project_finance").select("*"),
   db.from("evo_project_payments").select("*").order("paid_on",{ascending:false}),
   db.from("evo_operating_expenses").select("*").order("expense_date",{ascending:false}),
   db.from("evo_worker_payroll").select("*").order("payroll_month",{ascending:false}),
   db.from("evo_intervention_finance").select("*").order("closed_at",{ascending:false}),
-  db.from("evo_intervention_finance_items").select("*")
+  db.from("evo_intervention_finance_items").select("*"),
+  db.from("evo_gpon_reports").select("*"),
+  db.from("evo_gpon_report_items").select("*")
  ]);
- const failed=[fr,pr,er,wr,ir,iir].find(x=>x.error);
+ const failed=[fr,pr,er,wr,ir,iir,gponReportsResult,gponItemsResult].find(x=>x.error);
  if(failed){root.innerHTML=msg("Nuk u lexuan të gjitha të dhënat financiare: "+failed.error.message,"error");return}
  const finance=fr.data||[],payments=pr.data||[],expenses=er.data||[],payroll=wr.data||[],interventionFinance=ir.data||[],interventionItems=iir.data||[];
+ const gponReports=gponReportsResult.data||[],gponItems=gponItemsResult.data||[];
  const pname=id=>cache.projects.find(p=>p.id===id)?.name||"Projekt";
  const workerName=id=>cache.profiles.find(p=>p.id===id)?.full_name||cache.profiles.find(p=>p.id===id)?.email||"Punëtor";
  const activeProjects=cache.projects.filter(p=>p.status==="active");
@@ -741,12 +744,18 @@ async function renderFinanceManagement(){
   const contractResult=await db.from("evo_contracts").select("*").eq("contract_code","TK-LOT4-FERIZAJ").maybeSingle();
   if(contractResult.error){root.innerHTML=msg("Kontrata nuk u lexua: "+contractResult.error.message,"error");return}
   const contract=contractResult.data;
+  const approvedGponReports=gponReports.filter(r=>r.status==="approved");
+  const approvedGponIds=new Set(approvedGponReports.map(r=>r.id));
+  const approvedGponItems=gponItems.filter(x=>approvedGponIds.has(x.report_id));
+  const pricedGponItems=approvedGponItems.filter(x=>x.approved_unit_price!==null&&x.approved_unit_price!==undefined);
+  const unpricedGponItems=approvedGponItems.filter(x=>x.approved_unit_price===null||x.approved_unit_price===undefined);
+  const gponTotal=pricedGponItems.reduce((sum,x)=>sum+Number(x.approved_quantity??x.quantity??0)*Number(x.approved_unit_price),0);
   const approved=cache.reports.filter(r=>r.status==="approved");
   const approvedIds=new Set(approved.map(r=>r.id));
   const approvedItems=cache.items.filter(x=>approvedIds.has(x.report_id));
   const priced=approvedItems.filter(x=>x.unit_price!==null&&Number.isFinite(Number(x.unit_price)));
-  const unpriced=approvedItems.filter(x=>x.unit_price===null||!Number.isFinite(Number(x.unit_price)));
-  const workTotal=priced.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0);
+  const unpriced=approvedItems.filter(x=>x.unit_price===null||!Number.isFinite(Number(x.unit_price))).concat(unpricedGponItems);
+  const workTotal=priced.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0)+gponTotal;
   const interventionTotal=interventionFinance.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
   const expenseTotal=expenses.reduce((sum,x)=>sum+Number(x.amount||0),0);
   const payrollTotal=payroll.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
@@ -756,18 +765,22 @@ async function renderFinanceManagement(){
   const installationProjectRows=[...new Set(completedInstallations.map(x=>x.batch_id))].map(batchId=>{const batch=cache.installationBatches.find(b=>b.id===batchId);const project=cache.projects.find(p=>p.id===batch?.project_id);const count=completedInstallations.filter(x=>x.batch_id===batchId).length;return '<tr><td>'+esc(project?.name||batch?.title||"Projekt pa emër")+'</td><td>'+count+'</td></tr>';}).join("");
   const linked=contract?cache.projects.filter(p=>p.contract_id===contract.id):[];
   const projectRows=linked.map(p=>{
+   const gpReports=approvedGponReports.filter(r=>r.project_id===p.id),gpIds=new Set(gpReports.map(r=>r.id));
+   const gpItems=approvedGponItems.filter(x=>gpIds.has(x.report_id));
+   const gpAmount=gpItems.reduce((sum,x)=>sum+Number(x.approved_quantity??x.quantity??0)*Number(x.approved_unit_price||0),0);
+   const gpUnknown=gpItems.filter(x=>x.approved_unit_price===null||x.approved_unit_price===undefined).length;
    const reps=approved.filter(r=>r.project_id===p.id),ids=new Set(reps.map(r=>r.id));
    const its=approvedItems.filter(x=>ids.has(x.report_id));
    const known=its.filter(x=>x.unit_price!==null&&Number.isFinite(Number(x.unit_price)));
-   const unknown=its.length-known.length;
-   const amount=known.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0);
+   const unknown=its.length-known.length+gpUnknown;
+   const amount=known.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0)+gpAmount;
    return '<tr><td>'+esc(p.name)+'</td><td>'+reps.length+'</td><td>'+its.length+'</td><td>'+unknown+'</td><td>'+eur(amount)+'</td></tr>';
   }).join("");
   root.innerHTML='<div class="grid">'+
    stat("Kontrata Telekom",eur(contract?.contract_total_gross||0),"Vlera e kontratës kryesore")+
-   stat("Raporte pune të aprovuara",String(approved.length),"Të gjitha projektet")+
+   stat("Raporte pune të aprovuara",String(approved.length+approvedGponReports.length),"Të gjitha projektet")+
    stat("Instalime të përfunduara",String(completedInstallations.length),"Sipas listave të Telekomit")+
-   stat("Realizim me çmim të regjistruar",eur(workTotal),priced.length+" pozicione me çmim")+
+   stat("Realizim me çmim të regjistruar",eur(workTotal),(priced.length+pricedGponItems.length)+" pozicione me çmim")+
    stat("Pozicione pa çmim",String(unpriced.length),"Nuk llogariten derisa të verifikohen")+
    stat("Intervenime të mbyllura",eur(interventionTotal),interventionFinance.length+" raporte financiare")+
    stat("Shpenzime operative",eur(expenseTotal),"Regjistri i shpenzimeve")+
