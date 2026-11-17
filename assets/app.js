@@ -732,19 +732,21 @@ async function renderProjectKolaudim(root,eur){
  const load=async()=>{
   out.innerHTML='<p class="muted">Duke mbledhur raportet, sasitë dhe çmimet…</p>';
   const projectId=projectSelect.value,project=cache.projects.find(p=>p.id===projectId);
+  const relatedProjects=project&&/rahovica/i.test(project.name||"")?cache.projects.filter(p=>/rahovica/i.test(p.name||"")):[project];
+  const projectIds=relatedProjects.map(p=>p.id);
   try{
    const contractId=project?.contract_id||"b97a7973-c01f-41d0-a372-0d261b4022b3";
    const [wr,wi,gp,gi,wp,ci,ib,ins,pwe,ppos,cm]=await Promise.all([
-    db.from("work_reports").select("*").eq("project_id",projectId).eq("status","approved"),
+    db.from("work_reports").select("*").in("project_id",projectIds).eq("status","approved"),
     db.from("work_report_items").select("*"),
-    db.from("evo_gpon_reports").select("*").eq("project_id",projectId).eq("status","approved"),
+    db.from("evo_gpon_reports").select("*").in("project_id",projectIds).eq("status","approved"),
     db.from("evo_gpon_report_items").select("*"),
     db.from("work_positions").select("id,name,unit,code"),
     db.from("evo_contract_items").select("*").eq("contract_id",contractId).order("item_code"),
-    db.from("evo_installation_batches").select("*").eq("project_id",projectId),
+    db.from("evo_installation_batches").select("*").in("project_id",projectIds),
     db.from("evo_installations").select("*"),
-    db.from("project_work_entries").select("*").eq("project_id",projectId),
-    db.from("project_positions").select("id,name,unit,code").eq("project_id",projectId),
+    db.from("project_work_entries").select("*").in("project_id",projectIds),
+    db.from("project_positions").select("id,name,unit,code").in("project_id",projectIds),
     db.from("evo_project_closeout_mappings").select("*").eq("project_id",projectId)
    ]);
    const err=[wr,wi,gp,gi,wp,ci,ib,ins,pwe,ppos,cm].find(x=>x.error);if(err)throw err.error;
@@ -781,7 +783,7 @@ async function renderProjectKolaudim(root,eur){
     stat("Instalime të përfunduara",String(completed.length),"Të lidhura me projektin")+
     stat("Pa çmim / çmime në konflikt",String(unknown),"Kërkojnë kontroll")+
     stat("Pa lidhje automatike",String(extras),"Duhet zgjedhur pozicioni ose shtesë")+
-    '</div><div class="notice">Pozicionet nga burime të ndryshme bashkohen vetëm kur përshkrimi dhe njësia përputhen. Rreshtat GPON ose të evidencës së projektit që kanë lidhje me raportin origjinal përjashtohen nga burimi tjetër për të shmangur numërimin dy herë. Intervenimet prioritare ende nuk kanë lidhje project_id në databazë; prandaj nuk futen në kolaudimin e projektit pa u lidhur me projektin e saktë.</div>'+
+    '</div><div class="notice">Projektet e Rahovicës përfshijnë edhe projektin e arkivuar të raporteve historike. Pozicionet nga burime të ndryshme bashkohen vetëm kur përshkrimi dhe njësia përputhen. Rreshtat GPON ose të evidencës së projektit që kanë lidhje me raportin origjinal përjashtohen nga burimi tjetër për të shmangur numërimin dy herë. Intervenimet prioritare ende nuk kanë lidhje project_id në databazë; prandaj nuk futen në kolaudimin e projektit pa u lidhur me projektin e saktë.</div>'+
     '<section class="card"><h3>Pozicionet e realizuara – kontrolli para kolaudimit</h3><div class="tablewrap"><table><thead><tr><th>Pozicioni i realizuar</th><th>Njësia</th><th>Sasia</th><th>Burimi</th><th>Çmimi i ruajtur</th><th>Pozicioni i kontratës</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr><td><b>'+esc(r.name)+'</b></td><td>'+esc(r.unit)+'</td><td>'+r.quantity.toLocaleString("sq-AL")+'</td><td>'+esc([...new Set(r.sources)].join(", "))+'</td><td>'+(r.price==="CONFLICT"?"KONFLIKT":r.price===null?"Pa çmim":eur(r.price))+'</td><td><select data-kolaud-match="'+i+'" style="min-width:220px">'+opts+'</select></td></tr>').join("")+'</tbody></table></div><p class="small muted">Përshkrimet që nuk përputhen automatikisht nuk lidhen me hamendje. Zgjidh pozicionin përkatës të kontratës ose lëri si pozicione shtesë për verifikim.</p><button class="primary" type="button" id="kolaudExport">Përgatit Excel-in zyrtar</button></section>';
    out.querySelectorAll("[data-kolaud-match]").forEach(sel=>{const row=rows[Number(sel.dataset.kolaudMatch)];sel.value=row.match||"";sel.addEventListener("change",async()=>{row.match=sel.value;row.isExtra=!sel.value;sel.disabled=true;try{const {error}=await db.from("evo_project_closeout_mappings").upsert({project_id:projectId,source_key:row.key,contract_item_id:sel.value||null,is_extra:!sel.value,updated_by:session.user.id,updated_at:new Date().toISOString()},{onConflict:"project_id,source_key"});if(error)throw error}catch(e){alert("Lidhja e pozicionit nuk u ruajt: "+(e.message||e))}finally{sel.disabled=false}})});
    $("kolaudExport").onclick=async()=>{
@@ -789,7 +791,7 @@ async function renderProjectKolaudim(root,eur){
     try{
      const XLSX=await ensureEvoXlsx(),used=new Map();
      rows.forEach(row=>{const c=contractItems.find(x=>x.id===row.match);const key=c?c.id:"extra:"+row.key;const prev=used.get(key)||{contract:c,description:c?.description||("SHTESË – "+row.name),unit:c?.unit||row.unit,quantity:0,price:c?Number(c.unit_price):row.price,sources:[]};prev.quantity+=row.quantity;prev.sources.push(row);used.set(key,prev)});
-     const data=[["","Nr.","","Titulli","Njësia matëse","Sasia e vlerësuar","Çmimi (me TVSh)","Totali me TVSh","Sasia e realizuar","Totali me TVSh",""],["","Kolaudimi – "+(project?.name||"Projekti"),"","","","","","","","",""]];
+     const data=[["","Nr.","","Titulli","Njësia matëse","Sasia e vlerësuar","Çmimi (me TVSh)","Totali me TVSh","Sasia e realizuar","Totali me TVSh",""],["","Kolaudimi – "+(project?.name||"Projekti")+(relatedProjects.length>1?" (përfshirë historikun)":""),"","","","","","","","",""]];
      let n=1,total=0,unpricedRows=0;
      [...used.values()].forEach(x=>{const price=Number.isFinite(x.price)?x.price:null,amount=price===null?null:x.quantity*price;if(price===null)unpricedRows++;else total+=amount;data.push(["",x.contract?.position_no||"SHTESË","",x.description,x.unit,x.contract?.estimated_quantity??"",price, x.contract&&price!==null?Number(x.contract.estimated_quantity||0)*price:"",x.quantity,amount??"PA ÇMIM",""])});
      data.push(["","","","","","","TOTALI I REALIZUAR",total,"","", ""]);
