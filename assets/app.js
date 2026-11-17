@@ -712,11 +712,98 @@ let selectedFinanceMonth=new Date().toISOString().slice(0,7);
 function setFinanceMonth(value){if(/^\d{4}-\d{2}$/.test(value)){selectedFinanceMonth=value;render()}}
 
 let financeSection="overview";
+
+async function ensureEvoXlsx(){
+ if(window.XLSX)return window.XLSX;
+ if(window.__evoXlsxPromise)return window.__evoXlsxPromise;
+ window.__evoXlsxPromise=new Promise((resolve,reject)=>{
+  const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+  s.onload=()=>window.XLSX?resolve(window.XLSX):reject(new Error("Biblioteka Excel nuk u inicializua."));
+  s.onerror=()=>reject(new Error("Nuk u ngarkua biblioteka Excel. Kontrollo internetin."));
+  document.head.appendChild(s);
+ });
+ return window.__evoXlsxPromise;
+}
+const kolaudNormalize=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");
+const kolaudUnit=s=>{const x=kolaudNormalize(s);return ({m:"metër",meter:"metër",metra:"metër",metër:"metër",cop:"copë","cope":"copë","m2":"m2","m3":"m3","km":"km"})[x]||x};
+async function renderProjectKolaudim(root,eur){
+ root.innerHTML='<section class="card"><h3>Kolaudimi final i projektit</h3><p class="muted">Përmbledh të gjitha pozicionet e aprovuara të projektit, i krahason me kontratën Telekom LOT 4 dhe përgatit Excel-in sipas modelit zyrtar.</p><div class="field"><label>Projekti</label><select id="kolaudProject">'+cache.projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("")+'</select></div><div id="kolaudResult" class="small muted">Duke lexuar punët e projektit…</div></section>';
+ const projectSelect=$("kolaudProject"),out=$("kolaudResult");
+ const load=async()=>{
+  out.innerHTML='<p class="muted">Duke mbledhur raportet, sasitë dhe çmimet…</p>';
+  const projectId=projectSelect.value,project=cache.projects.find(p=>p.id===projectId);
+  try{
+   const contractId=project?.contract_id||"b97a7973-c01f-41d0-a372-0d261b4022b3";
+   const [wr,wi,gp,gi,wp,ci,ib,ins]=await Promise.all([
+    db.from("work_reports").select("*").eq("project_id",projectId).eq("status","approved"),
+    db.from("work_report_items").select("*"),
+    db.from("evo_gpon_reports").select("*").eq("project_id",projectId).eq("status","approved"),
+    db.from("evo_gpon_report_items").select("*"),
+    db.from("work_positions").select("id,name,unit,code"),
+    db.from("evo_contract_items").select("*").eq("contract_id",contractId).order("item_code"),
+    db.from("evo_installation_batches").select("*").eq("project_id",projectId),
+    db.from("evo_installations").select("*")
+   ]);
+   const err=[wr,wi,gp,gi,wp,ci,ib,ins].find(x=>x.error);if(err)throw err.error;
+   const reports=wr.data||[],reportIds=new Set(reports.map(x=>x.id)),gponReports=gp.data||[],gponIds=new Set(gponReports.map(x=>x.id));
+   const gponItems=(gi.data||[]).filter(x=>gponIds.has(x.report_id));
+   const linkedSourceIds=new Set(gponItems.map(x=>x.source_report_item_id).filter(Boolean));
+   const positions=new Map((wp.data||[]).map(x=>[x.id,x]));
+   const source=[];
+   (wi.data||[]).filter(x=>reportIds.has(x.report_id)&&!linkedSourceIds.has(x.id)).forEach(x=>{
+    const p=positions.get(x.position_id),name=p?.name||x.description||"Pozicion pa përshkrim";
+    source.push({key:"work:"+x.id,source:"Raportet e punës",name,unit:x.unit||p?.unit||"",quantity:Number(x.quantity||0),price:x.unit_price==null?null:Number(x.unit_price),sourceId:x.id});
+   });
+   gponItems.forEach(x=>source.push({key:"gpon:"+x.id,source:"Raportet GPON",name:x.position_name||x.position_code||"Pozicion GPON",unit:x.unit||"",quantity:Number(x.approved_quantity??x.quantity??0),price:x.approved_unit_price==null?null:Number(x.approved_unit_price),sourceId:x.id}));
+   const batches=ib.data||[],batchIds=new Set(batches.map(x=>x.id)),completed=(ins.data||[]).filter(x=>batchIds.has(x.batch_id)&&x.status==="completed");
+   const installationGroups=new Map();
+   completed.forEach(x=>{const name="Instalim: "+(x.service_type||"Instalim klienti"),key=kolaudNormalize(name)+"|copë";const old=installationGroups.get(key)||{key:"installation:"+key,source:"Instalimet e përfunduara",name,unit:"copë",quantity:0,price:null};old.quantity++;installationGroups.set(key,old)});
+   source.push(...installationGroups.values());
+   const grouped=new Map();
+   source.forEach(x=>{const key=kolaudNormalize(x.name)+"|"+kolaudUnit(x.unit);const row=grouped.get(key)||{key,name:x.name,unit:x.unit,quantity:0,price:null,sources:[],sourceIds:[]};row.quantity+=x.quantity;if(x.price!==null&&Number.isFinite(x.price)){if(row.price===null)row.price=x.price;else if(Math.abs(row.price-x.price)>0.000001)row.price="CONFLICT"}row.sources.push(x.source);row.sourceIds.push(x.sourceId);grouped.set(key,row)});
+   const rows=[...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,"sq"));
+   const contractItems=ci.data||[];
+   const exactMatch=row=>contractItems.find(c=>kolaudNormalize(c.description)===kolaudNormalize(row.name)&&kolaudUnit(c.unit)===kolaudUnit(row.unit))
+     ||contractItems.find(c=>kolaudNormalize(c.position_no)===kolaudNormalize(row.name)&&kolaudUnit(c.unit)===kolaudUnit(row.unit));
+   rows.forEach(r=>{r.match=exactMatch(r)?.id||""});
+   const opts='<option value="">— Pozicion shtesë / pa lidhje —</option>'+contractItems.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.item_code+' · '+c.description.slice(0,135)+' · '+c.unit+' · '+Number(c.unit_price).toFixed(4)+' €')+'</option>').join("");
+   const unknown=rows.filter(r=>r.price===null||r.price==="CONFLICT").length,extras=rows.filter(r=>!r.match).length;
+   out.innerHTML='<div class="grid">'+
+    stat("Pozicione të bashkuara",String(rows.length),"Pas heqjes së lidhjeve të dyfishta")+
+    stat("Raporte pune",String(reports.length),"Të aprovuara")+
+    stat("Raporte GPON",String(gponReports.length),"Të aprovuara")+
+    stat("Instalime të përfunduara",String(completed.length),"Të lidhura me projektin")+
+    stat("Pa çmim / çmime në konflikt",String(unknown),"Kërkojnë kontroll")+
+    stat("Pa lidhje automatike",String(extras),"Duhet zgjedhur pozicioni ose shtesë")+
+    '</div><div class="notice">Pozicionet nga burime të ndryshme bashkohen vetëm kur përshkrimi dhe njësia përputhen. Rreshtat GPON që kanë lidhje me raportin origjinal përjashtohen nga burimi tjetër për të shmangur numërimin dy herë. Çdo lidhje jo e sigurt kërkon verifikim.</div>'+
+    '<section class="card"><h3>Pozicionet e realizuara – kontrolli para kolaudimit</h3><div class="tablewrap"><table><thead><tr><th>Pozicioni i realizuar</th><th>Njësia</th><th>Sasia</th><th>Burimi</th><th>Çmimi i ruajtur</th><th>Pozicioni i kontratës</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr><td><b>'+esc(r.name)+'</b></td><td>'+esc(r.unit)+'</td><td>'+r.quantity.toLocaleString("sq-AL")+'</td><td>'+esc([...new Set(r.sources)].join(", "))+'</td><td>'+(r.price==="CONFLICT"?"KONFLIKT":r.price===null?"Pa çmim":eur(r.price))+'</td><td><select data-kolaud-match="'+i+'" style="min-width:220px">'+opts+'</select></td></tr>').join("")+'</tbody></table></div><p class="small muted">Përshkrimet që nuk përputhen automatikisht nuk lidhen me hamendje. Zgjidh pozicionin përkatës të kontratës ose lëri si pozicione shtesë për verifikim.</p><button class="primary" type="button" id="kolaudExport">Përgatit Excel-in zyrtar</button></section>';
+   out.querySelectorAll("[data-kolaud-match]").forEach(sel=>{const row=rows[Number(sel.dataset.kolaudMatch)];sel.value=row.match||"";sel.addEventListener("change",()=>{row.match=sel.value})});
+   $("kolaudExport").onclick=async()=>{
+    const btn=$("kolaudExport");btn.disabled=true;
+    try{
+     const XLSX=await ensureEvoXlsx(),used=new Map();
+     rows.forEach(row=>{const c=contractItems.find(x=>x.id===row.match);const key=c?c.id:"extra:"+row.key;const prev=used.get(key)||{contract:c,description:c?.description||("SHTESË – "+row.name),unit:c?.unit||row.unit,quantity:0,price:c?Number(c.unit_price):row.price,sources:[]};prev.quantity+=row.quantity;prev.sources.push(row);used.set(key,prev)});
+     const data=[["Nr.","Titulli","Materiali","Titulli","Njësia matëse","Sasia e vlerësuar","Çmimi (me TVSh)","Totali me TVSh","Sasia e realizuar","Totali me TVSh",""],["", "Kolaudimi – "+(project?.name||"Projekti"),"","","","","","","","",""]];
+     let n=1,total=0,unpricedRows=0;
+     [...used.values()].forEach(x=>{const price=Number.isFinite(x.price)?x.price:null,amount=price===null?null:x.quantity*price;if(price===null)unpricedRows++;else total+=amount;data.push([n++,x.contract?.position_no||"SHTESË", "",x.description,x.unit,x.contract?.estimated_quantity??"",price, x.contract&&price!==null?Number(x.contract.estimated_quantity||0)*price:"",x.quantity,amount??"PA ÇMIM",""])});
+     data.push(["","","","","","","TOTALI I REALIZUAR",total,"","", ""]);
+     const ws=XLSX.utils.aoa_to_sheet(data);ws["!cols"]=[{wch:7},{wch:12},{wch:4},{wch:72},{wch:16},{wch:18},{wch:18},{wch:18},{wch:18},{wch:18},{wch:4}];
+     ws["!merges"]=[{s:{r:0,c:3},e:{r:0,c:4}},{s:{r:1,c:1},e:{r:1,c:9}}];
+     const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Kolaudimi");
+     XLSX.writeFile(wb,"Kolaudimi_"+(project?.name||"Projekt").replace(/[^a-z0-9]+/gi,"_")+".xlsx");
+     alert("Excel-i u përgatit. "+unpricedRows+" pozicione mbeten pa çmim dhe nuk janë përfshirë në totalin financiar.");
+    }catch(e){alert("Excel-i nuk u përgatit: "+(e.message||e))}finally{btn.disabled=false}
+   };
+  }catch(e){out.innerHTML='<div class="notice error">Nuk u përgatit kolaudimi: '+esc(e.message||e)+'</div>'}
+ };
+ projectSelect.onchange=load;await load();
+}
+
 async function renderFinanceManagement(){
  if(!admin()){$("view").innerHTML=msg("Vetëm administratori ka qasje.","error");return}
  const v=$("view"),eur=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"}),today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"}),month=today.slice(0,7);
  v.innerHTML=shell("Financat","Kontratat, shpenzimet operative dhe pagat — të ndara.",'<button id="finRefresh">↻ Rifresko</button>')+
- '<div class="row" style="gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" data-fin-tab="overview">Përmbledhja financiare</button><button type="button" data-fin-tab="contracts">Kontratat</button><button type="button" data-fin-tab="expenses">Shpenzimet operative</button><button type="button" data-fin-tab="payroll">Pagat mujore</button><button type="button" data-fin-tab="interventions">Financat e intervenimeve</button></div><div id="finBody"></div>';
+ '<div class="row" style="gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" data-fin-tab="overview">Përmbledhja financiare</button><button type="button" data-fin-tab="contracts">Kontratat</button><button type="button" data-fin-tab="expenses">Shpenzimet operative</button><button type="button" data-fin-tab="payroll">Pagat mujore</button><button type="button" data-fin-tab="interventions">Financat e intervenimeve</button><button type="button" data-fin-tab="settlement">Kolaudimi final</button></div><div id="finBody"></div>';
  const root=$("finBody");
  $("finRefresh").onclick=()=>renderFinanceManagement();
  v.querySelectorAll("[data-fin-tab]").forEach(b=>{b.classList.toggle("primary",b.dataset.finTab===financeSection);b.onclick=()=>{financeSection=b.dataset.finTab;renderFinanceManagement()}});
@@ -740,7 +827,7 @@ async function renderFinanceManagement(){
  const opts=activeProjects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("");
  const workers=cache.profiles.filter(p=>p.role==="worker"&&p.is_active!==false).map(p=>'<option value="'+esc(p.id)+'">'+esc(workerName(p.id))+'</option>').join("");
  const tabs=v.querySelectorAll("[data-fin-tab]");tabs.forEach(b=>b.classList.toggle("primary",b.dataset.finTab===financeSection));
- if(financeSection==="overview"){
+ if(financeSection==="settlement"){await renderProjectKolaudim(root,eur);return;}else if(financeSection==="overview"){
   const contractResult=await db.from("evo_contracts").select("*").eq("contract_code","TK-LOT4-FERIZAJ").maybeSingle();
   if(contractResult.error){root.innerHTML=msg("Kontrata nuk u lexua: "+contractResult.error.message,"error");return}
   const contract=contractResult.data;
