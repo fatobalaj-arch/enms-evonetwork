@@ -811,7 +811,7 @@ async function renderFinanceManagement(){
  const root=$("finBody");
  $("finRefresh").onclick=()=>renderFinanceManagement();
  v.querySelectorAll("[data-fin-tab]").forEach(b=>{b.classList.toggle("primary",b.dataset.finTab===financeSection);b.onclick=()=>{financeSection=b.dataset.finTab;renderFinanceManagement()}});
- const [fr,pr,er,wr,ir,iir,gponReportsResult,gponItemsResult]=await Promise.all([
+ const [fr,pr,er,wr,ir,iir,gponReportsResult,gponItemsResult,projectEntriesResult]=await Promise.all([
   db.from("evo_project_finance").select("*"),
   db.from("evo_project_payments").select("*").order("paid_on",{ascending:false}),
   db.from("evo_operating_expenses").select("*").order("expense_date",{ascending:false}),
@@ -819,12 +819,13 @@ async function renderFinanceManagement(){
   db.from("evo_intervention_finance").select("*").order("closed_at",{ascending:false}),
   db.from("evo_intervention_finance_items").select("*"),
   db.from("evo_gpon_reports").select("*"),
-  db.from("evo_gpon_report_items").select("*")
+  db.from("evo_gpon_report_items").select("*"),
+  db.from("project_work_entries").select("*")
  ]);
- const failed=[fr,pr,er,wr,ir,iir,gponReportsResult,gponItemsResult].find(x=>x.error);
+ const failed=[fr,pr,er,wr,ir,iir,gponReportsResult,gponItemsResult,projectEntriesResult].find(x=>x.error);
  if(failed){root.innerHTML=msg("Nuk u lexuan të gjitha të dhënat financiare: "+failed.error.message,"error");return}
  const finance=fr.data||[],payments=pr.data||[],expenses=er.data||[],payroll=wr.data||[],interventionFinance=ir.data||[],interventionItems=iir.data||[];
- const gponReports=gponReportsResult.data||[],gponItems=gponItemsResult.data||[];
+ const gponReports=gponReportsResult.data||[],gponItems=gponItemsResult.data||[],projectEntries=projectEntriesResult.data||[];
  const pname=id=>cache.projects.find(p=>p.id===id)?.name||"Projekt";
  const workerName=id=>cache.profiles.find(p=>p.id===id)?.full_name||cache.profiles.find(p=>p.id===id)?.email||"Punëtor";
  const activeProjects=cache.projects.filter(p=>p.status==="active");
@@ -838,7 +839,8 @@ async function renderFinanceManagement(){
   const approvedGponReports=gponReports.filter(r=>r.status==="approved");
   const approvedGponIds=new Set(approvedGponReports.map(r=>r.id));
   const approvedGponItems=gponItems.filter(x=>approvedGponIds.has(x.report_id));
-  const linkedSourceIds=new Set(approvedGponItems.map(x=>x.source_report_item_id).filter(Boolean));
+  const linkedSourceIds=new Set([...approvedGponItems.map(x=>x.source_report_item_id),...projectEntries.map(x=>x.source_report_item_id)].filter(Boolean));
+  const independentProjectEntries=projectEntries.filter(x=>!x.source_report_item_id);
   const gponPrice=x=>{const p=x.approved_unit_price??x.unit_price;return p===null||p===undefined||p===""?null:Number(p)};
   const pricedGponItems=approvedGponItems.filter(x=>gponPrice(x)!==null&&Number.isFinite(gponPrice(x)));
   const unpricedGponItems=approvedGponItems.filter(x=>gponPrice(x)===null||!Number.isFinite(gponPrice(x)));
@@ -847,8 +849,11 @@ async function renderFinanceManagement(){
   const approvedIds=new Set(approved.map(r=>r.id));
   const approvedItems=cache.items.filter(x=>approvedIds.has(x.report_id)&&!linkedSourceIds.has(x.id));
   const priced=approvedItems.filter(x=>x.unit_price!==null&&Number.isFinite(Number(x.unit_price)));
-  const unpriced=approvedItems.filter(x=>x.unit_price===null||!Number.isFinite(Number(x.unit_price))).concat(unpricedGponItems);
-  const workTotal=priced.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0)+gponTotal;
+  const unpriced=approvedItems.filter(x=>x.unit_price===null||!Number.isFinite(Number(x.unit_price))).concat(unpricedGponItems,unpricedProjectEntries);
+  const pricedProjectEntries=independentProjectEntries.filter(x=>x.approved_unit_price_snapshot!==null&&x.approved_unit_price_snapshot!==undefined);
+  const unpricedProjectEntries=independentProjectEntries.filter(x=>x.approved_unit_price_snapshot===null||x.approved_unit_price_snapshot===undefined);
+  const projectEntryTotal=pricedProjectEntries.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.approved_unit_price_snapshot||0),0);
+  const workTotal=priced.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0)+gponTotal+projectEntryTotal;
   const interventionTotal=interventionFinance.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
   const expenseTotal=expenses.reduce((sum,x)=>sum+Number(x.amount||0),0);
   const payrollTotal=payroll.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
@@ -865,8 +870,9 @@ async function renderFinanceManagement(){
    const reps=approved.filter(r=>r.project_id===p.id),ids=new Set(reps.map(r=>r.id));
    const its=approvedItems.filter(x=>ids.has(x.report_id));
    const known=its.filter(x=>x.unit_price!==null&&Number.isFinite(Number(x.unit_price)));
-   const unknown=its.length-known.length+gpUnknown;
-   const amount=known.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0)+gpAmount;
+   const unknown=its.length-known.length+gpUnknown+ledger.filter(x=>x.approved_unit_price_snapshot===null||x.approved_unit_price_snapshot===undefined).length;
+   const ledger=independentProjectEntries.filter(x=>x.project_id===p.id),ledgerAmount=ledger.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.approved_unit_price_snapshot||0),0);
+   const amount=known.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0)+gpAmount+ledgerAmount;
    return '<tr><td>'+esc(p.name)+'</td><td>'+reps.length+'</td><td>'+its.length+'</td><td>'+unknown+'</td><td>'+eur(amount)+'</td></tr>';
   }).join("");
   root.innerHTML='<div class="grid">'+
