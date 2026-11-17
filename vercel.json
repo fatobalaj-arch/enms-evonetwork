@@ -53,7 +53,7 @@
         },
         {
           "key": "Permissions-Policy",
-          "value": "geolocation=(self), camera=(), microphone=()"
+          "value": "geolocation=(), camera=(), microphone=()"
         },
         {
           "key": "Strict-Transport-Security",
