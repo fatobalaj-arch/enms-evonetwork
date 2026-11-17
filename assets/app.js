@@ -1193,10 +1193,59 @@ async function renderGponPage(){
  }catch(e){v.insertAdjacentHTML("beforeend",msg(e.message,"error"));}
 }
 
+function dashboardProjectsHtml(){
+ if(!admin())return "";
+ const projects=[...(cache.projects||[])].sort((a,b)=>{
+  const activeA=a.status==="active"?0:1,activeB=b.status==="active"?0:1;
+  return activeA-activeB||String(a.name||"").localeCompare(String(b.name||""),"sq");
+ });
+ const reports=cache.reports||[],items=cache.items||[];
+ const euro=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"});
+ let totalApprovedValue=0,totalApprovedReports=0,totalPendingReports=0,totalUnpriced=0;
+ const cards=projects.map(project=>{
+  const projectReports=reports.filter(r=>r.project_id===project.id);
+  const approved=projectReports.filter(r=>r.status==="approved");
+  const pending=projectReports.filter(r=>r.status==="pending");
+  const approvedIds=new Set(approved.map(r=>r.id));
+  let value=0,pricedLines=0,unpriced=0;
+  for(const item of items){
+   if(!approvedIds.has(item.report_id))continue;
+   const quantity=Number(item.quantity),price=item.unit_price==null?NaN:Number(item.unit_price);
+   if(!Number.isFinite(quantity)||!Number.isFinite(price)){unpriced++;continue;}
+   value+=quantity*price;pricedLines++;
+  }
+  totalApprovedValue+=value;totalApprovedReports+=approved.length;totalPendingReports+=pending.length;totalUnpriced+=unpriced;
+  const active=project.status==="active";
+  return '<article class="card" style="margin:0;min-width:0;border-left:4px solid '+(active?'#16a34a':'#64748b')+'">'+
+   '<div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><b style="font-size:15px;line-height:1.35">'+esc(project.name||"Projekt pa emër")+'</b>'+pill(active?"Aktiv":"Arkivuar")+'</div>'+
+   '<div class="small muted" style="margin:7px 0 12px">'+esc(project.location||"Lokacioni nuk është përcaktuar")+'</div>'+
+   '<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'+
+    '<div class="stat"><div class="statlabel">Raporte</div><div class="statvalue">'+projectReports.length+'</div></div>'+
+    '<div class="stat"><div class="statlabel">Të aprovuara</div><div class="statvalue">'+approved.length+'</div></div>'+
+    '<div class="stat"><div class="statlabel">Në pritje</div><div class="statvalue">'+pending.length+'</div></div>'+
+    '<div class="stat"><div class="statlabel">Pozicione pa çmim</div><div class="statvalue">'+unpriced+'</div></div>'+
+   '</div>'+
+   '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line,rgba(255,255,255,.12))"><div class="small muted">Vlera e pozicioneve të aprovuara me çmim</div><b style="font-size:18px">'+euro(value)+'</b></div>'+
+   (unpriced?'<div class="small muted" style="margin-top:6px">Disa pozicione të aprovuara nuk kanë çmim historik dhe nuk përfshihen në vlerë.</div>':"")+
+  '</article>';
+ }).join("");
+ return '<section class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">Paneli qendror – Projektet e Telekomit</h3><p class="small muted" style="margin:5px 0 0">Gjendja e raporteve dhe vlera e punimeve për secilin projekt.</p></div><button type="button" onclick="go(\'projects\')">Hap menaxhimin e projekteve</button></div>'+
+ '<div class="grid" style="margin-top:14px">'+
+  stat("Projekte aktive",String(projects.filter(p=>p.status==="active").length),"Të gjitha projektet aktive")+
+  stat("Raporte të aprovuara",String(totalApprovedReports),"Në të gjitha projektet")+
+  stat("Raporte në pritje",String(totalPendingReports),"Kërkojnë verifikim")+
+  stat("Vlera e punimeve",euro(totalApprovedValue),"Vetëm pozicionet me çmim historik")+
+ '</div>'+
+ (totalUnpriced?'<div class="notice" style="margin-top:12px">Kujdes: '+totalUnpriced+' pozicione të aprovuara nuk kanë çmim historik dhe nuk përfshihen në totalin financiar.</div>':"")+
+ '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;margin-top:14px">'+(cards||empty("Nuk ka projekte të regjistruara."))+'</div>'+
+ '<p class="small muted" style="margin:12px 0 0">Kjo përmbledhje nuk është bilanci i kontratës. TVSH-ja, pagesat e pranuara, shpenzimet operative dhe pagat nuk përfshihen.</p></section>';
+}
+
 async function render(){
  if(!profile)return;const v=$("view");
  if(page==="dashboard"){
-  v.innerHTML=shell("Paneli kryesor","Intervenimet dhe gjendja e tyre.",admin()?'<button id="evoResetReportsBtn" class="danger" onclick="resetWorkReports()">Mbyll muajin & Reset punimet</button>':"")+
+  v.innerHTML=shell("Paneli kryesor",admin()?"Përmbledhja qendrore e projekteve dhe intervenimeve.":"Intervenimet dhe gjendja e tyre.",admin()?'<button id="evoResetReportsBtn" class="danger" onclick="resetWorkReports()">Mbyll muajin & Reset punimet</button>':"")+
+   dashboardProjectsHtml()+
    '<div id="dashboardInterventionsPanel">'+dashboardInterventionsHtml()+'</div>';
   // No background dashboard refresh: data changes only when the user requests a refresh
   // or performs an action that explicitly reloads the relevant section.
