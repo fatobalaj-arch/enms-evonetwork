@@ -1816,6 +1816,10 @@ async function readEvoReportQueue(){
   // Migrate reports queued by older app versions from localStorage into IndexedDB.
   let legacy=[];try{const parsed=JSON.parse(localStorage.getItem(evoReportQueueKey())||"[]");if(Array.isArray(parsed))legacy=parsed}catch(_){}
   if(legacy.length){
+   // The legacy localStorage key is scoped to the signed-in user, so its
+   // entries can safely inherit that owner while migrating into IndexedDB.
+   const legacyOwnerId=session?.user?.id||null;
+   legacy=legacy.map(entry=>({...entry,queued_by_user_id:entry.queued_by_user_id||legacyOwnerId}));
    await saveEvoReportQueue([...records,...legacy]);
    try{localStorage.removeItem(evoReportQueueKey())}catch(_){}
    return await readEvoReportQueue();
@@ -1823,7 +1827,7 @@ async function readEvoReportQueue(){
   return records;
  }catch(error){
   console.warn("[EVO offline queue] IndexedDB unavailable; using localStorage fallback.",error);
-  try{const q=JSON.parse(localStorage.getItem(evoReportQueueKey())||"[]");return Array.isArray(q)?q:[]}catch(_){return[]}
+  try{const q=JSON.parse(localStorage.getItem(evoReportQueueKey())||"[]");return Array.isArray(q)?q.map(entry=>({...entry,queued_by_user_id:entry.queued_by_user_id||session?.user?.id||null})):[]}catch(_){return[]}
  }
 }
 async function saveEvoReportQueue(q){
@@ -1838,15 +1842,15 @@ async function saveEvoReportQueue(q){
   try{localStorage.removeItem(evoReportQueueKey())}catch(_){}
  }catch(error){
   console.error("[EVO offline queue storage]",error);
-  try{localStorage.setItem(evoReportQueueKey(),JSON.stringify(q))}
+  try{localStorage.setItem(evoReportQueueKey(),JSON.stringify(q.filter(entry=>entry.queued_by_user_id===session?.user?.id)))}
   catch(fallbackError){throw new Error("Raporti nuk u ruajt në këtë pajisje. Mos e mbyll faqen; provo përsëri pasi të lirohet hapësira.")}
  }
 }
 async function enqueueEvoReport(payload){
  const q=await readEvoReportQueue();
- if(!q.some(x=>x.client_submission_id===payload.client_submission_id)){
+ if(!q.some(x=>x.client_submission_id===payload.client_submission_id&&x.queued_by_user_id===session.user.id)){
   let draftSavedAt=null;try{draftSavedAt=JSON.parse(localStorage.getItem("evo_work_report_draft_v1:"+session.user.id)||"null")?.saved_at||null}catch(_){}
-  q.push({client_submission_id:payload.client_submission_id,payload,draft_saved_at:draftSavedAt,queued_at:new Date().toISOString()});
+  q.push({client_submission_id:payload.client_submission_id,payload,queued_by_user_id:session.user.id,draft_saved_at:draftSavedAt,queued_at:new Date().toISOString()});
   await saveEvoReportQueue(q);
  }
 }
@@ -1854,7 +1858,15 @@ async function flushEvoReportQueue(){
  if(!session?.user?.id||!navigator.onLine||window.__evoQueueSyncing)return;
  window.__evoQueueSyncing=true;
  try{
-  const q=await readEvoReportQueue();if(!q.length)return;
+  const allQueued=await readEvoReportQueue();
+  const ownerId=session.user.id;
+  const q=allQueued.filter(entry=>entry.queued_by_user_id===ownerId);
+  const unassigned=allQueued.filter(entry=>!entry.queued_by_user_id);
+  if(unassigned.length&&page==="reports"){
+   const fb=$("reportFeedback");
+   if(fb)fb.innerHTML='<div class="notice" role="status">'+unassigned.length+' raport(e) të vjetra offline nuk kanë pronar të identifikueshëm. Për siguri nuk dërgohen automatikisht; kërko verifikim manual.</div>';
+  }
+  if(!q.length)return;
   const {data,error}=await db.auth.getSession();if(error||!data?.session?.access_token)return;
   let sent=0;
   for(const entry of q){
@@ -1862,7 +1874,7 @@ async function flushEvoReportQueue(){
     const response=await fetch("/api/reports",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify(entry.payload)});
     const raw=await response.text();let result={};try{result=raw?JSON.parse(raw):{}}catch(_){}
     if(!response.ok||!result.ok||!result.report_id){console.warn("[EVO offline queue] Sinkronizimi u ndal; raporti mbetet në radhë.",response.status,result.error||"Pa konfirmim");break}
-    const left=(await readEvoReportQueue()).filter(x=>x.client_submission_id!==entry.client_submission_id);await saveEvoReportQueue(left);
+    const left=(await readEvoReportQueue()).filter(x=>!(x.client_submission_id===entry.client_submission_id&&x.queued_by_user_id===ownerId));await saveEvoReportQueue(left);
     try{const draftKey="evo_work_report_draft_v1:"+session.user.id;const currentDraft=JSON.parse(localStorage.getItem(draftKey)||"null");if(entry.draft_saved_at&&currentDraft?.saved_at===entry.draft_saved_at)localStorage.removeItem(draftKey)}catch(_){}
     sent++;
    }catch(error){console.warn("[EVO offline queue] Lidhja u ndërpre; raporti mbetet në radhë.",error);break}
