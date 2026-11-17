@@ -1,0 +1,41 @@
+# EVO operations and recovery guide
+
+## Production safety
+- Keep production deployments tied to reviewed commits. Do not merge stale branches just to clear the pull-request list.
+- Review every changed file and its effect on existing director and worker workflows before release.
+- Never place Supabase service-role keys, database passwords, VAPID private keys, cron secrets, or email app passwords in source code, browser code, screenshots, or logs.
+- Variables exposed to browser code (including `VITE_*`) must never contain privileged secrets.
+- Do not apply production database migrations until the repository migration history has been reconciled with the live Supabase migration history and a rollback plan is reviewed.
+
+## Automated quality gate
+The workflow `.github/workflows/evo-quality-gate.yml` checks:
+- JSON syntax for `package.json`, `manifest.json`, and `vercel.json`;
+- JavaScript syntax for API handlers, inline JavaScript in `index.html`, and `public-sw.js`;
+- patch whitespace.
+
+These are static checks. They do not replace phone/browser regression tests, worker-account tests, or end-to-end checks against a separate test database.
+
+## Backup and recovery
+The existing monthly database export workflow must not be described as a complete disaster-recovery backup unless Supabase Auth users and Storage objects are also covered and a restore has been tested.
+
+Recovery checklist:
+1. Pause production changes while investigating an incident.
+2. Preserve the last known-good deployment ID, Git commit, logs, and timestamps.
+3. Confirm the backup artifact and checksum are available.
+4. Restore into a separate recovery project first; never experiment over the live database.
+5. Verify schema, users, files, worker logins, installation orders, work reports, and push notifications.
+6. Plan production recovery only after the separate recovery project passes verification.
+
+## Before every production release
+- Review the exact commit and changed files.
+- Confirm the quality-gate workflow passes.
+- Confirm no unintended database migration is being applied.
+- Check director and worker journeys on phones, including installation claims, interventions, priority tasks, daily reports, and navigation.
+- Confirm the PWA receives the new version and does not remain on stale cached assets.
+- Keep the previous production deployment available for rollback.
+
+## Known production follow-ups
+- Reconcile Git migration files with the migration history recorded in the live Supabase project before any schema deployment.
+- Extend backup coverage to Supabase Auth users and Storage objects, then run a restore rehearsal in a separate project.
+- Review Supabase security-advisor findings without adding broad client grants or weakening existing in-function admin checks.
+- Use a separate test Supabase project for preview deployments; do not use production data for experimental previews.
