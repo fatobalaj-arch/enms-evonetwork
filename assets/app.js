@@ -1172,13 +1172,13 @@ async function reviewProjectTextReport(id,status){
    for(const part of pieces){
     const m=part.match(/(\\d+(?:[.,]\\d+)?)\\s*(?:m(?:etra)?|metra|km|cope|copa|copë|cope|fije|f|njësi|njesi)\\b/i)||part.match(/(\\d+(?:[.,]\\d+)?)\\s+([a-zëç]+)/i);
     if(!m)continue;
-    const qty=Number(m[1].replace(",","."));if(!Number.isFinite(qty)||qty<=0)continue;
+    let qty=Number(m[1].replace(",","."));if(!Number.isFinite(qty)||qty<=0)continue;
     const unitToken=(m[0].match(/(km|metra|m|cope|copa|copë|fije|f|njësi|njesi)\\b/i)||[])[1]||"";
-    const unit=/^km$/i.test(unitToken)?"km":/^(m|metra)$/i.test(unitToken)?"m":/^(f|fije)$/i.test(unitToken)?"fije":"cope";
+    let unit=/^km$/i.test(unitToken)?"km":/^(m|metra)$/i.test(unitToken)?"m":/^(f|fije)$/i.test(unitToken)?"fije":"cope";if(unit==="km"){qty*=1000;unit="m";}
     const desc=part.replace(m[0]," ").trim(),d=norm(desc);
     const fiber=(d.match(/\\b(2|4|8|12|24|48|72|96|144)\\s*(?:f|fije)\\b/)||[])[1]||null;
     const terms=d.split(" ").filter(x=>x.length>2),candidates=(positions||[]).filter(p=>{
-     const pn=norm(p.name),pc=norm(p.category),combined=pn+" "+pc;
+     const pn=norm(p.name),pc=norm(p.category),combined=pn+" "+pc,positionUnit=norm(p.unit);if(positionUnit!==norm(unit)&&!(positionUnit==="cope"&&unit==="cope"))return false;
      if(fiber&&!combined.includes(fiber+"f")&&!combined.includes(fiber+" f")&&!combined.includes(fiber+" fije"))return false;
      if(/fundore/.test(d))return /fundore/.test(combined);
      if(/hallka/.test(d))return /hallka/.test(combined);
@@ -1196,7 +1196,8 @@ async function reviewProjectTextReport(id,status){
    if(!parsed.length)throw new Error("Nuk u identifikuan sasi të qarta në raport. Korrigjo përshkrimin para aprovimit.");
    const {data:existingItems,error:existingError}=await db.from("evo_project_text_report_items").select("*").eq("report_id",id).order("line_no");if(existingError)throw existingError;
    let stored=existingItems||[];
-   if(!stored.length){
+   if(!stored.some(x=>x.match_status==="approved")){
+    const {error:del}=await db.from("evo_project_text_report_items").delete().eq("report_id",id);if(del)throw del;
     const rows=parsed.map((x,i)=>({...x,report_id:id,line_no:i+1}));
     const {data:inserted,error:ins}=await db.from("evo_project_text_report_items").insert(rows).select("*");if(ins)throw ins;stored=inserted||[];
    }
