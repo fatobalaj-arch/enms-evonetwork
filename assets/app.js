@@ -764,7 +764,7 @@ async function renderFinanceManagement(){
   const completedInstallations=cache.installations.filter(x=>x.status==="completed");
   const installationProjectRows=[...new Set(completedInstallations.map(x=>x.batch_id))].map(batchId=>{const batch=cache.installationBatches.find(b=>b.id===batchId);const project=cache.projects.find(p=>p.id===batch?.project_id);const count=completedInstallations.filter(x=>x.batch_id===batchId).length;return '<tr><td>'+esc(project?.name||batch?.title||"Projekt pa emër")+'</td><td>'+count+'</td></tr>';}).join("");
   const linked=contract?cache.projects.filter(p=>p.contract_id===contract.id):[];
-  const projectRows=linked.map(p=>{
+  const projectRows=cache.projects.map(p=>{
    const gpReports=approvedGponReports.filter(r=>r.project_id===p.id),gpIds=new Set(gpReports.map(r=>r.id));
    const gpItems=approvedGponItems.filter(x=>gpIds.has(x.report_id));
    const gpAmount=gpItems.reduce((sum,x)=>sum+Number(x.approved_quantity??x.quantity??0)*Number(x.approved_unit_price||0),0);
