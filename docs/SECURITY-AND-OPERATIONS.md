@@ -4,18 +4,17 @@
 
 - Endpoint-et kryesore verifikojnë JWT-në me Supabase Auth dhe kontrollojnë profilin/rolin përpara veprimeve me privilegj.
 - Çelësi service-role përdoret vetëm në funksionet server-side; mos e vendos në HTML, JavaScript të browser-it, logje ose dokumentacion.
-- Tabelat e instalimeve dhe lidhjes Google Drive kanë RLS aktive dhe privilegjet e drejtpërdrejta të roleve anon/authenticated janë revokuar në migrimet përkatëse.
+- Tabelat e instalimeve kanë RLS aktive dhe privilegjet e drejtpërdrejta të roleve anon/authenticated janë revokuar në migrimet përkatëse.
 - Pretendimi i instalimit dhe i detyrave prioritare përdor funksione atomike në databazë për të shmangur marrjen e së njëjtës porosi nga dy punëtorë.
 - Service worker nuk ndërhyn në kërkesat `/api/*`; navigimi ka fallback offline të kufizuar.
 - Përgjigjet e API-së vendosin `Cache-Control: no-store` në endpoint-et që trajtojnë të dhëna private.
-- Google Drive OAuth përdor state të nënshkruar, cookie HttpOnly/Secure dhe token refresh të enkriptuar. Callback-u rikonfirmon që drejtori është ende aktiv para ruajtjes së lidhjes.
 
 ## Kujdes / punë të mbetura
 
 1. **UI monolitike:** `index.html` është rreth 240 KB dhe mban shumë logjikë në një skedar. Kjo e bën më të vështirë mirëmbajtjen dhe rrit rrezikun e gabimeve gjatë ndryshimeve. Ndarja duhet bërë me hapa të vegjël, jo me zhvendosje masive.
 2. **Backup jo i plotë për disaster recovery:** workflow mujor eksporton PostgreSQL roles/schema/data, por vetë workflow shënon se nuk përfshin Supabase Auth-managed data ose Storage objects. Duhet backup i veçantë për këto dhe provë reale restore.
 3. **Varësitë:** `package.json` përdor versione semver dhe aktualisht nuk ka lockfile në depo. Për riprodhueshmëri, vendoset lockfile pasi të zgjidhet një menaxher paketash dhe versionet të testohen.
-4. **Testimi:** kontrolli aktual mbulon sintaksën e API-së dhe JavaScript inline në HTML. Ai nuk zëvendëson testet funksionale/E2E për hyrjen, rolet, instalimet, raportet dhe GIS.
+4. **Testimi:** kontrolli aktual mbulon sintaksën e API-së dhe JavaScript inline në HTML. Ai nuk zëvendëson testet funksionale/E2E për hyrjen, rolet, instalimet dhe raportet.
 5. **Vëzhgimi:** duhet kontroll periodik i gabimeve runtime dhe i dështimeve të backup-it; një deployment READY nuk provon që të gjitha rrjedhat e punës funksionojnë.
 
 ## Rregulla për performancë
