@@ -41,6 +41,15 @@ module.exports=async function handler(req,res){
    }
    return send(res,201,{ok:true,task,assigned:workers.length,sent,failed,withoutSubscription});
   }
+  if(action==="assign_project"){
+   if(p.role!=="admin")return send(res,403,{error:"Vetëm drejtori mund ta lidhë intervenimin me projektin."});
+   const id=String(b.task_id||""),projectId=String(b.project_id||"");
+   const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+   if(!uuid.test(id)||!uuid.test(projectId))return send(res,400,{error:"Zgjidh intervenimin dhe projektin."});
+   const {data:project,error:projectError}=await db.from("projects").select("id,status").eq("id",projectId).maybeSingle();if(projectError)throw projectError;if(!project||project.status!=="active")return send(res,409,{error:"Projekti nuk është aktiv."});
+   const {data:task,error:taskError}=await db.from("evo_priority_tasks").update({project_id:projectId,updated_at:new Date().toISOString()}).eq("id",id).is("project_id",null).select("id,project_id").maybeSingle();if(taskError)throw taskError;if(!task)return send(res,409,{error:"Intervenimi tashmë ka projekt ose nuk u gjet. Rifresko listën."});
+   return send(res,200,{ok:true,task});
+  }
   if(action==="close"){
    if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtorët mund ta përfundojnë intervenimin."});
    const id=String(b.task_id||""),comment=String(b.completion_comment||"").trim(),projectId=String(b.project_id||""),items=Array.isArray(b.items)?b.items:[];
