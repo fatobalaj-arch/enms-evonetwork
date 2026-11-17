@@ -70,7 +70,7 @@ module.exports=async function handler(req,res){
      }
     }catch(e){console.error("[EVO intervention report notification]",e?.message||e)}
    }
-   return send(res,200,{ok:true,closed:true,report_id:completion.report_id,calculated_total:Number(completion.calculated_total||0),notified,duplicate_prevented:!!completion.duplicate_prevented});
+   return send(res,200,{ok:true,closed:true,report_id:completion.report_id,notified,duplicate_prevented:!!completion.duplicate_prevented});
   }
   if(action==="claim"){
    if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtorët mund ta marrin përsipër detyrën."});
