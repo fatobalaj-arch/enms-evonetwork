@@ -1,6 +1,6 @@
 # ENMS – auditimi i qëndrueshmërisë dhe plani i forcimit
 
-Përditësuar: 2026-11-13
+Përditësuar: 2026-11-17
 
 ## Përmbledhje ekzekutive
 
@@ -24,7 +24,7 @@ ENMS është aplikacion aktiv me frontend statik, API serverless në Vercel dhe 
 - Zgjeron kontrollin CI që të kontrollojë të gjithë JavaScript-in në `api/` dhe `assets/`, përfshirë bundle-in e browser-it dhe service worker.
 - Kontrollon që skriptet lokale të referuara nga `index.html` ekzistojnë.
 - Kontrollon JSON konfigurimet dhe skriptet inline.
-- Nuk prek skemën, të dhënat, llogaritë, instalimet, raportet apo hartën.
+- Nuk prek skemën, të dhënat, llogaritë, instalimet ose raportet.
 
 ## Plan i detyrueshëm i zbatimit
 
@@ -45,13 +45,13 @@ ENMS është aplikacion aktiv me frontend statik, API serverless në Vercel dhe 
 
 ### 3. Modularizimi i frontend-it
 - Ruaj sjelljen aktuale si baseline.
-- Nxirr modulet një nga një: auth/session, dashboard, installations, reports, priority tasks .
+- Nxirr modulet një nga një: auth/session, dashboard, installations, reports, priority tasks.
 - Përdor kontrata të qarta për state dhe API; mos krijo globals të reja pa nevojë.
 - Çdo modul të kalojë kontrollet para bashkimit; mos bëj rishkrim të plotë në një hap.
 
 ### 4. Testet dhe performanca
 - Shto teste unit/integration për validimin dhe logjikën e API-së.
-- Shto E2E për login/logout, rolet, krijim/publikim/claim/edit/status të instalimeve, raportet dhe GIS.
+- Shto E2E për login/logout, rolet, krijim/publikim/claim/edit/status të instalimeve dhe raportet.
 - Testo konfliktin e dy punëtorëve që tentojnë të marrin të njëjtën porosi.
 - Testo listat me volum realistik, paginimin, indekset dhe kohët e përgjigjes.
 - Testet me të dhëna sintetike në projekt testues; jo në prodhim.
