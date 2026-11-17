@@ -711,12 +711,12 @@ function isDropPosition(p){
 let selectedFinanceMonth=new Date().toISOString().slice(0,7);
 function setFinanceMonth(value){if(/^\d{4}-\d{2}$/.test(value)){selectedFinanceMonth=value;render()}}
 
-let financeSection="contracts";
+let financeSection="overview";
 async function renderFinanceManagement(){
  if(!admin()){$("view").innerHTML=msg("Vetëm administratori ka qasje.","error");return}
  const v=$("view"),eur=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"}),today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"}),month=today.slice(0,7);
  v.innerHTML=shell("Financat","Kontratat, shpenzimet operative dhe pagat — të ndara.",'<button id="finRefresh">↻ Rifresko</button>')+
- '<div class="row" style="gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" data-fin-tab="contracts">Kontratat</button><button type="button" data-fin-tab="expenses">Shpenzimet operative</button><button type="button" data-fin-tab="payroll">Pagat mujore</button><button type="button" data-fin-tab="interventions">Financat e intervenimeve</button></div><div id="finBody"></div>';
+ '<div class="row" style="gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" data-fin-tab="overview">Përmbledhja financiare</button><button type="button" data-fin-tab="contracts">Kontratat</button><button type="button" data-fin-tab="expenses">Shpenzimet operative</button><button type="button" data-fin-tab="payroll">Pagat mujore</button><button type="button" data-fin-tab="interventions">Financat e intervenimeve</button></div><div id="finBody"></div>';
  const root=$("finBody");
  $("finRefresh").onclick=()=>renderFinanceManagement();
  v.querySelectorAll("[data-fin-tab]").forEach(b=>{b.classList.toggle("primary",b.dataset.finTab===financeSection);b.onclick=()=>{financeSection=b.dataset.finTab;renderFinanceManagement()}});
@@ -737,7 +737,42 @@ async function renderFinanceManagement(){
  const opts=activeProjects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("");
  const workers=cache.profiles.filter(p=>p.role==="worker"&&p.is_active!==false).map(p=>'<option value="'+esc(p.id)+'">'+esc(workerName(p.id))+'</option>').join("");
  const tabs=v.querySelectorAll("[data-fin-tab]");tabs.forEach(b=>b.classList.toggle("primary",b.dataset.finTab===financeSection));
- if(financeSection==="contracts"){
+ if(financeSection==="overview"){
+  const contractResult=await db.from("evo_contracts").select("*").eq("contract_code","TK-LOT4-FERIZAJ").maybeSingle();
+  if(contractResult.error){root.innerHTML=msg("Kontrata nuk u lexua: "+contractResult.error.message,"error");return}
+  const contract=contractResult.data;
+  const approved=cache.reports.filter(r=>r.status==="approved");
+  const approvedIds=new Set(approved.map(r=>r.id));
+  const approvedItems=cache.items.filter(x=>approvedIds.has(x.report_id));
+  const priced=approvedItems.filter(x=>x.unit_price!==null&&Number.isFinite(Number(x.unit_price)));
+  const unpriced=approvedItems.filter(x=>x.unit_price===null||!Number.isFinite(Number(x.unit_price)));
+  const workTotal=priced.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0);
+  const interventionTotal=interventionFinance.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
+  const expenseTotal=expenses.reduce((sum,x)=>sum+Number(x.amount||0),0);
+  const payrollTotal=payroll.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
+  const payrollPaid=payroll.reduce((sum,x)=>sum+Number(x.paid_amount||0),0);
+  const paidTotal=payments.reduce((sum,x)=>sum+Number(x.amount||0),0);
+  const linked=contract?cache.projects.filter(p=>p.contract_id===contract.id):[];
+  const projectRows=linked.map(p=>{
+   const reps=approved.filter(r=>r.project_id===p.id),ids=new Set(reps.map(r=>r.id));
+   const its=approvedItems.filter(x=>ids.has(x.report_id));
+   const known=its.filter(x=>x.unit_price!==null&&Number.isFinite(Number(x.unit_price)));
+   const unknown=its.length-known.length;
+   const amount=known.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0);
+   return '<tr><td>'+esc(p.name)+'</td><td>'+reps.length+'</td><td>'+its.length+'</td><td>'+unknown+'</td><td>'+eur(amount)+'</td></tr>';
+  }).join("");
+  root.innerHTML='<div class="grid">'+
+   stat("Kontrata Telekom",eur(contract?.contract_total_gross||0),"Vlera e kontratës kryesore")+
+   stat("Raporte pune të aprovuara",String(approved.length),"Të gjitha projektet")+
+   stat("Realizim me çmim të regjistruar",eur(workTotal),priced.length+" pozicione me çmim")+
+   stat("Pozicione pa çmim",String(unpriced.length),"Nuk llogariten derisa të verifikohen")+
+   stat("Intervenime të mbyllura",eur(interventionTotal),interventionFinance.length+" raporte financiare")+
+   stat("Shpenzime operative",eur(expenseTotal),"Regjistri i shpenzimeve")+
+   stat("Paga të papaguara",eur(payrollTotal-payrollPaid),"Paga totale minus pagesat")+
+   stat("Pagesa të pranuara",eur(paidTotal),"Pagesat e regjistruara për projekte")+
+   '</div><section class="card"><h3>Gjendja sipas projekteve të kontratës</h3><p class="small muted">Vlera e realizimit përfshin vetëm pozicionet e aprovuara që kanë çmim të ruajtur. Pozicionet pa çmim shfaqen veçmas dhe nuk vlerësohen me hamendje.</p><div class="tablewrap"><table><thead><tr><th>Projekti</th><th>Raporte</th><th>Pozicione</th><th>Pa çmim</th><th>Vlera e njohur</th></tr></thead><tbody>'+projectRows+'</tbody></table></div></section>'+
+   '<section class="card"><h3>Përmbledhja e llogaritjes</h3><p>Realizimi i punëve me çmime të ruajtura: <b>'+eur(workTotal)+'</b></p><p>Financat e intervenimeve: <b>'+eur(interventionTotal)+'</b></p><p>Shpenzimet operative të regjistruara: <b>'+eur(expenseTotal)+'</b></p><p>Pagat e papaguara: <b>'+eur(payrollTotal-payrollPaid)+'</b></p><p class="small muted">Këto kategori mbahen të ndara për të mos numëruar dy herë të njëjtën punë. Realizimi i kontratës do të plotësohet kur pozicionet pa çmim të lidhen saktë me listën zyrtare të kontratës.</p></section>';
+ }else if(financeSection==="contracts"){
   const [contractResult,itemResult]=await Promise.all([
    db.from("evo_contracts").select("*").eq("contract_code","TK-LOT4-FERIZAJ").maybeSingle(),
    db.from("evo_contract_items").select("*").eq("contract_id","b97a7973-c01f-41d0-a372-0d261b4022b3").order("item_code")
