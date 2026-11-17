@@ -1202,6 +1202,8 @@ function dashboardProjectsHtml(){
  const reports=cache.reports||[],items=cache.items||[];
  const euro=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"});
  let totalApprovedValue=0,totalApprovedReports=0,totalPendingReports=0,totalUnpriced=0;
+ const unpricedDetails=[];
+ const positionById=new Map((cache.positions||[]).map(p=>[p.id,p]));
  const cards=projects.map(project=>{
   const projectReports=reports.filter(r=>r.project_id===project.id);
   const approved=projectReports.filter(r=>r.status==="approved");
@@ -1211,7 +1213,12 @@ function dashboardProjectsHtml(){
   for(const item of items){
    if(!approvedIds.has(item.report_id))continue;
    const quantity=Number(item.quantity),price=item.unit_price==null?NaN:Number(item.unit_price);
-   if(!Number.isFinite(quantity)||!Number.isFinite(price)){unpriced++;continue;}
+   if(!Number.isFinite(quantity)||!Number.isFinite(price)){
+    unpriced++;
+    const report=projectReports.find(r=>r.id===item.report_id),position=positionById.get(item.position_id);
+    unpricedDetails.push({project:project.name||"Projekt pa emër",date:report?.report_date||report?.created_at||"",position:position?.name||item.description||"Pozicion pa përshkrim",quantity:item.quantity,unit:item.unit||position?.unit||""});
+    continue;
+   }
    value+=quantity*price;pricedLines++;
   }
   totalApprovedValue+=value;totalApprovedReports+=approved.length;totalPendingReports+=pending.length;totalUnpriced+=unpriced;
@@ -1236,7 +1243,7 @@ function dashboardProjectsHtml(){
   stat("Raporte në pritje",String(totalPendingReports),"Kërkojnë verifikim")+
   stat("Vlera e punimeve",euro(totalApprovedValue),"Vetëm pozicionet me çmim historik")+
  '</div>'+
- (totalUnpriced?'<div class="notice" style="margin-top:12px">Kujdes: '+totalUnpriced+' pozicione të aprovuara nuk kanë çmim historik dhe nuk përfshihen në totalin financiar.</div>':"")+
+ (totalUnpriced?'<div class="notice" style="margin-top:12px"><b>Kujdes: '+totalUnpriced+' pozicione të aprovuara nuk kanë çmim historik.</b><div class="small" style="margin-top:6px">Këto rreshta nuk përfshihen në totalin financiar. Çmimet nuk ndryshohen automatikisht.</div><div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>Projekti</th><th>Data</th><th>Pozicioni</th><th>Sasia</th></tr></thead><tbody>'+unpricedDetails.map(x=>'<tr><td>'+esc(x.project)+'</td><td>'+esc(String(x.date).slice(0,10))+'</td><td>'+esc(x.position)+'</td><td>'+esc(String(x.quantity))+' '+esc(x.unit)+'</td></tr>').join("")+'</tbody></table></div></div>':"")+
  '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;margin-top:14px">'+(cards||empty("Nuk ka projekte të regjistruara."))+'</div>'+
  '<p class="small muted" style="margin:12px 0 0">Kjo përmbledhje nuk është bilanci i kontratës. TVSH-ja, pagesat e pranuara, shpenzimet operative dhe pagat nuk përfshihen.</p></section>';
 }
