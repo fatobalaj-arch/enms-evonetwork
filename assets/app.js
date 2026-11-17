@@ -1223,9 +1223,20 @@ async function reviewProjectTextReport(id,status){
 }
 window.reviewProjectTextReport=reviewProjectTextReport;
 async function renderProjectTextReports(projectId,root){
+ if(!root.dataset.textReportReviewBound){
+  root.dataset.textReportReviewBound="true";
+  root.addEventListener("click",event=>{
+   const button=event.target.closest("[data-review-report]");
+   if(button&&root.contains(button))reviewProjectTextReport(button.dataset.reviewReport,button.dataset.reviewStatus);
+  });
+ }
  const {data,error}=await db.from("evo_project_text_reports").select("*").eq("project_id",projectId).order("work_date",{ascending:false}).order("created_at",{ascending:false}).limit(250);if(error)throw error;
  const reports=data||[],statusLabel={submitted:"Në pritje",reviewed:"Në shqyrtim",approved:"Aprovuar",returned:"Kthyer për korrigjim"};
- const html=reports.map(r=>{const w=cache.profiles.find(x=>x.id===r.worker_id);return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(r.work_date)+'</b><span class="pill">'+esc(statusLabel[r.status]||r.status)+'</span></div><div class="small muted">'+esc(w?.full_name||w?.email||"Punëtor")+(r.location?' · '+esc(r.location):"")+'</div><p style="white-space:pre-wrap">'+esc(r.description)+'</p>'+(r.review_note?'<p class="small muted">Shënim: '+esc(r.review_note)+'</p>':"")+(admin()&&r.status!=="approved"?'<div class="row"><button type="button" onclick="reviewProjectTextReport(\\''+r.id+'\\',\\'approved\\')">Analizo dhe aprovo</button> <button type="button" onclick="reviewProjectTextReport(\\''+r.id+'\\',\\'returned\\')">Kthe për korrigjim</button></div>':"")+'</article>'}).join("");
+ const html=reports.map(r=>{
+  const w=cache.profiles.find(x=>x.id===r.worker_id);
+  const actions=admin()&&r.status!=="approved"?'<div class="row"><button type="button" data-review-report="'+esc(r.id)+'" data-review-status="approved">Analizo dhe aprovo</button> <button type="button" data-review-report="'+esc(r.id)+'" data-review-status="returned">Kthe për korrigjim</button></div>':"";
+  return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(r.work_date)+'</b><span class="pill">'+esc(statusLabel[r.status]||r.status)+'</span></div><div class="small muted">'+esc(w?.full_name||w?.email||"Punëtor")+(r.location?' · '+esc(r.location):"")+'</div><p style="white-space:pre-wrap">'+esc(r.description)+'</p>'+(r.review_note?'<p class="small muted">Shënim: '+esc(r.review_note)+'</p>':"")+actions+'</article>';
+ }).join("");
  root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Raportet me përshkrim të lirë</h3><p class="small muted">Raportet e këtij projekti. Çmimet shfaqen vetëm në panelin e administratorit.</p>'+(html||'<p class="muted">Nuk ka ende raporte me përshkrim të lirë.</p>')+'</section>');
 }
 async function editProjectPosition(id){
