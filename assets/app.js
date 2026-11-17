@@ -1821,7 +1821,7 @@ async function readEvoReportQueue(){
    // The legacy localStorage key is scoped to the signed-in user, so its
    // entries can safely inherit that owner while migrating into IndexedDB.
    legacy=legacy.map(entry=>({...entry,queued_by_user_id:entry.queued_by_user_id||legacyOwnerId}));
-   await saveEvoReportQueue([...records,...legacy]);
+   await saveEvoReportQueue([...records,...legacy],legacyOwnerId);
    try{if(legacyQueueKey)localStorage.removeItem(legacyQueueKey)}catch(_){}
    return await readEvoReportQueue();
   }
@@ -1831,8 +1831,8 @@ async function readEvoReportQueue(){
   try{const q=JSON.parse(legacyQueueKey?localStorage.getItem(legacyQueueKey)||"[]":"[]");return Array.isArray(q)?q.map(entry=>({...entry,queued_by_user_id:entry.queued_by_user_id||legacyOwnerId})):[]}catch(_){return[]}
  }
 }
-async function saveEvoReportQueue(q){
- const ownerId=session?.user?.id||null;
+async function saveEvoReportQueue(q,queueOwnerId=session?.user?.id||null){
+ const ownerId=queueOwnerId;
  const ownerQueueKey=ownerId?"evo_pending_reports_v1:"+ownerId:null;
  try{
   const database=await openEvoQueueDb();
@@ -1842,7 +1842,7 @@ async function saveEvoReportQueue(q){
    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Ruajtja lokale u ndërpre"));
   });
   database.close();
-  try{localStorage.removeItem(evoReportQueueKey())}catch(_){}
+  try{if(ownerQueueKey)localStorage.removeItem(ownerQueueKey)}catch(_){}
  }catch(error){
   console.error("[EVO offline queue storage]",error);
   try{if(ownerQueueKey)localStorage.setItem(ownerQueueKey,JSON.stringify(q.filter(entry=>entry.queued_by_user_id===ownerId)))}
@@ -1857,15 +1857,16 @@ async function enqueueEvoReport(payload){
  if(!q.some(x=>x.client_submission_id===payload.client_submission_id&&x.queued_by_user_id===ownerId)){
   let draftSavedAt=null;try{draftSavedAt=JSON.parse(localStorage.getItem("evo_work_report_draft_v1:"+ownerId)||"null")?.saved_at||null}catch(_){}
   q.push({client_submission_id:payload.client_submission_id,payload,queued_by_user_id:ownerId,draft_saved_at:draftSavedAt,queued_at:new Date().toISOString()});
-  await saveEvoReportQueue(q);
+  await saveEvoReportQueue(q,ownerId);
  }
 }
 async function flushEvoReportQueue(){
- if(!session?.user?.id||!navigator.onLine||window.__evoQueueSyncing)return;
+ const ownerId=session?.user?.id;
+ if(!ownerId||!navigator.onLine||window.__evoQueueSyncing)return;
  window.__evoQueueSyncing=true;
  try{
   const allQueued=await readEvoReportQueue();
-  const ownerId=session.user.id;
+  if(session?.user?.id!==ownerId)return;
   const q=allQueued.filter(entry=>entry.queued_by_user_id===ownerId);
   const unassigned=allQueued.filter(entry=>!entry.queued_by_user_id);
   if(unassigned.length&&page==="reports"){
@@ -1880,7 +1881,7 @@ async function flushEvoReportQueue(){
     const response=await fetch("/api/reports",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify(entry.payload)});
     const raw=await response.text();let result={};try{result=raw?JSON.parse(raw):{}}catch(_){}
     if(!response.ok||!result.ok||!result.report_id){console.warn("[EVO offline queue] Sinkronizimi u ndal; raporti mbetet në radhë.",response.status,result.error||"Pa konfirmim");break}
-    const left=(await readEvoReportQueue()).filter(x=>!(x.client_submission_id===entry.client_submission_id&&x.queued_by_user_id===ownerId));await saveEvoReportQueue(left);
+    const left=(await readEvoReportQueue()).filter(x=>!(x.client_submission_id===entry.client_submission_id&&x.queued_by_user_id===ownerId));await saveEvoReportQueue(left,ownerId);
     try{const draftKey="evo_work_report_draft_v1:"+ownerId;const currentDraft=JSON.parse(localStorage.getItem(draftKey)||"null");if(entry.draft_saved_at&&currentDraft?.saved_at===entry.draft_saved_at)localStorage.removeItem(draftKey)}catch(_){}
     sent++;
    }catch(error){console.warn("[EVO offline queue] Lidhja u ndërpre; raporti mbetet në radhë.",error);break}
