@@ -110,7 +110,6 @@ drop trigger if exists trg_evo_sync_installation_billing on public.evo_installat
 create trigger trg_evo_sync_installation_billing
 after insert or update of status on public.evo_installations
 for each row
-when (tg_op = 'INSERT' or old.status is distinct from new.status)
 execute function public.evo_sync_installation_billing();
 
 -- Backfill already-completed installations exactly once. Price and description are snapshotted.
