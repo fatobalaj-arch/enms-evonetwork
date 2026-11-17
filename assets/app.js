@@ -1321,11 +1321,11 @@ async function exportProjectCollation(projectId){
  }
  function projectTable(){
  if(!cache.projects.length)return empty("Nuk ka projekte të regjistruara.");
- const sorted=[...cache.projects].filter(x=>x.status!=="archived").sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"sq"));
- const active=sorted.filter(x=>x.status==="active");
- const inactive=sorted.filter(x=>x.status!=="active");
- const card=x=>'<div class="card" style="margin:0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="margin:0 0 8px">'+esc(x.name||"Projekt pa emër")+'</h3><div class="small muted">'+esc(x.client_name||"Pa klient të caktuar")+'</div></div>'+pill(x.status||"active")+'</div><div class="row" style="margin-top:12px;gap:18px"><div><div class="small muted">Lokacioni</div><b>'+esc(x.location||"—")+'</b></div><div><div class="small muted">Krijuar</div><b>'+esc(x.created_at?new Date(x.created_at).toLocaleDateString("sq-AL"):"—")+'</b></div></div>'+(x.description?'<p class="small muted" style="margin:12px 0 0">'+esc(x.description)+'</p>':"")+(admin()?'<button class="primary" onclick="openProjectWork(&quot;'+x.id+'&quot;)">Pozicionet / Realizimet</button>':"")+(admin()?'<div class="row" style="margin-top:14px;flex-wrap:wrap"><button onclick="formProject(\''+x.id+'\')">Ndrysho</button><button onclick="toggleProject(\''+x.id+'\','+(x.status!=="active"?"true":"false")+')">'+(x.status==="active"?"Pezullo":"Aktivizo")+'</button><button onclick="deleteProject(\''+x.id+'\')">Fshij</button></div>':"")+'</div>';
- return '<div class="row" style="margin-bottom:14px"><span class="pill green">Aktive: '+active.length+'</span><span class="pill">Joaktive: '+inactive.length+'</span><span class="small muted">Gjithsej: '+sorted.length+'</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px">'+active.map(card).join("")+'</div>'+(inactive.length?'<h3 style="margin-top:22px">Projektet joaktive</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px">'+inactive.map(card).join("")+'</div>':"");
+ const sorted=[...cache.projects].filter(x=>x.status!=="archived").sort((a,b)=>Number(a.project_number||999999)-Number(b.project_number||999999));
+ const active=sorted.filter(x=>x.status==="active"),inactive=sorted.filter(x=>x.status!=="active");
+ const date=v=>v?new Date(v).toLocaleDateString("sq-AL"):"—";
+ const card=x=>'<div class="card" style="margin:0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="margin:0 0 8px">#'+esc(x.project_number??"—")+' · '+esc(x.name||"Projekt pa emër")+'</h3><div class="small muted">'+esc(x.client_name||"Pa klient të caktuar")+'</div></div>'+pill(x.status||"active")+'</div><div class="row" style="margin-top:12px;gap:18px;flex-wrap:wrap"><div><div class="small muted">Lokacioni</div><b>'+esc(x.location||"—")+'</b></div><div><div class="small muted">Hapur më</div><b>'+date(x.opened_at||x.created_at)+'</b></div>'+(x.closed_at?'<div><div class="small muted">Mbyllur më</div><b>'+date(x.closed_at)+'</b></div>':"")+'</div>'+(x.description?'<p class="small muted" style="margin:12px 0 0">'+esc(x.description)+'</p>':"")+(admin()?'<button class="primary" onclick="openProjectWork(&quot;'+x.id+'&quot;)">Pozicionet / Realizimet</button>':"")+(admin()?'<div class="row" style="margin-top:14px;flex-wrap:wrap"><button onclick="formProject(\''+x.id+'\')">Ndrysho</button>'+(x.status==="completed"?'<button class="primary" onclick="reopenProject(\''+x.id+'\')">Rihap projektin</button>':(x.status==="active"||x.status==="paused"?'<button class="danger" onclick="closeProject(\''+x.id+'\')">Mbyll projektin</button>':""))+'<button onclick="deleteProject(\''+x.id+'\')">Fshij</button></div>':"")+'</div>';
+ return '<div class="row" style="margin-bottom:14px"><span class="pill green">Aktive: '+active.length+'</span><span class="pill">Joaktive / të mbyllura: '+inactive.length+'</span><span class="small muted">Gjithsej: '+sorted.length+'</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px">'+active.map(card).join("")+'</div>'+(inactive.length?'<h3 style="margin-top:22px">Projektet joaktive / të mbyllura</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px">'+inactive.map(card).join("")+'</div>':"");
 }
 async function loadLot4Catalog(){
  const root=$("lot4CatalogBody");if(!root)return;
@@ -1534,6 +1534,20 @@ function formProject(projectId=null){
   }catch(error){alert("Projekti nuk u ruajt: "+(error?.message||"Gabim i panjohur."))}
   finally{if(button.isConnected){button.disabled=false;button.textContent=project?"Ruaj ndryshimet":"Ruaj projektin"}}
  };
+}
+async function closeProject(id){
+ const project=cache.projects.find(p=>p.id===id);if(!project)return;
+ if(!confirm("A dëshiron ta mbyllësh projektin “"+project.name+"”? Raportet e reja ndalohen. Historiku, numri rendor dhe çmimet ruhen."))return;
+ const {data,error}=await db.from("projects").update({status:"completed"}).eq("id",id).select("id,closed_at").maybeSingle();
+ if(error||!data){alert("Projekti nuk u mbyll: "+(error?.message||"Ndryshimi nuk u konfirmua."));return}
+ await refresh();go("projects");alert("Projekti u mbyll. Historiku u ruajt.");
+}
+async function reopenProject(id){
+ const project=cache.projects.find(p=>p.id===id);if(!project)return;
+ if(!confirm("A dëshiron ta rihapësh projektin “"+project.name+"”? Numri rendor dhe historiku ruhen."))return;
+ const {data,error}=await db.from("projects").update({status:"active"}).eq("id",id).select("id").maybeSingle();
+ if(error||!data){alert("Projekti nuk u rihap: "+(error?.message||"Ndryshimi nuk u konfirmua."));return}
+ await refresh();go("projects");
 }
 async function toggleProject(id,active){
  const {error}=await db.from("projects").update({status:active?"active":"paused"}).eq("id",id);
