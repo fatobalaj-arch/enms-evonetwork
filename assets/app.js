@@ -11,49 +11,12 @@ window.evoLoginNow=()=>{
  form.requestSubmit();
 };
 const bootEvoApp=()=>{
- // EVO automatic PWA updates:
- // - check immediately on app launch
- // - check again whenever an installed app returns to the foreground
- // - while the app stays open, re-check every 5 minutes
- // - activate the new worker silently without forcing an app reload
+ // Register the service worker for offline support and push notifications.
+ // Version checks are not polled by the app; updates are picked up on a normal
+ // user-initiated app load, without background refresh timers.
  if("serviceWorker" in navigator){
-  const registerEvoUpdates=async()=>{
-   try{
-    // Register updates in the background, but never force-reload the app.
-    // A service-worker controller change must not close the worker's current screen
-    // or interrupt an installation form; new assets are used on the next user navigation.
-    const registration=await navigator.serviceWorker.register("/public-sw.js",{scope:"/",updateViaCache:"none"});
-    let checking=false;
-    const activateUpdate=()=>{
-     if(registration.waiting)registration.waiting.postMessage({type:"EVO_SKIP_WAITING"});
-    };
-    registration.addEventListener("updatefound",()=>{
-     const installing=registration.installing;
-     if(!installing)return;
-     installing.addEventListener("statechange",()=>{
-      if(installing.state==="installed"&&navigator.serviceWorker.controller)activateUpdate();
-     });
-    });
-    const checkForEvoUpdate=async()=>{
-     if(checking||document.visibilityState==="hidden")return;
-     checking=true;
-     try{
-      await registration.update();
-      activateUpdate();
-     }catch(error){
-      console.warn("[EVO auto-update] Kontrolli i versionit dështoi; aplikacioni vazhdon normalisht.",error);
-     }finally{checking=false;}
-    };
-    activateUpdate();
-    await checkForEvoUpdate();
-    window.addEventListener("focus",checkForEvoUpdate);
-    document.addEventListener("visibilitychange",()=>{
-     if(document.visibilityState==="visible")checkForEvoUpdate();
-    });
-    window.setInterval(checkForEvoUpdate,5*60*1000);
-   }catch(error){console.warn("[EVO auto-update] Regjistrimi i përditësimit dështoi; aplikacioni vazhdon normalisht.",error);}
-  };
-  registerEvoUpdates();
+  navigator.serviceWorker.register("/public-sw.js",{scope:"/",updateViaCache:"none"})
+   .catch(error=>console.warn("[EVO SW] Regjistrimi dështoi; aplikacioni vazhdon normalisht.",error));
  }
 
  // Keep the login screen visible while the authentication library loads.
@@ -221,12 +184,10 @@ async function directorNoticeApi(payload){
  if(!response.ok)throw new Error(result.error||"Veprimi me njoftimin dështoi.");
  return result;
 }
-let directorNoticeTimer=null;
 async function loadDirectorNotices(force=false){
  const root=$("directorNoticesPanel");if(!root)return;
  // Mos e rindërto panelin gjatë shkrimit: ruaje formularin dhe draftin aktual.
  if(!force&&$("directorNoticeCreate"))return;
- if(!directorNoticeTimer)directorNoticeTimer=setInterval(()=>{if(page==="dashboard"&&$("directorNoticesPanel"))loadDirectorNotices()},30000);
  if(!root.dataset.noticeBound){
   root.dataset.noticeBound="true";
   root.addEventListener("click",event=>{
@@ -405,10 +366,7 @@ function interventionItemRow(options){
 }
 function workerPriorityPanelHtml(){return dashboardInterventionsHtml();}
 function installationStatus(s){return ({available:"E lirë",claimed:"E marrë",in_progress:"Në proces",completed:"E kryer",not_possible:"S’bëhet instalimi"}[s]||s)}
-let installationRefreshTimer=null;
 function renderInstallations(){
- if(installationRefreshTimer)clearInterval(installationRefreshTimer);
- installationRefreshTimer=setInterval(()=>{const form=$("installationForm");const draftOpen=page==="installations"&&!!form&&form.children.length>0;if(page==="installations"&&!draftOpen)refresh().catch(e=>console.error("[EVO installations auto-refresh]",e))},30000);
  const v=$("view"),a=admin();
  v.innerHTML=shell("Instalimet",a?"Listat ditore të Telekomit dhe instalimet shtesë.":"Zgjedh një instalim të lirë dhe raporto realizimin.",'<div class="row"><button type="button" id="refreshInstallationsBtn">↻ Rifresko instalimet</button>'+(a?'<button id="newInstallationBtn" class="primary" type="button">+ Listë / shtesë e re</button>':"")+'</div>')+(cache.installationError?msg(cache.installationError,"error"):"")+(a?'<div id="installationForm"></div><div class="card"><h3>Listat e publikuara dhe draftet</h3><div id="installationBatches"></div></div>':"")+'<div class="card"><h3>'+(a?"Të gjitha porositë":"Instalimet e lira dhe të miat")+'</h3><div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(150px,1fr);gap:10px"><div class="field"><label for="installationSearch">Kërko klientin / OTT / modemin / telefonin</label><input id="installationSearch" type="search" placeholder="Shkruaj emër, telefon, kod OTT, modem ose adresë..." autocomplete="off"></div><div class="field"><label for="installationStatusFilter">Filtro sipas statusit</label><select id="installationStatusFilter"><option value="all">Të gjitha statuset</option><option value="available">Të lira</option><option value="claimed">Të marra</option><option value="in_progress">Në proces</option><option value="completed">Të kryera</option><option value="not_possible">S’bëhet instalimi</option></select></div></div><div id="installationCounters" class="small muted" style="margin:8px 0"></div><div id="installationCards"></div></div>';
  const refreshInstallationsBtn=$("refreshInstallationsBtn");if(refreshInstallationsBtn)refreshInstallationsBtn.addEventListener("click",async()=>{refreshInstallationsBtn.disabled=true;refreshInstallationsBtn.textContent="Duke rifreskuar…";try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationError=null;renderInstallations()}catch(error){cache.installationError=error.message||"Nuk u rifreskuan instalimet.";renderInstallations()}finally{const b=$("refreshInstallationsBtn");if(b){b.disabled=false;b.textContent="↻ Rifresko instalimet"}}});
@@ -680,26 +638,7 @@ async function addInstallEntry(id){const description=prompt("Materiali / puna / 
 async function reopenInstall(id){if(!confirm("Riktheje instalimin në listën e lirë?"))return;try{await installationApi({action:"reopen",installation_id:id});await refresh();go("installations")}catch(e){alert(e.message)}}
 async function releaseInstall(id){if(!admin())return;if(!confirm("Liroje këtë instalim dhe ktheje te lista e lirë për të gjithë punëtorët? Punëtori aktual hiqet nga caktimi, ndërsa historiku ruhet."))return;try{await installationApi({action:"release",installation_id:id,note:"Drejtori e liroi instalimin nga paneli i instalimeve."});await refresh();go("installations");alert("Instalimi u lirua dhe është përsëri i disponueshëm.")}catch(e){alert(e.message||"Instalimi nuk u lirua.")}}
 
-let priorityTaskRefreshTimer=null;
-function ensurePriorityTaskAutoRefresh(){
- if(priorityTaskRefreshTimer)clearInterval(priorityTaskRefreshTimer);
- priorityTaskRefreshTimer=setInterval(async()=>{
-  if(!session?.user||!(page==="priorities"||(page==="dashboard"&&!admin())))return;
-  try{
-   const result=await priorityApi({action:"list"});
-   cache.priorityTasks=result.tasks||[];
-   cache.priorityUpdates=result.updates||[];
-   cache.priorityWorkers=result.workers||[];
-   cache.priorityError=null;
-   if(page==="priorities")renderPriorityTasks();else render();
-  }catch(error){
-   cache.priorityError=error?.message||"Nuk u rifreskuan ndërhyrjet.";
-   console.error("[EVO priority auto-refresh]",error);
-  }
- },20000);
-}
 function renderPriorityTasks(){
- ensurePriorityTaskAutoRefresh();
  const v=$("view"),adminMode=admin();
  const visibleTasks=[...(cache.priorityTasks||[])].sort((a,b)=>Number(!!a.is_active)===Number(!!b.is_active)?String(b.due_date||"").localeCompare(String(a.due_date||"")):Number(!!b.is_active)-Number(!!a.is_active));
  const action=adminMode?'<button class="primary" type="button" onclick="showPriorityTaskForm()">+ Cakto intervenim</button>':"";
