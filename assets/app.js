@@ -734,7 +734,7 @@ async function renderProjectKolaudim(root,eur){
   const projectId=projectSelect.value,project=cache.projects.find(p=>p.id===projectId);
   try{
    const contractId=project?.contract_id||"b97a7973-c01f-41d0-a372-0d261b4022b3";
-   const [wr,wi,gp,gi,wp,ci,ib,ins,pwe,ppos]=await Promise.all([
+   const [wr,wi,gp,gi,wp,ci,ib,ins,pwe,ppos,cm]=await Promise.all([
     db.from("work_reports").select("*").eq("project_id",projectId).eq("status","approved"),
     db.from("work_report_items").select("*"),
     db.from("evo_gpon_reports").select("*").eq("project_id",projectId).eq("status","approved"),
@@ -744,9 +744,10 @@ async function renderProjectKolaudim(root,eur){
     db.from("evo_installation_batches").select("*").eq("project_id",projectId),
     db.from("evo_installations").select("*"),
     db.from("project_work_entries").select("*").eq("project_id",projectId),
-    db.from("project_positions").select("id,name,unit,code").eq("project_id",projectId)
+    db.from("project_positions").select("id,name,unit,code").eq("project_id",projectId),
+    db.from("evo_project_closeout_mappings").select("*").eq("project_id",projectId)
    ]);
-   const err=[wr,wi,gp,gi,wp,ci,ib,ins,pwe,ppos].find(x=>x.error);if(err)throw err.error;
+   const err=[wr,wi,gp,gi,wp,ci,ib,ins,pwe,ppos,cm].find(x=>x.error);if(err)throw err.error;
    const reports=wr.data||[],reportIds=new Set(reports.map(x=>x.id)),gponReports=gp.data||[],gponIds=new Set(gponReports.map(x=>x.id));
    const gponItems=(gi.data||[]).filter(x=>gponIds.has(x.report_id));
    const projectEntries=pwe.data||[],projectPositionMap=new Map((ppos.data||[]).map(x=>[x.id,x]));
@@ -769,7 +770,8 @@ async function renderProjectKolaudim(root,eur){
    const contractItems=ci.data||[];
    const exactMatch=row=>contractItems.find(c=>kolaudNormalize(c.description)===kolaudNormalize(row.name)&&kolaudUnit(c.unit)===kolaudUnit(row.unit))
      ||contractItems.find(c=>kolaudNormalize(c.position_no)===kolaudNormalize(row.name)&&kolaudUnit(c.unit)===kolaudUnit(row.unit));
-   rows.forEach(r=>{r.match=exactMatch(r)?.id||""});
+   const savedMappings=new Map((cm.data||[]).map(x=>[x.source_key,x]));
+   rows.forEach(r=>{const saved=savedMappings.get(r.key);r.match=saved?.contract_item_id||exactMatch(r)?.id||"";r.isExtra=!!saved?.is_extra});
    const opts='<option value="">— Pozicion shtesë / pa lidhje —</option>'+contractItems.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.item_code+' · '+c.description.slice(0,135)+' · '+c.unit+' · '+Number(c.unit_price).toFixed(4)+' €')+'</option>').join("");
    const unknown=rows.filter(r=>r.price===null||r.price==="CONFLICT").length,extras=rows.filter(r=>!r.match).length;
    out.innerHTML='<div class="grid">'+
@@ -781,7 +783,7 @@ async function renderProjectKolaudim(root,eur){
     stat("Pa lidhje automatike",String(extras),"Duhet zgjedhur pozicioni ose shtesë")+
     '</div><div class="notice">Pozicionet nga burime të ndryshme bashkohen vetëm kur përshkrimi dhe njësia përputhen. Rreshtat GPON ose të evidencës së projektit që kanë lidhje me raportin origjinal përjashtohen nga burimi tjetër për të shmangur numërimin dy herë. Intervenimet prioritare ende nuk kanë lidhje project_id në databazë; prandaj nuk futen në kolaudimin e projektit pa u lidhur me projektin e saktë.</div>'+
     '<section class="card"><h3>Pozicionet e realizuara – kontrolli para kolaudimit</h3><div class="tablewrap"><table><thead><tr><th>Pozicioni i realizuar</th><th>Njësia</th><th>Sasia</th><th>Burimi</th><th>Çmimi i ruajtur</th><th>Pozicioni i kontratës</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr><td><b>'+esc(r.name)+'</b></td><td>'+esc(r.unit)+'</td><td>'+r.quantity.toLocaleString("sq-AL")+'</td><td>'+esc([...new Set(r.sources)].join(", "))+'</td><td>'+(r.price==="CONFLICT"?"KONFLIKT":r.price===null?"Pa çmim":eur(r.price))+'</td><td><select data-kolaud-match="'+i+'" style="min-width:220px">'+opts+'</select></td></tr>').join("")+'</tbody></table></div><p class="small muted">Përshkrimet që nuk përputhen automatikisht nuk lidhen me hamendje. Zgjidh pozicionin përkatës të kontratës ose lëri si pozicione shtesë për verifikim.</p><button class="primary" type="button" id="kolaudExport">Përgatit Excel-in zyrtar</button></section>';
-   out.querySelectorAll("[data-kolaud-match]").forEach(sel=>{const row=rows[Number(sel.dataset.kolaudMatch)];sel.value=row.match||"";sel.addEventListener("change",()=>{row.match=sel.value})});
+   out.querySelectorAll("[data-kolaud-match]").forEach(sel=>{const row=rows[Number(sel.dataset.kolaudMatch)];sel.value=row.match||"";sel.addEventListener("change",async()=>{row.match=sel.value;row.isExtra=!sel.value;sel.disabled=true;try{const {error}=await db.from("evo_project_closeout_mappings").upsert({project_id:projectId,source_key:row.key,contract_item_id:sel.value||null,is_extra:!sel.value,updated_by:session.user.id,updated_at:new Date().toISOString()},{onConflict:"project_id,source_key"});if(error)throw error}catch(e){alert("Lidhja e pozicionit nuk u ruajt: "+(e.message||e))}finally{sel.disabled=false}})});
    $("kolaudExport").onclick=async()=>{
     const btn=$("kolaudExport");btn.disabled=true;
     try{
