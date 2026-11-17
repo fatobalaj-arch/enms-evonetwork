@@ -1202,10 +1202,43 @@ async function reviewProjectTextReport(id,status){
     const rows=parsed.map((x,i)=>({...x,report_id:id,line_no:i+1}));
     const {data:inserted,error:ins}=await db.from("evo_project_text_report_items").insert(rows).select("*");if(ins)throw ins;stored=inserted||[];
    }
-   const unresolved=stored.filter(x=>x.match_status!=="matched"||x.item_type==="unknown"||(x.item_type==="work"&&(x.approved_unit_price===null||x.approved_unit_price===undefined)));
+   let unresolved=stored.filter(x=>x.match_status!=="matched"||x.item_type==="unknown"||(x.item_type==="work"&&(x.approved_unit_price===null||x.approved_unit_price===undefined)));
+   for(const item of unresolved){
+    const d=norm(item.item_name),terms=d.split(" ").filter(x=>x.length>2);
+    let options=(positions||[]).filter(p=>{
+     const combined=norm(p.name)+" "+norm(p.category);
+     if(norm(p.unit)!==norm(item.unit))return false;
+     if(item.dimensions&&!combined.includes(norm(item.dimensions)))return false;
+     if(/fundore/.test(d))return /fundore/.test(combined);
+     if(/hallka/.test(d))return /hallka/.test(combined);
+     if(/fdb/.test(d))return /fdb/.test(combined);
+     if(/xhunt/.test(d))return /xhunt/.test(combined);
+     if(/spais|spajs|splais|splice/.test(d))return /spais|spajs|splais|splice/.test(combined);
+     if(/flet|flat/.test(d))return /flet|flat/.test(combined);
+     if(/adss/.test(d))return /adss/.test(combined);
+     return terms.length>0&&terms.filter(t=>combined.includes(t)).length>=Math.min(2,terms.length);
+    });
+    let chosen=options.length===1?options[0]:null;
+    if(options.length>1){
+     const choice=prompt("Raporti: "+item.source_text+"\\nZgjidh pozicionin e saktë (numrin):\\n"+options.slice(0,20).map((p,i)=>(i+1)+". "+p.name+" ["+p.unit+"]"+(priceMap.has(p.id)?" · "+priceMap.get(p.id)+" €":" · PA ÇMIM")).join("\\n"));
+     const n=Number(choice);if(Number.isInteger(n)&&n>=1&&n<=Math.min(20,options.length))chosen=options[n-1];
+    }
+    if(chosen){
+     const cat=norm(chosen.category),price=priceMap.get(chosen.id)??null;
+     let kind=/(material|kabllo|depo|pajisje|aksesore)/.test(cat)?"material":/(pune|ndertim|profesional|instalim|montim|spajsime)/.test(cat)?"work":"unknown";
+     if(kind==="unknown"){
+      const answer=prompt("Pozicioni: "+chosen.name+"\\nShkruaj 1 për PUNË (llogaritet në të ardhura) ose 2 për MATERIAL (nuk llogaritet si e ardhur).");
+      kind=answer==="1"?"work":answer==="2"?"material":"unknown";
+     }
+     await db.from("evo_project_text_report_items").update({matched_position_id:chosen.id,item_type:kind,match_status:"matched",approved_unit_price:price}).eq("id",item.id);
+    }
+   }
+   const {data:resolvedItems,error:resolvedError}=await db.from("evo_project_text_report_items").select("*").eq("report_id",id).order("line_no");if(resolvedError)throw resolvedError;
+   stored=resolvedItems||[];
+   unresolved=stored.filter(x=>x.match_status!=="matched"||x.item_type==="unknown"||(x.item_type==="work"&&(x.approved_unit_price===null||x.approved_unit_price===undefined)));
    if(unresolved.length){
     await db.from("evo_project_text_reports").update({status:"reviewed",reviewed_by:session.user.id,reviewed_at:new Date().toISOString(),review_note:"Kërkohet verifikim manual: "+unresolved.map(x=>x.source_text).join("; "),updated_at:new Date().toISOString()}).eq("id",id);
-    alert("Raporti u analizua, por nuk u aprovua. "+unresolved.length+" rreshta kërkojnë verifikim të pozicionit/kategorisë/çmimit. Nuk u llogaritën në financa.");return;
+    alert("Raporti u analizua, por nuk u aprovua. "+unresolved.length+" rreshta ende kërkojnë pozicion, kategori ose çmim të konfirmuar. Nuk u llogaritën në financa.");return;
    }
    for(const item of stored){
     const unitPrice=item.approved_unit_price;
