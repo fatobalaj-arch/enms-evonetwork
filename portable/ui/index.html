@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EVO Portable</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main class="shell">
+  <section class="panel">
+    <div class="mark">EVO</div>
+    <p class="eyebrow">EVONETWORK MANAGEMENT SYSTEM</p>
+    <h1>Hyr në EVO</h1>
+    <p class="muted">Versioni lokal për punë edhe pa internet.</p>
+    <form id="login-form">
+      <label for="identity">Emri i punëtorit ose emaili</label>
+      <input id="identity" name="identity" autocomplete="username" required>
+      <label for="password">Fjalëkalimi</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button type="submit">Hyr në sistem</button>
+    </form>
+    <p id="message" role="status" aria-live="polite"></p>
+    <p class="foot">Të dhënat lokale mbrohen në këtë pajisje.</p>
+  </section>
+</main>
+<script src="./renderer.js"></script>
+</body>
+</html>
