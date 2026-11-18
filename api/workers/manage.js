@@ -90,6 +90,10 @@ module.exports = async function handler(req, res) {
       if(!profile) return res.status(404).json({error:"Nuk ekziston profili për këtë llogari."});
       if(profile.is_active===false) return res.status(403).json({error:"Kjo llogari është çaktivizuar."});
       if(!["admin","worker"].includes(profile.role)) return res.status(403).json({error:"Roli i llogarisë nuk është i vlefshëm."});
+      if(profile.role==="worker"){
+        const safeProfile={id:profile.id,full_name:profile.full_name,role:profile.role,is_active:profile.is_active,phone:profile.phone,created_at:profile.created_at};
+        return res.status(200).json({profile:safeProfile});
+      }
       return res.status(200).json({profile});
     }
     if(!secret) return res.status(503).json({error:"Mungon çelësi server-side i Supabase në Vercel."});
