@@ -44,7 +44,7 @@ declare
   v_report_unit_key text;
   v_contract_unit_key text;
 begin
-  if not private.is_admin() and coalesce(auth.role(), '') <> 'service_role' then
+  if not private.is_admin() and coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
     new.unit_price := null;
     new.approved_unit_price := null;
     new.approved_quantity := null;
