@@ -100,8 +100,16 @@ function createLocalRepository(db, { deviceId }) {
       FROM evo_local_entities WHERE entity_type=? AND deleted_at IS NULL
       ORDER BY updated_at DESC LIMIT ?
     `).all(entityType, limit);
-    return actor.role === "worker" ? rows.map(row => ({ ...row, payload: stripPrivateFields(JSON.parse(row.payload_json)) })) :
-      rows.map(row => ({ ...row, payload: JSON.parse(row.payload_json) }));
+    const ownedReadTypes = new Set(["daily_reports", "report_items", "work_entries", "gpon_reports"]);
+    const visibleRows = actor.role === "worker" && ownedReadTypes.has(entityType)
+      ? rows.filter(row => {
+          const payload = JSON.parse(row.payload_json);
+          const owners = OWNER_FIELDS.map(key => payload?.[key]).filter(value => typeof value === "string" && value.length);
+          return owners.length > 0 && owners.every(owner => owner === actor.user_id);
+        })
+      : rows;
+    return actor.role === "worker" ? visibleRows.map(row => ({ ...row, payload: stripPrivateFields(JSON.parse(row.payload_json)) })) :
+      visibleRows.map(row => ({ ...row, payload: JSON.parse(row.payload_json) }));
   }
   function save(userId, entityType, entityId, payload, operation = "create", projectId = null) {
     const actor = resolveActor(userId);
