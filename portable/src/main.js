@@ -4,6 +4,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 const { openDatabase, closeDatabase } = require("./db");
 const { authenticateLocal } = require("./auth");
+const { importActivationBundle } = require("./activation");
 
 let mainWindow;
 let database;
@@ -45,8 +46,23 @@ function registerIpc() {
     dbReady: Boolean(database),
     encryptedStorageAvailable: safeStorage.isEncryptionAvailable()
   }));
+  ipcMain.handle("evo:activation-status", () => database.prepare("SELECT device_id, activation_id, expires_at, revoked_at FROM evo_device_activation LIMIT 1").get() || null);
+  ipcMain.handle("evo:import-activation", async () => {
+    if (!database) throw new Error("Databaza lokale nuk është gati.");
+    const result = await dialog.showOpenDialog(mainWindow, { title: "Zgjidh paketën e aktivizimit EVO", properties: ["openFile"], filters: [{ name: "EVO activation", extensions: ["evoactivation", "json"] }] });
+    if (result.canceled || !result.filePaths[0]) return { canceled: true };
+    const stat = fs.statSync(result.filePaths[0]);
+    if (stat.size > 1024 * 1024) throw new Error("Paketa e aktivizimit është tepër e madhe.");
+    const bundle = JSON.parse(fs.readFileSync(result.filePaths[0], "utf8"));
+    const publicKeyPath = path.join(process.resourcesPath || __dirname, "activation-public.pem");
+    const publicKey = fs.existsSync(publicKeyPath) ? fs.readFileSync(publicKeyPath, "utf8") : process.env.EVO_ACTIVATION_PUBLIC_KEY;
+    const imported = importActivationBundle(database, bundle, publicKey);
+    return { canceled: false, ...imported };
+  });
   ipcMain.handle("evo:login", async (_event, credentials) => {
     if (!database) throw new Error("Databaza lokale nuk është gati.");
+    const activation = database.prepare("SELECT expires_at, revoked_at FROM evo_device_activation LIMIT 1").get();
+    if (!activation || activation.revoked_at || (activation.expires_at && Date.parse(activation.expires_at) <= Date.now())) throw new Error("Pajisja nuk është e aktivizuar ose aktivizimi ka skaduar.");
     return authenticateLocal(database, credentials);
   });
   ipcMain.handle("evo:backup", async () => {
