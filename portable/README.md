@@ -15,10 +15,10 @@ Ky folder përmban implementimin e veçantë të aplikacionit Windows offline. N
 ## Statusi — jo gati për përdorim operativ
 Ky është prototip teknik i hyrjes dhe bazës së sigurisë, jo aplikacioni i plotë EVO. Ende nuk janë implementuar:
 - lidhja e çelësit publik real të administratorit/serverit për verifikimin e paketave (kodi i verifikimit dhe importit është implementuar, por çelësi zyrtar ende mungon);
-- menaxhimi i çelësit për USB që bartet mes PC-ve (DPAPI vetëm nuk e zgjidh këtë);
+- testimi praktik i databazës së enkriptuar dhe bartjes së saj në USB mes PC-ve të ndryshëm (mekanizmi i ri përdor çelës databaze të mbështjellë me Argon2id + AES-256-GCM dhe kërkon fjalëkalimin e njëjtë);
 - adapterët realë të projekteve, raporteve, instalimeve, intervenimeve, prioriteteve, materialeve, GPON dhe financave;
 - lidhja e radhës lokale me endpoint-et cloud server-side, testimi i ciklit real të sinkronizimit dhe zgjidhja e konflikteve në UI;
-- rezultatet e CI për testet e aktivizimit/sintaksës/sinkronizimit, testet Windows 10/11, build i verifikuar dhe prova e rikthimit të backup-it.
+- rezultatet e CI për testet e aktivizimit/sintaksës/sinkronizimit/çelësit USB, testet Windows 10/11, build i verifikuar dhe implementimi e prova e rikthimit të backup-it.
 
 Mos e përdor këtë prototip për punë reale dhe mos kopjo të dhëna Production në të.
 
@@ -47,3 +47,12 @@ Build-i duhet të kalojë testet e SQLCipher/native modules para se të shpërnd
 - Një ACK nuk e shënon entitetin `clean` nëse ka ende ngjarje të tjera `pending`, `sending`, `failed` ose `conflict`.
 - Versioni cloud nuk ulet nëse përgjigjet e sinkronizimit mbërrijnë jashtë rendit.
 - Testet e reja janë shtuar, por ende kërkohet ekzekutim i verifikuar në CI dhe testim me databazë reale.
+
+
+## Çelësi i databazës për USB
+- Çelësi rastësor i SQLCipher ruhet i enkriptuar në `data/db-key.evo`.
+- Çelësi mbrohet me derivim Argon2id (64 MiB, 3 iterime) dhe AES-256-GCM; nuk varet nga DPAPI ose llogaria e Windows-it.
+- Në çdo PC kërkohet i njëjti fjalëkalim i databazës. Kopjimi duhet të përfshijë të gjithë dosjen `data` (databazën, skedarët e çelësit dhe skedarët shoqërues SQLite pas mbylljes së aplikacionit).
+- Nëse mungon skedari i çelësit ndërsa databaza ekziston, aplikacioni refuzon të krijojë databazë të re mbi të dhënat ekzistuese.
+- Eksporti i backup-it është bllokuar përkohësisht derisa të ekzistojë paketim i rikthyeshëm që përfshin edhe çelësin. Nuk do të prodhohet backup i pavlefshëm.
+- Kjo pjesë është implementuar në kod, por nuk është ende verifikuar në Windows/USB real.
