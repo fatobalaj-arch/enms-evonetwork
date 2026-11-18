@@ -32,7 +32,7 @@ function assertRole(user, entityType, operation) {
   const rule = ENTITY_RULES[entityType];
   if (!rule || !rule[operation].includes(user.role)) throw new Error("Nuk ke autorizim për këtë veprim.");
 }
-function stripPrivateFields(value) {
+function containsPrivateFields(value) {\n  if (Array.isArray(value)) return value.some(containsPrivateFields);\n  if (!value || typeof value !== "object") return false;\n  return Object.entries(value).some(([key, item]) => FORBIDDEN_WORKER_KEYS.has(key.toLowerCase()) || containsPrivateFields(item));\n}\nfunction stripPrivateFields(value) {
   if (Array.isArray(value)) return value.map(stripPrivateFields);
   if (!value || typeof value !== "object") return value;
   const clean = {};
@@ -108,4 +108,4 @@ function createLocalRepository(db, { deviceId }) {
   }
   return Object.freeze({ list, save });
 }
-module.exports = { ENTITY_RULES, assertRole, stripPrivateFields, createLocalRepository };
+module.exports = { ENTITY_RULES, assertRole, stripPrivateFields, containsPrivateFields, createLocalRepository };
