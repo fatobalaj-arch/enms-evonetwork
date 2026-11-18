@@ -80,6 +80,8 @@ function registerIpc() {
     const publicKeyPath = path.join(process.resourcesPath || __dirname, "activation-public.pem");
     const publicKey = fs.existsSync(publicKeyPath) ? fs.readFileSync(publicKeyPath, "utf8") : process.env.EVO_ACTIVATION_PUBLIC_KEY;
     const imported = importActivationBundle(database, bundle, publicKey);
+    const deviceId = database.prepare("SELECT device_id FROM evo_device_activation LIMIT 1").get().device_id;
+    repository = createLocalRepository(database, { deviceId });
     return { canceled: false, ...imported };
   });
   ipcMain.handle("evo:login", async (_event, credentials) => {
@@ -102,15 +104,7 @@ function registerIpc() {
   ipcMain.handle("evo:logout", (_event, token) => { sessions.delete(String(token || "")); return { loggedOut: true }; });
   ipcMain.handle("evo:backup", async (_event, token) => {
     requireSession(token);
-    if (!database) throw new Error("Databaza lokale nuk është gati.");
-    const result = await dialog.showSaveDialog(mainWindow, {
-      title: "Ruaj kopjen rezervë të EVO",
-      defaultPath: "EVO-backup.encrypted",
-      filters: [{ name: "EVO encrypted backup", extensions: ["encrypted"] }]
-    });
-    if (result.canceled || !result.filePath) return { canceled: true };
-    await database.backup(result.filePath);
-    return { canceled: false };
+    throw new Error("Backup-i i paketuar dhe rikthimi ende nuk janë implementuar. Nuk krijohet kopje rezervë që nuk mund të rikthehet.");
   });
 }
 
