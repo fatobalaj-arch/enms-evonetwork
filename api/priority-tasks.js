@@ -16,20 +16,20 @@ module.exports=async function handler(req,res){
   const b=req.body||{},action=String(b.action||"");
   if(action==="list"){
    const {data:allUpdates,error:ue}=await db.from("evo_priority_task_updates").select("id,task_id,worker_id,status,accepted_at,started_at,completed_at,completion_comment,updated_at").order("updated_at",{ascending:false});if(ue)throw ue;
-   const {data:allTasks,error:te}=await db.from("evo_priority_tasks").select("id,title,description,location,due_date,project_id,created_by,created_at,is_active,claimed_by,claimed_at").order("created_at",{ascending:false});if(te)throw te;
+   const {data:allTasks,error:te}=await db.from("evo_priority_tasks").select("id,title,client_name,description,location,due_date,project_id,created_by,created_at,is_active,claimed_by,claimed_at,closed_at,resolution_note").order("created_at",{ascending:false});if(te)throw te;
    const tasks=allTasks||[],updates=allUpdates||[],idsPeople=[...new Set([...tasks.map(x=>x.created_by),...tasks.map(x=>x.claimed_by).filter(Boolean),...updates.map(x=>x.worker_id)])];
    const {data:people,error:pe2}=idsPeople.length?await db.from("profiles").select("id,full_name,role,is_active").in("id",idsPeople):{data:[],error:null};if(pe2)throw pe2;
    return send(res,200,{tasks,updates,workers:people||[]});
   }
   if(action==="create"){
    if(p.role!=="admin")return send(res,403,{error:"Vetëm administratori mund të krijojë detyra."});
-   const title=String(b.title||"").trim(),description=String(b.description||"").trim(),location=String(b.location||"").trim(),projectId=String(b.project_id||"").trim();
-   if(title.length<2||title.length>160||location.length<3||location.length>300||description.length<5||description.length>4000||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId))return send(res,400,{error:"Plotëso projektin, titullin, lokacionin dhe detajet teknike."});
+   const title=String(b.title||"").trim(),clientName=String(b.client_name||"").trim(),description=String(b.description||"").trim(),location=String(b.location||"").trim(),projectId=String(b.project_id||"").trim();
+   if(title.length<2||title.length>160||clientName.length<2||clientName.length>200||location.length<3||location.length>300||description.length<5||description.length>4000||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId))return send(res,400,{error:"Plotëso projektin, titullin, lokacionin dhe detajet teknike."});
    const {data:project,error:projectError}=await db.from("projects").select("id,status").eq("id",projectId).maybeSingle();if(projectError)throw projectError;if(!project||project.status!=="active")return send(res,409,{error:"Projekti nuk është aktiv ose nuk u gjet."});
    const {data:workers,error:we}=await db.from("profiles").select("id").eq("role","worker").eq("is_active",true);if(we)throw we;
    if(!workers?.length)return send(res,409,{error:"Nuk ka punëtorë aktivë."});
    const due=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-   const {data:task,error:ce}=await db.from("evo_priority_tasks").insert({title,description,location,project_id:projectId,due_date:due,created_by:auth.user.id}).select("*").single();if(ce||!task)throw ce||new Error("Detyra nuk u krijua.");
+   const {data:task,error:ce}=await db.from("evo_priority_tasks").insert({title,client_name:clientName,description,location,project_id:projectId,due_date:due,created_by:auth.user.id}).select("*").single();if(ce||!task)throw ce||new Error("Detyra nuk u krijua.");
    const {error:ae2}=await db.from("evo_priority_task_updates").insert(workers.map(w=>({task_id:task.id,worker_id:w.id,status:"new"})));
    if(ae2){await db.from("evo_priority_tasks").delete().eq("id",task.id);throw ae2}
    let sent=0,failed=0,withoutSubscription=workers.length;
