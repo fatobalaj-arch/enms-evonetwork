@@ -24,7 +24,8 @@ const ENTITY_RULES = Object.freeze({
 const FORBIDDEN_WORKER_KEYS = new Set([
   "price", "unit_price", "total_price", "amount", "cost", "margin", "profit",
   "salary", "payroll", "financial", "finance", "admin_note", "service_key",
-  "access_token", "refresh_token", "password", "password_hash"
+  "access_token", "refresh_token", "password", "password_hash",
+  "created_by_user_id", "worker_user_id", "assigned_worker_id", "claimed_by_user_id"
 ]);
 
 function assertRole(user, entityType, operation) {
@@ -36,6 +37,13 @@ function containsPrivateFields(value) {
   if (Array.isArray(value)) return value.some(containsPrivateFields);
   if (!value || typeof value !== "object") return false;
   return Object.entries(value).some(([key, item]) => FORBIDDEN_WORKER_KEYS.has(key.toLowerCase()) || containsPrivateFields(item));
+}
+const OWNER_FIELDS = ["created_by_user_id", "worker_user_id", "assigned_worker_id", "claimed_by_user_id"];
+function assertWorkerOwnership(actor, currentPayload) {
+  const owner = OWNER_FIELDS.map(key => currentPayload?.[key]).find(value => typeof value === "string" && value.length);
+  if (!owner || owner !== actor.user_id) {
+    throw new Error("Punëtori mund të ndryshojë vetëm regjistrimet që i përkasin llogarisë së tij.");
+  }
 }
 function stripPrivateFields(value) {
   if (Array.isArray(value)) return value.map(stripPrivateFields);
@@ -89,22 +97,27 @@ function createLocalRepository(db, { deviceId }) {
     if (!["create", "update", "action", "delete"].includes(operation)) throw new Error("Operacion i pavlefshëm.");
     if (!entityId || typeof entityId !== "string" || entityId.length > 128) throw new Error("ID e regjistrimit është e pavlefshme.");
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("Të dhënat duhet të jenë objekt.");
-    if (actor.role === "worker") {
-      const keys = Object.keys(payload).map(k => k.toLowerCase());
-      if (keys.some(k => FORBIDDEN_WORKER_KEYS.has(k))) throw new Error("Punëtori nuk mund të dërgojë fusha financiare ose sekrete.");
+    if (actor.role === "worker" && containsPrivateFields(payload)) {
+      throw new Error("Punëtori nuk mund të dërgojë fusha financiare, sekrete ose fusha pronësie.");
     }
     const now = new Date().toISOString();
     const eventId = crypto.randomUUID();
     const storedPayload = JSON.stringify(payload);
     const transaction = db.transaction(() => {
-      const current = db.prepare("SELECT cloud_version,created_at FROM evo_local_entities WHERE entity_type=? AND entity_id=?").get(entityType, entityId);
+      const current = db.prepare("SELECT cloud_version,created_at,payload_json FROM evo_local_entities WHERE entity_type=? AND entity_id=?").get(entityType, entityId);
       if (operation === "create" && current) throw new Error("Ky regjistrim ekziston. Nuk lejohet dublimi.");
       if (operation !== "create" && !current) throw new Error("Regjistrimi nuk u gjet për përditësim.");
+      let safePayload = payload;
+      if (actor.role === "worker") {
+        if (current) assertWorkerOwnership(actor, JSON.parse(current.payload_json));
+        else safePayload = { ...payload, created_by_user_id: actor.user_id };
+      }
+      const finalPayloadJson = JSON.stringify(safePayload);
       insertEntity.run({ entity_type: entityType, entity_id: entityId, project_id: projectId,
-        payload_json: storedPayload, created_at: current?.created_at || now, updated_at: now });
+        payload_json: finalPayloadJson, created_at: current?.created_at || now, updated_at: now });
       if (operation === "delete") db.prepare("UPDATE evo_local_entities SET deleted_at=?,sync_state='pending' WHERE entity_type=? AND entity_id=?").run(now, entityType, entityId);
       addOutbox.run(eventId, entityType, entityId, operation, current?.cloud_version ?? null,
-        actor.user_id, deviceId, now, JSON.stringify({ payload, project_id: projectId }));
+        actor.user_id, deviceId, now, JSON.stringify({ payload: safePayload, project_id: projectId }));
       audit.run(crypto.randomUUID(), actor.user_id, `entity.${operation}`, entityType, entityId, deviceId, now,
         JSON.stringify({ event_id: eventId }));
     });
@@ -113,4 +126,4 @@ function createLocalRepository(db, { deviceId }) {
   }
   return Object.freeze({ list, save });
 }
-module.exports = { ENTITY_RULES, assertRole, stripPrivateFields, containsPrivateFields, createLocalRepository };
+module.exports = { ENTITY_RULES, assertRole, stripPrivateFields, containsPrivateFields, assertWorkerOwnership, createLocalRepository };
