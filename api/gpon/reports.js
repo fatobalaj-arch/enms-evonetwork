@@ -75,7 +75,11 @@ module.exports=async function(req,res){
    if(!isAdmin)q=q.eq("submitted_by",a.user.id);
    const [{data:reports,error},{data:finalization},{data:positions}] = await Promise.all([q,admin.from("evo_gpon_finalizations").select("id,finalized_at,report_count").eq("project_id",project.id).maybeSingle(),admin.from("project_positions").select("id,code,name,category,unit,planned_quantity").eq("project_id",project.id).eq("is_active",true).order("sort_order")]);
    if(error)return res.status(500).json({error:"Raportet nuk u lexuan."});
-   return res.status(200).json({ok:true,reports:reports||[],finalization:finalization||null,positions:positions||[]});
+   const visibleReports=isAdmin?(reports||[]):(reports||[]).map(report=>({
+    ...report,
+    evo_gpon_report_items:(report.evo_gpon_report_items||[]).map(({unit_price,approved_unit_price,...item})=>item)
+   }));
+   return res.status(200).json({ok:true,reports:visibleReports,finalization:finalization||null,positions:positions||[]});
   }
   if(action==="submit"){
    const {data:finalized,error:finalizedErr}=await admin.from("evo_gpon_finalizations").select("id").eq("project_id",project.id).maybeSingle();
