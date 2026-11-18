@@ -794,7 +794,7 @@ async function renderProjectKolaudim(root,eur){
     db.from("work_reports").select("*").in("project_id",projectIds).eq("status","approved"),
     db.from("evo_admin_work_report_items").select("*"),
     db.from("evo_gpon_reports").select("*").in("project_id",projectIds).eq("status","approved"),
-    db.from("evo_gpon_report_items").select("*"),
+    db.from("evo_admin_gpon_report_items").select("*"),
     db.from("work_positions").select("id,name,unit,code"),
     db.from("evo_contract_items").select("*").order("item_code"),
     db.from("evo_installation_batches").select("*").in("project_id",projectIds),
@@ -880,7 +880,7 @@ async function renderFinanceManagement(){
   db.from("evo_intervention_finance").select("*").order("closed_at",{ascending:false}),
   db.from("evo_intervention_finance_items").select("*"),
   db.from("evo_gpon_reports").select("*"),
-  db.from("evo_gpon_report_items").select("*"),
+  db.from("evo_admin_gpon_report_items").select("*"),
   db.from("project_work_entries").select("*"),
   db.from("evo_billing_entries").select("id,source_module,project_id,source_record_id,source_line_key,item_code,description_snapshot,unit_snapshot,quantity,unit_price_snapshot,total_amount,billing_status,posted_at").eq("billing_status","posted")
  ]);
@@ -1523,7 +1523,7 @@ async function openProjectWork(projectId){
   const gponRows=gponRes.data||[],gponReports=gponReportRes.data||[],batches=batchRes.data||[],materialRows=materialRes.data||[],billingRows=billingRes.data||[];
   if(gponReports.length){
    const reportIds=gponReports.map(x=>x.id);
-   const {data:reportItems,error:itemError}=await db.from("evo_gpon_report_items").select("report_id,position_code,position_name,category,unit,quantity,approved_quantity,approved_unit_price,approved_total,note").in("report_id",reportIds);
+   const {data:reportItems,error:itemError}=await db.from("evo_admin_gpon_report_items").select("report_id,position_code,position_name,category,unit,quantity,approved_quantity,approved_unit_price,approved_total,note").in("report_id",reportIds);
    if(itemError)throw itemError;
    const itemRows=reportItems||[],reportStatus={submitted:"Në pritje",approved:"Aprovuar",returned:"Kthyer për korrigjim"};
    root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Raportet GPON të dërguara</h3><p class="small muted">'+gponReports.length+' raporte nga punëtorët.</p>'+gponReports.map(r=>{const rows=itemRows.filter(x=>x.report_id===r.id);return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(r.report_date||"—")+' · '+esc(r.location||"Pa lokacion")+'</b><span class="pill">'+esc(reportStatus[r.status]||r.status||"—")+'</span></div><div class="small muted">'+esc(r.submitter_name||"Punëtor")+'</div>'+(r.description?'<p>'+esc(r.description)+'</p>':"")+(rows.length?'<div class="tablewrap"><table><thead><tr><th>Pozicioni</th><th>Kategoria</th><th>Sasia e raportuar</th><th>Sasia e aprovuar</th>'+(admin()?'<th>Çmimi i aprovuar</th><th>Vlera</th>':'')+'</tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.position_code||"")+' '+esc(x.position_name||"—")+'</td><td>'+esc(x.category||"—")+'</td><td>'+fmtProject(x.quantity)+' '+esc(x.unit||"")+'</td><td>'+fmtProject(x.approved_quantity)+' '+esc(x.unit||"")+'</td>'+(admin()?'<td>'+(x.approved_unit_price==null?"Pa çmim":fmtProject(x.approved_unit_price)+" €")+'</td><td>'+(x.approved_total==null?"—":fmtProject(x.approved_total)+" €")+'</td>':'')+'</tr>').join("")+'</tbody></table></div>':'<p class="small muted">Raporti nuk ka pozicione të ndara.</p>')+(r.review_note?'<p class="small muted">Shënim: '+esc(r.review_note)+'</p>':"")+'</article>'}).join("")+'</section>');
