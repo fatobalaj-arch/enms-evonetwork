@@ -110,7 +110,9 @@ window.addEventListener("popstate",event=>{const target=event.state?.evoPage;if(
 async function rows(table,order="created_at"){
  const all=[],pageSize=500,maxPages=100;
  for(let pageIndex=0;pageIndex<maxPages;pageIndex++){
-  let query=db.from(table).select("*");
+  const sourceTable=table==="work_report_items"&&admin()?"evo_admin_work_report_items":table;
+  const columns=table==="work_report_items"&&!admin()?"id,report_id,position_id,quantity,unit,description,created_at":"*";
+  let query=db.from(sourceTable).select(columns);
   query=query.order(order||"created_at",{ascending:order?false:true});
   query=query.order(table==="work_position_prices"?"position_id":"id",{ascending:true});
   const {data,error}=await query.range(pageIndex*pageSize,(pageIndex+1)*pageSize-1);
@@ -790,7 +792,7 @@ async function renderProjectKolaudim(root,eur){
   try{
    const [wr,wi,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,cs]=await Promise.all([
     db.from("work_reports").select("*").in("project_id",projectIds).eq("status","approved"),
-    db.from("work_report_items").select("*"),
+    db.from("evo_admin_work_report_items").select("*"),
     db.from("evo_gpon_reports").select("*").in("project_id",projectIds).eq("status","approved"),
     db.from("evo_gpon_report_items").select("*"),
     db.from("work_positions").select("id,name,unit,code"),
