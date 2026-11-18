@@ -109,8 +109,11 @@ function createLocalRepository(db, { deviceId }) {
       if (operation !== "create" && !current) throw new Error("Regjistrimi nuk u gjet për përditësim.");
       let safePayload = payload;
       if (actor.role === "worker") {
-        if (current) assertWorkerOwnership(actor, JSON.parse(current.payload_json));
-        else safePayload = { ...payload, created_by_user_id: actor.user_id };
+        if (current) {
+          const existingPayload = JSON.parse(current.payload_json);
+          assertWorkerOwnership(actor, existingPayload);
+          safePayload = { ...existingPayload, ...payload };
+        } else safePayload = { ...payload, created_by_user_id: actor.user_id };
       }
       const finalPayloadJson = JSON.stringify(safePayload);
       insertEntity.run({ entity_type: entityType, entity_id: entityId, project_id: projectId,
