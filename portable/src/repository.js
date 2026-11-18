@@ -1,0 +1,111 @@
+"use strict";
+const crypto = require("node:crypto");
+
+const ENTITY_RULES = Object.freeze({
+  projects: { read: ["admin", "worker"], write: ["admin"] },
+  teams: { read: ["admin", "worker"], write: ["admin"] },
+  positions: { read: ["admin", "worker"], write: ["admin"] },
+  daily_reports: { read: ["admin", "worker"], write: ["admin", "worker"] },
+  report_items: { read: ["admin", "worker"], write: ["admin", "worker"] },
+  installations: { read: ["admin", "worker"], write: ["admin", "worker"] },
+  interventions: { read: ["admin", "worker"], write: ["admin", "worker"] },
+  priority_tasks: { read: ["admin", "worker"], write: ["admin"] },
+  materials: { read: ["admin", "worker"], write: ["admin", "worker"] },
+  gpon_reports: { read: ["admin", "worker"], write: ["admin", "worker"] },
+  work_entries: { read: ["admin", "worker"], write: ["admin", "worker"] },
+  position_prices: { read: ["admin"], write: ["admin"] },
+  project_finance: { read: ["admin"], write: ["admin"] },
+  payroll: { read: ["admin"], write: ["admin"] },
+  operating_expenses: { read: ["admin"], write: ["admin"] },
+  contracts: { read: ["admin"], write: ["admin"] },
+  worker_accounts: { read: ["admin"], write: ["admin"] }
+});
+
+const FORBIDDEN_WORKER_KEYS = new Set([
+  "price", "unit_price", "total_price", "amount", "cost", "margin", "profit",
+  "salary", "payroll", "financial", "finance", "admin_note", "service_key",
+  "access_token", "refresh_token", "password", "password_hash"
+]);
+
+function assertRole(user, entityType, operation) {
+  if (!user || !["admin", "worker"].includes(user.role)) throw new Error("Sesioni nuk është valid.");
+  const rule = ENTITY_RULES[entityType];
+  if (!rule || !rule[operation].includes(user.role)) throw new Error("Nuk ke autorizim për këtë veprim.");
+}
+function stripPrivateFields(value) {
+  if (Array.isArray(value)) return value.map(stripPrivateFields);
+  if (!value || typeof value !== "object") return value;
+  const clean = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (FORBIDDEN_WORKER_KEYS.has(key.toLowerCase())) continue;
+    clean[key] = stripPrivateFields(item);
+  }
+  return clean;
+}
+function createLocalRepository(db, { deviceId }) {
+  const getUser = db.prepare("SELECT user_id, display_name, role, active FROM evo_local_users WHERE user_id=?");
+  const insertEntity = db.prepare(`
+    INSERT INTO evo_local_entities
+      (entity_type, entity_id, cloud_id, project_id, payload_json, local_version, cloud_version, sync_state, created_at, updated_at)
+    VALUES (@entity_type,@entity_id,NULL,@project_id,@payload_json,1,NULL,'pending',@created_at,@updated_at)
+    ON CONFLICT(entity_type,entity_id) DO UPDATE SET
+      project_id=excluded.project_id,payload_json=excluded.payload_json,
+      local_version=evo_local_entities.local_version+1,sync_state='pending',updated_at=excluded.updated_at
+  `);
+  const addOutbox = db.prepare(`
+    INSERT INTO evo_sync_outbox
+      (event_id,entity_type,entity_id,operation,base_cloud_version,actor_user_id,device_id,occurred_at,payload_json,state)
+    VALUES (?,?,?,?,?,?,?,?,?,'pending')
+  `);
+  const audit = db.prepare(`
+    INSERT INTO evo_audit_log(audit_id,actor_user_id,action,entity_type,entity_id,device_id,occurred_at,details_json)
+    VALUES (?,?,?,?,?,?,?,?)
+  `);
+  function resolveActor(userId) {
+    const actor = getUser.get(userId);
+    if (!actor || !actor.active) throw new Error("Llogaria është joaktive ose sesioni ka përfunduar.");
+    return actor;
+  }
+  function list(userId, entityType, options = {}) {
+    const actor = resolveActor(userId);
+    assertRole(actor, entityType, "read");
+    const limit = Math.max(1, Math.min(Number(options.limit) || 200, 1000));
+    const rows = db.prepare(`
+      SELECT entity_id,project_id,payload_json,local_version,cloud_version,sync_state,created_at,updated_at
+      FROM evo_local_entities WHERE entity_type=? AND deleted_at IS NULL
+      ORDER BY updated_at DESC LIMIT ?
+    `).all(entityType, limit);
+    return actor.role === "worker" ? rows.map(row => ({ ...row, payload: stripPrivateFields(JSON.parse(row.payload_json)) })) :
+      rows.map(row => ({ ...row, payload: JSON.parse(row.payload_json) }));
+  }
+  function save(userId, entityType, entityId, payload, operation = "create", projectId = null) {
+    const actor = resolveActor(userId);
+    assertRole(actor, entityType, "write");
+    if (!["create", "update", "action", "delete"].includes(operation)) throw new Error("Operacion i pavlefshëm.");
+    if (!entityId || typeof entityId !== "string" || entityId.length > 128) throw new Error("ID e regjistrimit është e pavlefshme.");
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("Të dhënat duhet të jenë objekt.");
+    if (actor.role === "worker") {
+      const keys = Object.keys(payload).map(k => k.toLowerCase());
+      if (keys.some(k => FORBIDDEN_WORKER_KEYS.has(k))) throw new Error("Punëtori nuk mund të dërgojë fusha financiare ose sekrete.");
+    }
+    const now = new Date().toISOString();
+    const eventId = crypto.randomUUID();
+    const storedPayload = JSON.stringify(payload);
+    const transaction = db.transaction(() => {
+      const current = db.prepare("SELECT cloud_version,created_at FROM evo_local_entities WHERE entity_type=? AND entity_id=?").get(entityType, entityId);
+      if (operation === "create" && current) throw new Error("Ky regjistrim ekziston. Nuk lejohet dublimi.");
+      if (operation !== "create" && !current) throw new Error("Regjistrimi nuk u gjet për përditësim.");
+      insertEntity.run({ entity_type: entityType, entity_id: entityId, project_id: projectId,
+        payload_json: storedPayload, created_at: current?.created_at || now, updated_at: now });
+      if (operation === "delete") db.prepare("UPDATE evo_local_entities SET deleted_at=?,sync_state='pending' WHERE entity_type=? AND entity_id=?").run(now, entityType, entityId);
+      addOutbox.run(eventId, entityType, entityId, operation, current?.cloud_version ?? null,
+        actor.user_id, deviceId, now, JSON.stringify({ payload, project_id: projectId }));
+      audit.run(crypto.randomUUID(), actor.user_id, `entity.${operation}`, entityType, entityId, deviceId, now,
+        JSON.stringify({ event_id: eventId }));
+    });
+    transaction();
+    return { entityId, eventId, syncState: "pending" };
+  }
+  return Object.freeze({ list, save });
+}
+module.exports = { ENTITY_RULES, assertRole, stripPrivateFields, createLocalRepository };
