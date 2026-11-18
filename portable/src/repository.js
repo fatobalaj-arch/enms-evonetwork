@@ -5,14 +5,14 @@ const ENTITY_RULES = Object.freeze({
   projects: { read: ["admin", "worker"], write: ["admin"] },
   teams: { read: ["admin", "worker"], write: ["admin"] },
   positions: { read: ["admin", "worker"], write: ["admin"] },
-  daily_reports: { read: ["admin", "worker"], write: ["admin", "worker"] },
-  report_items: { read: ["admin", "worker"], write: ["admin", "worker"] },
-  installations: { read: ["admin", "worker"], write: ["admin", "worker"] },
-  interventions: { read: ["admin", "worker"], write: ["admin", "worker"] },
+  daily_reports: { read: ["admin", "worker"], write: ["admin", "worker"], workerOperations: ["create", "update"] },
+  report_items: { read: ["admin", "worker"], write: ["admin", "worker"], workerOperations: ["create", "update"] },
+  installations: { read: ["admin", "worker"], write: ["admin", "worker"], workerOperations: ["action"] },
+  interventions: { read: ["admin", "worker"], write: ["admin", "worker"], workerOperations: ["update", "action"] },
   priority_tasks: { read: ["admin", "worker"], write: ["admin"] },
-  materials: { read: ["admin", "worker"], write: ["admin", "worker"] },
-  gpon_reports: { read: ["admin", "worker"], write: ["admin", "worker"] },
-  work_entries: { read: ["admin", "worker"], write: ["admin", "worker"] },
+  materials: { read: ["admin", "worker"], write: ["admin", "worker"], workerOperations: ["create", "update"] },
+  gpon_reports: { read: ["admin", "worker"], write: ["admin", "worker"], workerOperations: ["create", "update"] },
+  work_entries: { read: ["admin", "worker"], write: ["admin", "worker"], workerOperations: ["create", "update"] },
   position_prices: { read: ["admin"], write: ["admin"] },
   project_finance: { read: ["admin"], write: ["admin"] },
   payroll: { read: ["admin"], write: ["admin"] },
@@ -28,10 +28,11 @@ const FORBIDDEN_WORKER_KEYS = new Set([
   "created_by_user_id", "worker_user_id", "assigned_worker_id", "claimed_by_user_id"
 ]);
 
-function assertRole(user, entityType, operation) {
+function assertRole(user, entityType, operation, writeOperation = null) {
   if (!user || !["admin", "worker"].includes(user.role)) throw new Error("Sesioni nuk është valid.");
   const rule = ENTITY_RULES[entityType];
   if (!rule || !rule[operation].includes(user.role)) throw new Error("Nuk ke autorizim për këtë veprim.");
+  if (user.role === "worker" && operation === "write" && !rule.workerOperations?.includes(writeOperation)) throw new Error("Punëtori nuk ka autorizim për këtë lloj ndryshimi.");
 }
 function containsPrivateFields(value) {
   if (Array.isArray(value)) return value.some(containsPrivateFields);
@@ -100,8 +101,8 @@ function createLocalRepository(db, { deviceId }) {
   }
   function save(userId, entityType, entityId, payload, operation = "create", projectId = null) {
     const actor = resolveActor(userId);
-    assertRole(actor, entityType, "write");
     if (!["create", "update", "action", "delete"].includes(operation)) throw new Error("Operacion i pavlefshëm.");
+    assertRole(actor, entityType, "write", operation);
     if (!entityId || typeof entityId !== "string" || entityId.length > 128) throw new Error("ID e regjistrimit është e pavlefshme.");
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("Të dhënat duhet të jenë objekt.");
     if (actor.role === "worker" && containsPrivateFields(payload)) {
