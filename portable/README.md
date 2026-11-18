@@ -2,6 +2,28 @@
 
 Ky folder përmban implementimin e veçantë të aplikacionit Windows offline. Nuk është pjesë e deploy-it web në Vercel dhe nuk duhet të publikojë ose të migrojë Production.
 
-Shih `docs/PORTABLE-OFFLINE-ARCHITECTURE.md` për arkitekturën, sigurinë, politikat e sinkronizimit dhe kriteret e pranimit.
+## Prototipi aktual
+- Konfigurim fillestar Electron për Windows x64 me target installer (NSIS) dhe portable executable.
+- Proces kryesor i izoluar, preload me API të kufizuar dhe CSP pa lidhje rrjeti nga renderer-i.
+- Ndërfaqe fillestare hyrjeje në shqip.
+- Shtresë fillestare për databazë SQLCipher dhe autentikim lokal Argon2id.
+- Skema SQLite local-first, outbox, audit log, konfliktet dhe aktivizimi i pajisjes.
 
-Statusi aktual: faza e inventarizimit dhe projektimit. Asnjë funksion offline nuk duhet të konsiderohet i përfunduar pa teste funksionale në Windows 10/11.
+## Statusi — jo gati për përdorim operativ
+Ky është prototip teknik i hyrjes dhe bazës së sigurisë, jo aplikacioni i plotë EVO. Ende nuk janë implementuar:
+- importi i paketës së aktivizimit të nënshkruar dhe provisioning i përdoruesve;
+- menaxhimi i çelësit për USB që bartet mes PC-ve (DPAPI vetëm nuk e zgjidh këtë);
+- adapterët realë të projekteve, raporteve, instalimeve, intervenimeve, prioriteteve, materialeve, GPON dhe financave;
+- sinkronizimi cloud me API server-side, konfliktet dhe idempotency për të gjitha ngjarjet;
+- testet Windows 10/11, build i verifikuar dhe prova e rikthimit të backup-it.
+
+Mos e përdor këtë prototip për punë reale dhe mos kopjo të dhëna Production në të.
+
+## Komanda zhvillimi
+Nga ky folder, në mjedis Windows me Node.js 20+:
+- `npm install`
+- `npm run lint`
+- `npm start`
+- `npm run dist:win`
+
+Build-i duhet të kalojë testet e SQLCipher/native modules para se të shpërndahet.
