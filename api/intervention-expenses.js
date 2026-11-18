@@ -57,7 +57,7 @@ module.exports = async function handler(req, res) {
     }
 
     const { data, error } = await db.rpc("evo_submit_priority_intervention_expense_report", {
-      p_task_id: ticketId,
+      p_task_id: taskId,
       p_worker_id: auth.user.id,
       p_items: items
     });
