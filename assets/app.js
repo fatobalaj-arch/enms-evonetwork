@@ -98,7 +98,7 @@ $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dat
 async function go(p,fromPop=false){
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Detyrat prioritare",interventions:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja"};
+ const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Detyrat prioritare",interventions:"Intervenimet",dayclose:"Mbyll Ditën",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja"};
  $("topTitle").textContent=names[p]||p;
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -177,6 +177,45 @@ async function interventionApi(payload){
  const {data,error}=await db.auth.getSession();if(error||!data?.session?.access_token)throw new Error("Sesioni ka skaduar. Hyr përsëri.");
  const r=await fetch("/api/interventions",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify(payload)});
  let x={};try{x=await r.json()}catch(_){}if(!r.ok)throw new Error(x.error||"Veprimi me intervenimin dështoi.");return x;
+}
+async function renderDayClose(){
+ const v=$("view");if(admin()){v.innerHTML=msg("Mbyll Ditën është formular për punëtorët. Administratori i sheh sasitë te raportet e projektit.","error");return}
+ const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade"}).format(new Date());
+ const projects=(cache.projects||[]).filter(p=>p.status==="active");
+ v.innerHTML=shell("Mbyll Ditën","Regjistro vetëm sasitë e punës së kryer. Shpenzimet nuk plotësohen nga punëtori.")+
+ '<section class="card"><form id="dayCloseForm"><div class="field"><label>Projekti aktiv</label><select name="project_id" id="dayCloseProject" required><option value="">Zgjidh projektin</option>'+projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("")+'</select></div><div id="dayClosePositions" class="muted">Zgjidh projektin për të parë pozicionet.</div><div class="field"><label>Lokacioni (opsional)</label><input name="location" maxlength="300" placeholder="Fshati / rruga / zona"></div><div class="field"><label>Shënim (opsional)</label><textarea name="note" maxlength="1500" rows="2" placeholder="Detaj shtesë për punën e kryer"></textarea></div><button class="primary" type="submit">Ruaj raportin e ditës</button></form></section><section class="card"><h3>Raportet e mia sot</h3><div id="dayCloseToday" class="muted">Duke lexuar raportet…</div></section>';
+ const form=$("dayCloseForm"),projectSelect=$("dayCloseProject"),positionsRoot=$("dayClosePositions");
+ let selectedPositions=[];
+ const drawPositions=()=>{
+  if(!selectedPositions.length){positionsRoot.innerHTML='<p class="muted">Ky projekt nuk ka pozicione aktive të regjistruara.</p>';return}
+  positionsRoot.innerHTML='<div class="field"><label>Pozicionet e punës dhe sasitë</label><div style="display:grid;gap:8px">'+selectedPositions.map((p,i)=>'<div class="row" style="align-items:end;gap:8px;border-bottom:1px solid var(--line);padding:7px 0"><div style="flex:2"><b>'+esc(p.name)+'</b><div class="small muted">'+esc(p.unit)+'</div></div><div class="field" style="flex:1"><label>Sasia</label><input type="number" min="0.001" step="0.001" data-day-quantity="'+esc(p.id)+'" placeholder="0"></div></div>').join("")+'</div></div>';
+ };
+ const loadToday=async()=>{
+  const {data,error}=await db.from("project_work_entries").select("id,project_id,project_position_id,work_date,quantity,location,note").eq("worker_id",session.user.id).eq("work_date",today).order("created_at",{ascending:false});
+  const root=$("dayCloseToday");if(!root)return;if(error){root.innerHTML=msg("Raportet e sotme nuk u lexuan: "+error.message,"error");return}
+  const entries=data||[];if(!entries.length){root.textContent="Ende nuk ke dërguar raport për sot.";return}
+  const projectIds=[...new Set(entries.map(x=>x.project_id))],positionIds=[...new Set(entries.map(x=>x.project_position_id))];
+  const [pr,po]=await Promise.all([db.from("projects").select("id,name").in("id",projectIds),db.from("project_positions").select("id,name,unit").in("id",positionIds)]);
+  if(pr.error||po.error){root.textContent="Raportet u ruajtën, por emrat e projektit/pozicioneve nuk u lexuan.";return}
+  root.innerHTML='<div class="tablewrap"><table style="width:100%"><thead><tr><th>Projekti</th><th>Pozicioni</th><th>Sasia</th><th>Lokacioni</th></tr></thead><tbody>'+entries.map(e=>'<tr><td>'+esc(pr.data.find(x=>x.id===e.project_id)?.name||"Projekt")+'</td><td>'+esc(po.data.find(x=>x.id===e.project_position_id)?.name||"Pozicion")+'</td><td>'+esc(e.quantity)+' '+esc(po.data.find(x=>x.id===e.project_position_id)?.unit||"")+'</td><td>'+esc(e.location||"—")+'</td></tr>').join("")+'</tbody></table></div>';
+ };
+ projectSelect.onchange=async()=>{
+  positionsRoot.textContent="Duke ngarkuar pozicionet…";const id=projectSelect.value;if(!id){positionsRoot.textContent="Zgjidh projektin për të parë pozicionet.";return}
+  const {data,error}=await db.from("project_positions").select("id,name,unit,is_active").eq("project_id",id).eq("is_active",true).order("sort_order").order("name");
+  if(error){positionsRoot.innerHTML=msg("Pozicionet nuk u ngarkuan: "+error.message,"error");return}
+  selectedPositions=data||[];drawPositions();
+ };
+ form.onsubmit=async e=>{
+  e.preventDefault();const btn=form.querySelector('button[type="submit"]'),project_id=projectSelect.value,fd=new FormData(form),location=String(fd.get("location")||"").trim(),note=String(fd.get("note")||"").trim();
+  const entries=selectedPositions.map(p=>({project_id,project_position_id:p.id,worker_id:session.user.id,work_date:today,quantity:Number(form.querySelector('[data-day-quantity="'+p.id+'"]')?.value||0),location:location||null,note:note||null})).filter(x=>x.quantity>0);
+  if(!project_id||!entries.length){alert("Zgjidh projektin dhe shkruaj së paku një sasi.");return}
+  if(entries.some(x=>!Number.isFinite(x.quantity)||x.quantity<=0||x.quantity>100000000)){alert("Kontrollo sasitë.");return}
+  btn.disabled=true;btn.textContent="Duke ruajtur…";
+  try{const {error}=await db.from("project_work_entries").insert(entries);if(error)throw error;alert("Raporti i ditës u ruajt në projektin e zgjedhur.");await renderDayClose();}
+  catch(err){alert("Raporti nuk u ruajt: "+(err.message||"Gabim"))}
+  finally{const b=form.querySelector('button[type="submit"]');if(b){b.disabled=false;b.textContent="Ruaj raportin e ditës"}}
+ };
+ await loadToday();
 }
 async function renderInterventions(){
  const v=$("view"),a=admin(),items=cache.interventions||[],people=cache.interventionPeople||[],events=cache.interventionEvents||{};
@@ -1300,6 +1339,8 @@ async function render(){
   renderPriorityTasks();
  }else if(page==="interventions"){
   await renderInterventions();
+ }else if(page==="dayclose"){
+  await renderDayClose();
  }else if(page==="installations"){
   renderInstallations();
  }else if(page==="materials"){
@@ -2246,7 +2287,7 @@ async function enablePushNotifications(){
   alert("Njoftimet u aktivizuan. Rikujtimi ditor dërgohet në ora 18:00.");
  }catch(error){alert(error?.message||"Nuk u aktivizuan njoftimet.");if(button){button.disabled=false;button.textContent="🔔 Aktivizo njoftimet"}}
 }
-function evoLandingPage(){const requested=new URLSearchParams(window.location.search).get("page");const allowed=["dashboard","reports","priorities","interventions","installations","projects","positions","workers","finances","materials"];return allowed.includes(requested)?requested:"dashboard"}
+function evoLandingPage(){const requested=new URLSearchParams(window.location.search).get("page");const allowed=["dashboard","reports","priorities","interventions","dayclose","installations","projects","positions","workers","finances","materials"];return allowed.includes(requested)?requested:"dashboard"}
 async function startSession(s){
  session=s;
  if(!s){profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
