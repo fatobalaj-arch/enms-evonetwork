@@ -133,14 +133,20 @@ async function refresh(){
   cache.projects=projects;cache.historyPositions=allPositions;cache.reports=reports;cache.items=items;
   cache.catalogDiagnostic=null;
   let positions=[];
-  try{
-   const officialCatalog=await db.from("lot4_ferizaj_catalog").select("id").eq("category","Punët ndërtimore dhe profesionale");
-   if(officialCatalog.error)throw officialCatalog.error;
-   const officialCatalogIds=new Set((officialCatalog.data||[]).map(x=>x.id));
-   positions=allPositions.filter(p=>p.is_active!==false&&p.source_catalog_id&&officialCatalogIds.has(p.source_catalog_id));
-  }catch(catalogError){
-   cache.catalogDiagnostic=String(catalogError?.message||catalogError||"Katalogu nuk u lexua.");
-   console.error("[EVO catalog read]",catalogError);
+  if(admin()){
+   try{
+    const officialCatalog=await db.from("lot4_ferizaj_catalog").select("id").eq("category","Punët ndërtimore dhe profesionale");
+    if(officialCatalog.error)throw officialCatalog.error;
+    const officialCatalogIds=new Set((officialCatalog.data||[]).map(x=>x.id));
+    positions=allPositions.filter(p=>p.is_active!==false&&p.source_catalog_id&&officialCatalogIds.has(p.source_catalog_id));
+   }catch(catalogError){
+    cache.catalogDiagnostic=String(catalogError?.message||catalogError||"Katalogu nuk u lexua.");
+    console.error("[EVO catalog read]",catalogError);
+   }
+  }else{
+   // Workers cannot read the priced official catalog (RLS is admin-only).
+   // Their safe work-position list is already protected by work_positions RLS.
+   positions=allPositions.filter(p=>p.is_active!==false&&p.source_catalog_id);
   }
   // Keep legacy position labels for historical reports only; they remain inactive and are not offered for new work.
   cache.positions=positions;
