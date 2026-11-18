@@ -1,5 +1,5 @@
 "use strict";
-const { app, BrowserWindow, ipcMain, safeStorage, dialog } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 const { openDatabase, closeDatabase } = require("./db");
@@ -13,6 +13,7 @@ let mainWindow;
 let database;
 let isQuitting = false;
 let repository;
+let storagePaths;
 const sessions = new Map();
 function requireSession(token) {
   const session = sessions.get(String(token || ""));
@@ -23,7 +24,7 @@ function requireSession(token) {
 }
 
 function userDataPaths() {
-  const root = app.getPath("userData");
+  const root = process.env.PORTABLE_EXECUTABLE_DIR || app.getPath("userData");
   return { root, db: path.join(root, "data", "evo-local.db") };
 }
 
@@ -56,11 +57,21 @@ function registerIpc() {
     appVersion: app.getVersion(),
     platform: process.platform,
     dbReady: Boolean(database),
-    encryptedStorageAvailable: safeStorage.isEncryptionAvailable()
+    encryptedStorageAvailable: true,
+    unlocked: Boolean(database),
+    portableStorage: Boolean(process.env.PORTABLE_EXECUTABLE_DIR)
   }));
-  ipcMain.handle("evo:activation-status", () => database.prepare("SELECT device_id, activation_id, expires_at, revoked_at FROM evo_device_activation LIMIT 1").get() || null);
+  ipcMain.handle("evo:unlock-storage", async (_event, passphrase) => {
+    if (database) return { unlocked: true };
+    if (typeof passphrase !== "string" || passphrase.length < 12) throw new Error("Përdor një fjalëkalim databaze me së paku 12 karaktere.");
+    database = await openDatabase(storagePaths.db, passphrase);
+    createSyncQueue(database).recoverInterrupted();
+    repository = createLocalRepository(database, { deviceId: database.prepare("SELECT device_id FROM evo_device_activation LIMIT 1").get()?.device_id || "unactivated-device" });
+    return { unlocked: true };
+  });
+  ipcMain.handle("evo:activation-status", () => database ? (database.prepare("SELECT device_id, activation_id, expires_at, revoked_at FROM evo_device_activation LIMIT 1").get() || null) : null);
   ipcMain.handle("evo:import-activation", async () => {
-    if (!database) throw new Error("Databaza lokale nuk është gati.");
+    if (!database) throw new Error("Zhblloko fillimisht databazën lokale.");
     const result = await dialog.showOpenDialog(mainWindow, { title: "Zgjidh paketën e aktivizimit EVO", properties: ["openFile"], filters: [{ name: "EVO activation", extensions: ["evoactivation", "json"] }] });
     if (result.canceled || !result.filePaths[0]) return { canceled: true };
     const stat = fs.statSync(result.filePaths[0]);
@@ -109,17 +120,9 @@ app.whenReady().then(async () => {
     app.quit();
     return;
   }
-  const paths = userDataPaths();
-  fs.mkdirSync(path.dirname(paths.db), { recursive: true });
-  if (!safeStorage.isEncryptionAvailable()) {
-    dialog.showErrorBox("Siguria e Windows", "Windows secure storage nuk është i disponueshëm. EVO nuk do të hapë databazë të pambrojtur.");
-    app.quit();
-    return;
-  }
+  storagePaths = userDataPaths();
+  fs.mkdirSync(path.dirname(storagePaths.db), { recursive: true });
   try {
-    database = openDatabase(paths.db, safeStorage);
-    // Recover in-flight outbox records after an unclean shutdown before any retry.
-    createSyncQueue(database).recoverInterrupted();
     registerIpc();
     await createWindow();
   } catch (error) {
