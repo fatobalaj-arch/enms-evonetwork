@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { assertRole, stripPrivateFields, containsPrivateFields, assertWorkerOwnership } = require("../src/repository");
+const { assertRole, stripPrivateFields, containsPrivateFields, assertWorkerOwnership, assertInstallationClaim } = require("../src/repository");
 
 test("workers cannot read financial entity classes", () => {
   assert.throws(() => assertRole({ role: "worker" }, "position_prices", "read"), /autorizim/);
@@ -38,4 +38,12 @@ test("workers can only update entities owned by their account", () => {
   assert.doesNotThrow(() => assertWorkerOwnership(actor, { assigned_worker_id: "worker-1" }));
   assert.throws(() => assertWorkerOwnership(actor, { created_by_user_id: "worker-2" }), /vetëm regjistrimet/);
   assert.throws(() => assertWorkerOwnership(actor, {}), /vetëm regjistrimet/);
+});
+
+test("offline installation claim is allowed only while unclaimed or already owned", () => {
+  const actor = { user_id: "worker-1", role: "worker" };
+  assert.doesNotThrow(() => assertInstallationClaim(actor, { status: "open" }, { action: "claim" }));
+  assert.doesNotThrow(() => assertInstallationClaim(actor, { claimed_by_user_id: "worker-1" }, { action: "claim", comment: "Po e marr" }));
+  assert.throws(() => assertInstallationClaim(actor, { claimed_by_user_id: "worker-2" }, { action: "claim" }), /punëtor tjetër/);
+  assert.throws(() => assertInstallationClaim(actor, { status: "open" }, { action: "claim", price: 5 }), /fusha të palejuara/);
 });
