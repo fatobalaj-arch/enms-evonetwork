@@ -779,7 +779,7 @@ async function ensureEvoXlsx(){
 const kolaudNormalize=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");
 const kolaudUnit=s=>{const x=kolaudNormalize(s);return ({m:"metër",meter:"metër",metra:"metër",metër:"metër",cop:"copë","cope":"copë","m2":"m2","m3":"m3","km":"km"})[x]||x};
 async function renderProjectKolaudim(root,eur){
- root.innerHTML='<section class="card"><h3>Kolaudimi final i projektit</h3><p class="muted">Përmbledh të gjitha pozicionet e aprovuara të projektit, i krahason me kontratën Telekom LOT 4 dhe përgatit Excel-in sipas modelit zyrtar.</p><div class="field"><label>Projekti</label><select id="kolaudProject">'+cache.projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("")+'</select></div><div id="kolaudResult" class="small muted">Duke lexuar punët e projektit…</div></section>';
+ root.innerHTML='<section class="card"><h3>Kolaudimi final i projektit</h3><p class="muted">Përmbledh pozicionet e aprovuara të projektit të zgjedhur, i krahason me kontratën e lidhur me projektin dhe përgatit Excel-in sipas modelit ekzistues.</p><div class="field"><label>Projekti</label><select id="kolaudProject">'+cache.projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("")+'</select></div><div id="kolaudResult" class="small muted">Duke lexuar punët e projektit…</div></section>';
  const projectSelect=$("kolaudProject"),out=$("kolaudResult");
  const load=async()=>{
   out.innerHTML='<p class="muted">Duke mbledhur raportet, sasitë dhe çmimet…</p>';
