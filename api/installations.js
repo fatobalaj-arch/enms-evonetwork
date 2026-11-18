@@ -63,7 +63,7 @@ module.exports=async function handler(req,res){
    if(queryError)throw queryError;
    const ids=(orders||[]).map(x=>x.id);
    const [{data:batches,error:be},{data:entries,error:ee},{data:events,error:ve}]=await Promise.all([
-    db.from("evo_installation_batches").select("id,title,source,received_on,created_at,published_at,is_published,project_id,threshold_120_notified_at").order("created_at",{ascending:false}).limit(120),
+    (admin?db.from("evo_installation_batches").select("id,title,source,received_on,created_at,published_at,is_published,project_id,threshold_120_notified_at").order("created_at",{ascending:false}).limit(120):db.from("evo_installation_batches").select("id,title,source,received_on,created_at,published_at,is_published,project_id").eq("is_published",true).order("created_at",{ascending:false}).limit(120)),
     ids.length?db.from("evo_installation_entries").select(admin?"*":"id,installation_id,created_by,entry_type,description,quantity,unit,created_at").in("installation_id",ids).order("created_at"):Promise.resolve({data:[],error:null}),
     admin&&ids.length?db.from("evo_installation_events").select("*").in("installation_id",ids).order("created_at",{ascending:false}):Promise.resolve({data:[],error:null})
    ]);
