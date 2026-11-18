@@ -16,7 +16,7 @@ test("database key can be unlocked from a copied USB key envelope on another pat
   fs.copyFileSync(keyA, path.join(usbCopy, "db-key.evo"));
   const second = await loadOrCreateDatabaseKey(path.join(usbCopy, "db-key.evo"), "Fjalekalim-i-forte-2026!");
   assert.equal(second, first);
-  assert.throws(() => loadOrCreateDatabaseKey(path.join(usbCopy, "db-key.evo"), "Fjalekalim-i-gabuar"), { message: /i pasaktë/ });
+  await assert.rejects(loadOrCreateDatabaseKey(path.join(usbCopy, "db-key.evo"), "Fjalekalim-i-gabuar"), /i pasaktë/);
   fs.rmSync(root, { recursive: true, force: true });
 });
 
