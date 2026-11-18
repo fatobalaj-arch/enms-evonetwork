@@ -47,3 +47,12 @@ test("offline installation claim is allowed only while unclaimed or already owne
   assert.throws(() => assertInstallationClaim(actor, { claimed_by_user_id: "worker-2" }, { action: "claim" }), /punëtor tjetër/);
   assert.throws(() => assertInstallationClaim(actor, { status: "open" }, { action: "claim", price: 5 }), /fusha të palejuara/);
 });
+
+test("worker operation matrix blocks opening installations and interventions", () => {
+  const worker = { user_id: "worker-1", role: "worker" };
+  assert.throws(() => assertRole(worker, "installations", "write", "create"), /nuk ka autorizim/);
+  assert.doesNotThrow(() => assertRole(worker, "installations", "write", "action"));
+  assert.throws(() => assertRole(worker, "interventions", "write", "create"), /nuk ka autorizim/);
+  assert.doesNotThrow(() => assertRole(worker, "interventions", "write", "update"));
+  assert.throws(() => assertRole(worker, "daily_reports", "write", "delete"), /nuk ka autorizim/);
+});
