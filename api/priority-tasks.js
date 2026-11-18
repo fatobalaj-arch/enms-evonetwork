@@ -52,19 +52,16 @@ module.exports=async function handler(req,res){
   }
   if(action==="close"){
    if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtorët mund ta përfundojnë intervenimin."});
-   const id=String(b.task_id||""),comment=String(b.completion_comment||"").trim(),projectId=String(b.project_id||""),items=Array.isArray(b.items)?b.items:[];
+   const id=String(b.task_id||""),comment=String(b.completion_comment||"").trim();
    const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-   if(!uuid.test(id)||!uuid.test(projectId)||comment.length<3||comment.length>3000||!items.length||items.length>100)return send(res,400,{error:"Zgjidh projektin, plotëso së paku një pozicion me sasi dhe shkruaj komentin e punës."});
-   const cleanItems=items.map(item=>({position_id:String(item?.position_id||""),quantity:Number(item?.quantity),unit:String(item?.unit||"").trim(),description:String(item?.description||"").slice(0,1000)}));
-   if(cleanItems.some(x=>!uuid.test(x.position_id)||!Number.isFinite(x.quantity)||x.quantity<=0||x.quantity>100000000||!x.unit||x.unit.length>40))return send(res,400,{error:"Kontrollo pozicionet, sasitë dhe njësitë e raportit."});
-   const {data:taskForReport,error:taskForReportError}=await db.from("evo_priority_tasks").select("project_id").eq("id",id).eq("claimed_by",auth.user.id).maybeSingle();if(taskForReportError)throw taskForReportError;if(!taskForReport||!taskForReport.project_id||taskForReport.project_id!==projectId)return send(res,409,{error:"Ky intervenim i përket një projekti tjetër. Zgjidh projektin e caktuar nga drejtori."});
-   const {data:completion,error:completionError}=await db.rpc("evo_complete_intervention_report",{
-    p_task_id:id,p_worker_id:auth.user.id,p_project_id:projectId,p_comment:comment,p_items:cleanItems
+   if(!uuid.test(id)||comment.length<3||comment.length>3000)return send(res,400,{error:"Shkruaj komentin e punës (3 deri në 3000 karaktere)."});
+   const {data:completion,error:completionError}=await db.rpc("evo_close_priority_intervention_without_expenses",{
+    p_task_id:id,p_worker_id:auth.user.id,p_comment:comment
    });
-   if(completionError){console.error("[EVO intervention completion]",completionError.message);return send(res,409,{error:completionError.message||"Raporti nuk u ruajt; intervenimi mbetet i hapur."})}
-   if(!completion?.ok)return send(res,409,{error:"Raporti nuk u konfirmua nga databaza."});
+   if(completionError){console.error("[EVO intervention close]",completionError.message);return send(res,409,{error:completionError.message||"Intervenimi nuk u mbyll."})}
+   if(!completion?.ok)return send(res,409,{error:"Databaza nuk e konfirmoi mbylljen."});
    let notified=0;
-   if(!completion.duplicate_prevented&&process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT){
+   if(!completion.already_closed&&process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT){
     try{
      webpush.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
      const [{data:admins,error:adminError},{data:workerProfile}]=await Promise.all([
@@ -76,12 +73,12 @@ module.exports=async function handler(req,res){
      if(adminIds.length){
       const {data:subs,error:subError}=await db.from("push_subscriptions").select("subscription").in("user_id",adminIds);
       if(subError)throw subError;
-      const payload=JSON.stringify({title:"EVO – Intervenimi u përfundua",body:(workerProfile?.full_name||"Punëtori")+" dërgoi raportin: "+(completion.task_title||"Intervenim")+" · "+Number(completion.calculated_total||0).toFixed(2)+" €",url:"/?page=reports",tag:"evo-intervention-report-"+completion.report_id});
-      for(const sub of subs||[]){try{await webpush.sendNotification(sub.subscription,payload);notified++}catch(e){if(e.statusCode!==404&&e.statusCode!==410)console.error("[EVO intervention push]",e?.message||e)}}
+      const payload=JSON.stringify({title:"EVO – Intervenimi u mbyll",body:(workerProfile?.full_name||"Punëtori")+" mbylli: "+(completion.task_title||"Intervenim")+" pa raport shpenzimesh.",url:"/?page=priorities",tag:"evo-intervention-closed-"+id});
+      for(const sub of subs||[]){try{await webpush.sendNotification(sub.subscription,payload);notified++}catch(e){if(e.statusCode!==404&&e.statusCode!==410)console.error("[EVO intervention close push]",e?.message||e)}}
      }
-    }catch(e){console.error("[EVO intervention report notification]",e?.message||e)}
+    }catch(e){console.error("[EVO intervention close notification]",e?.message||e)}
    }
-   return send(res,200,{ok:true,closed:true,report_id:completion.report_id,notified,duplicate_prevented:!!completion.duplicate_prevented});
+   return send(res,200,{ok:true,closed:true,expense_report_created:false,notified,already_closed:!!completion.already_closed});
   }
   if(action==="claim"){
    if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtorët mund ta marrin përsipër detyrën."});
