@@ -27,4 +27,10 @@ Nga ky folder, në mjedis Windows me Node.js 20+:
 - `npm run dist:win`
 
 Build-i duhet të kalojë testet e SQLCipher/native modules para se të shpërndahet.
-\n## Përparimi i fundit\n- Import i paketës së aktivizimit me nënshkrim Ed25519 dhe kontroll të skadimit.\n- Provisioning transaksional i llogarive lokale me hash Argon2id; nuk importohen fjalëkalime në tekst të hapur.\n- Hyrja bllokohet pa aktivizim të vlefshëm.\n- Teste `node --test` dhe workflow CI për kontroll sintakse/aktivizimi.\n- Ky mekanizëm nuk është ende operacional për shpërndarje: mungon çelësi publik zyrtar dhe procesi server-side që lëshon paketa të nënshkruara.\n
+
+## Përparimi i fundit
+- Import i paketës së aktivizimit me nënshkrim Ed25519 dhe kontroll të skadimit.
+- Provisioning transaksional i llogarive lokale me hash Argon2id; nuk importohen fjalëkalime në tekst të hapur.
+- Hyrja bllokohet pa aktivizim të vlefshëm.
+- Teste `node --test` dhe workflow CI për kontroll sintakse/aktivizimi.
+- Ky mekanizëm nuk është ende operacional për shpërndarje: mungon çelësi publik zyrtar dhe procesi server-side që lëshon paketa të nënshkruara.\n
