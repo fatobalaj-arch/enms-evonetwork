@@ -2254,7 +2254,9 @@ async function startSession(s){
   try{localStorage.setItem("evo_cached_profile_v1:"+s.user.id,JSON.stringify({id:data.id,role:data.role,full_name:data.full_name,is_active:data.is_active}))}catch(_){}
   $("auth").classList.add("hidden");$("app").classList.remove("hidden");
   $("who").textContent=admin()?s.user.email:"";
-  $("topUser").textContent=data.full_name||(admin()?s.user.email:"");
+  const panelUserName=String(data.full_name||s.user.email||"Përdorues").trim();
+  $("topUser").textContent=panelUserName;
+  $("topUser").setAttribute("aria-label","Paneli i përdoruesit: "+panelUserName);
   $("rolepill").textContent=data.role==="admin"?"ADMINISTRATOR":"PUNËTOR";
   $("enablePushBtn").classList.remove("hidden");
   $("adminnav").classList.toggle("hidden",!admin());$("positionsNav").classList.toggle("hidden",!admin());
@@ -2267,7 +2269,7 @@ async function startSession(s){
    try{savedProfile=JSON.parse(localStorage.getItem("evo_cached_profile_v1:"+s.user.id)||"null");savedOptions=JSON.parse(localStorage.getItem("evo_report_options_v1:"+s.user.id)||"null")}catch(_){}
    if(savedProfile?.id===s.user.id&&savedProfile.role==="worker"&&savedProfile.is_active!==false&&Array.isArray(savedOptions?.projects)&&Array.isArray(savedOptions?.positions)){
     profile=savedProfile;cache.projects=savedOptions.projects;cache.positions=savedOptions.positions;
-    $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("topUser").textContent=profile.full_name||"PUNËTOR";$("rolepill").textContent="PUNËTOR";$("adminnav").classList.add("hidden");$("positionsNav").classList.add("hidden");
+    $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("topUser").textContent=profile.full_name||s.user.email||"PUNËTOR";$("topUser").setAttribute("aria-label","Paneli i përdoruesit: "+$("topUser").textContent);$("rolepill").textContent="PUNËTOR";$("adminnav").classList.add("hidden");$("positionsNav").classList.add("hidden");
     go("reports");const view=$("view");if(view)view.insertAdjacentHTML("afterbegin",'<div class="notice" role="status">Je jashtë linje. EVO po përdor të dhënat e ruajtura në këtë telefon. Raportet do të sinkronizohen kur të rikthehet interneti.</div>');
     flushEvoReportQueue().catch(()=>{});return;
    }
