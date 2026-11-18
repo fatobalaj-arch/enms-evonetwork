@@ -98,7 +98,7 @@ $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dat
 async function go(p,fromPop=false){
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja"};
+ const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Detyrat prioritare",interventions:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja"};
  $("topTitle").textContent=names[p]||p;
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -681,8 +681,8 @@ function renderPriorityTasks(){
  const v=$("view"),adminMode=admin();
  const visibleTasks=[...(cache.priorityTasks||[])].sort((a,b)=>Number(!!a.is_active)===Number(!!b.is_active)?String(b.due_date||"").localeCompare(String(a.due_date||"")):Number(!!b.is_active)-Number(!!a.is_active));
  const action=adminMode?'<button class="primary" type="button" onclick="showPriorityTaskForm()">+ Cakto intervenim</button>':"";
- v.innerHTML=shell("Intervenimet",adminMode?"Regjistri teknik i intervenimeve dhe riparimeve.":"Regjistri i intervenimeve. Shto koment dhe raporto punën e kryer.",action)+(adminMode?'<div id="priorityTaskForm"></div>':"")+(cache.priorityError?msg(cache.priorityError,"error"):"")+
- '<section class="card" style="padding:10px 14px"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>Regjistri i intervenimeve</b><div class="small muted">Të gjitha intervenimet · më të rejat së pari</div></div><div class="row" style="gap:12px"><span class="pill red">Të hapura: '+visibleTasks.filter(x=>x.is_active).length+'</span><span class="pill green">Të mbyllura: '+visibleTasks.filter(x=>!x.is_active).length+'</span></div></div>'+
+ v.innerHTML=shell("Detyrat prioritare",adminMode?"Detyrat e veçanta të publikuara nga drejtori.":"Detyrat prioritare të caktuara nga drejtori.",action)+(adminMode?'<div id="priorityTaskForm"></div>':"")+(cache.priorityError?msg(cache.priorityError,"error"):"")+
+ '<section class="card" style="padding:10px 14px"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>Detyrat prioritare</b><div class="small muted">Detyrat e publikuara nga drejtori · më të rejat së pari</div></div><div class="row" style="gap:12px"><span class="pill red">Të hapura: '+visibleTasks.filter(x=>x.is_active).length+'</span><span class="pill green">Të mbyllura: '+visibleTasks.filter(x=>!x.is_active).length+'</span></div></div>'+
  '<div style="overflow-x:auto;margin-top:12px"><table class="evo-intervention-register" style="width:100%;border-collapse:collapse;min-width:760px"><thead><tr style="text-align:left;border-bottom:2px solid var(--line)"><th style="padding:10px 8px">Statusi</th><th style="padding:10px 8px">Data</th><th style="padding:10px 8px">Intervenimi</th><th style="padding:10px 8px">Lokacioni</th><th style="padding:10px 8px">Përgjegjësi</th><th style="padding:10px 8px">Detajet</th></tr></thead><tbody id="priorityRegisterRows"></tbody></table></div></section>';
  const root=$("priorityRegisterRows");
  if(!visibleTasks.length){root.innerHTML='<tr><td colspan="6" style="padding:24px;text-align:center" class="muted">'+(adminMode?"Nuk ka intervenime të regjistruara.":"Nuk ka intervenime të regjistruara.")+'</td></tr>';return}
@@ -2246,7 +2246,7 @@ async function enablePushNotifications(){
   alert("Njoftimet u aktivizuan. Rikujtimi ditor dërgohet në ora 18:00.");
  }catch(error){alert(error?.message||"Nuk u aktivizuan njoftimet.");if(button){button.disabled=false;button.textContent="🔔 Aktivizo njoftimet"}}
 }
-function evoLandingPage(){const requested=new URLSearchParams(window.location.search).get("page");const allowed=["dashboard","reports","priorities","installations","projects","positions","workers","finances","materials"];return allowed.includes(requested)?requested:"dashboard"}
+function evoLandingPage(){const requested=new URLSearchParams(window.location.search).get("page");const allowed=["dashboard","reports","priorities","interventions","installations","projects","positions","workers","finances","materials"];return allowed.includes(requested)?requested:"dashboard"}
 async function startSession(s){
  session=s;
  if(!s){profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
