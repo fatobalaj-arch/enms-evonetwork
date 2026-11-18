@@ -5,5 +5,8 @@ contextBridge.exposeInMainWorld("evoDesktop", Object.freeze({
   login: (credentials) => ipcRenderer.invoke("evo:login", credentials),
   activationStatus: () => ipcRenderer.invoke("evo:activation-status"),
   importActivation: () => ipcRenderer.invoke("evo:import-activation"),
-  backup: () => ipcRenderer.invoke("evo:backup")
+  listEntities: (token, entityType, options) => ipcRenderer.invoke("evo:list-entities", token, entityType, options),
+  saveEntity: (token, input) => ipcRenderer.invoke("evo:save-entity", token, input),
+  logout: (token) => ipcRenderer.invoke("evo:logout", token),
+  backup: (token) => ipcRenderer.invoke("evo:backup", token)
 }));
