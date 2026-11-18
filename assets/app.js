@@ -2298,7 +2298,7 @@ async function startSession(s){
   $("topUser").setAttribute("aria-label","Paneli i përdoruesit: "+panelUserName);
   $("rolepill").textContent=data.role==="admin"?"ADMINISTRATOR":"PUNËTOR";
   $("enablePushBtn").classList.remove("hidden");
-  $("adminnav").classList.toggle("hidden",!admin());$("positionsNav").classList.toggle("hidden",!admin());
+  $("adminnav").classList.toggle("hidden",!admin());$("positionsNav").classList.toggle("hidden",!admin());$("dayCloseNav")?.classList.toggle("hidden",admin());
   go(evoLandingPage());
   refresh().catch(error=>console.error("[EVO session refresh]",error));
   syncWorkerPush().catch(error=>console.error("[EVO push]",error));
