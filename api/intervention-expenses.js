@@ -38,8 +38,8 @@ module.exports = async function handler(req, res) {
 
     const body = req.body || {};
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-    const ticketId = String(body.ticket_id || "");
-    if (!uuid.test(ticketId) || !Array.isArray(body.items) || body.items.length < 1 || body.items.length > 100) {
+    const taskId = String(body.task_id || "");
+    if (!uuid.test(taskId) || !Array.isArray(body.items) || body.items.length < 1 || body.items.length > 100) {
       return res.status(400).json({ error: "Zgjidh intervenimin dhe plotëso pozicionet e shpenzimeve." });
     }
 
@@ -56,8 +56,8 @@ module.exports = async function handler(req, res) {
       items.push({ position_id: positionId, quantity, unit, description });
     }
 
-    const { data, error } = await db.rpc("evo_submit_intervention_expense_report", {
-      p_ticket_id: ticketId,
+    const { data, error } = await db.rpc("evo_submit_priority_intervention_expense_report", {
+      p_task_id: ticketId,
       p_worker_id: auth.user.id,
       p_items: items
     });
