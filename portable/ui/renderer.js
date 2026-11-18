@@ -6,6 +6,7 @@ let activeSessionToken = null;
 const message = document.getElementById("message");
 const activationButton = document.getElementById("activation-button");
 const activationStatus = document.getElementById("activation-status");
+
 async function refreshActivation() {
   try {
     const activation = await window.evoDesktop.activationStatus();
@@ -13,18 +14,8 @@ async function refreshActivation() {
     form.querySelector("button[type=submit]").disabled = !activation || Boolean(activation.revoked_at) || Boolean(activation.expires_at && Date.parse(activation.expires_at) <= Date.now());
   } catch { activationStatus.textContent = "Nuk u verifikua aktivizimi."; }
 }
-activationButton.addEventListener("click", async () => {
-  activationButton.disabled = true;
-  try {
-    const result = await window.evoDesktop.importActivation();
-    if (!result.canceled) {
-      message.textContent = `Aktivizimi u verifikua. ${result.usersImported} llogari u importuan.`;
-      message.style.color = "#8fe0a2";
-    }
-  } catch (error) {
-    message.textContent = error.message || "Aktivizimi dështoi.";
-    message.style.color = "#ff9c9c";
-  } finally { activationButton.disabled = false; await storageForm.addEventListener("submit", async (event) => {
+
+storageForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = storageForm.querySelector("button");
   button.disabled = true;
@@ -41,9 +32,23 @@ activationButton.addEventListener("click", async () => {
     message.textContent = error.message || "Zhbllokimi dështoi.";
     message.style.color = "#ff9c9c";
   } finally { button.disabled = false; }
-}); }
 });
-refreshActivation();
+
+activationButton.addEventListener("click", async () => {
+  activationButton.disabled = true;
+  try {
+    const result = await window.evoDesktop.importActivation();
+    if (!result.canceled) {
+      message.textContent = `Aktivizimi u verifikua. ${result.usersImported} llogari u importuan.`;
+      message.style.color = "#8fe0a2";
+      await refreshActivation();
+    }
+  } catch (error) {
+    message.textContent = error.message || "Aktivizimi dështoi.";
+    message.style.color = "#ff9c9c";
+  } finally { activationButton.disabled = false; }
+});
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   message.textContent = "Duke verifikuar...";
