@@ -32,7 +32,12 @@ function assertRole(user, entityType, operation) {
   const rule = ENTITY_RULES[entityType];
   if (!rule || !rule[operation].includes(user.role)) throw new Error("Nuk ke autorizim për këtë veprim.");
 }
-function containsPrivateFields(value) {\n  if (Array.isArray(value)) return value.some(containsPrivateFields);\n  if (!value || typeof value !== "object") return false;\n  return Object.entries(value).some(([key, item]) => FORBIDDEN_WORKER_KEYS.has(key.toLowerCase()) || containsPrivateFields(item));\n}\nfunction stripPrivateFields(value) {
+function containsPrivateFields(value) {
+  if (Array.isArray(value)) return value.some(containsPrivateFields);
+  if (!value || typeof value !== "object") return false;
+  return Object.entries(value).some(([key, item]) => FORBIDDEN_WORKER_KEYS.has(key.toLowerCase()) || containsPrivateFields(item));
+}
+function stripPrivateFields(value) {
   if (Array.isArray(value)) return value.map(stripPrivateFields);
   if (!value || typeof value !== "object") return value;
   const clean = {};
