@@ -110,7 +110,12 @@ window.addEventListener("popstate",event=>{const target=event.state?.evoPage;if(
 async function rows(table,order="created_at"){
  const all=[],pageSize=500,maxPages=100;
  for(let pageIndex=0;pageIndex<maxPages;pageIndex++){
-  let query=db.from(table).select("*");
+  const workerSafeColumns={
+   work_reports:"id,worker_id,project_id,report_date,description,status,review_note,reviewed_at,reviewed_by,created_at,client_submission_id,source_intervention_task_id",
+   work_report_items:"id,report_id,position_id,quantity,unit,description,created_at"
+  };
+  const selected=profile?.role==="worker"&&workerSafeColumns[table]?workerSafeColumns[table]:"*";
+  let query=db.from(table).select(selected);
   query=query.order(order||"created_at",{ascending:order?false:true});
   query=query.order(table==="work_position_prices"?"position_id":"id",{ascending:true});
   const {data,error}=await query.range(pageIndex*pageSize,(pageIndex+1)*pageSize-1);
