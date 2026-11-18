@@ -13,7 +13,10 @@ CREATE TABLE IF NOT EXISTS evo_local_meta (
 CREATE TABLE IF NOT EXISTS evo_local_users (
   user_id TEXT PRIMARY KEY,
   cloud_user_id TEXT,
-  email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  -- EVO worker accounts are often created with name + password only.
+  -- login_name supports that existing workflow; email is optional.
+  login_name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  email TEXT COLLATE NOCASE,
   display_name TEXT NOT NULL,
   role TEXT NOT NULL CHECK (role IN ('admin','worker')),
   password_hash TEXT NOT NULL,
@@ -23,6 +26,8 @@ CREATE TABLE IF NOT EXISTS evo_local_users (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+CREATE UNIQUE INDEX IF NOT EXISTS evo_local_users_email
+  ON evo_local_users(email) WHERE email IS NOT NULL AND email <> '';
 
 CREATE TABLE IF NOT EXISTS evo_local_entities (
   entity_type TEXT NOT NULL,
