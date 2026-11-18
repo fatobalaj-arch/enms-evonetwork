@@ -125,15 +125,25 @@ async function refresh(){
  // Administratori po shkruan njoftim: mos e rifresko/rindërto dashboard-in dhe mos humb draftin.
  if(page==="dashboard"&&$("directorNoticeCreate"))return;
  try{
-  const [projects,allPositions,reports,items,officialCatalog]=await Promise.all([
-   rows("projects"),rows("work_positions","name"),rows("work_reports","created_at"),rows("work_report_items"),
-   db.from("lot4_ferizaj_catalog").select("id").eq("category","Punët ndërtimore dhe profesionale")
+  // Ngarko të dhënat bazë të panelit veçmas nga katalogu opsional.
+  // Një problem te katalogu nuk duhet t'i kthejë projektet/raportet në zero.
+  const [projects,allPositions,reports,items]=await Promise.all([
+   rows("projects"),rows("work_positions","name"),rows("work_reports","created_at"),rows("work_report_items")
   ]);
-  if(officialCatalog.error)throw officialCatalog.error;
-  const officialCatalogIds=new Set((officialCatalog.data||[]).map(x=>x.id));
-  const positions=allPositions.filter(p=>p.is_active!==false&&p.source_catalog_id&&officialCatalogIds.has(p.source_catalog_id));
+  cache.projects=projects;cache.historyPositions=allPositions;cache.reports=reports;cache.items=items;
+  cache.catalogDiagnostic=null;
+  let positions=[];
+  try{
+   const officialCatalog=await db.from("lot4_ferizaj_catalog").select("id").eq("category","Punët ndërtimore dhe profesionale");
+   if(officialCatalog.error)throw officialCatalog.error;
+   const officialCatalogIds=new Set((officialCatalog.data||[]).map(x=>x.id));
+   positions=allPositions.filter(p=>p.is_active!==false&&p.source_catalog_id&&officialCatalogIds.has(p.source_catalog_id));
+  }catch(catalogError){
+   cache.catalogDiagnostic=String(catalogError?.message||catalogError||"Katalogu nuk u lexua.");
+   console.error("[EVO catalog read]",catalogError);
+  }
   // Keep legacy position labels for historical reports only; they remain inactive and are not offered for new work.
-  cache.projects=projects;cache.positions=positions;cache.historyPositions=allPositions;cache.reports=reports;cache.items=items;
+  cache.positions=positions;
   if(profile?.role==="worker"){try{localStorage.setItem("evo_report_options_v1:"+session.user.id,JSON.stringify({projects:projects.filter(p=>p.status==="active"),positions,saved_at:new Date().toISOString()}))}catch(_){} }
   if(admin()){
    const {data:authSession}=await db.auth.getSession();
@@ -1291,6 +1301,7 @@ function dashboardProjectsHtml(){
   '</article>';
  }).join("");
  return '<section class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">Paneli qendror – Projektet e Telekomit</h3><p class="small muted" style="margin:5px 0 0">Gjendja e raporteve dhe vlera e punimeve për secilin projekt.</p></div><button type="button" onclick="go(\'projects\')">Hap menaxhimin e projekteve</button></div>'+
+ (cache.catalogDiagnostic?'<div class="notice" style="margin-top:12px">Katalogu i pozicioneve nuk u lexua: '+esc(cache.catalogDiagnostic)+'. Projektet dhe raportet shfaqen nga të dhënat bazë.</div>':"")+
  '<div class="grid" style="margin-top:14px">'+
   stat("Projekte aktive",String(projects.filter(p=>p.status==="active").length),"Të gjitha projektet aktive")+
   stat("Raporte të aprovuara",String(totalApprovedReports),"Në të gjitha projektet")+
