@@ -163,6 +163,15 @@ async function refresh(){
  }
 }
 
+async function interventionExpenseApi(payload){
+ const {data,error}=await db.auth.getSession();
+ if(error||!data?.session?.access_token)throw new Error("Sesioni ka skaduar. Hyr përsëri.");
+ const response=await fetch("/api/intervention-expenses",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify(payload)});
+ let result={};try{result=await response.json()}catch(_){}
+ if(!response.ok)throw new Error(result.error||"Raporti i shpenzimeve nuk u dërgua.");
+ return result;
+}
+
 async function priorityApi(payload){
  const {data,error}=await db.auth.getSession();
  if(error||!data?.session?.access_token)throw new Error("Sesioni ka skaduar. Hyr përsëri.");
@@ -283,6 +292,17 @@ function bindPriorityTaskToggles(root){
  if(!root||root.dataset.priorityHandlersBound==="true")return;
  root.dataset.priorityHandlersBound="true";
  root.addEventListener("submit",async event=>{
+  const expenseForm=event.target.closest("form[data-intervention-expense-form]");
+  if(expenseForm&&root.contains(expenseForm)){
+   event.preventDefault();
+   const button=expenseForm.querySelector('button[type="submit"]');
+   const items=[...expenseForm.querySelectorAll("[data-intervention-item]")].map(row=>({position_id:row.querySelector('[name="position_id"]')?.value||"",quantity:Number(row.querySelector('[name="quantity"]')?.value),unit:row.querySelector('[name="unit"]')?.value.trim()||"",description:row.querySelector('[name="description"]')?.value.trim()||""}));
+   if(!items.length||items.some(x=>!x.position_id||!Number.isFinite(x.quantity)||x.quantity<=0||!x.unit)){alert("Plotëso pozicionet, sasitë dhe njësitë.");return}
+   if(button){button.disabled=true;button.textContent="Duke dërguar..."}
+   try{const result=await interventionExpenseApi({task_id:expenseForm.dataset.taskId,items});expenseForm.innerHTML='<div class="notice success">Raporti i shpenzimeve u dërgua për verifikim. '+(result.duplicate_prevented?'Raporti ekzistonte më parë.':'')+'</div>';}
+   catch(error){if(button){button.disabled=false;button.textContent="Dërgo raportin e shpenzimeve"}alert(error.message||"Raporti i shpenzimeve nuk u dërgua.");}
+   return;
+  }
   const form=event.target.closest("form[data-intervention-close-form]");
   if(!form||!root.contains(form))return;
   event.preventDefault();
@@ -370,6 +390,10 @@ function dashboardInterventionsHtml(){
   return '<article class="card" style="border-left:5px solid '+(closed?"#22c55e":"#ef4444")+';margin:0;padding:12px;min-width:0"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b>'+(i+1)+'. '+esc(t.title)+'</b><span class="pill '+tone+'">'+status+'</span></div><div class="small muted">'+esc(t.location||"")+' · '+esc(t.due_date||"")+'</div><div style="white-space:pre-wrap;margin-top:6px">'+esc(t.description||"")+'</div>'+(person?'<div class="small muted" style="margin-top:5px">Përgjegjës: '+esc(person.full_name||"Punëtor")+'</div>':'')+(!admin()&&!closed&&!t.claimed_by?'<button type="button" data-priority-claim="true" data-task-id="'+esc(t.id)+'">Merr përsipër</button>':"")+form+expenseForm+'</article>';
  }).join("");
  return '<section class="card"><div class="row" style="justify-content:space-between"><h3>🔴 Intervenimet</h3><span class="pill">'+tasks.length+' gjithsej</span></div><p class="small muted">Lista e përbashkët për drejtorin dhe të gjithë punëtorët. Të gjitha intervenimet shfaqen; statuset janë vetëm të hapura (kuqe) dhe të mbyllura (gjelbër).</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px;align-items:start">'+rows+'</div>'+(admin()?'<button class="primary" style="margin-top:12px" onclick="go(\'priorities\')">+ Cakto intervenim</button>':"")+'</section>';
+}
+function priorityExpenseFormHtml(taskId){
+ const options='<option value="">Zgjidh pozicionin</option>'+(cache.positions||[]).filter(x=>x.is_active!==false).map(x=>'<option value="'+esc(x.id)+'">'+esc(shortWorkerPositionName(x.name))+'</option>').join("");
+ return '<form data-intervention-expense-form="true" data-task-id="'+esc(taskId)+'" style="display:grid;gap:8px;margin-top:10px;border:1px dashed var(--line);padding:10px;border-radius:10px"><b>Raport shpenzimesh (opsional)</b><p class="small muted">Dërgoje vetëm nëse ke pozicione/shpenzime për këtë intervenim. Mund ta mbyllësh intervenimin edhe pa këtë raport.</p><div data-intervention-items>'+interventionItemRow(options)+'</div><button type="button" data-intervention-add-item>+ Shto pozicion</button><button class="primary" type="submit">Dërgo raportin e shpenzimeve</button></form>';
 }
 function interventionItemRow(options){
  return '<div class="row" style="align-items:end;gap:8px;margin:6px 0" data-intervention-item><div class="field" style="flex:2"><label>Pozicioni</label><select name="position_id" required>'+options+'</select></div><div class="field" style="flex:1"><label>Sasia</label><input name="quantity" type="number" min="0.001" step="0.001" required placeholder="0"></div><div class="field" style="flex:1"><label>Njësia</label><input name="unit" maxlength="40" required placeholder="m/copë"></div><button type="button" data-intervention-remove-item>Hiq</button></div>';
