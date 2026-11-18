@@ -48,8 +48,12 @@ function assertInstallationClaim(actor, currentPayload, payload) {
   if (Object.keys(payload).some(key => !allowed.has(key))) throw new Error("Veprimi i instalimit përmban fusha të palejuara.");
 }
 function assertWorkerOwnership(actor, currentPayload) {
-  const owner = OWNER_FIELDS.map(key => currentPayload?.[key]).find(value => typeof value === "string" && value.length);
-  if (!owner || owner !== actor.user_id) {
+  const owners = OWNER_FIELDS
+    .map(key => currentPayload?.[key])
+    .filter(value => typeof value === "string" && value.length);
+  // Accept legacy records whose ownership is stored under any supported field,
+  // but fail closed if metadata contains conflicting owners.
+  if (!owners.length || owners.some(owner => owner !== actor.user_id)) {
     throw new Error("Punëtori mund të ndryshojë vetëm regjistrimet që i përkasin llogarisë së tij.");
   }
 }
