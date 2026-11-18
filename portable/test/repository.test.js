@@ -36,7 +36,9 @@ test("workers can only update entities owned by their account", () => {
   const actor = { user_id: "worker-1", role: "worker" };
   assert.doesNotThrow(() => assertWorkerOwnership(actor, { created_by_user_id: "worker-1" }));
   assert.doesNotThrow(() => assertWorkerOwnership(actor, { assigned_worker_id: "worker-1" }));
+  assert.doesNotThrow(() => assertWorkerOwnership(actor, { created_by_user_id: "worker-1", worker_user_id: "worker-1" }));
   assert.throws(() => assertWorkerOwnership(actor, { created_by_user_id: "worker-2" }), /vetëm regjistrimet/);
+  assert.throws(() => assertWorkerOwnership(actor, { created_by_user_id: "worker-1", assigned_worker_id: "worker-2" }), /vetëm regjistrimet/);
   assert.throws(() => assertWorkerOwnership(actor, {}), /vetëm regjistrimet/);
 });
 
