@@ -7,7 +7,9 @@ Ky folder përmban implementimin e veçantë të aplikacionit Windows offline. N
 - Proces kryesor i izoluar, preload me API të kufizuar dhe CSP pa lidhje rrjeti nga renderer-i.
 - Ndërfaqe fillestare hyrjeje në shqip.
 - Shtresë fillestare për databazë SQLCipher dhe autentikim lokal Argon2id.
-- Skema SQLite local-first, outbox, audit log, konfliktet dhe aktivizimi i pajisjes.\n- Repository lokal me autorizime sipas rolit dhe ndarje të të dhënave financiare.\n- Radhë sinkronizimi me ID të qëndrueshme idempotence, retry dhe gjendje konflikti.
+- Skema SQLite local-first, outbox, audit log, konfliktet dhe aktivizimi i pajisjes.
+- Repository lokal me autorizime sipas rolit dhe ndarje të të dhënave financiare.
+- Radhë sinkronizimi me ID të qëndrueshme idempotence, retry dhe gjendje konflikti.
 
 ## Statusi — jo gati për përdorim operativ
 Ky është prototip teknik i hyrjes dhe bazës së sigurisë, jo aplikacioni i plotë EVO. Ende nuk janë implementuar:
@@ -33,4 +35,7 @@ Build-i duhet të kalojë testet e SQLCipher/native modules para se të shpërnd
 - Provisioning transaksional i llogarive lokale me hash Argon2id; nuk importohen fjalëkalime në tekst të hapur.
 - Hyrja bllokohet pa aktivizim të vlefshëm.
 - Teste `node --test` dhe workflow CI për kontroll sintakse/aktivizimi.
-- Ky mekanizëm nuk është ende operacional për shpërndarje: mungon çelësi publik zyrtar dhe procesi server-side që lëshon paketa të nënshkruara.\n\n- Shtresa e të dhënave lokale tani refuzon qasjen e punëtorëve te çmimet, financat, pagat dhe llogaritë; fusha private filtrohen edhe brenda objekteve të futura.\n- Ngjarjet lokale ruhen në outbox me ID unike; moduli i radhës mbështet marrjen, konfirmimin, retry dhe shënimin e konflikteve. Nuk ka ende lidhje aktive me serverin cloud.\n
+- Ky mekanizëm nuk është ende operacional për shpërndarje: mungon çelësi publik zyrtar dhe procesi server-side që lëshon paketa të nënshkruara.
+
+- Shtresa e të dhënave lokale tani refuzon qasjen e punëtorëve te çmimet, financat, pagat dhe llogaritë; fusha private filtrohen edhe brenda objekteve të futura.
+- Ngjarjet lokale ruhen në outbox me ID unike; moduli i radhës mbështet marrjen, konfirmimin, retry dhe shënimin e konflikteve. Nuk ka ende lidhje aktive me serverin cloud.
