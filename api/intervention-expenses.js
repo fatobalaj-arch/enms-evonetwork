@@ -32,8 +32,8 @@ module.exports = async function handler(req, res) {
     const { data: profile, error: profileError } = await db.from("profiles")
       .select("id,role,is_active").eq("id", auth.user.id).maybeSingle();
     if (profileError) throw profileError;
-    if (!profile || profile.role !== "worker" || profile.is_active === false) {
-      return res.status(403).json({ error: "Vetëm punëtori aktiv mund të dërgojë raport shpenzimesh." });
+    if (!profile || profile.is_active === false || !["worker", "admin"].includes(profile.role)) {
+      return res.status(403).json({ error: "Llogaria nuk është aktive ose nuk ka rol të lejuar." });
     }
 
     const body = req.body || {};
