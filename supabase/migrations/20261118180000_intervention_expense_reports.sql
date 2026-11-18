@@ -1,10 +1,10 @@
 begin;
 
--- Detailed expense reports for customer interventions are separate from work reports.
--- Closing a ticket never creates one; a worker must explicitly submit it.
+-- Expense reports are submitted explicitly for a claimed priority intervention.
+-- Closing an intervention without expenses does not create a report.
 create table if not exists public.evo_intervention_expense_reports (
   id uuid primary key default gen_random_uuid(),
-  ticket_id uuid not null unique references public.evo_interventions(id) on delete restrict,
+  priority_task_id uuid not null unique references public.evo_priority_tasks(id) on delete restrict,
   worker_id uuid not null references public.profiles(id) on delete restrict,
   status text not null default 'pending'
     check (status in ('pending','approved','rejected','review_required')),
@@ -54,8 +54,8 @@ create policy evo_intervention_expense_report_items_admin_read
   on public.evo_intervention_expense_report_items for select to authenticated
   using (private.is_admin());
 
-create or replace function public.evo_submit_intervention_expense_report(
-  p_ticket_id uuid,
+create or replace function public.evo_submit_priority_intervention_expense_report(
+  p_task_id uuid,
   p_worker_id uuid,
   p_items jsonb
 ) returns jsonb
@@ -64,12 +64,12 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_ticket public.evo_interventions%rowtype;
+  v_task public.evo_priority_tasks%rowtype;
   v_report_id uuid;
   v_total numeric(14,2);
   v_count integer;
 begin
-  if p_ticket_id is null or p_worker_id is null
+  if p_task_id is null or p_worker_id is null
      or jsonb_typeof(p_items) <> 'array'
      or jsonb_array_length(p_items) < 1
      or jsonb_array_length(p_items) > 100 then
@@ -83,12 +83,10 @@ begin
     raise exception 'Llogaria e punëtorit nuk është aktive.';
   end if;
 
-  select * into v_ticket
-  from public.evo_interventions
-  where id = p_ticket_id
-  for update;
+  select * into v_task from public.evo_priority_tasks
+  where id = p_task_id for update;
   if not found then raise exception 'Intervenimi nuk u gjet.'; end if;
-  if v_ticket.claimed_by is distinct from p_worker_id then
+  if v_task.claimed_by is distinct from p_worker_id then
     raise exception 'Vetëm punëtori që e ka marrë intervenimin mund të dërgojë shpenzime.';
   end if;
 
@@ -119,9 +117,8 @@ begin
     raise exception 'Mungon pozicioni aktiv ose çmimi në katalog. Raporti nuk u dërgua.';
   end if;
 
-  select id into v_report_id
-  from public.evo_intervention_expense_reports
-  where ticket_id=p_ticket_id;
+  select id into v_report_id from public.evo_intervention_expense_reports
+  where priority_task_id=p_task_id;
   if v_report_id is not null then
     return jsonb_build_object('ok',true,'report_id',v_report_id,'duplicate_prevented',true);
   end if;
@@ -131,8 +128,8 @@ begin
   join public.work_position_prices pr on pr.position_id=x.position_id;
 
   insert into public.evo_intervention_expense_reports
-    (ticket_id,worker_id,status,calculated_total)
-  values (p_ticket_id,p_worker_id,'pending',coalesce(v_total,0))
+    (priority_task_id,worker_id,status,calculated_total)
+  values (p_task_id,p_worker_id,'pending',coalesce(v_total,0))
   returning id into v_report_id;
 
   insert into public.evo_intervention_expense_report_items
@@ -142,15 +139,11 @@ begin
   from jsonb_to_recordset(p_items) as x(position_id uuid, quantity numeric, unit text, description text)
   join public.work_position_prices pr on pr.position_id=x.position_id;
 
-  insert into public.evo_intervention_events(ticket_id,actor_id,event_type,details)
-  values (p_ticket_id,p_worker_id,'expense_report_submitted',
-          jsonb_build_object('report_id',v_report_id,'item_count',v_count));
-
   return jsonb_build_object('ok',true,'report_id',v_report_id,'duplicate_prevented',false);
 end;
 $$;
 
-revoke all on function public.evo_submit_intervention_expense_report(uuid,uuid,jsonb) from public, anon, authenticated;
-grant execute on function public.evo_submit_intervention_expense_report(uuid,uuid,jsonb) to service_role;
+revoke all on function public.evo_submit_priority_intervention_expense_report(uuid,uuid,jsonb) from public, anon, authenticated;
+grant execute on function public.evo_submit_priority_intervention_expense_report(uuid,uuid,jsonb) to service_role;
 
 commit;
