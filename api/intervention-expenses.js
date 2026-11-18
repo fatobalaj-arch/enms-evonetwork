@@ -37,6 +37,43 @@ module.exports = async function handler(req, res) {
     }
 
     const body = req.body || {};
+    const action = String(body.action || "");
+    if (action === "list") {
+      if (profile.role !== "admin") return res.status(403).json({ error: "Vetëm drejtori mund t’i shohë raportet financiare." });
+      const { data: reports, error: reportsError } = await db.from("evo_intervention_expense_reports")
+        .select("id,priority_task_id,worker_id,status,submitted_at,reviewed_at,review_note,calculated_total")
+        .order("submitted_at", { ascending: false });
+      if (reportsError) throw reportsError;
+      const ids = (reports || []).map(x => x.id);
+      const [{ data: items, error: itemsError }, { data: tasks, error: tasksError }, { data: workers, error: workersError }] = await Promise.all([
+        ids.length ? db.from("evo_intervention_expense_report_items").select("id,report_id,position_id,quantity,unit,description,unit_price_snapshot,line_total").in("report_id", ids) : Promise.resolve({ data: [], error: null }),
+        db.from("evo_priority_tasks").select("id,title,location,project_id").in("id", [...new Set((reports || []).map(x => x.priority_task_id))]),
+        db.from("profiles").select("id,full_name").in("id", [...new Set((reports || []).map(x => x.worker_id))])
+      ]);
+      if (itemsError || tasksError || workersError) throw itemsError || tasksError || workersError;
+      const positionIds = [...new Set((items || []).map(x => x.position_id))];
+      const { data: positions, error: positionsError } = positionIds.length
+        ? await db.from("work_positions").select("id,name").in("id", positionIds)
+        : { data: [], error: null };
+      if (positionsError) throw positionsError;
+      return res.status(200).json({ ok: true, reports, items, tasks, workers, positions });
+    }
+    if (action === "review") {
+      if (profile.role !== "admin") return res.status(403).json({ error: "Vetëm drejtori mund të verifikojë raportet." });
+      const reportId = String(body.report_id || "");
+      const decision = String(body.decision || "");
+      const note = String(body.note || "").trim();
+      const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      if (!uuid.test(reportId) || !["approved", "rejected"].includes(decision) || note.length > 2000) {
+        return res.status(400).json({ error: "Vendimi ose raporti nuk është i vlefshëm." });
+      }
+      const { data, error } = await db.rpc("evo_review_intervention_expense_report", {
+        p_report_id: reportId, p_admin_id: auth.user.id, p_decision: decision, p_note: note || null
+      });
+      if (error) return res.status(409).json({ error: error.message || "Raporti nuk u verifikua." });
+      return res.status(200).json(data || { ok: false });
+    }
+
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     const taskId = String(body.task_id || "");
     if (!uuid.test(taskId) || !Array.isArray(body.items) || body.items.length < 1 || body.items.length > 100) {
