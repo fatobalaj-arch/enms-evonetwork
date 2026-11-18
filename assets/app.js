@@ -112,7 +112,8 @@ async function rows(table,order="created_at"){
  for(let pageIndex=0;pageIndex<maxPages;pageIndex++){
   const workerSafeColumns={
    work_reports:"id,worker_id,project_id,report_date,description,status,review_note,reviewed_at,reviewed_by,created_at,client_submission_id,source_intervention_task_id",
-   work_report_items:"id,report_id,position_id,quantity,unit,description,created_at"
+   work_report_items:"id,report_id,position_id,quantity,unit,description,created_at",
+   project_work_entries:"id,project_id,project_position_id,worker_id,work_date,quantity,location,note,created_at,source_report_item_id"
   };
   const adminFinanceViews={work_reports:"evo_admin_work_reports",work_report_items:"evo_admin_work_report_items",project_work_entries:"evo_admin_project_work_entries"};
   const selected=profile?.role==="worker"&&workerSafeColumns[table]?workerSafeColumns[table]:"*";
