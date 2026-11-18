@@ -114,8 +114,9 @@ async function rows(table,order="created_at"){
    work_reports:"id,worker_id,project_id,report_date,description,status,review_note,reviewed_at,reviewed_by,created_at,client_submission_id,source_intervention_task_id",
    work_report_items:"id,report_id,position_id,quantity,unit,description,created_at"
   };
+  const adminFinanceViews={work_reports:"evo_admin_work_reports",work_report_items:"evo_admin_work_report_items",project_work_entries:"evo_admin_project_work_entries"};
   const selected=profile?.role==="worker"&&workerSafeColumns[table]?workerSafeColumns[table]:"*";
-  let query=db.from(table).select(selected);
+  let query=db.from(admin()&&adminFinanceViews[table]?adminFinanceViews[table]:table).select(selected);
   query=query.order(order||"created_at",{ascending:order?false:true});
   query=query.order(table==="work_position_prices"?"position_id":"id",{ascending:true});
   const {data,error}=await query.range(pageIndex*pageSize,(pageIndex+1)*pageSize-1);
@@ -791,15 +792,15 @@ async function renderProjectKolaudim(root,eur){
   try{
    const contractId=project?.contract_id||"b97a7973-c01f-41d0-a372-0d261b4022b3";
    const [wr,wi,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,iv,ivi,it]=await Promise.all([
-    db.from("work_reports").select("*").in("project_id",projectIds).eq("status","approved"),
-    db.from("work_report_items").select("*"),
+    db.from("evo_admin_work_reports").select("*").in("project_id",projectIds).eq("status","approved"),
+    db.from("evo_admin_work_report_items").select("*"),
     db.from("evo_gpon_reports").select("*").in("project_id",projectIds).eq("status","approved"),
     db.from("evo_gpon_report_items").select("*"),
     db.from("work_positions").select("id,name,unit,code"),
     db.from("evo_contract_items").select("*").eq("contract_id",contractId).order("item_code"),
     db.from("evo_installation_batches").select("*").in("project_id",projectIds),
     db.from("evo_installations").select("*"),
-    db.from("project_work_entries").select("*").in("project_id",projectIds),
+    db.from("evo_admin_project_work_entries").select("*").in("project_id",projectIds),
     db.from("project_positions").select("id,name,unit,code").in("project_id",projectIds),
     db.from("evo_project_closeout_mappings").select("*").eq("project_id",projectId),
     db.from("evo_intervention_finance").select("*"),
@@ -888,7 +889,7 @@ async function renderFinanceManagement(){
   db.from("evo_intervention_finance_items").select("*"),
   db.from("evo_gpon_reports").select("*"),
   db.from("evo_gpon_report_items").select("*"),
-  db.from("project_work_entries").select("*"),
+  db.from("evo_admin_project_work_entries").select("*"),
   db.from("evo_billing_entries").select("id,source_module,project_id,source_record_id,source_line_key,item_code,description_snapshot,unit_snapshot,quantity,unit_price_snapshot,total_amount,billing_status,posted_at").eq("billing_status","posted")
  ]);
  const failed=[fr,pr,er,wr,ir,iir,gponReportsResult,gponItemsResult,projectEntriesResult,billingResult].find(x=>x.error);
@@ -1355,7 +1356,7 @@ async function renderProjectDailyReports(projectId,root){
  let items=[],positions=[];
  if(ids.length){
   const [ir,pr]=await Promise.all([
-   db.from("work_report_items").select("report_id,position_id,quantity,unit,description,unit_price").in("report_id",ids),
+   db.from(admin()?"evo_admin_work_report_items":"work_report_items").select(admin()?"report_id,position_id,quantity,unit,description,unit_price":"report_id,position_id,quantity,unit,description").in("report_id",ids),
    db.from("work_positions").select("id,name,unit")
   ]);
   if(ir.error)throw ir.error;if(pr.error)throw pr.error;
@@ -1437,7 +1438,7 @@ async function openProjectWork(projectId){
  root.innerHTML='<div class="card"><p class="muted">Duke ngarkuar pozicionet…</p></div>';
  root.scrollIntoView({behavior:"smooth",block:"start"});
  try{
-  const [a,b]=await Promise.all([db.from("project_positions").select("*").eq("project_id",projectId).order("sort_order"),db.from("project_work_entries").select("*").eq("project_id",projectId).order("work_date",{ascending:false})]);if(a.error)throw a.error;if(b.error)throw b.error;
+  const [a,b]=await Promise.all([db.from("project_positions").select("*").eq("project_id",projectId).order("sort_order"),db.from(admin()?"evo_admin_project_work_entries":"project_work_entries").select("*").eq("project_id",projectId).order("work_date",{ascending:false})]);if(a.error)throw a.error;if(b.error)throw b.error;
   const ps=a.data||[],es=b.data||[];let prices=[];if(admin()&&ps.length){const x=await db.from("project_position_prices").select("*").in("project_position_id",ps.map(p=>p.id));if(x.error)throw x.error;prices=x.data||[]}
   const pm=new Map(prices.map(x=>[x.project_position_id,x])),active=ps.filter(p=>p.is_active!==false),missingProjectPrices=active.filter(p=>!pm.has(p.id)),fmt=n=>Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:3});
   const categoryLabel=value=>({cable:"Kabllo",fdb:"FDB",equipment:"Pajisje",infrastructure:"Infrastrukturë",splice:"Spajsim",splitter:"Ndarës optik",joint:"Xhunt",material:"Material",construction:"Punë ndërtimore"}[String(value||"").toLowerCase()]||value||"—");
@@ -1628,7 +1629,7 @@ async function exportProjectCollation(projectId){
   const target=cache.projects.find(p=>p.id===projectId);if(String(target?.name||"").toLocaleLowerCase("sq").includes("zgjerimi gpon")){alert("Për GPON përdor kolaudimin e veçantë GPON.");return;}
   try{
    const {data:p,error}=await db.from("projects").select("*").eq("id",projectId).single();if(error)throw error;
-   const [a,b]=await Promise.all([db.from("project_positions").select("*").eq("project_id",projectId).order("sort_order"),db.from("project_work_entries").select("*").eq("project_id",projectId).order("work_date")]);
+   const [a,b]=await Promise.all([db.from("project_positions").select("*").eq("project_id",projectId).order("sort_order"),db.from(admin()?"evo_admin_project_work_entries":"project_work_entries").select("*").eq("project_id",projectId).order("work_date")]);
    if(a.error)throw a.error;if(b.error)throw b.error;
    const ps=a.data||[],es=b.data||[];
    const q=ps.length?await db.from("project_position_prices").select("*").in("project_position_id",ps.map(x=>x.id)):{data:[],error:null};
