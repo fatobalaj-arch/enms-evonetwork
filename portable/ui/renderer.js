@@ -7,7 +7,7 @@ async function refreshActivation() {
   try {
     const activation = await window.evoDesktop.activationStatus();
     activationStatus.textContent = activation ? (activation.expires_at ? `Aktivizuar deri më ${new Date(activation.expires_at).toLocaleDateString("sq-AL")}` : "Pajisja është e aktivizuar") : "Pajisja nuk është aktivizuar.";
-    form.querySelector("button[type=submit]").disabled = !activation;
+    form.querySelector("button[type=submit]").disabled = !activation || Boolean(activation.revoked_at) || Boolean(activation.expires_at && Date.parse(activation.expires_at) <= Date.now());
   } catch { activationStatus.textContent = "Nuk u verifikua aktivizimi."; }
 }
 activationButton.addEventListener("click", async () => {
