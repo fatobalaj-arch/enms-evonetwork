@@ -1,0 +1,47 @@
+name: EVO Portable Windows build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/evo-portable-offline
+    paths:
+      - "portable/**"
+      - ".github/workflows/evo-portable-windows-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  windows-build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: portable
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: portable/package-lock.json
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Syntax and regression tests
+        run: |
+          npm run lint
+          npm test
+      - name: Build Windows installer and portable executable
+        run: npm run dist:win
+      - name: Upload Windows packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: evo-portable-windows-${{ github.sha }}
+          path: |
+            portable/release/*.exe
+            portable/release/*.blockmap
+            portable/release/latest.yml
+          if-no-files-found: error
+          retention-days: 14
