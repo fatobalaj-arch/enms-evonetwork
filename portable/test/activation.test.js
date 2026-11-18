@@ -51,3 +51,18 @@ test("rejects unsigned bundles and missing trusted key", () => {
   assert.throws(() => verifyActivationBundle(bundle, publicPem, new Date("2026-11-19T12:00:00Z")), /Nënshkrimi/);
   assert.throws(() => verifyActivationBundle(makeBundle(), "", new Date("2026-11-19T12:00:00Z")), /nuk është konfiguruar/);
 });
+
+test("rejects duplicate user IDs", () => {
+  const users = [
+    { user_id: "same", login_name: "one", display_name: "A", role: "worker", password_hash: "$argon2id$hash" },
+    { user_id: "same", login_name: "two", display_name: "B", role: "worker", password_hash: "$argon2id$hash" }
+  ];
+  assert.throws(() => verifyActivationBundle(makeBundle({ users }), publicPem, new Date("2026-11-19T12:00:00Z")), /ID përdoruesi/);
+});
+test("rejects duplicate email addresses", () => {
+  const users = [
+    { user_id: "1", login_name: "one", email: "same@example.com", display_name: "A", role: "worker", password_hash: "$argon2id$hash" },
+    { user_id: "2", login_name: "two", email: "SAME@example.com", display_name: "B", role: "worker", password_hash: "$argon2id$hash" }
+  ];
+  assert.throws(() => verifyActivationBundle(makeBundle({ users }), publicPem, new Date("2026-11-19T12:00:00Z")), /email të dyfishta/);
+});
