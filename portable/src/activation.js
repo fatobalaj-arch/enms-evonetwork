@@ -29,6 +29,8 @@ function verifyActivationBundle(bundle, publicKeyPem, now = new Date()) {
   if (expires !== null && (!Number.isFinite(expires) || expires <= nowMs)) throw new Error("Paketa e aktivizimit ka skaduar.");
   if (payload.users.length < 1 || payload.users.length > 100) throw new Error("Numri i përdoruesve në paketë është jashtë kufijve.");
   const seen = new Set();
+  const seenIds = new Set();
+  const seenEmails = new Set();
   for (const user of payload.users) {
     if (!user || typeof user.user_id !== "string" || typeof user.login_name !== "string" ||
         typeof user.display_name !== "string" || !["admin", "worker"].includes(user.role) ||
@@ -36,8 +38,15 @@ function verifyActivationBundle(bundle, publicKeyPem, now = new Date()) {
       throw new Error("Paketa përmban llogari me të dhëna të pavlefshme.");
     }
     const login = user.login_name.trim().toLocaleLowerCase();
-    if (!login || seen.has(login)) throw new Error("Paketa përmban emra hyrjeje të dyfishtë ose bosh.");
+    const userId = user.user_id.trim();
+    const email = typeof user.email === "string" ? user.email.trim().toLocaleLowerCase() : "";
+    if (!login || login.length > 120 || seen.has(login)) throw new Error("Paketa përmban emra hyrjeje të dyfishtë, bosh ose tepër të gjatë.");
+    if (!userId || userId.length > 128 || seenIds.has(userId)) throw new Error("Paketa përmban ID përdoruesi të dyfishta ose të pavlefshme.");
+    if (email && (email.length > 254 || seenEmails.has(email))) throw new Error("Paketa përmban email të dyfishta ose të pavlefshme.");
+    if (user.display_name.trim().length < 1 || user.display_name.trim().length > 160) throw new Error("Paketa përmban emër të pavlefshëm.");
     seen.add(login);
+    seenIds.add(userId);
+    if (email) seenEmails.add(email);
   }
   return payload;
 }
@@ -50,6 +59,8 @@ function importActivationBundle(db, bundle, publicKeyPem, now = new Date()) {
     if (existing && existing.activation_id !== payload.activation_id) {
       throw new Error("Kjo pajisje ka tashmë një aktivizim tjetër. Kërko riaktivizim nga administratori.");
     }
+    // A renewed signed package is authoritative for this device: omitted accounts are revoked.
+    db.prepare("UPDATE evo_local_users SET active=0, updated_at=?").run(timestamp);
     const insertUser = db.prepare(`
       INSERT INTO evo_local_users
         (user_id, cloud_user_id, login_name, email, display_name, role, password_hash, active,
