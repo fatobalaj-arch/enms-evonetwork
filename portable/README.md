@@ -9,7 +9,8 @@ Ky folder përmban implementimin e veçantë të aplikacionit Windows offline. N
 - Shtresë fillestare për databazë SQLCipher dhe autentikim lokal Argon2id.
 - Skema SQLite local-first, outbox, audit log, konfliktet dhe aktivizimi i pajisjes.
 - Repository lokal me autorizime sipas rolit dhe ndarje të të dhënave financiare.
-- Radhë sinkronizimi me ID të qëndrueshme idempotence, retry dhe gjendje konflikti.
+- Radhë sinkronizimi me ID të qëndrueshme idempotence, retry, rikuperim pas ndërprerjes dhe gjendje konflikti.
+- Teste regresioni për rikuperimin e ngjarjeve të ndërprera dhe konfirmimet jashtë rendit.
 
 ## Statusi — jo gati për përdorim operativ
 Ky është prototip teknik i hyrjes dhe bazës së sigurisë, jo aplikacioni i plotë EVO. Ende nuk janë implementuar:
@@ -17,7 +18,7 @@ Ky është prototip teknik i hyrjes dhe bazës së sigurisë, jo aplikacioni i p
 - menaxhimi i çelësit për USB që bartet mes PC-ve (DPAPI vetëm nuk e zgjidh këtë);
 - adapterët realë të projekteve, raporteve, instalimeve, intervenimeve, prioriteteve, materialeve, GPON dhe financave;
 - lidhja e radhës lokale me endpoint-et cloud server-side, testimi i ciklit real të sinkronizimit dhe zgjidhja e konflikteve në UI;
-- rezultatet e CI për testet e aktivizimit/sintaksës, testet Windows 10/11, build i verifikuar dhe prova e rikthimit të backup-it.
+- rezultatet e CI për testet e aktivizimit/sintaksës/sinkronizimit, testet Windows 10/11, build i verifikuar dhe prova e rikthimit të backup-it.
 
 Mos e përdor këtë prototip për punë reale dhe mos kopjo të dhëna Production në të.
 
@@ -39,3 +40,10 @@ Build-i duhet të kalojë testet e SQLCipher/native modules para se të shpërnd
 
 - Shtresa e të dhënave lokale tani refuzon qasjen e punëtorëve te çmimet, financat, pagat dhe llogaritë; fusha private filtrohen edhe brenda objekteve të futura.
 - Ngjarjet lokale ruhen në outbox me ID unike; moduli i radhës mbështet marrjen, konfirmimin, retry dhe shënimin e konflikteve. Nuk ka ende lidhje aktive me serverin cloud.
+
+
+## Përditësim i radhës së sinkronizimit
+- Në nisje, ngjarjet e mbetura `sending` rikthehen në `pending`; UUID-ja origjinale ruhet për idempotencë.
+- Një ACK nuk e shënon entitetin `clean` nëse ka ende ngjarje të tjera `pending`, `sending`, `failed` ose `conflict`.
+- Versioni cloud nuk ulet nëse përgjigjet e sinkronizimit mbërrijnë jashtë rendit.
+- Testet e reja janë shtuar, por ende kërkohet ekzekutim i verifikuar në CI dhe testim me databazë reale.
