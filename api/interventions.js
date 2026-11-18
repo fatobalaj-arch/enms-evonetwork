@@ -17,12 +17,10 @@ module.exports=async function handler(req,res){
   async function event(ticket_id,event_type,details={}){const {error}=await db.from("evo_intervention_events").insert({ticket_id,actor_id:uid,event_type,details});if(error)throw error}
   if(action==="list"){
    const cols="id,customer_name,location,reference,phone,problem,work_done,status,created_by,claimed_by,claimed_at,closed_by,created_at,closed_at";
-   let q=db.from("evo_interventions").select(cols).order("created_at",{ascending:false});
-   const {data:items,error}=await q;if(error)throw error;
+   const {data:items,error}=await db.from("evo_interventions").select(cols).order("created_at",{ascending:false});if(error)throw error;
    const ids=[...new Set((items||[]).flatMap(x=>[x.created_by,x.claimed_by,x.closed_by].filter(Boolean)))];
    const {data:people,error:personError}=ids.length?await db.from("profiles").select("id,full_name,role").in("id",ids):{data:[],error:null};if(personError)throw personError;
-   const eventsById={};
-   const ticketIds=(items||[]).map(x=>x.id);
+   const eventsById={},ticketIds=(items||[]).map(x=>x.id);
    if(ticketIds.length){const {data:events,error:eventError}=await db.from("evo_intervention_events").select("id,ticket_id,actor_id,event_type,details,created_at").in("ticket_id",ticketIds).order("created_at",{ascending:true});if(eventError)throw eventError;for(const e of events||[])(eventsById[e.ticket_id]??=[]).push(e)}
    return send(res,200,{items:items||[],people:people||[],events:eventsById});
   }
@@ -31,8 +29,7 @@ module.exports=async function handler(req,res){
    const customer_name=String(b.customer_name||"").trim(),location=String(b.location||"").trim(),reference=String(b.reference||"").trim(),phone=String(b.phone||"").trim(),problem=String(b.problem||"").trim();
    if(customer_name.length<2||location.length<2||reference.length<1||problem.length<3||customer_name.length>180||location.length>300||reference.length>120||phone.length>50||problem.length>4000)return send(res,400,{error:"Plotëso klientin, lokacionin, referencën dhe problemin."});
    const {data:item,error}=await db.from("evo_interventions").insert({customer_name,location,reference,phone:phone||null,problem,created_by:uid,status:"open"}).select("id,customer_name,location,reference,phone,problem,status,created_by,created_at").single();
-   if(error)throw error;await event(item.id,"created",{problem});
-   return send(res,201,{ok:true,item});
+   if(error)throw error;await event(item.id,"created",{problem});return send(res,201,{ok:true,item});
   }
   const id=String(b.id||"");if(!uuid.test(id))return send(res,400,{error:"Intervenimi nuk është i vlefshëm."});
   const {data:ticket,error:te}=await db.from("evo_interventions").select("id,status,claimed_by").eq("id",id).maybeSingle();if(te)throw te;if(!ticket)return send(res,404,{error:"Intervenimi nuk u gjet."});
