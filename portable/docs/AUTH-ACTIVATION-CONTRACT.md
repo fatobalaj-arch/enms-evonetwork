@@ -27,3 +27,4 @@
 - Punëtor nuk mund të hapë çmimet/financat edhe duke manipuluar UI-në.
 - Fjalëkalimet dhe çelësat nuk shfaqen në log, konfigurim, backup të pambrojtur ose USB.
 - Aktivizim i revokuar: refuzohet në sinkronizimin e radhës dhe sipas politikës së skadimit.
+\n## Gjendja e implementimit\nKodi i verifikimit Ed25519, kontrolli i skadimit, importi transaksional i përdoruesve dhe bllokimi i hyrjes pa aktivizim janë implementuar në `src/activation.js` dhe `src/main.js`. Aplikacioni kërkon çelës publik të besuar nga `activation-public.pem` në resources ose nga konfigurimi i procesit. Përpara përdorimit real duhet vendosur çelësi publik zyrtar dhe të ndërtohet shërbimi privat i lëshimit të paketave; çelësi privat nuk duhet të jetë kurrë në aplikacion ose në repository.\n
