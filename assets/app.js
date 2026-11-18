@@ -2407,7 +2407,16 @@ async function start(s){
  if(token===completedStartupToken&&profile)return;
  if(token===activeStartupToken&&activeStartupPromise)return activeStartupPromise;
  activeStartupToken=token;
- activeStartupPromise=startSession(s).then(()=>{if(activeStartupToken===token&&profile&&session?.access_token===token)completedStartupToken=token;}).finally(()=>{if(activeStartupToken===token)activeStartupPromise=null;});
+ activeStartupPromise=startSession(s).then(()=>{
+  if(activeStartupToken===token&&profile&&session?.access_token===token){
+   completedStartupToken=token;
+   // A stale/expired email-link fragment must not remain in the URL after
+   // an already-valid stored session has authenticated successfully.
+   if(location.hash.includes("otp_expired")||location.hash.includes("access_denied")){
+    history.replaceState(history.state,"",location.pathname+location.search);
+   }
+  }
+ }).finally(()=>{if(activeStartupToken===token)activeStartupPromise=null;});
  return activeStartupPromise;
 }
 // Queue auth events until the initial stored session is read. This prevents a late
