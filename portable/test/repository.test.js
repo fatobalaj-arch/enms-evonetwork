@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { assertRole, stripPrivateFields, containsPrivateFields } = require("../src/repository");
+const { assertRole, stripPrivateFields, containsPrivateFields, assertWorkerOwnership } = require("../src/repository");
 
 test("workers cannot read financial entity classes", () => {
   assert.throws(() => assertRole({ role: "worker" }, "position_prices", "read"), /autorizim/);
@@ -26,4 +26,16 @@ test("private fields are rejected recursively in worker writes", () => {
 test("unknown entities and invalid roles fail closed", () => {
   assert.throws(() => assertRole({ role: "worker" }, "arbitrary_table", "read"), /autorizim/);
   assert.throws(() => assertRole({ role: "guest" }, "interventions", "read"), /Sesioni/);
+});
+
+test("workers cannot forge ownership fields in writes", () => {
+  assert.equal(containsPrivateFields({ created_by_user_id: "other-user" }), true);
+  assert.equal(containsPrivateFields({ nested: { claimed_by_user_id: "other-user" } }), true);
+});
+test("workers can only update entities owned by their account", () => {
+  const actor = { user_id: "worker-1", role: "worker" };
+  assert.doesNotThrow(() => assertWorkerOwnership(actor, { created_by_user_id: "worker-1" }));
+  assert.doesNotThrow(() => assertWorkerOwnership(actor, { assigned_worker_id: "worker-1" }));
+  assert.throws(() => assertWorkerOwnership(actor, { created_by_user_id: "worker-2" }), /vetëm regjistrimet/);
+  assert.throws(() => assertWorkerOwnership(actor, {}), /vetëm regjistrimet/);
 });
