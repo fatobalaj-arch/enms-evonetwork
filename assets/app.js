@@ -306,12 +306,11 @@ function bindPriorityTaskToggles(root){
   const form=event.target.closest("form[data-intervention-close-form]");
   if(!form||!root.contains(form))return;
   event.preventDefault();
-  const button=form.querySelector('button[type="submit"]'),comment=form.querySelector('textarea[name="comment"]')?.value.trim()||"",project_id=form.querySelector('[name="project_id"]')?.value||"";
-  const items=[...form.querySelectorAll("[data-intervention-item]")].map(row=>({position_id:row.querySelector('[name="position_id"]')?.value||"",quantity:Number(row.querySelector('[name="quantity"]')?.value),unit:row.querySelector('[name="unit"]')?.value.trim()||""}));
-  if(comment.length<3||!project_id||!items.length||items.some(x=>!x.position_id||!Number.isFinite(x.quantity)||x.quantity<=0||!x.unit)){alert("Zgjidh projektin dhe plotëso së paku një pozicion me sasi e njësi, pastaj shkruaj punën e kryer.");return}
-  if(button){button.disabled=true;button.textContent="Duke dërguar raportin..."}
-  try{await priorityApi({action:"close",task_id:form.dataset.taskId,completion_comment:comment,project_id,items});await refresh();}
-  catch(error){if(button){button.disabled=false;button.textContent="Përfundo Punën dhe Dërgo Raportin"}alert(error.message||"Raporti nuk u dërgua dhe intervenimi nuk u mbyll.");}
+  const button=form.querySelector('button[type="submit"]'),comment=form.querySelector('textarea[name="comment"]')?.value.trim()||"";
+  if(comment.length<3){alert("Shkruaj punën e kryer (së paku 3 karaktere).");return}
+  if(button){button.disabled=true;button.textContent="Duke mbyllur..."}
+  try{await priorityApi({action:"close",task_id:form.dataset.taskId,completion_comment:comment});await refresh();}
+  catch(error){if(button){button.disabled=false;button.textContent="Mbyll intervenimin"}alert(error.message||"Intervenimi nuk u mbyll.");}
  });
  root.addEventListener("click",async event=>{
   const addItem=event.target.closest("[data-intervention-add-item]");
