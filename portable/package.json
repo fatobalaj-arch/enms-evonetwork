@@ -8,7 +8,8 @@
     "start": "electron .",
     "rebuild": "electron-rebuild -f -w better-sqlite3-multiple-ciphers -w argon2",
     "dist:win": "npm run rebuild && electron-builder --win nsis portable",
-    "lint": "node --check src/main.js && node --check src/preload.js && node --check src/db.js && node --check src/auth.js"
+    "lint": "node --check src/main.js && node --check src/preload.js && node --check src/db.js && node --check src/auth.js",
+    "test": "node --test"
   },
   "devDependencies": {
     "@electron/rebuild": "^3.7.1",
@@ -23,12 +24,29 @@
     "appId": "com.evonetwork.evoportable",
     "productName": "EVO Portable",
     "asar": true,
-    "directories": { "output": "release" },
-    "files": ["src/**/*", "ui/**/*", "db/**/*", "package.json"],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/**/*",
+      "ui/**/*",
+      "db/**/*",
+      "package.json"
+    ],
     "win": {
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ]
     },
     "nsis": {
@@ -38,6 +56,8 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
     },
-    "portable": { "artifactName": "EVO-PORTABLE-${version}-${arch}.${ext}" }
+    "portable": {
+      "artifactName": "EVO-PORTABLE-${version}-${arch}.${ext}"
+    }
   }
 }
