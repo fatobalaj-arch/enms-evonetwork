@@ -2,18 +2,12 @@
 const Database = require("better-sqlite3-multiple-ciphers");
 const fs = require("node:fs");
 const path = require("node:path");
-const crypto = require("node:crypto");
+const { loadOrCreateDatabaseKey } = require("./key-manager");
 
-function openDatabase(filePath, safeStorage) {
-  const keyFile = path.join(path.dirname(filePath), "db-key.bin");
-  let key;
-  if (fs.existsSync(keyFile)) {
-    key = safeStorage.decryptString(fs.readFileSync(keyFile));
-  } else {
-    key = crypto.randomBytes(32).toString("hex");
-    const encrypted = safeStorage.encryptString(key);
-    fs.writeFileSync(keyFile, encrypted, { mode: 0o600, flag: "wx" });
-  }
+async function openDatabase(filePath, passphrase) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  const keyFile = path.join(path.dirname(filePath), "db-key.evo");
+  const key = await loadOrCreateDatabaseKey(keyFile, passphrase);
   const db = new Database(filePath);
   try {
     db.pragma("cipher='sqlcipher'");
