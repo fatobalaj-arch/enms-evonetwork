@@ -1094,8 +1094,16 @@ async function renderGponPage(){
   const gponItemPrice=item=>{
    const saved=item.approved_unit_price??item.unit_price;
    if(saved!==null&&saved!==undefined&&saved!=="")return Number(saved);
-   const position=positions.find(p=>p.id===item.position_id);
-   return position&&normalizeGponUnit(item.unit)===normalizeGponUnit(position.unit)&&gponPriceMap.has(position.id)?gponPriceMap.get(position.id):null;
+   const sameUnit=p=>normalizeGponUnit(item.unit)===normalizeGponUnit(p.unit);
+   let position=positions.find(p=>p.id===item.position_id&&sameUnit(p));
+   // Historical GPON rows may have no position_id. Resolve only a unique exact
+   // name + unit match; never guess from partial names or a different unit.
+   if(!position){
+    const normName=v=>String(v||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim().toLocaleLowerCase("sq-AL").replace(/\\s+/g," ");
+    const matches=positions.filter(p=>sameUnit(p)&&normName(p.name)===normName(item.position_name));
+    if(matches.length===1)position=matches[0];
+   }
+   return position&&gponPriceMap.has(position.id)?gponPriceMap.get(position.id):null;
   };
   const statuses={submitted:"Në pritje",approved:"Aprovuar",returned:"Kthyer për korrigjim"};
   const quantitySummary=new Map();
