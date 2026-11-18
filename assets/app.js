@@ -129,10 +129,22 @@ async function refresh(){
  try{
   // Ngarko të dhënat bazë të panelit veçmas nga katalogu opsional.
   // Një problem te katalogu nuk duhet t'i kthejë projektet/raportet në zero.
-  const [projects,allPositions,reports,items]=await Promise.all([
+  const baseResults=await Promise.allSettled([
    rows("projects"),rows("work_positions","name"),rows("work_reports","created_at"),rows("work_report_items")
   ]);
-  cache.projects=projects;cache.historyPositions=allPositions;cache.reports=reports;cache.items=items;
+  const [projectsResult,positionsResult,reportsResult,itemsResult]=baseResults;
+  // Projects are the primary navigation data. A failure in a secondary report
+  // table must never make existing projects disappear from a worker's panel.
+  if(projectsResult.status!=="fulfilled")throw projectsResult.reason||new Error("Projektet nuk u lexuan.");
+  const projects=projectsResult.value||[];
+  const allPositions=positionsResult.status==="fulfilled"?(positionsResult.value||[]):[];
+  cache.projects=projects;
+  if(positionsResult.status==="fulfilled")cache.historyPositions=allPositions;
+  else console.error("[EVO positions read]",positionsResult.reason);
+  if(reportsResult.status==="fulfilled")cache.reports=reportsResult.value||[];
+  else console.error("[EVO reports read]",reportsResult.reason);
+  if(itemsResult.status==="fulfilled")cache.items=itemsResult.value||[];
+  else console.error("[EVO report items read]",itemsResult.reason);
   cache.catalogDiagnostic=null;
   let positions=[];
   if(admin()){
