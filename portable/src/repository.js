@@ -39,7 +39,7 @@ function containsPrivateFields(value) {
   if (!value || typeof value !== "object") return false;
   return Object.entries(value).some(([key, item]) => FORBIDDEN_WORKER_KEYS.has(key.toLowerCase()) || containsPrivateFields(item));
 }
-const OWNER_FIELDS = ["created_by_user_id", "worker_user_id", "assigned_worker_id", "claimed_by_user_id"];
+const OWNER_FIELDS = ["claimed_by_user_id", "assigned_worker_id", "worker_user_id", "created_by_user_id"];
 function assertInstallationClaim(actor, currentPayload, payload) {
   if (payload?.action !== "claim") throw new Error("Punëtori mund të kryejë vetëm veprimin e marrjes së instalimit.");
   const owner = currentPayload?.claimed_by_user_id || currentPayload?.assigned_worker_id || null;
