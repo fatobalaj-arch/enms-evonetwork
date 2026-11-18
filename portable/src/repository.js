@@ -39,6 +39,13 @@ function containsPrivateFields(value) {
   return Object.entries(value).some(([key, item]) => FORBIDDEN_WORKER_KEYS.has(key.toLowerCase()) || containsPrivateFields(item));
 }
 const OWNER_FIELDS = ["created_by_user_id", "worker_user_id", "assigned_worker_id", "claimed_by_user_id"];
+function assertInstallationClaim(actor, currentPayload, payload) {
+  if (payload?.action !== "claim") throw new Error("Punëtori mund të kryejë vetëm veprimin e marrjes së instalimit.");
+  const owner = currentPayload?.claimed_by_user_id || currentPayload?.assigned_worker_id || null;
+  if (owner && owner !== actor.user_id) throw new Error("Ky instalim tashmë është marrë nga një punëtor tjetër.");
+  const allowed = new Set(["action", "comment"]);
+  if (Object.keys(payload).some(key => !allowed.has(key))) throw new Error("Veprimi i instalimit përmban fusha të palejuara.");
+}
 function assertWorkerOwnership(actor, currentPayload) {
   const owner = OWNER_FIELDS.map(key => currentPayload?.[key]).find(value => typeof value === "string" && value.length);
   if (!owner || owner !== actor.user_id) {
@@ -111,8 +118,14 @@ function createLocalRepository(db, { deviceId }) {
       if (actor.role === "worker") {
         if (current) {
           const existingPayload = JSON.parse(current.payload_json);
-          assertWorkerOwnership(actor, existingPayload);
-          safePayload = { ...existingPayload, ...payload };
+          if (entityType === "installations" && operation === "action") {
+            assertInstallationClaim(actor, existingPayload, payload);
+            safePayload = { ...existingPayload, claimed_by_user_id: actor.user_id, claim_status: "pending_sync", claim_requested_at: now,
+              ...(payload.comment ? { worker_comment: String(payload.comment).slice(0, 1000) } : {}) };
+          } else {
+            assertWorkerOwnership(actor, existingPayload);
+            safePayload = { ...existingPayload, ...payload };
+          }
         } else safePayload = { ...payload, created_by_user_id: actor.user_id };
       }
       const finalPayloadJson = JSON.stringify(safePayload);
@@ -129,4 +142,4 @@ function createLocalRepository(db, { deviceId }) {
   }
   return Object.freeze({ list, save });
 }
-module.exports = { ENTITY_RULES, assertRole, stripPrivateFields, containsPrivateFields, assertWorkerOwnership, createLocalRepository };
+module.exports = { ENTITY_RULES, assertRole, stripPrivateFields, containsPrivateFields, assertWorkerOwnership, assertInstallationClaim, createLocalRepository };
