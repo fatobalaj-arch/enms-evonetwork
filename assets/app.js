@@ -197,15 +197,18 @@ async function renderInterventions(){
  (a?'<div id="interventionForm"></div>':"")+(cache.interventionError?msg(cache.interventionError,"error"):"")+
  '<section class="card"><div class="row" style="justify-content:space-between"><b>Regjistri i intervenimeve</b><div class="row"><span class="pill red">Të hapura: '+items.filter(x=>x.status==="open").length+'</span><span class="pill green">Të mbyllura: '+items.filter(x=>x.status==="closed").length+'</span></div></div><div class="tablewrap"><table style="width:100%;border-collapse:collapse;min-width:700px"><thead><tr><th>Statusi</th><th>Data</th><th>Klienti / Ref.</th><th>Lokacioni</th><th>Përgjegjësi</th><th>Veprimet</th></tr></thead><tbody>'+ (rows||"")+'</tbody></table></div>'+(items.length?"":'<p class="muted">Nuk ka intervenime të regjistruara.</p>')+'</section>';
  if(a){const btn=$("newIntervention");if(btn)btn.onclick=()=>{$("interventionForm").innerHTML='<section class="card"><h3>Intervenim i ri</h3><form id="interventionCreate" class="grid"><label>Klienti<input name="customer_name" required maxlength="180"></label><label>Lokacioni<input name="location" required maxlength="300"></label><label>Referenca<input name="reference" required maxlength="120"></label><label>Telefoni<input name="phone" maxlength="50"></label><label style="grid-column:1/-1">Problemi<textarea name="problem" required minlength="3" maxlength="4000"></textarea></label><button class="primary" type="submit">Ruaj intervenimin</button></form></section>';};}
- v.addEventListener("submit",async e=>{if(e.target.id!=="interventionCreate")return;e.preventDefault();const f=e.target,fd=new FormData(f),b=f.querySelector("button[type=submit]");b.disabled=true;try{await interventionApi({action:"create",customer_name:fd.get("customer_name"),location:fd.get("location"),reference:fd.get("reference"),phone:fd.get("phone"),problem:fd.get("problem")});await refresh();}catch(err){b.disabled=false;alert(err.message)}});
- v.addEventListener("click",async e=>{
-  const claim=e.target.closest("[data-intervention-claim]"),comment=e.target.closest("[data-intervention-comment]"),close=e.target.closest("[data-intervention-close]");
-  if(!claim&&!comment&&!close)return;
-  const btn=claim||comment||close,id=btn.dataset.interventionClaim||btn.dataset.interventionComment||btn.dataset.interventionClose,work=v.querySelector('[data-intervention-work="'+id+'"]')?.value.trim()||"";
-  btn.disabled=true;
-  try{if(claim)await interventionApi({action:"claim",id});else if(comment){if(work.length<2)throw new Error("Shkruaj një koment.");await interventionApi({action:"comment",id,comment:work});}else{if(work.length<3)throw new Error("Përshkruaj punën e kryer.");if(!confirm("A dëshiron ta mbyllësh këtë intervenim?")){btn.disabled=false;return;}await interventionApi({action:"close",id,work_done:work});}await refresh();}
-  catch(err){btn.disabled=false;alert(err.message||"Veprimi dështoi.");}
- });
+ if(v.dataset.interventionHandlersBound!=="true"){
+  v.dataset.interventionHandlersBound="true";
+  v.addEventListener("submit",async e=>{if(e.target.id!=="interventionCreate")return;e.preventDefault();const f=e.target,fd=new FormData(f),b=f.querySelector("button[type=submit]");b.disabled=true;try{await interventionApi({action:"create",customer_name:fd.get("customer_name"),location:fd.get("location"),reference:fd.get("reference"),phone:fd.get("phone"),problem:fd.get("problem")});await refresh();}catch(err){b.disabled=false;alert(err.message)}});
+  v.addEventListener("click",async e=>{
+   const claim=e.target.closest("[data-intervention-claim]"),comment=e.target.closest("[data-intervention-comment]"),close=e.target.closest("[data-intervention-close]");
+   if(!claim&&!comment&&!close)return;
+   const btn=claim||comment||close,id=btn.dataset.interventionClaim||btn.dataset.interventionComment||btn.dataset.interventionClose,work=v.querySelector('[data-intervention-work="'+id+'"]')?.value.trim()||"";
+   btn.disabled=true;
+   try{if(claim)await interventionApi({action:"claim",id});else if(comment){if(work.length<2)throw new Error("Shkruaj një koment.");await interventionApi({action:"comment",id,comment:work});}else{if(work.length<3)throw new Error("Përshkruaj punën e kryer.");if(!confirm("A dëshiron ta mbyllësh këtë intervenim?")){btn.disabled=false;return;}await interventionApi({action:"close",id,work_done:work});}await refresh();}
+   catch(err){btn.disabled=false;alert(err.message||"Veprimi dështoi.");}
+  });
+ }
 }
 async function installationApi(payload){
  const {data,error}=await db.auth.getSession();if(error||!data?.session?.access_token)throw new Error("Sesioni ka skaduar. Hyr përsëri.");
