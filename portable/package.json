@@ -6,7 +6,7 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "rebuild": "electron-rebuild -f -w better-sqlite3-multiple-ciphers -w argon2",
+    "rebuild": "electron-rebuild -f -w better-sqlite3-multiple-ciphers,argon2",
     "dist:win": "npm run rebuild && electron-builder --win nsis portable",
     "lint": "node --check src/main.js && node --check src/preload.js && node --check src/db.js && node --check src/key-manager.js && node --check src/auth.js && node --check src/activation.js && node --check src/repository.js && node --check ui/renderer.js && node --check src/sync-queue.js",
     "test": "node --test"
