@@ -307,6 +307,7 @@ async function releasePriorityTask(taskId,button){
 function bindPriorityTaskToggles(root){
  if(!root||root.dataset.priorityHandlersBound==="true")return;
  root.dataset.priorityHandlersBound="true";
+ root.addEventListener("change",event=>{const select=event.target.closest("[data-intervention-item] select[name=\"position_id\"]");if(!select||!root.contains(select))return;const row=select.closest("[data-intervention-item]"),unit=row?.querySelector("input[name=\"unit\"]"),selected=select.selectedOptions?.[0];if(unit&&selected?.dataset.unit)unit.value=selected.dataset.unit;});
  root.addEventListener("submit",async event=>{
   const expenseForm=event.target.closest("form[data-intervention-expense-form]");
   if(expenseForm&&root.contains(expenseForm)){
@@ -407,7 +408,7 @@ function dashboardInterventionsHtml(){
  return '<section class="card"><div class="row" style="justify-content:space-between"><h3>🔴 Intervenimet</h3><span class="pill">'+tasks.length+' gjithsej</span></div><p class="small muted">Lista e përbashkët për drejtorin dhe të gjithë punëtorët. Të gjitha intervenimet shfaqen; statuset janë vetëm të hapura (kuqe) dhe të mbyllura (gjelbër).</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px;align-items:start">'+rows+'</div>'+(admin()?'<button class="primary" style="margin-top:12px" onclick="go(\'priorities\')">+ Cakto intervenim</button>':"")+'</section>';
 }
 function priorityExpenseFormHtml(taskId){
- const options='<option value="">Zgjidh pozicionin</option>'+(cache.positions||[]).filter(x=>x.is_active!==false).map(x=>'<option value="'+esc(x.id)+'">'+esc(shortWorkerPositionName(x.name))+'</option>').join("");
+ const options='<option value="">Zgjidh pozicionin</option>'+(cache.positions||[]).filter(x=>x.is_active!==false).map(x=>'<option value="'+esc(x.id)+'" data-unit="'+esc(x.unit||"")+'">'+esc(shortWorkerPositionName(x.name))+'</option>').join("");
  return '<form data-intervention-expense-form="true" data-task-id="'+esc(taskId)+'" style="display:grid;gap:8px;margin-top:10px;border:1px dashed var(--line);padding:10px;border-radius:10px"><b>Raport shpenzimesh (opsional)</b><p class="small muted">Dërgoje vetëm nëse ke pozicione/shpenzime për këtë intervenim. Mund ta mbyllësh intervenimin edhe pa këtë raport.</p><div data-intervention-items>'+interventionItemRow(options)+'</div><button type="button" data-intervention-add-item>+ Shto pozicion</button><button class="primary" type="submit">Dërgo raportin e shpenzimeve</button></form>';
 }
 function interventionItemRow(options){
@@ -1002,7 +1003,7 @@ async function renderFinanceManagement(){
     const task=taskMap.get(report.priority_task_id),lines=items.filter(x=>x.report_id===report.id);
     const detail=lines.map(x=>'<tr><td>'+esc(positionMap.get(x.position_id)||"Pozicion i arkivuar")+'</td><td>'+esc(String(x.quantity))+' '+esc(x.unit)+'</td><td>'+eur(x.unit_price_snapshot)+'</td><td>'+eur(x.line_total)+'</td></tr>').join("");
     const state=({pending:"Në pritje",approved:"Aprovuar",rejected:"Refuzuar",review_required:"Kërkon lidhje manuale"}[report.status]||report.status);
-    const actions=report.status==="pending"?'<button type="button" data-expense-review="approved" data-report-id="'+esc(report.id)+'">Aprovo</button><button type="button" data-expense-review="rejected" data-report-id="'+esc(report.id)+'">Refuzo</button>':"";
+    const actions=["pending","review_required"].includes(report.status)?'<button type="button" data-expense-review="approved" data-report-id="'+esc(report.id)+'">Kontrollo dhe aprovo</button><button type="button" data-expense-review="rejected" data-report-id="'+esc(report.id)+'">Refuzo</button>':"";
     return '<tr><td>'+esc(new Date(report.submitted_at).toLocaleString("sq-AL"))+'</td><td>'+esc(workerMap.get(report.worker_id)||"Punëtor")+'</td><td>'+esc(task?.title||"Intervenim")+' · '+esc(task?.location||"")+'</td><td>'+esc(state)+'</td><td>'+eur(report.calculated_total)+'</td><td><details><summary>Shiko '+lines.length+' pozicione</summary><div class="tablewrap"><table><thead><tr><th>Pozicioni</th><th>Sasia</th><th>Çmimi</th><th>Totali</th></tr></thead><tbody>'+detail+'</tbody></table></div></details>'+actions+(report.review_note?'<div class="small muted">'+esc(report.review_note)+'</div>':"")+'</td></tr>';
    }).join("");
    root.innerHTML='<section class="card"><h3>Raportet e shpenzimeve të intervenimeve</h3><p class="small muted">Raportet krijohen vetëm kur punëtori i dërgon. Mbyllja e intervenimit pa shpenzime nuk krijon raport financiar.</p><div class="tablewrap"><table><thead><tr><th>Data</th><th>Punëtori</th><th>Intervenimi</th><th>Statusi</th><th>Totali</th><th>Detajet / Veprimet</th></tr></thead><tbody>'+ (rows||"")+'</tbody></table></div>'+(reports.length?"":'<p class="muted">Nuk ka raporte shpenzimesh të dërguara.</p>')+'</section>';
