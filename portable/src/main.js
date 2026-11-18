@@ -97,7 +97,7 @@ function registerIpc() {
       filters: [{ name: "EVO encrypted backup", extensions: ["encrypted"] }]
     });
     if (result.canceled || !result.filePath) return { canceled: true };
-    database.backup(result.filePath);
+    await database.backup(result.filePath);
     return { canceled: false };
   });
 }
