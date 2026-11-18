@@ -1,5 +1,7 @@
 "use strict";
 const form = document.getElementById("login-form");
+const storageForm = document.getElementById("storage-form");
+const applicationLogin = document.getElementById("application-login");
 let activeSessionToken = null;
 const message = document.getElementById("message");
 const activationButton = document.getElementById("activation-button");
@@ -22,7 +24,24 @@ activationButton.addEventListener("click", async () => {
   } catch (error) {
     message.textContent = error.message || "Aktivizimi dështoi.";
     message.style.color = "#ff9c9c";
-  } finally { activationButton.disabled = false; await refreshActivation(); }
+  } finally { activationButton.disabled = false; await storageForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = storageForm.querySelector("button");
+  button.disabled = true;
+  message.textContent = "Duke zhbllokuar databazën e enkriptuar…";
+  try {
+    await window.evoDesktop.unlockStorage(document.getElementById("storage-passphrase").value);
+    document.getElementById("storage-passphrase").value = "";
+    storageForm.hidden = true;
+    applicationLogin.hidden = false;
+    message.textContent = "Databaza u zhbllokua.";
+    message.style.color = "#8fe0a2";
+    await refreshActivation();
+  } catch (error) {
+    message.textContent = error.message || "Zhbllokimi dështoi.";
+    message.style.color = "#ff9c9c";
+  } finally { button.disabled = false; }
+}); }
 });
 refreshActivation();
 form.addEventListener("submit", async (event) => {
