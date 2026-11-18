@@ -1,5 +1,6 @@
 "use strict";
 const form = document.getElementById("login-form");
+let activeSessionToken = null;
 const message = document.getElementById("message");
 const activationButton = document.getElementById("activation-button");
 const activationStatus = document.getElementById("activation-status");
@@ -31,7 +32,8 @@ form.addEventListener("submit", async (event) => {
   const password = document.getElementById("password").value;
   try {
     const result = await window.evoDesktop.login({ identity, password });
-    message.textContent = "Hyrja lokale u verifikua. Modulet EVO do të aktivizohen pas sinkronizimit të parë.";
+    activeSessionToken = result.token;
+    message.textContent = "Hyrja lokale u verifikua. Sesioni është aktiv.";
     message.style.color = "#8fe0a2";
     form.reset();
     document.dispatchEvent(new CustomEvent("evo:authenticated", { detail: result.user }));
