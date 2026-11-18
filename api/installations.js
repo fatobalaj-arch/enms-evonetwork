@@ -64,7 +64,7 @@ module.exports=async function handler(req,res){
    const ids=(orders||[]).map(x=>x.id);
    const [{data:batches,error:be},{data:entries,error:ee},{data:events,error:ve}]=await Promise.all([
     db.from("evo_installation_batches").select("id,title,source,received_on,created_at,published_at,is_published,project_id,threshold_120_notified_at").order("created_at",{ascending:false}).limit(120),
-    ids.length?db.from("evo_installation_entries").select("*").in("installation_id",ids).order("created_at"):Promise.resolve({data:[],error:null}),
+    ids.length?db.from("evo_installation_entries").select(admin?"*":"id,installation_id,created_by,entry_type,description,quantity,unit,created_at").in("installation_id",ids).order("created_at"):Promise.resolve({data:[],error:null}),
     admin&&ids.length?db.from("evo_installation_events").select("*").in("installation_id",ids).order("created_at",{ascending:false}):Promise.resolve({data:[],error:null})
    ]);
    if(be||ee||ve)throw be||ee||ve;
@@ -168,7 +168,7 @@ module.exports=async function handler(req,res){
    const id=clean(b.installation_id,60),description=clean(b.description,300),unit=clean(b.unit||"copë",40),entryType=clean(b.entry_type||"material",20),quantity=Number(b.quantity),amount=b.amount==null||b.amount===""?null:Number(b.amount);
    if(!/^[0-9a-f-]{36}$/i.test(id)||description.length<2||!Number.isFinite(quantity)||quantity<=0||!["material","expense","work"].includes(entryType)||(amount!==null&&(!Number.isFinite(amount)||amount<0)))return send(res,400,{error:"Pozicioni ose shpenzimi nuk është i vlefshëm."});
    const {data:order,error:oe}=await db.from("evo_installations").select("id,claimed_by,status").eq("id",id).maybeSingle();if(oe)throw oe;if(!order||(!admin&&order.claimed_by!==uid)||(!admin&&["completed","not_possible"].includes(order.status)))return send(res,403,{error:"Nuk ke leje për këtë instalim."});
-   const {data,error}=await db.from("evo_installation_entries").insert({installation_id:id,created_by:uid,entry_type:entryType,description,quantity,unit,amount}).select("*").single();if(error)throw error;
+   const {data,error}=await db.from("evo_installation_entries").insert({installation_id:id,created_by:uid,entry_type:entryType,description,quantity,unit,amount:admin?amount:null}).select(admin?"*":"id,installation_id,created_by,entry_type,description,quantity,unit,created_at").single();if(error)throw error;
    return send(res,201,{entry:data});
   }
   if(action==="reopen"){
