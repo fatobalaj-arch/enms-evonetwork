@@ -14,6 +14,13 @@
     <p class="eyebrow">EVONETWORK MANAGEMENT SYSTEM</p>
     <h1>Hyr në EVO</h1>
     <p class="muted">Versioni lokal për punë edhe pa internet.</p>
+    <form id="storage-form">
+      <label for="storage-passphrase">Fjalëkalimi i databazës EVO (i njëjtë në çdo PC)</label>
+      <input id="storage-passphrase" type="password" minlength="12" autocomplete="current-password" required>
+      <button type="submit">Zhblloko databazën</button>
+      <p class="muted">Herën e parë krijohet çelësi i enkriptuar. Ruaje këtë fjalëkalim; pa të, të dhënat nuk rikthehen.</p>
+    </form>
+    <div id="application-login" hidden>
     <div class="activation"><button id="activation-button" type="button" class="secondary">Aktivizo pajisjen me paketë</button><span id="activation-status">Duke kontrolluar aktivizimin…</span></div>
     <form id="login-form">
       <label for="identity">Emri i punëtorit ose emaili</label>
@@ -24,6 +31,7 @@
     </form>
     <p id="message" role="status" aria-live="polite"></p>
     <p class="foot">Të dhënat lokale mbrohen në këtë pajisje.</p>
+    </div>
   </section>
 </main>
 <script src="./renderer.js"></script>
