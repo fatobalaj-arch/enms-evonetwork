@@ -47,7 +47,7 @@ module.exports = async function handler(req, res) {
       const ids = (reports || []).map(x => x.id);
       const [{ data: items, error: itemsError }, { data: tasks, error: tasksError }, { data: workers, error: workersError }] = await Promise.all([
         ids.length ? db.from("evo_intervention_expense_report_items").select("id,report_id,position_id,quantity,unit,description,unit_price_snapshot,line_total").in("report_id", ids) : Promise.resolve({ data: [], error: null }),
-        db.from("evo_priority_tasks").select("id,title,description,location,project_id,closed_at,created_at").in("id", [...new Set((reports || []).map(x => x.priority_task_id))]),
+        db.from("evo_priority_tasks").select("id,title,client_name,description,location,project_id,closed_at,created_at,resolution_note").in("id", [...new Set((reports || []).map(x => x.priority_task_id))]),
         db.from("profiles").select("id,full_name").in("id", [...new Set((reports || []).map(x => x.worker_id))])
       ]);
       if (itemsError || tasksError || workersError) throw itemsError || tasksError || workersError;
