@@ -6,6 +6,7 @@ const { openDatabase, closeDatabase } = require("./db");
 const { authenticateLocal } = require("./auth");
 const { importActivationBundle } = require("./activation");
 const { createLocalRepository } = require("./repository");
+const { createSyncQueue } = require("./sync-queue");
 const crypto = require("node:crypto");
 
 let mainWindow;
@@ -117,6 +118,8 @@ app.whenReady().then(async () => {
   }
   try {
     database = openDatabase(paths.db, safeStorage);
+    // Recover in-flight outbox records after an unclean shutdown before any retry.
+    createSyncQueue(database).recoverInterrupted();
     registerIpc();
     await createWindow();
   } catch (error) {
