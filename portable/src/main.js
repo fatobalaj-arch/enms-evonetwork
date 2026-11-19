@@ -11,6 +11,7 @@ const { createSyncQueue } = require("./sync-queue");
 const crypto = require("node:crypto");
 const { fileURLToPath } = require("node:url");
 const { getWindowsDeviceId } = require("./device-identity");
+const { requireActiveSession } = require("./session-guard");
 let trustedDeviceId;
 
 let mainWindow;
@@ -21,11 +22,7 @@ let storagePaths;
 let authThrottle;
 const sessions = new Map();
 function requireSession(token) {
-  const session = sessions.get(String(token || ""));
-  if (!session || session.expiresAt <= Date.now()) { sessions.delete(String(token || "")); throw new Error("Sesioni ka skaduar. Hyr përsëri."); }
-  const user = database.prepare("SELECT user_id, display_name, role, active FROM evo_local_users WHERE user_id=?").get(session.userId);
-  if (!user || !user.active) { sessions.delete(String(token)); throw new Error("Llogaria është joaktive."); }
-  return user;
+  return requireActiveSession(database, sessions, token);
 }
 
 function userDataPaths() {
