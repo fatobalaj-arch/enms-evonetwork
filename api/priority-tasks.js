@@ -67,8 +67,8 @@ module.exports=async function handler(req,res){
    const cleanItems=[];
    for(const item of items){
     const position_id=String(item?.position_id||""),quantity=Number(item?.quantity),unit=String(item?.unit||"").trim(),description=String(item?.description||"").trim();
-    if(!uuid.test(position_id)||!Number.isFinite(quantity)||quantity<=0||quantity>100000000||!unit||unit.length>40||description.length>1000)return send(res,400,{error:"Kontrollo pozicionet, sasitë dhe njësitë."});
-    cleanItems.push({position_id,quantity,unit,description});
+    if(!uuid.test(position_id)||!Number.isFinite(quantity)||quantity<=0||quantity>100000000||unit.length>40||description.length>1000)return send(res,400,{error:"Kontrollo pozicionet dhe sasitë."});
+    cleanItems.push({position_id,quantity,unit:unit||null,description});
    }
    const {data:task,error:taskError}=await db.from("evo_priority_tasks").select("id,project_id,claimed_by,is_active").eq("id",id).maybeSingle();
    if(taskError)throw taskError;
