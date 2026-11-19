@@ -14,8 +14,10 @@ async function openDatabase(filePath, passphrase) {
     db.pragma(`key="x'${key}'"`);
     db.pragma("cipher_page_size=4096");
     db.pragma("kdf_iter=256000");
-    const probe = db.prepare("PRAGMA cipher_version").get();
-    if (!probe || !Object.values(probe).some(Boolean)) throw new Error("SQLCipher nuk u verifikua; refuzohet databaza e pambrojtur.");
+    const cipherVersion = db.pragma("cipher_version", { simple: true });
+    if (typeof cipherVersion !== "string" || cipherVersion.trim().length === 0) {
+      throw new Error("SQLCipher nuk u verifikua; refuzohet databaza e pambrojtur.");
+    }
     db.pragma("foreign_keys = ON");
     db.pragma("journal_mode = WAL");
     db.pragma("synchronous = FULL");
