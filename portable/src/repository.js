@@ -124,7 +124,7 @@ function createLocalRepository(db, { deviceId }) {
     const eventId = crypto.randomUUID();
     const storedPayload = JSON.stringify(payload);
     const transaction = db.transaction(() => {
-      const current = db.prepare("SELECT cloud_version,created_at,payload_json FROM evo_local_entities WHERE entity_type=? AND entity_id=?").get(entityType, entityId);
+      const current = db.prepare("SELECT cloud_version,created_at,project_id,payload_json FROM evo_local_entities WHERE entity_type=? AND entity_id=?").get(entityType, entityId);
       if (operation === "create" && current) throw new Error("Ky regjistrim ekziston. Nuk lejohet dublimi.");
       if (operation !== "create" && !current) throw new Error("Regjistrimi nuk u gjet për përditësim.");
       let safePayload = payload;
@@ -142,11 +142,12 @@ function createLocalRepository(db, { deviceId }) {
         } else safePayload = { ...payload, created_by_user_id: actor.user_id };
       }
       const finalPayloadJson = JSON.stringify(safePayload);
-      insertEntity.run({ entity_type: entityType, entity_id: entityId, project_id: projectId,
+      const effectiveProjectId = projectId || current?.project_id || null;
+      insertEntity.run({ entity_type: entityType, entity_id: entityId, project_id: effectiveProjectId,
         payload_json: finalPayloadJson, created_at: current?.created_at || now, updated_at: now });
       if (operation === "delete") db.prepare("UPDATE evo_local_entities SET deleted_at=?,sync_state='pending' WHERE entity_type=? AND entity_id=?").run(now, entityType, entityId);
       addOutbox.run(eventId, entityType, entityId, operation, current?.cloud_version ?? null,
-        actor.user_id, deviceId, now, JSON.stringify({ payload: safePayload, project_id: projectId }));
+        actor.user_id, deviceId, now, JSON.stringify({ payload: safePayload, project_id: effectiveProjectId }));
       audit.run(crypto.randomUUID(), actor.user_id, `entity.${operation}`, entityType, entityId, deviceId, now,
         JSON.stringify({ event_id: eventId }));
     });
