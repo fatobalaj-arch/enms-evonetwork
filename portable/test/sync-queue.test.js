@@ -92,8 +92,13 @@ test("acknowledgement never downgrades the stored cloud version", () => {
 test("events for the same entity are sent in order, never in parallel", () => {
   const { db, state } = fakeDb();
   const queue = createSyncQueue(db);
-  state.events[0].state = "synced";
+  state.events[0].state = "pending";
   const first = queue.claimBatch(10);
-  assert.deepEqual(first.map(x => x.event_id), ["e2"]);
+  assert.deepEqual(first.map(x => x.event_id), ["e1"]);
+  assert.equal(state.events[0].state, "sending");
+  assert.equal(state.events[1].state, "pending");
+  queue.acknowledge("e1", { cloud_version: 3 });
+  const second = queue.claimBatch(10);
+  assert.deepEqual(second.map(x => x.event_id), ["e2"]);
   assert.equal(state.events[1].state, "sending");
 });
