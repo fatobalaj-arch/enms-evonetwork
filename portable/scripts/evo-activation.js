@@ -39,11 +39,19 @@ async function main() {
   if (command === "issue") {
     if (args.length < 5 || args.length > 6) usage();
     const [privatePath, usersPath, outputPath, deviceId, activationId, expiresAt] = args;
+    if (!deviceId.trim() || deviceId.length > 128 || !activationId.trim() || activationId.length > 128) {
+      throw new Error("device-id dhe activation-id kërkohen dhe duhet të jenë maksimumi 128 karaktere.");
+    }
+    if (expiresAt && (!Number.isFinite(Date.parse(expiresAt)) || new Date(expiresAt).toISOString() !== expiresAt)) {
+      throw new Error("expires-ISO duhet të jetë datë ISO 8601 e vlefshme, p.sh. 2027-12-31T23:59:59.000Z.");
+    }
     const usersInput = readJson(usersPath);
     if (!Array.isArray(usersInput) || usersInput.length < 1 || usersInput.length > 100) {
       throw new Error("users.json duhet të jetë listë me 1–100 përdorues.");
     }
     const seen = new Set();
+    const seenIds = new Set();
+    const seenEmails = new Set();
     const users = [];
     for (const item of usersInput) {
       const login = String(item.login_name || "").trim();
@@ -54,16 +62,25 @@ async function main() {
         throw new Error("Çdo përdorues kërkon login_name, display_name, fjalëkalim së paku 12 karaktere dhe role admin/worker.");
       }
       const key = login.toLocaleLowerCase();
+      const userId = String(item.user_id || crypto.randomUUID()).trim();
+      const email = String(item.email || "").trim();
+      const emailKey = email.toLocaleLowerCase();
       if (seen.has(key)) throw new Error("Emër hyrjeje i përsëritur: " + login);
+      if (!userId || userId.length > 128 || seenIds.has(userId)) throw new Error("ID përdoruesi e përsëritur ose e pavlefshme: " + userId);
+      if (email && (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || seenEmails.has(emailKey))) {
+        throw new Error("Email i pavlefshëm ose i përsëritur: " + email);
+      }
       seen.add(key);
+      seenIds.add(userId);
+      if (email) seenEmails.add(emailKey);
       const passwordHash = await argon2.hash(password, {
         type: argon2.argon2id, memoryCost: 65536, timeCost: 3, parallelism: 1
       });
       users.push({
-        user_id: String(item.user_id || crypto.randomUUID()),
+        user_id: userId,
         cloud_user_id: item.cloud_user_id || null,
         login_name: login,
-        email: item.email || null,
+        email: email || null,
         display_name: display,
         role,
         password_hash: passwordHash,
@@ -86,6 +103,7 @@ async function main() {
     const privateKey = fs.readFileSync(privatePath, "utf8");
     const signature = crypto.sign(null, canonical, privateKey).toString("base64");
     const bundle = JSON.stringify({ payload, signature }, null, 2) + "\n";
+    fs.mkdirSync(path.dirname(path.resolve(outputPath)), { recursive: true });
     fs.writeFileSync(outputPath, bundle, { mode: 0o600, flag: "wx" });
     process.stdout.write("Paketa e aktivizimit u krijua: " + outputPath + "\n");
     process.stdout.write("Përdorues: " + users.length + ". Ruaje paketën dhe fshije users.json me fjalëkalimet e përkohshme.\n");
