@@ -80,18 +80,32 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: "Zgjidh intervenimin dhe plotëso pozicionet e shpenzimeve." });
     }
 
-    const items = [];
-    for (const item of body.items) {
-      const positionId = String(item?.position_id || "");
-      const quantity = Number(item?.quantity);
-      const unit = String(item?.unit || "").trim();
-      const description = String(item?.description || "").trim();
-      if (!uuid.test(positionId) || !Number.isFinite(quantity) || quantity <= 0 ||
-          quantity > 100000000 || !unit || unit.length > 40 || description.length > 1000) {
-        return res.status(400).json({ error: "Kontrollo pozicionet, sasitë dhe njësitë." });
-      }
-      items.push({ position_id: positionId, quantity, unit, description });
+    const rawItems = body.items.map(item => ({
+      position_id: String(item?.position_id || ""),
+      quantity: Number(item?.quantity),
+      unit: String(item?.unit || "").trim(),
+      description: String(item?.description || "").trim()
+    }));
+    if (rawItems.some(item => !uuid.test(item.position_id) || !Number.isFinite(item.quantity) ||
+        item.quantity <= 0 || item.quantity > 100000000 || item.unit.length > 40 || item.description.length > 1000)) {
+      return res.status(400).json({ error: "Kontrollo pozicionet dhe sasitë." });
     }
+    const positionIds = [...new Set(rawItems.map(item => item.position_id))];
+    const { data: positions, error: positionsError } = await db.from("work_positions")
+      .select("id,unit,is_active").in("id", positionIds);
+    if (positionsError) throw positionsError;
+    if (!positions || positions.length !== positionIds.length ||
+        positions.some(position => position.is_active === false || !String(position.unit || "").trim())) {
+      return res.status(400).json({ error: "Një pozicion nuk është aktiv ose nuk ka njësi në katalog." });
+    }
+    const unitByPosition = new Map(positions.map(position => [position.id, String(position.unit).trim()]));
+    const items = rawItems.map(item => {
+      const catalogUnit = unitByPosition.get(item.position_id);
+      const unit = item.unit || catalogUnit;
+      const norm = value => ({m:"metër",metra:"metër",meter:"metër",metre:"metër",cop:"copë",cope:"copë",copa:"copë"}[String(value || "").trim().toLocaleLowerCase("sq-AL")] || String(value || "").trim().toLocaleLowerCase("sq-AL"));
+      if (norm(unit) !== norm(catalogUnit)) throw new Error("Njësia nuk përputhet me katalogun e pozicionit.");
+      return { position_id: item.position_id, quantity: item.quantity, unit, description: item.description };
+    });
 
     const { data, error } = await db.rpc("evo_submit_priority_intervention_expense_report", {
       p_task_id: taskId,
