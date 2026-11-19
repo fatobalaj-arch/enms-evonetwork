@@ -2509,7 +2509,7 @@ async function start(s){
   if(!authBootstrapped){queuedAuthEvent=true;queuedAuthSession=s;return;}
   if(event==="SIGNED_OUT"||!s){profile=null;session=null;start(null);return;}
   // Use the single-flight startup coordinator. Auth callbacks and the initial
-  // session lookup can fire close together on mobile; never run two profile/GPS
+  // session lookup can fire close together on mobile; never run two profile
   // profile checks or two dashboard refreshes for the same access token.
   start(s);
  });
