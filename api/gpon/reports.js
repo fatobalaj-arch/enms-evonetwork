@@ -82,19 +82,35 @@ module.exports=async function(req,res){
    return res.status(200).json({ok:true,reports:visibleReports,finalization:finalization||null,positions:positions||[]});
   }
   if(action==="submit"){
+   if(project.status!=="active")return res.status(409).json({error:"Projekti GPON nuk është aktiv dhe nuk pranon raporte të reja."});
    const {data:finalized,error:finalizedErr}=await admin.from("evo_gpon_finalizations").select("id").eq("project_id",project.id).maybeSingle();
    if(finalizedErr)return res.status(500).json({error:"Statusi i kolaudimit nuk u verifikua."});
    if(finalized)return res.status(409).json({error:"Projekti është kolauduar përfundimisht dhe nuk pranon raporte të reja."});
    if(!Array.isArray(body.items)||!body.items.length||body.items.length>100)return res.status(400).json({error:"Raporti duhet të ketë 1–100 pozicione."});
-   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(body.report_date||"")))return res.status(400).json({error:"Data nuk është valide."});
+   const reportDate=String(body.report_date||"");
+   const parsedDate=new Date(reportDate+"T00:00:00Z");
+   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(reportDate)||!Number.isFinite(parsedDate.getTime())||parsedDate.toISOString().slice(0,10)!==reportDate)return res.status(400).json({error:"Data nuk është valide."});
    if(!isAdmin&&profile.role!=="worker")return res.status(403).json({error:"Nuk keni leje."});
+   const positionIds=[...new Set(body.items.map(x=>String(x.position_id||"")).filter(id=>UUID.test(id)))];
+   let catalogById=new Map();
+   if(positionIds.length){
+    const {data:catalog,error:catalogError}=await admin.from("project_positions").select("id,code,name,category,unit").eq("project_id",project.id).eq("is_active",true).in("id",positionIds);
+    if(catalogError)return res.status(500).json({error:"Katalogu GPON nuk u lexua."});
+    catalogById=new Map((catalog||[]).map(row=>[row.id,row]));
+    if(catalogById.size!==positionIds.length)return res.status(400).json({error:"Një pozicion i zgjedhur nuk është aktiv në katalogun e këtij projekti."});
+   }
    const clean=[];
    for(const x of body.items){
-    const name=String(x.position_name||"").trim(),unit=String(x.unit||"").trim(),qty=Number(x.quantity);
+    const name=String(x.position_name||"").trim(),positionId=UUID.test(String(x.position_id||""))?String(x.position_id):null,selected=positionId?catalogById.get(positionId):null;
+    let unit=String(x.unit||"").trim();
+    if(!unit&&selected)unit=String(selected.unit||"").trim();
+    const qty=Number(x.quantity);
     if(!name||name.length>180||!unit||unit.length>30||!Number.isFinite(qty)||qty<=0||qty>100000000)return res.status(400).json({error:"Kontrollo emrin, njësinë dhe sasinë e çdo pozicioni."});
+    const normUnit=v=>({m:"metër",metra:"metër",meter:"metër",metre:"metër",cop:"copë",cope:"copë",copa:"copë"}[String(v||"").trim().toLocaleLowerCase("sq-AL")]||String(v||"").trim().toLocaleLowerCase("sq-AL"));
+    if(selected&&normUnit(x.unit||selected.unit)!==normUnit(selected.unit))return res.status(400).json({error:"Njësia nuk përputhet me katalogun e pozicionit të zgjedhur."});
     const canonical=canonicalGponItem(name,x.category,unit);
-    if(/^kuti(?:\b|\s*[–-])/.test(canonical.position_name.toLocaleLowerCase("sq-AL"))||/objekti 9 vizioni/i.test(name))return res.status(400).json({error:"Pozicioni KUTI regjistrohet vetëm në projektet e objekteve banesore, jo në GPON Rahovica."});
-    clean.push({position_id:UUID.test(String(x.position_id||""))?x.position_id:null,position_code:String(x.position_code||"").slice(0,50)||null,position_name:canonical.position_name,category:canonical.category,unit:canonical.unit,quantity:qty,note:String(x.note||"").slice(0,1000)||null});
+    if(/^kuti(?:\\b|\\s*[–-])/.test(canonical.position_name.toLocaleLowerCase("sq-AL"))||/objekti 9 vizioni/i.test(name))return res.status(400).json({error:"Pozicioni KUTI regjistrohet vetëm në projektet e objekteve banesore, jo në GPON Rahovica."});
+    clean.push({position_id:positionId,position_code:String(x.position_code||selected?.code||"").slice(0,50)||null,position_name:canonical.position_name,category:canonical.category||selected?.category||null,unit:canonical.unit||unit,quantity:qty,note:String(x.note||"").slice(0,1000)||null});
    }
    const {data:r,error:re}=await admin.from("evo_gpon_reports").insert({project_id:project.id,report_date:body.report_date,location:String(body.location||"").slice(0,200)||null,submitted_by:a.user.id,submitter_name:profile.full_name||a.user.email||"Punëtor",description:String(body.description||"").slice(0,3000)||null,status:"submitted"}).select("*").single();
    if(re)return res.status(500).json({error:"Raporti nuk u regjistrua: "+re.message});
