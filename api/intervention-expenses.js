@@ -99,13 +99,16 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: "Një pozicion nuk është aktiv ose nuk ka njësi në katalog." });
     }
     const unitByPosition = new Map(positions.map(position => [position.id, String(position.unit).trim()]));
-    const items = rawItems.map(item => {
+    const normUnit = value => ({m:"metër",metra:"metër",meter:"metër",metre:"metër",cop:"copë",cope:"copë",copa:"copë"}[String(value || "").trim().toLocaleLowerCase("sq-AL")] || String(value || "").trim().toLocaleLowerCase("sq-AL"));
+    const items = [];
+    for (const item of rawItems) {
       const catalogUnit = unitByPosition.get(item.position_id);
       const unit = item.unit || catalogUnit;
-      const norm = value => ({m:"metër",metra:"metër",meter:"metër",metre:"metër",cop:"copë",cope:"copë",copa:"copë"}[String(value || "").trim().toLocaleLowerCase("sq-AL")] || String(value || "").trim().toLocaleLowerCase("sq-AL"));
-      if (norm(unit) !== norm(catalogUnit)) throw new Error("Njësia nuk përputhet me katalogun e pozicionit.");
-      return { position_id: item.position_id, quantity: item.quantity, unit, description: item.description };
-    });
+      if (normUnit(unit) !== normUnit(catalogUnit)) {
+        return res.status(400).json({ error: "Njësia nuk përputhet me katalogun e pozicionit." });
+      }
+      items.push({ position_id: item.position_id, quantity: item.quantity, unit, description: item.description });
+    }
 
     const { data, error } = await db.rpc("evo_submit_priority_intervention_expense_report", {
       p_task_id: taskId,
