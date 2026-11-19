@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
-const { verifyActivationBundle } = require("../src/activation");
+const { verifyActivationBundle, getDeviceActivation } = require("../src/activation");
 
 const { publicKey, privateKey } = crypto.generateKeyPairSync("ed25519");
 const publicPem = publicKey.export({ type: "spki", format: "pem" });
@@ -65,4 +65,20 @@ test("rejects duplicate email addresses", () => {
     { user_id: "2", login_name: "two", email: "SAME@example.com", display_name: "B", role: "worker", password_hash: "$argon2id$hash" }
   ];
   assert.throws(() => verifyActivationBundle(makeBundle({ users }), publicPem, new Date("2026-11-19T12:00:00Z")), /email të dyfishta/);
+});
+
+test("activation lookup is scoped to the trusted device ID", () => {
+  let sql;
+  let args;
+  const expected = { device_id: "device-current", activation_id: "activation-current" };
+  const db = {
+    prepare(statement) {
+      sql = statement;
+      return { get(...values) { args = values; return expected; } };
+    }
+  };
+  assert.equal(getDeviceActivation(db, "device-current"), expected);
+  assert.match(sql, /WHERE device_id=\?/);
+  assert.deepEqual(args, ["device-current"]);
+  assert.throws(() => getDeviceActivation(db, ""), /ID e pajisjes/);
 });
