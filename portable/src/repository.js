@@ -8,7 +8,7 @@ const ENTITY_RULES = Object.freeze({
   daily_reports: { read: ["admin", "worker"], write: ["admin", "worker"], workerOperations: ["create", "update"] },
   report_items: { read: ["admin", "worker"], write: ["admin", "worker"], workerOperations: ["create", "update"] },
   installations: { read: ["admin", "worker"], write: ["admin", "worker"], workerOperations: ["action"] },
-  interventions: { read: ["admin", "worker"], write: ["admin", "worker"], workerOperations: ["update", "action"] },
+  interventions: { read: ["admin", "worker"], write: ["admin", "worker"], workerOperations: ["action"] },
   priority_tasks: { read: ["admin", "worker"], write: ["admin"] },
   materials: { read: ["admin", "worker"], write: ["admin", "worker"], workerOperations: ["create", "update"] },
   gpon_reports: { read: ["admin", "worker"], write: ["admin", "worker"], workerOperations: ["create", "update"] },
@@ -59,6 +59,32 @@ function assertInstallationClaim(actor, currentPayload, payload) {
   }
   const allowed = new Set(["action", "comment"]);
   if (Object.keys(payload).some(key => !allowed.has(key))) throw new Error("Veprimi i instalimit përmban fusha të palejuara.");
+}
+function assertInterventionAction(actor, currentPayload, payload) {
+  const action = payload?.action;
+  if (action === "claim") {
+    if (currentPayload?.is_active === false || currentPayload?.closed_at) {
+      throw new Error("Intervenimi është i mbyllur dhe nuk mund të merret.");
+    }
+    const owner = currentPayload?.claimed_by_user_id || currentPayload?.claimed_by;
+    if (owner && owner !== actor.user_id) throw new Error("Intervenimin e ka marrë një punëtor tjetër.");
+    if (Object.keys(payload).some(key => !["action", "comment"].includes(key))) {
+      throw new Error("Veprimi i intervenimit përmban fusha të palejuara.");
+    }
+    return "claim";
+  }
+  if (action === "close") {
+    const owner = currentPayload?.claimed_by_user_id || currentPayload?.claimed_by;
+    if (!owner || owner !== actor.user_id) throw new Error("Vetëm punëtori që e ka marrë intervenimin mund ta mbyllë.");
+    if (currentPayload?.is_active === false || currentPayload?.closed_at) throw new Error("Intervenimi është mbyllur tashmë.");
+    const comment = String(payload.comment || "").trim();
+    if (comment.length < 3 || comment.length > 3000) throw new Error("Komenti i mbylljes duhet të ketë 3 deri në 3000 karaktere.");
+    if (Object.keys(payload).some(key => !["action", "comment"].includes(key))) {
+      throw new Error("Veprimi i intervenimit përmban fusha të palejuara.");
+    }
+    return "close";
+  }
+  throw new Error("Punëtori mund të marrë ose të mbyllë intervenimin vetëm me veprim të autorizuar.");
 }
 function assertWorkerOwnership(actor, currentPayload) {
   const owners = OWNER_FIELDS
@@ -148,6 +174,12 @@ function createLocalRepository(db, { deviceId }) {
             assertInstallationClaim(actor, existingPayload, payload);
             safePayload = { ...existingPayload, claimed_by_user_id: actor.user_id, claim_status: "pending_sync", claim_requested_at: now,
               ...(payload.comment ? { worker_comment: String(payload.comment).slice(0, 1000) } : {}) };
+          } else if (entityType === "interventions" && operation === "action") {
+            const interventionAction = assertInterventionAction(actor, existingPayload, payload);
+            safePayload = interventionAction === "claim"
+              ? { ...existingPayload, claimed_by_user_id: actor.user_id, claim_status: "pending_sync",
+                  ...(payload.comment ? { worker_comment: String(payload.comment).slice(0, 1000) } : {}) }
+              : { ...existingPayload, is_active: false, closed_at: now, completion_comment: String(payload.comment).trim() };
           } else {
             assertWorkerOwnership(actor, existingPayload);
             safePayload = { ...existingPayload, ...payload };
@@ -169,4 +201,4 @@ function createLocalRepository(db, { deviceId }) {
   }
   return Object.freeze({ list, save });
 }
-module.exports = { ENTITY_RULES, assertRole, stripPrivateFields, containsPrivateFields, assertWorkerOwnership, assertInstallationClaim, createLocalRepository };
+module.exports = { ENTITY_RULES, assertRole, stripPrivateFields, containsPrivateFields, assertWorkerOwnership, assertInstallationClaim, assertInterventionAction, createLocalRepository };
