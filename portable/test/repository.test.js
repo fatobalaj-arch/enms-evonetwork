@@ -102,3 +102,30 @@ test("interventions are shared but worker claim and close actions are ownership-
   assert.throws(() => assertInterventionAction(worker, { is_active: false, claimed_by_user_id: "worker-1" }, { action: "close", comment: "U krye" }), /mbyllur tashmë/);
   assert.throws(() => assertInterventionAction(worker, { is_active: true }, { action: "claim", price: 100 }), /fusha të palejuara/);
 });
+
+test("worker-owned records are filtered before pagination", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "evo-repository-pagination-"));
+  let db;
+  try {
+    db = await openDatabase(path.join(root, "data", "evo.db"), "Repo-Test-Passphrase-2026!");
+    const now = new Date().toISOString();
+    db.prepare(`INSERT INTO evo_local_users
+      (user_id,login_name,display_name,role,password_hash,active,created_at,updated_at)
+      VALUES ('worker-1','worker','Worker','worker','$argon2id$test',1,?,?)`).run(now, now);
+    const insert = db.prepare(`INSERT INTO evo_local_entities
+      (entity_type,entity_id,payload_json,local_version,sync_state,created_at,updated_at)
+      VALUES ('daily_reports',?,?,1,'clean',?,?)`);
+    for (let i = 0; i < 205; i++) {
+      const stamp = new Date(Date.now() + i * 1000).toISOString();
+      insert.run("other-" + i, JSON.stringify({ created_by_user_id: "worker-other" }), stamp, stamp);
+    }
+    insert.run("mine-old", JSON.stringify({ created_by_user_id: "worker-1" }), "2020-01-01T00:00:00.000Z", "2020-01-01T00:00:00.000Z");
+    const repository = createLocalRepository(db, { deviceId: "EVO-TEST-DEVICE" });
+    const rows = repository.list("worker-1", "daily_reports", { limit: 1 });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].entity_id, "mine-old");
+  } finally {
+    if (db) closeDatabase(db);
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
