@@ -921,8 +921,11 @@ async function renderFinanceManagement(){
  const workers=cache.profiles.filter(p=>p.role==="worker"&&p.is_active!==false).map(p=>'<option value="'+esc(p.id)+'">'+esc(workerName(p.id))+'</option>').join("");
  const tabs=v.querySelectorAll("[data-fin-tab]");tabs.forEach(b=>b.classList.toggle("primary",b.dataset.finTab===financeSection));
  if(financeSection==="settlement"){await renderProjectKolaudim(root,eur);return;}else if(financeSection==="overview"){
-  const contractResult=await db.from("evo_contracts").select("*").eq("contract_code","TK-LOT4-FERIZAJ").maybeSingle();
-  if(contractResult.error){root.innerHTML=financeWarning+msg("Kontrata nuk u lexua: "+contractResult.error.message,"error");return}
+  const settingsResult=await db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle();
+  if(settingsResult.error){root.innerHTML=financeWarning+msg("Cilësimet e kontratës nuk u lexuan: "+settingsResult.error.message,"error");return}
+  const defaultContractId=settingsResult.data?.default_contract_id||null;
+  let contractResult=defaultContractId?await db.from("evo_contracts").select("*").eq("id",defaultContractId).maybeSingle():await db.from("evo_contracts").select("*").eq("status","active").order("created_at",{ascending:false}).limit(1).maybeSingle();
+  if(contractResult.error){root.innerHTML=financeWarning+msg("Kontrata qendrore nuk u lexua: "+contractResult.error.message,"error");return}
   const contract=contractResult.data;
   const approvedGponReports=gponReports.filter(r=>r.status==="approved");
   const approvedGponIds=new Set(approvedGponReports.map(r=>r.id));
