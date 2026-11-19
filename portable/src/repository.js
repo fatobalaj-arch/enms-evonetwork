@@ -42,8 +42,12 @@ function containsPrivateFields(value) {
 const OWNER_FIELDS = ["claimed_by_user_id", "assigned_worker_id", "worker_user_id", "created_by_user_id"];
 function assertInstallationClaim(actor, currentPayload, payload) {
   if (payload?.action !== "claim") throw new Error("Punëtori mund të kryejë vetëm veprimin e marrjes së instalimit.");
-  const owner = currentPayload?.claimed_by_user_id || currentPayload?.assigned_worker_id || null;
-  if (owner && owner !== actor.user_id) throw new Error("Ky instalim tashmë është marrë nga një punëtor tjetër.");
+  const owners = ["claimed_by_user_id", "assigned_worker_id", "worker_user_id"]
+    .map(key => currentPayload?.[key])
+    .filter(value => typeof value === "string" && value.length);
+  if (owners.some(owner => owner !== actor.user_id)) {
+    throw new Error("Ky instalim tashmë është marrë nga një punëtor tjetër.");
+  }
   const allowed = new Set(["action", "comment"]);
   if (Object.keys(payload).some(key => !allowed.has(key))) throw new Error("Veprimi i instalimit përmban fusha të palejuara.");
 }
