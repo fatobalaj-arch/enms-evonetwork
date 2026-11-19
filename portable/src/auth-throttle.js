@@ -6,7 +6,7 @@ function createAuthThrottle(db, deviceId, options = {}) {
   const windowMs = Math.max(60_000, Math.min(Number(options.windowMs) || 15 * 60_000, 60 * 60_000));
   const lockMs = Math.max(windowMs, Math.min(Number(options.lockMs) || 15 * 60_000, 24 * 60 * 60_000));
   function key(identity) {
-    const normalized = String(identity || "").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+    const normalized = String(identity || "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
     return crypto.createHmac("sha256", String(deviceId)).update(normalized).digest("hex");
   }
   function assertAllowed(identity, now = Date.now()) {
