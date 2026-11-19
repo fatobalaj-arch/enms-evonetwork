@@ -87,7 +87,7 @@ function registerIpc() {
   });
   handle("evo:activation-status", () => ({
     deviceId: trustedDeviceId,
-    activation: database ? (database.prepare("SELECT device_id, activation_id, expires_at, revoked_at FROM evo_device_activation LIMIT 1").get() || null) : null
+    activation: database ? (database.prepare("SELECT device_id, activation_id, expires_at, revoked_at FROM evo_device_activation WHERE device_id=?").get(trustedDeviceId) || null) : null
   }));
   handle("evo:import-activation", async () => {
     if (!database) throw new Error("Zhblloko fillimisht databazën lokale.");
@@ -103,13 +103,12 @@ function registerIpc() {
     }
     const imported = importActivationBundle(database, bundle, publicKey);
     sessions.clear();
-    const deviceId = trustedDeviceId;
     repository = createLocalRepository(database, { deviceId: trustedDeviceId });
     return { canceled: false, ...imported };
   });
   handle("evo:login", async (_event, credentials) => {
     if (!database) throw new Error("Databaza lokale nuk është gati.");
-    const activation = database.prepare("SELECT expires_at, revoked_at FROM evo_device_activation LIMIT 1").get();
+    const activation = database.prepare("SELECT expires_at, revoked_at FROM evo_device_activation WHERE device_id=?").get(trustedDeviceId);
     if (!activation || activation.revoked_at || (activation.expires_at && (!Number.isFinite(Date.parse(activation.expires_at)) || Date.parse(activation.expires_at) <= Date.now()))) throw new Error("Pajisja nuk është e aktivizuar ose aktivizimi ka skaduar.");
     const identity = String(credentials?.identity || "").trim();
     authThrottle.assertAllowed(identity);
