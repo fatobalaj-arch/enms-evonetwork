@@ -2,8 +2,8 @@
 
 function createSyncQueue(db) {
   function recoverInterrupted(now = new Date().toISOString()) {
-    // A process crash may leave events marked "sending". Requeue the same event IDs;
-    // the server idempotency key makes a retry safe even if the previous request landed.
+    // A process crash may leave events marked "sending". Preserve the same event IDs
+    // when requeuing; remote idempotency must be enforced by the server endpoint.
     return db.prepare(`
       UPDATE evo_sync_outbox
       SET state='pending', next_attempt_at=NULL,
@@ -20,6 +20,17 @@ function createSyncQueue(db) {
                device_id,occurred_at,payload_json,attempts
         FROM evo_sync_outbox
         WHERE state IN ('pending','failed') AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
+          AND NOT EXISTS (
+            SELECT 1 FROM evo_sync_outbox earlier
+            WHERE earlier.entity_type=evo_sync_outbox.entity_type
+              AND earlier.entity_id=evo_sync_outbox.entity_id
+              AND earlier.state IN ('pending','sending','failed','conflict')
+              AND (
+                earlier.occurred_at < evo_sync_outbox.occurred_at
+                OR (earlier.occurred_at = evo_sync_outbox.occurred_at
+                    AND earlier.event_id < evo_sync_outbox.event_id)
+              )
+          )
         ORDER BY occurred_at,event_id LIMIT ?
       `).all(now, safeLimit);
       const update = db.prepare("UPDATE evo_sync_outbox SET state='sending',attempts=attempts+1,last_error_code=NULL,last_error_message=NULL WHERE event_id=? AND state IN ('pending','failed')");
