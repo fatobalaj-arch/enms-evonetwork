@@ -23,7 +23,7 @@ async function openDatabase(filePath, passphrase) {
     // Confirm the on-disk file is not a plaintext SQLite database.
     db.pragma("wal_checkpoint(TRUNCATE)");
     const header = fs.readFileSync(filePath).subarray(0, 16);
-    if (header.toString("utf8") === "SQLite format 3\\u0000") {
+    if (header.toString("utf8") === "SQLite format 3\u0000") {
       throw new Error("Databaza nuk është e enkriptuar; hapja refuzohet.");
     }
     return db;
