@@ -67,7 +67,7 @@ async function main() {
       const emailKey = email.toLocaleLowerCase();
       if (seen.has(key)) throw new Error("Emër hyrjeje i përsëritur: " + login);
       if (!userId || userId.length > 128 || seenIds.has(userId)) throw new Error("ID përdoruesi e përsëritur ose e pavlefshme: " + userId);
-      if (email && (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || seenEmails.has(emailKey))) {
+      if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || seenEmails.has(emailKey))) {
         throw new Error("Email i pavlefshëm ose i përsëritur: " + email);
       }
       seen.add(key);
