@@ -143,6 +143,11 @@ async function submitHandler(req, res) {
       });
     }
 
+    const uniquePositionIds = new Set(cleanItems.map(item => item.position_id));
+    if (uniquePositionIds.size !== cleanItems.length) {
+      return res.status(400).json({ error: "I njëjti pozicion është shtuar më shumë se një herë. Bashko sasitë në një rresht." });
+    }
+
     const { data: project, error: projectError } = await admin
       .from("projects").select("id,name,status").eq("id", projectId).maybeSingle();
     if (projectError) {
