@@ -91,6 +91,9 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: "Kontrollo pozicionet dhe sasitë." });
     }
     const positionIds = [...new Set(rawItems.map(item => item.position_id))];
+    if (positionIds.length !== rawItems.length) {
+      return res.status(400).json({ error: "I njëjti pozicion është shtuar më shumë se një herë. Bashko sasitë në një rresht." });
+    }
     const { data: positions, error: positionsError } = await db.from("work_positions")
       .select("id,unit,is_active").in("id", positionIds);
     if (positionsError) throw positionsError;
