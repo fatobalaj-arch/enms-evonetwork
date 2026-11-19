@@ -57,3 +57,8 @@ Importoje skedarin `.evoactivation` në EVO Portable. Çdo pajisje duhet të ket
 ## GitHub Actions build configuration
 
 Before running the Windows build workflow, add the approved PEM public key as the repository Actions secret `EVO_ACTIVATION_PUBLIC_KEY`. The workflow fails closed if this secret is missing or is not a PEM public key. It writes a temporary `activation-public.pem`, packages it into Electron `resources/activation-public.pem`, and removes the temporary source file even if the build fails. Never add the private key as a GitHub Actions secret for the worker build; the private key remains only on the secure activation-issuer PC.
+
+
+## Lidhja me kompjuterin
+
+Aplikacioni lexon Windows MachineGuid dhe e kthen në një identifikues EVO me hash SHA-256. ID-ja shfaqet në ekran para aktivizimit; përdore atë si `device-id` kur lëshon paketën. Importi refuzon paketat që kanë ID tjetër. Ndryshimi i Windows-it ose MachineGuid mund të kërkojë riaktivizim. Ky është kontroll i lidhjes me identitetin e instalimit të Windows-it, jo mbrojtje kundër administratorit që mund ta klonojë ose manipulojë sistemin operativ.
