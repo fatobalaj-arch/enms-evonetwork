@@ -1,58 +1,45 @@
 # EVO Portable — zhvillim
 
-Ky folder përmban implementimin e veçantë të aplikacionit Windows offline. Nuk është pjesë e deploy-it web në Vercel dhe nuk duhet të publikojë ose të migrojë Production.
+Ky aplikacion është klient desktop Windows i ndarë nga EVO Online. Çdo ndryshim mbetet në degën `feature/evo-portable-offline`; nuk prek Vercel Production ose databazën Supabase.
 
-## Prototipi aktual
-- Konfigurim fillestar Electron për Windows x64 me target installer (NSIS) dhe portable executable.
-- Proces kryesor i izoluar, preload me API të kufizuar dhe CSP pa lidhje rrjeti nga renderer-i.
-- Ndërfaqe fillestare hyrjeje në shqip.
-- Shtresë fillestare për databazë SQLCipher dhe autentikim lokal Argon2id.
-- Skema SQLite local-first, outbox, audit log, konfliktet dhe aktivizimi i pajisjes.
-- Repository lokal me autorizime sipas rolit dhe ndarje të të dhënave financiare.
-- Radhë sinkronizimi me ID të qëndrueshme idempotence, retry, rikuperim pas ndërprerjes dhe gjendje konflikti.
-- Teste regresioni për rikuperimin e ngjarjeve të ndërprera dhe konfirmimet jashtë rendit.
+## Statusi real
 
-## Statusi — jo gati për përdorim operativ
-Ky është prototip teknik i hyrjes dhe bazës së sigurisë, jo aplikacioni i plotë EVO. Ende nuk janë implementuar:
-- lidhja e çelësit publik real të administratorit/serverit për verifikimin e paketave (kodi i verifikimit dhe importit është implementuar, por çelësi zyrtar ende mungon);
-- testimi praktik i databazës së enkriptuar dhe bartjes së saj në USB mes PC-ve të ndryshëm (mekanizmi i ri përdor çelës databaze të mbështjellë me Argon2id + AES-256-GCM dhe kërkon fjalëkalimin e njëjtë);
-- adapterët realë të projekteve, raporteve, instalimeve, intervenimeve, prioriteteve, materialeve, GPON dhe financave;
-- lidhja e radhës lokale me endpoint-et cloud server-side, testimi i ciklit real të sinkronizimit dhe zgjidhja e konflikteve në UI;
-- rezultatet e CI për testet e aktivizimit/sintaksës/sinkronizimit/çelësit USB, testet Windows 10/11, build i verifikuar dhe implementimi e prova e rikthimit të backup-it.
+**Prototip teknik — jo për punë operative.** Ka hyrje lokale Argon2id, databazë SQLCipher, autorizime sipas rolit, audit log dhe radhë lokale outbox. Nuk është ende versioni i plotë EVO.
 
-Mos e përdor këtë prototip për punë reale dhe mos kopjo të dhëna Production në të.
+### Të implementuara në kod
+- Izolim Electron: context isolation, sandbox, node integration off, CSP pa rrjet nga renderer.
+- Databazë SQLCipher dhe çelës i mbështjellë me Argon2id + AES-256-GCM.
+- Aktivizim lokal me nënshkrim Ed25519; mjet fillestar lëshimi te `scripts/evo-activation.js`.
+- Llogari lokale me hash Argon2id.
+- Ndarje e financave nga roli worker dhe kufizime për operacionet lokale.
+- Outbox me UUID idempotence, retry, rikuperim pas ndërprerjes dhe ruajtje konfliktesh.
 
-## Komanda zhvillimi
-Nga ky folder, në mjedis Windows me Node.js 20+:
-- `npm install`
-- `npm run lint`
-- `npm start`
-- `npm run dist:win`
+### Ende mungojnë — bllokojnë përdorimin real
+1. **Ndërfaqja e moduleve:** pas hyrjes nuk ka panele pune për projektet, raportet ditore, pozicionet, instalimet, intervenimet, prioritetet, materialet dhe GPON.
+2. **Sinkronizimi cloud:** mungon adapter/API server-side i lidhur me EVO Online, autentikimi cloud, pull/push dhe zgjidhja e konflikteve në UI.
+3. **Aktivizimi zyrtar:** mjeti i lëshimit ekziston, por çelësi privat duhet ruajtur jashtë GitHub-it; çelësi publik zyrtar ende nuk është futur në build.
+4. **Backup/rikthim:** IPC refuzon backup-in derisa të implementohet arkivi i enkriptuar dhe të provohet rikthimi.
+5. **USB/Windows:** kërkohet test në Windows 10/11 dhe në dy PC. Duhet verifikuar shkrimi në USB me leje të kufizuara.
+6. **Nënshkrimi i instaluesit:** CI raporton se mungon certifikata code-signing; Windows mund të shfaqë paralajmërime SmartScreen.
+7. **Testet reale:** kalimi i build-it nuk provon funksionimin në kompjuterin e përdoruesit.
 
-Build-i duhet të kalojë testet e SQLCipher/native modules para se të shpërndahet.
+## Siguria dhe të dhënat
+- Mos fut çelësa Supabase/service-role, kredenciale reale apo të dhëna Production në klientin offline.
+- Punëtori nuk duhet të marrë çmime, paga, kontrata apo sekrete.
+- Marrja e instalimit nga pajisja offline mbetet `pending` deri në konfirmimin unik nga serveri.
+- Mos fshi historikun; përdor tombstone dhe audit log.
+- Backup-i nuk quhet i vlefshëm pa provë rikthimi.
 
-## Përparimi i fundit
-- Import i paketës së aktivizimit me nënshkrim Ed25519 dhe kontroll të skadimit.
-- Provisioning transaksional i llogarive lokale me hash Argon2id; nuk importohen fjalëkalime në tekst të hapur.
-- Hyrja bllokohet pa aktivizim të vlefshëm.
-- Teste `node --test` dhe workflow CI për kontroll sintakse/aktivizimi.
-- Ky mekanizëm nuk është ende operacional për shpërndarje: mungon çelësi publik zyrtar dhe procesi server-side që lëshon paketa të nënshkruara.
+## Komandat
+Nga folderi `portable` në Windows:
+```powershell
+npm ci
+npm run lint
+npm test
+npm run dist:win
+```
 
-- Shtresa e të dhënave lokale tani refuzon qasjen e punëtorëve te çmimet, financat, pagat dhe llogaritë; fusha private filtrohen edhe brenda objekteve të futura.
-- Ngjarjet lokale ruhen në outbox me ID unike; moduli i radhës mbështet marrjen, konfirmimin, retry dhe shënimin e konflikteve. Nuk ka ende lidhje aktive me serverin cloud.
+Shih `docs/ACTIVATION-ISSUER.md` për aktivizimin offline. Çelësi privat duhet të ruhet jashtë repository-t.
 
-
-## Përditësim i radhës së sinkronizimit
-- Në nisje, ngjarjet e mbetura `sending` rikthehen në `pending`; UUID-ja origjinale ruhet për idempotencë.
-- Një ACK nuk e shënon entitetin `clean` nëse ka ende ngjarje të tjera `pending`, `sending`, `failed` ose `conflict`.
-- Versioni cloud nuk ulet nëse përgjigjet e sinkronizimit mbërrijnë jashtë rendit.
-- Testet e reja janë shtuar, por ende kërkohet ekzekutim i verifikuar në CI dhe testim me databazë reale.
-
-
-## Çelësi i databazës për USB
-- Çelësi rastësor i SQLCipher ruhet i enkriptuar në `data/db-key.evo`.
-- Çelësi mbrohet me derivim Argon2id (64 MiB, 3 iterime) dhe AES-256-GCM; nuk varet nga DPAPI ose llogaria e Windows-it.
-- Në çdo PC kërkohet i njëjti fjalëkalim i databazës. Kopjimi duhet të përfshijë të gjithë dosjen `data` (databazën, skedarët e çelësit dhe skedarët shoqërues SQLite pas mbylljes së aplikacionit).
-- Nëse mungon skedari i çelësit ndërsa databaza ekziston, aplikacioni refuzon të krijojë databazë të re mbi të dhënat ekzistuese.
-- Eksporti i backup-it është bllokuar përkohësisht derisa të ekzistojë paketim i rikthyeshëm që përfshin edhe çelësin. Nuk do të prodhohet backup i pavlefshëm.
-- Kjo pjesë është implementuar në kod, por nuk është ende verifikuar në Windows/USB real.
+## Rregulli i publikimit
+Asnjë build i kësaj dege nuk është version operativ. Publikimi për punëtorë lejohet vetëm pas plotësimit të moduleve, sinkronizimit, backup/rikthimit, testimit Windows/USB dhe auditimit të sigurisë. Main/Production mbetet i paprekur.
