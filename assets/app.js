@@ -1405,6 +1405,12 @@ async function renderGponPage(){
  }catch(e){v.insertAdjacentHTML("beforeend",msg(e.message,"error"));}
 }
 
+async function openProjectFromDashboard(projectId){
+ if(!admin())return;
+ await go("projects");
+ await openProjectWork(projectId);
+}
+
 function dashboardProjectsHtml(){
  if(!admin())return "";
  const projects=[...(cache.projects||[])].sort((a,b)=>{
@@ -1445,6 +1451,7 @@ function dashboardProjectsHtml(){
     '<div class="stat"><div class="statlabel">Pozicione pa çmim</div><div class="statvalue">'+unpriced+'</div></div>'+
    '</div>'+
    '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line,rgba(255,255,255,.12))"><div class="small muted">Vlera e pozicioneve të aprovuara me çmim</div><b style="font-size:18px">'+euro(value)+'</b></div>'+
+   '<button type="button" style="margin-top:12px;width:100%" onclick="openProjectFromDashboard(\''+esc(project.id)+\'\')">Hap detajet dhe menaxho projektin</button>'+
    (unpriced?'<div class="small muted" style="margin-top:6px">Disa pozicione të aprovuara nuk kanë çmim historik dhe nuk përfshihen në vlerë.</div>':"")+
   '</article>';
  }).join("");
