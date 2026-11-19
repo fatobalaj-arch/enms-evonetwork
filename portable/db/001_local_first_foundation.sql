@@ -115,6 +115,14 @@ CREATE TABLE IF NOT EXISTS evo_sync_cursor (
   last_error TEXT
 );
 
+CREATE TABLE IF NOT EXISTS evo_auth_attempts (
+  identity_hash TEXT PRIMARY KEY,
+  failed_attempts INTEGER NOT NULL CHECK (failed_attempts >= 0),
+  window_started_at TEXT NOT NULL,
+  locked_until TEXT,
+  updated_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS evo_device_activation (
   device_id TEXT PRIMARY KEY,
   activation_id TEXT NOT NULL UNIQUE,
