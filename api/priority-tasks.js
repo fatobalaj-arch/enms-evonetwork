@@ -24,7 +24,11 @@ module.exports=async function handler(req,res){
     : [...new Set([auth.user.id,...tasks.map(x=>x.claimed_by).filter(Boolean)])];
    let updatesQuery=db.from("evo_priority_task_updates").select("id,task_id,worker_id,status,accepted_at,started_at,completed_at,completion_comment,updated_at").order("updated_at",{ascending:false});
    if(visibleWorkerIds)updatesQuery=updatesQuery.in("worker_id",visibleWorkerIds);
-   const {data:updates,error:ue}=await updatesQuery;if(ue)throw ue;
+   const {data:loadedUpdates,error:ue}=await updatesQuery;if(ue)throw ue;
+   const updates=p.role==="admin"?(loadedUpdates||[]):(loadedUpdates||[]).filter(update=>
+    update.worker_id===auth.user.id ||
+    tasks.some(task=>task.id===update.task_id && task.claimed_by===update.worker_id)
+   );
    const idsPeople=[...new Set([...tasks.map(x=>x.claimed_by).filter(Boolean),...(p.role==="admin"?tasks.map(x=>x.created_by):[])])];
    const {data:people,error:pe2}=idsPeople.length?await db.from("profiles").select("id,full_name,role,is_active").in("id",idsPeople):{data:[],error:null};if(pe2)throw pe2;
    return send(res,200,{tasks,updates:updates||[],workers:people||[]});
