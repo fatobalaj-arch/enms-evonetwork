@@ -4,6 +4,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 const { openDatabase, closeDatabase } = require("./db");
 const { authenticateLocal } = require("./auth");
+const { createAuthThrottle } = require("./auth-throttle");
 const { importActivationBundle } = require("./activation");
 const { createLocalRepository } = require("./repository");
 const { createSyncQueue } = require("./sync-queue");
@@ -17,6 +18,7 @@ let database;
 let isQuitting = false;
 let repository;
 let storagePaths;
+let authThrottle;
 const sessions = new Map();
 function requireSession(token) {
   const session = sessions.get(String(token || ""));
@@ -83,6 +85,7 @@ function registerIpc() {
     database = await openDatabase(storagePaths.db, passphrase);
     createSyncQueue(database).recoverInterrupted();
     repository = createLocalRepository(database, { deviceId: trustedDeviceId });
+    authThrottle = createAuthThrottle(database, trustedDeviceId);
     return { unlocked: true };
   });
   handle("evo:activation-status", () => ({
@@ -110,7 +113,16 @@ function registerIpc() {
     if (!database) throw new Error("Databaza lokale nuk është gati.");
     const activation = database.prepare("SELECT expires_at, revoked_at FROM evo_device_activation LIMIT 1").get();
     if (!activation || activation.revoked_at || (activation.expires_at && Date.parse(activation.expires_at) <= Date.now())) throw new Error("Pajisja nuk është e aktivizuar ose aktivizimi ka skaduar.");
-    const result = await authenticateLocal(database, credentials);
+    const identity = String(credentials?.identity || "").trim();
+    authThrottle.assertAllowed(identity);
+    let result;
+    try {
+      result = await authenticateLocal(database, credentials);
+    } catch (error) {
+      authThrottle.recordFailure(identity);
+      throw error;
+    }
+    authThrottle.clear(identity);
     const token = crypto.randomBytes(32).toString("base64url");
     sessions.set(token, { userId: result.user.id, expiresAt: Date.now() + 8 * 60 * 60 * 1000 });
     return { ...result, token };
