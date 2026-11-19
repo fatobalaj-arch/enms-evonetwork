@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { assertRole, stripPrivateFields, containsPrivateFields, assertWorkerOwnership, assertInstallationClaim, createLocalRepository } = require("../src/repository");
+const { assertRole, stripPrivateFields, containsPrivateFields, assertWorkerOwnership, assertInstallationClaim, assertInterventionAction, createLocalRepository } = require("../src/repository");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -87,4 +87,18 @@ test("partial entity update preserves project_id in local entity and sync outbox
     if (db) closeDatabase(db);
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("interventions are shared but worker claim and close actions are ownership-safe", () => {
+  const worker = { user_id: "worker-1", role: "worker" };
+  assert.doesNotThrow(() => assertRole(worker, "interventions", "read"));
+  assert.doesNotThrow(() => assertRole(worker, "interventions", "write", "action"));
+  assert.throws(() => assertRole(worker, "interventions", "write", "update"), /nuk ka autorizim/);
+  assert.equal(assertInterventionAction(worker, { is_active: true }, { action: "claim" }), "claim");
+  assert.throws(() => assertInterventionAction(worker, { is_active: true, claimed_by: "worker-2" }, { action: "claim" }), /punëtor tjetër/);
+  assert.equal(assertInterventionAction(worker, { is_active: true, claimed_by_user_id: "worker-1" }, { action: "close", comment: "Riparimi u krye" }), "close");
+  assert.throws(() => assertInterventionAction(worker, { is_active: true, claimed_by_user_id: "worker-2" }, { action: "close", comment: "Riparimi u krye" }), /Vetëm punëtori/);
+  assert.throws(() => assertInterventionAction(worker, { is_active: true, claimed_by_user_id: "worker-1" }, { action: "close", comment: "Jo" }), /3 deri në 3000/);
+  assert.throws(() => assertInterventionAction(worker, { is_active: false, claimed_by_user_id: "worker-1" }, { action: "close", comment: "U krye" }), /mbyllur tashmë/);
+  assert.throws(() => assertInterventionAction(worker, { is_active: true }, { action: "claim", price: 100 }), /fusha të palejuara/);
 });
