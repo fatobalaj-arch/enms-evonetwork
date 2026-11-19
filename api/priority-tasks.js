@@ -15,8 +15,17 @@ module.exports=async function handler(req,res){
   if(pe||!p||p.is_active===false||!["admin","worker"].includes(p.role))return send(res,403,{error:"Llogaria nuk është aktive."});
   const b=req.body||{},action=String(b.action||"");
   if(action==="list"){
-   const {data:allUpdates,error:ue}=await db.from("evo_priority_task_updates").select("id,task_id,worker_id,status,accepted_at,started_at,completed_at,completion_comment,updated_at").order("updated_at",{ascending:false});if(ue)throw ue;
    const {data:allTasks,error:te}=await db.from("evo_priority_tasks").select("id,title,client_name,description,location,due_date,project_id,created_by,created_at,is_active,claimed_by,claimed_at,closed_at,resolution_note").order("created_at",{ascending:false});if(te)throw te;
+   const updateColumns="id,task_id,worker_id,status,accepted_at,started_at,completed_at,completion_comment,updated_at";
+   let allUpdates=[];
+   if(p.role==="admin"){const {data,error}=await db.from("evo_priority_task_updates").select(updateColumns).order("updated_at",{ascending:false});if(error)throw error;allUpdates=data||[];}
+   else{
+    const claimedTaskIds=(allTasks||[]).filter(x=>x.claimed_by).map(x=>x.id);
+    const ownQuery=db.from("evo_priority_task_updates").select(updateColumns).eq("worker_id",auth.user.id).order("updated_at",{ascending:false});
+    const claimedQuery=claimedTaskIds.length?db.from("evo_priority_task_updates").select(updateColumns).in("task_id",claimedTaskIds).order("updated_at",{ascending:false}):Promise.resolve({data:[],error:null});
+    const [ownResult,claimedResult]=await Promise.all([ownQuery,claimedQuery]);if(ownResult.error)throw ownResult.error;if(claimedResult.error)throw claimedResult.error;
+    allUpdates=[...new Map([...(ownResult.data||[]),...(claimedResult.data||[])].map(x=>[x.id,x])).values()];
+   }
    const tasks=allTasks||[],updates=allUpdates||[],idsPeople=[...new Set([...tasks.map(x=>x.created_by),...tasks.map(x=>x.claimed_by).filter(Boolean),...updates.map(x=>x.worker_id)])];
    const {data:people,error:pe2}=idsPeople.length?await db.from("profiles").select("id,full_name,role,is_active").in("id",idsPeople):{data:[],error:null};if(pe2)throw pe2;
    return send(res,200,{tasks,updates,workers:people||[]});
