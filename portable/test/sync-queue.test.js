@@ -6,8 +6,8 @@ const { createSyncQueue } = require("../src/sync-queue");
 function fakeDb() {
   const state = {
     events: [
-      { event_id: "e1", entity_type: "daily_reports", entity_id: "r1", state: "sending" },
-      { event_id: "e2", entity_type: "daily_reports", entity_id: "r1", state: "pending" }
+      { event_id: "e1", entity_type: "daily_reports", entity_id: "r1", state: "sending", occurred_at: "2026-11-19T07:00:00.000Z", attempts: 1, payload_json: "{}" },
+      { event_id: "e2", entity_type: "daily_reports", entity_id: "r1", state: "pending", occurred_at: "2026-11-19T07:01:00.000Z", attempts: 0, payload_json: "{}" }
     ],
     entity: { cloud_id: null, cloud_version: 2, sync_state: "pending" }
   };
@@ -20,6 +20,20 @@ function fakeDb() {
           for (const e of state.events) if (e.state === "sending") { e.state = "pending"; changes++; }
           return { changes };
         } };
+      }
+      if (sql.includes("SELECT event_id,entity_type,entity_id,operation,base_cloud_version")) {
+        return { all(_now, limit) {
+          return state.events.filter(e => ["pending", "failed"].includes(e.state))
+            .filter(e => !state.events.some(other => other.entity_type === e.entity_type &&
+              other.entity_id === e.entity_id && ["pending", "sending", "failed", "conflict"].includes(other.state) &&
+              (other.occurred_at < e.occurred_at || (other.occurred_at === e.occurred_at && other.event_id < e.event_id))))
+            .slice(0, limit).map(e => ({ ...e, operation: "update", base_cloud_version: 2, actor_user_id: "w1", device_id: "D1" }));
+        } };
+      }
+      if (sql.includes("SET state='sending'") && sql.includes("attempts=attempts+1")) {
+        return { run(id) { const e = state.events.find(x => x.event_id === id);
+          if (!e || !["pending", "failed"].includes(e.state)) return { changes: 0 };
+          e.state = "sending"; e.attempts++; return { changes: 1 }; } };
       }
       if (sql.startsWith("SELECT entity_type,entity_id,state")) {
         return { get(id) { const e = state.events.find(x => x.event_id === id); return e && { ...e }; } };
@@ -73,4 +87,13 @@ test("acknowledgement never downgrades the stored cloud version", () => {
   state.events[0].state = "sending";
   queue.acknowledge("e1", { cloud_version: 1 });
   assert.equal(state.entity.cloud_version, 2);
+});
+
+test("events for the same entity are sent in order, never in parallel", () => {
+  const { db, state } = fakeDb();
+  const queue = createSyncQueue(db);
+  state.events[0].state = "synced";
+  const first = queue.claimBatch(10);
+  assert.deepEqual(first.map(x => x.event_id), ["e2"]);
+  assert.equal(state.events[1].state, "sending");
 });
