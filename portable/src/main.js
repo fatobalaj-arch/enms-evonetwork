@@ -8,6 +8,8 @@ const { importActivationBundle } = require("./activation");
 const { createLocalRepository } = require("./repository");
 const { createSyncQueue } = require("./sync-queue");
 const crypto = require("node:crypto");
+const { getWindowsDeviceId } = require("./device-identity");
+let trustedDeviceId;
 
 let mainWindow;
 let database;
@@ -66,10 +68,13 @@ function registerIpc() {
     if (typeof passphrase !== "string" || passphrase.length < 12) throw new Error("Përdor një fjalëkalim databaze me së paku 12 karaktere.");
     database = await openDatabase(storagePaths.db, passphrase);
     createSyncQueue(database).recoverInterrupted();
-    repository = createLocalRepository(database, { deviceId: database.prepare("SELECT device_id FROM evo_device_activation LIMIT 1").get()?.device_id || "unactivated-device" });
+    repository = createLocalRepository(database, { deviceId: trustedDeviceId });
     return { unlocked: true };
   });
-  ipcMain.handle("evo:activation-status", () => database ? (database.prepare("SELECT device_id, activation_id, expires_at, revoked_at FROM evo_device_activation LIMIT 1").get() || null) : null);
+  ipcMain.handle("evo:activation-status", () => ({
+    deviceId: trustedDeviceId,
+    activation: database ? (database.prepare("SELECT device_id, activation_id, expires_at, revoked_at FROM evo_device_activation LIMIT 1").get() || null) : null
+  }));
   ipcMain.handle("evo:import-activation", async () => {
     if (!database) throw new Error("Zhblloko fillimisht databazën lokale.");
     const result = await dialog.showOpenDialog(mainWindow, { title: "Zgjidh paketën e aktivizimit EVO", properties: ["openFile"], filters: [{ name: "EVO activation", extensions: ["evoactivation", "json"] }] });
@@ -79,9 +84,12 @@ function registerIpc() {
     const bundle = JSON.parse(fs.readFileSync(result.filePaths[0], "utf8"));
     const publicKeyPath = path.join(process.resourcesPath || __dirname, "activation-public.pem");
     const publicKey = fs.existsSync(publicKeyPath) ? fs.readFileSync(publicKeyPath, "utf8") : process.env.EVO_ACTIVATION_PUBLIC_KEY;
+    if (bundle?.payload?.device_id !== trustedDeviceId) {
+      throw new Error("Kjo paketë nuk i përket këtij kompjuteri. Përdor ID-në e pajisjes që shfaqet në ekran.");
+    }
     const imported = importActivationBundle(database, bundle, publicKey);
     const deviceId = database.prepare("SELECT device_id FROM evo_device_activation LIMIT 1").get().device_id;
-    repository = createLocalRepository(database, { deviceId });
+    repository = createLocalRepository(database, { deviceId: trustedDeviceId });
     return { canceled: false, ...imported };
   });
   ipcMain.handle("evo:login", async (_event, credentials) => {
@@ -111,6 +119,13 @@ function registerIpc() {
 app.whenReady().then(async () => {
   if (process.platform !== "win32") {
     dialog.showErrorBox("EVO Portable", "Ky version është për Windows 10/11.");
+    app.quit();
+    return;
+  }
+  try {
+    trustedDeviceId = getWindowsDeviceId();
+  } catch (error) {
+    dialog.showErrorBox("Identiteti i pajisjes nuk u verifikua", error.message);
     app.quit();
     return;
   }
