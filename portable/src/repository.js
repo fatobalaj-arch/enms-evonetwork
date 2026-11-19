@@ -74,7 +74,7 @@ function createLocalRepository(db, { deviceId }) {
       (entity_type, entity_id, cloud_id, project_id, payload_json, local_version, cloud_version, sync_state, created_at, updated_at)
     VALUES (@entity_type,@entity_id,NULL,@project_id,@payload_json,1,NULL,'pending',@created_at,@updated_at)
     ON CONFLICT(entity_type,entity_id) DO UPDATE SET
-      project_id=excluded.project_id,payload_json=excluded.payload_json,
+      project_id=COALESCE(excluded.project_id,evo_local_entities.project_id),payload_json=excluded.payload_json,
       local_version=evo_local_entities.local_version+1,sync_state='pending',updated_at=excluded.updated_at
   `);
   const addOutbox = db.prepare(`
