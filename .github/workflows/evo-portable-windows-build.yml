@@ -32,8 +32,18 @@ jobs:
         run: |
           npm run lint
           npm test
+      - name: Prepare trusted activation public key
+        env:
+          EVO_ACTIVATION_PUBLIC_KEY: ${{ secrets.EVO_ACTIVATION_PUBLIC_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:EVO_ACTIVATION_PUBLIC_KEY)) { throw "EVO_ACTIVATION_PUBLIC_KEY GitHub Actions secret is required; refusing to build an unusable activation package." }
+          if ($env:EVO_ACTIVATION_PUBLIC_KEY -notmatch "-----BEGIN PUBLIC KEY-----") { throw "EVO_ACTIVATION_PUBLIC_KEY is not a PEM public key." }
+          Set-Content -Path activation-public.pem -Value $env:EVO_ACTIVATION_PUBLIC_KEY -NoNewline -Encoding ascii
       - name: Build Windows installer and portable executable
         run: npm run dist:win
+      - name: Remove temporary public key file
+        if: always()
+        run: Remove-Item -Force -ErrorAction SilentlyContinue activation-public.pem
       - name: Upload Windows packages
         uses: actions/upload-artifact@v4
         with:
