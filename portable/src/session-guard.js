@@ -1,6 +1,6 @@
 "use strict";
 
-function requireActiveSession(database, sessions, token, now = Date.now()) {
+function requireActiveSession(database, sessions, token, deviceId, now = Date.now()) {
   const key = String(token || "");
   const session = sessions.get(key);
   if (!session || session.expiresAt <= now) {
@@ -9,8 +9,8 @@ function requireActiveSession(database, sessions, token, now = Date.now()) {
   }
 
   const activation = database.prepare(
-    "SELECT expires_at, revoked_at FROM evo_device_activation LIMIT 1"
-  ).get();
+    "SELECT expires_at, revoked_at FROM evo_device_activation WHERE device_id = ?"
+  ).get(deviceId);
   const expiry = activation?.expires_at ? Date.parse(activation.expires_at) : null;
   if (!activation || activation.revoked_at ||
       (activation.expires_at && !Number.isFinite(expiry)) ||
