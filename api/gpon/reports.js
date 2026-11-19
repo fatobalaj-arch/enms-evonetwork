@@ -114,6 +114,12 @@ module.exports=async function(req,res){
     if(/^kuti(?:\\b|\\s*[–-])/.test(canonical.position_name.toLocaleLowerCase("sq-AL"))||/objekti 9 vizioni/i.test(name))return res.status(400).json({error:"Pozicioni KUTI regjistrohet vetëm në projektet e objekteve banesore, jo në GPON Rahovica."});
     clean.push({position_id:positionId,position_code:String(x.position_code||selected?.code||"").slice(0,50)||null,position_name:canonical.position_name,category:canonical.category||selected?.category||null,unit:canonical.unit||unit,quantity:qty,note:String(x.note||"").slice(0,1000)||null});
    }
+   const itemKeys=new Set();
+   for(const item of clean){
+    const key=item.position_id?"id:"+item.position_id:"name:"+item.position_name.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/\\s+/g," ").trim()+"|"+item.unit.toLocaleLowerCase("sq-AL");
+    if(itemKeys.has(key))return res.status(400).json({error:"I njëjti pozicion është përsëritur në raportin GPON. Bashko sasitë në një rresht."});
+    itemKeys.add(key);
+   }
    const {data:r,error:re}=await admin.from("evo_gpon_reports").insert({project_id:project.id,report_date:body.report_date,location:String(body.location||"").slice(0,200)||null,submitted_by:a.user.id,submitter_name:profile.full_name||a.user.email||"Punëtor",description:String(body.description||"").slice(0,3000)||null,status:"submitted"}).select("*").single();
    if(re)return res.status(500).json({error:"Raporti nuk u regjistrua: "+re.message});
    const {error:ie}=await admin.from("evo_gpon_report_items").insert(clean.map(x=>({...x,report_id:r.id})));
