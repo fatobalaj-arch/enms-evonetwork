@@ -110,7 +110,7 @@ function registerIpc() {
   handle("evo:login", async (_event, credentials) => {
     if (!database) throw new Error("Databaza lokale nuk është gati.");
     const activation = database.prepare("SELECT expires_at, revoked_at FROM evo_device_activation LIMIT 1").get();
-    if (!activation || activation.revoked_at || (activation.expires_at && Date.parse(activation.expires_at) <= Date.now())) throw new Error("Pajisja nuk është e aktivizuar ose aktivizimi ka skaduar.");
+    if (!activation || activation.revoked_at || (activation.expires_at && (!Number.isFinite(Date.parse(activation.expires_at)) || Date.parse(activation.expires_at) <= Date.now()))) throw new Error("Pajisja nuk është e aktivizuar ose aktivizimi ka skaduar.");
     const identity = String(credentials?.identity || "").trim();
     authThrottle.assertAllowed(identity);
     let result;
