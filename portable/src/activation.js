@@ -51,6 +51,11 @@ function verifyActivationBundle(bundle, publicKeyPem, now = new Date()) {
   return payload;
 }
 
+function getDeviceActivation(db, deviceId) {
+  if (typeof deviceId !== "string" || !deviceId.trim()) throw new Error("ID e pajisjes nuk është i vlefshëm.");
+  return db.prepare("SELECT device_id, activation_id, expires_at, revoked_at FROM evo_device_activation WHERE device_id=?").get(deviceId);
+}
+
 function importActivationBundle(db, bundle, publicKeyPem, now = new Date()) {
   const payload = verifyActivationBundle(bundle, publicKeyPem, now);
   const timestamp = now.toISOString();
@@ -97,4 +102,4 @@ function importActivationBundle(db, bundle, publicKeyPem, now = new Date()) {
   return { activated: true, usersImported: payload.users.length, expiresAt: payload.expires_at || null };
 }
 
-module.exports = { verifyActivationBundle, importActivationBundle };
+module.exports = { verifyActivationBundle, importActivationBundle, getDeviceActivation };
