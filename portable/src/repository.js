@@ -48,6 +48,15 @@ function assertInstallationClaim(actor, currentPayload, payload) {
   if (owners.some(owner => owner !== actor.user_id)) {
     throw new Error("Ky instalim tashmë është marrë nga një punëtor tjetër.");
   }
+  const status = String(currentPayload?.status || currentPayload?.claim_status || "").trim().toLowerCase();
+  const terminalStatuses = new Set(["completed", "closed", "done", "e kryer", "cancelled", "canceled", "anuluar"]);
+  if (terminalStatuses.has(status)) {
+    throw new Error("Instalimi është përfunduar ose anuluar dhe nuk mund të merret.");
+  }
+  if (status && !owners.includes(actor.user_id) &&
+      !["open", "unclaimed", "hapur", "e hapur", "pending"].includes(status)) {
+    throw new Error("Instalimi nuk është në gjendje të hapur për t'u marrë.");
+  }
   const allowed = new Set(["action", "comment"]);
   if (Object.keys(payload).some(key => !allowed.has(key))) throw new Error("Veprimi i instalimit përmban fusha të palejuara.");
 }
