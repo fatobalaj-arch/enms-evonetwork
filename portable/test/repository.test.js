@@ -1,7 +1,11 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { assertRole, stripPrivateFields, containsPrivateFields, assertWorkerOwnership, assertInstallationClaim } = require("../src/repository");
+const { assertRole, stripPrivateFields, containsPrivateFields, assertWorkerOwnership, assertInstallationClaim, createLocalRepository } = require("../src/repository");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { openDatabase, closeDatabase } = require("../src/db");
 
 test("workers cannot read financial entity classes", () => {
   assert.throws(() => assertRole({ role: "worker" }, "position_prices", "read"), /autorizim/);
@@ -57,4 +61,26 @@ test("worker operation matrix blocks opening installations and interventions", (
   assert.throws(() => assertRole(worker, "interventions", "write", "create"), /nuk ka autorizim/);
   assert.doesNotThrow(() => assertRole(worker, "interventions", "write", "update"));
   assert.throws(() => assertRole(worker, "daily_reports", "write", "delete"), /nuk ka autorizim/);
+});
+
+test("partial entity update preserves project_id in local entity and sync outbox", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "evo-repository-project-"));
+  let db;
+  try {
+    db = await openDatabase(path.join(root, "data", "evo.db"), "Repo-Test-Passphrase-2026!");
+    const now = new Date().toISOString();
+    db.prepare(`INSERT INTO evo_local_users
+      (user_id,login_name,display_name,role,password_hash,active,created_at,updated_at)
+      VALUES ('admin-1','admin','Admin','admin','$argon2id$test',1,?,?)`).run(now, now);
+    const repository = createLocalRepository(db, { deviceId: "EVO-TEST-DEVICE" });
+    repository.save("admin-1", "projects", "project-1", { name: "Rahovica" }, "create", "project-cloud-1");
+    repository.save("admin-1", "projects", "project-1", { name: "Rahovica - update" }, "update", null);
+    const entity = db.prepare("SELECT project_id FROM evo_local_entities WHERE entity_type='projects' AND entity_id='project-1'").get();
+    const event = db.prepare("SELECT payload_json FROM evo_sync_outbox WHERE entity_type='projects' AND entity_id='project-1' ORDER BY occurred_at DESC,event_id DESC LIMIT 1").get();
+    assert.equal(entity.project_id, "project-cloud-1");
+    assert.equal(JSON.parse(event.payload_json).project_id, "project-cloud-1");
+  } finally {
+    if (db) closeDatabase(db);
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
