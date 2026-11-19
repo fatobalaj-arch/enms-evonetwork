@@ -6,10 +6,10 @@ function canonicalGponItem(name,category,unit){
  const original=String(name||"").trim(),raw=(original+" "+String(category||"")).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
  const fiber=(raw.match(/\b(\d{1,3})\s*(?:fije|f|fib(?:er|re))\b/)||raw.match(/\b(?:xhunt|flet|flat|adss)\s*(\d{1,3})\b/)||[])[1];
  if(/spl[ae]is|spaj(?:sim|sime)|splice|splicing/.test(raw))return {position_name:"Splaisime",category:"Spajsime",unit:"fije"};
- if(/\badss\b/.test(raw)&&/ankor|mbajt|fundore/.test(raw))return {position_name:"PAJISJE ANKORUESE ADSS",category:"Pajisje ankoruese ADSS",unit:"copë"};
- if(/pajisje ankoruese per flet|\bkapse\s*flat\b/.test(raw))return {position_name:"PAJISJE ANKORUESE PËR FLET",category:"Pajisje ankoruese për FLET",unit:"copë"};
- if(/\bfundore\b/.test(raw))return {position_name:"PAJISJE ANKORUESE – LLOJI PËR VERIFIKIM",category:"Pajisje ankoruese",unit:"copë"};
- if(/\b(?:xhunt|xhunte)\b/.test(raw))return {position_name:fiber?"XHUNT "+fiber+"F":"XHUNT",category:"XHUNT",unit:"copë"};
+ if(/\bfundore\b/.test(raw))return {position_name:"FUNDORE",category:"Fundore",unit:"copë"};
+ if(/\bkapse\s*flat\b/.test(raw))return {position_name:"KAPSE FLAT",category:"Kapse",unit:"copë"};
+ if(/\badss\b/.test(raw)&&/ankor|mbajt/.test(raw))return {position_name:"PAJISJE ANKORUESE ADSS",category:"Pajisje ankoruese ADSS",unit:"copë"};
+ if(/pajisje ankoruese per flet/.test(raw))return {position_name:"PAJISJE ANKORUESE PËR FLET",category:"Pajisje ankoruese për FLET",unit:"copë"};
  if(/\bfdb\b|\bf\s*\.?d\s*\.?b\b|\bftb\s*1x8\b|1x8.{0,30}sc\s*\/\s*upc|kuti\s+shperndares.{0,80}spliter\s+te\s+integruar|16\s*fije.*(?:kuti|shperndar|distribut)|(?:kuti|shperndar|distribut).*16\s*fije/.test(raw))return {position_name:"FDB",category:"FDB",unit:"copë"};
  if(/\bsplitter\b|\bspliter\b/.test(raw))return {position_name:"SPLITER",category:"SPLITER",unit:"copë"};
  if(/gjetja.*pastrimi.*puset|pastrimi.*puset/.test(raw))return {position_name:"PASTRIMI I PUSETEVE",category:"Punë infrastrukturore",unit:"copë"};
