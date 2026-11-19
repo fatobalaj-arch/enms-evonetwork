@@ -129,3 +129,54 @@ test("worker-owned records are filtered before pagination", async () => {
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+
+test("intervention claim and close persist safe state and append outbox events", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "evo-intervention-flow-"));
+  let db;
+  try {
+    db = await openDatabase(path.join(root, "data", "evo.db"), "Repo-Test-Passphrase-2026!");
+    const now = new Date().toISOString();
+    const addUser = db.prepare(`INSERT INTO evo_local_users
+      (user_id,login_name,display_name,role,password_hash,active,created_at,updated_at)
+      VALUES (?,?,?,?, '$argon2id$test',1,?,?)`);
+    addUser.run("admin-1", "admin", "Admin", "admin", now, now);
+    addUser.run("worker-1", "worker", "Worker", "worker", now, now);
+    const repository = createLocalRepository(db, { deviceId: "EVO-TEST-DEVICE" });
+
+    repository.save("admin-1", "interventions", "intervention-1", {
+      title: "Kontrollo lidhjen", is_active: true, location: "Rahovica"
+    }, "create");
+    const claim = repository.save("worker-1", "interventions", "intervention-1", {
+      action: "claim", comment: "Po e marr përsipër"
+    }, "action");
+    let row = db.prepare("SELECT payload_json,sync_state FROM evo_local_entities WHERE entity_type='interventions' AND entity_id='intervention-1'").get();
+    let payload = JSON.parse(row.payload_json);
+    assert.equal(payload.claimed_by_user_id, "worker-1");
+    assert.equal(payload.claim_status, "pending_sync");
+    assert.equal(payload.is_active, true);
+    assert.equal(row.sync_state, "pending");
+
+    const close = repository.save("worker-1", "interventions", "intervention-1", {
+      action: "close", comment: "Lidhja u kontrollua dhe u rregullua"
+    }, "action");
+    row = db.prepare("SELECT payload_json,sync_state FROM evo_local_entities WHERE entity_type='interventions' AND entity_id='intervention-1'").get();
+    payload = JSON.parse(row.payload_json);
+    assert.equal(payload.is_active, false);
+    assert.ok(payload.closed_at);
+    assert.equal(payload.completion_comment, "Lidhja u kontrollua dhe u rregullua");
+    assert.equal(row.sync_state, "pending");
+
+    const events = db.prepare("SELECT event_id,operation,payload_json FROM evo_sync_outbox WHERE entity_type='interventions' AND entity_id='intervention-1' ORDER BY rowid").all();
+    assert.equal(events.length, 2);
+    assert.equal(events[0].event_id, claim.eventId);
+    assert.equal(events[1].event_id, close.eventId);
+    assert.equal(events[0].operation, "action");
+    assert.equal(events[1].operation, "action");
+    assert.equal(JSON.parse(events[0].payload_json).payload.claimed_by_user_id, "worker-1");
+    assert.equal(JSON.parse(events[1].payload_json).payload.completion_comment, "Lidhja u kontrollua dhe u rregullua");
+  } finally {
+    if (db) closeDatabase(db);
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
