@@ -946,7 +946,12 @@ async function renderFinanceManagement(){
   const projectEntryTotal=pricedProjectEntries.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.approved_unit_price_snapshot||0),0);
   const workTotal=priced.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0)+gponTotal+projectEntryTotal;
   const installationTotal=installationBilling.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
-  const interventionTotal=interventionFinance.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
+  const expenseTaskIds=new Set(interventionExpenseReports.map(x=>x.priority_task_id));
+  const legacyInterventionFinance=interventionFinance.filter(x=>!expenseTaskIds.has(x.priority_task_id));
+  const approvedInterventionExpenseReports=interventionExpenseReports.filter(x=>x.status==="approved");
+  const approvedInterventionReportIds=new Set(approvedInterventionExpenseReports.map(x=>x.id));
+  const approvedInterventionExpenseItems=interventionExpenseItems.filter(x=>approvedInterventionReportIds.has(x.report_id));
+  const interventionTotal=legacyInterventionFinance.reduce((sum,x)=>sum+Number(x.total_amount||0),0)+approvedInterventionExpenseReports.reduce((sum,x)=>sum+Number(x.calculated_total||0),0);
   const expenseTotal=expenses.reduce((sum,x)=>sum+Number(x.amount||0),0);
   const payrollTotal=payroll.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
   const payrollPaid=payroll.reduce((sum,x)=>sum+Number(x.paid_amount||0),0);
@@ -967,10 +972,14 @@ async function renderFinanceManagement(){
    const unknown=its.length-known.length+gpUnknown+ledger.filter(x=>x.approved_unit_price_snapshot===null||x.approved_unit_price_snapshot===undefined).length;
    const installationRows=installationBilling.filter(x=>x.project_id===p.id);
    const installationAmount=installationRows.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
-   const projectInterventions=interventionFinance.filter(x=>interventionTaskProject.get(x.priority_task_id)===p.id);
-   const projectInterventionAmount=projectInterventions.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
+   const projectInterventions=legacyInterventionFinance.filter(x=>interventionTaskProject.get(x.priority_task_id)===p.id);
+   const projectExpenseReports=approvedInterventionExpenseReports.filter(x=>interventionTaskProject.get(x.priority_task_id)===p.id);
+   const projectExpenseReportIds=new Set(projectExpenseReports.map(x=>x.id));
+   const projectExpenseItems=approvedInterventionExpenseItems.filter(x=>projectExpenseReportIds.has(x.report_id));
+   const projectInterventionAmount=projectInterventions.reduce((sum,x)=>sum+Number(x.total_amount||0),0)+projectExpenseReports.reduce((sum,x)=>sum+Number(x.calculated_total||0),0);
+   const projectInterventionUnknown=projectExpenseItems.filter(x=>x.unit_price_snapshot===null||x.unit_price_snapshot===undefined||!Number.isFinite(Number(x.unit_price_snapshot))).length;
    const amount=known.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0)+gpAmount+ledgerAmount+installationAmount+projectInterventionAmount;
-   return '<tr><td>'+esc(p.name)+'</td><td>'+reps.length+'</td><td>'+its.length+'</td><td>'+unknown+'</td><td>'+eur(installationAmount)+'</td><td>'+eur(projectInterventionAmount)+'</td><td>'+eur(amount)+'</td></tr>';
+   return '<tr><td>'+esc(p.name)+'</td><td>'+ (reps.length+projectExpenseReports.length) +'</td><td>'+ (its.length+projectExpenseItems.length) +'</td><td>'+ (unknown+projectInterventionUnknown) +'</td><td>'+eur(installationAmount)+'</td><td>'+eur(projectInterventionAmount)+'</td><td>'+eur(amount)+'</td></tr>';
   }).join("");
   root.innerHTML=financeWarning+'<div class="grid">'+
    stat("Kontrata Telekom",eur(contract?.contract_total_gross||0),"Vlera e kontratës kryesore")+
