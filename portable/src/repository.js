@@ -134,19 +134,32 @@ function createLocalRepository(db, { deviceId }) {
     const actor = resolveActor(userId);
     assertRole(actor, entityType, "read");
     const limit = Math.max(1, Math.min(Number(options.limit) || 200, 1000));
-    const rows = db.prepare(`
-      SELECT entity_id,project_id,payload_json,local_version,cloud_version,sync_state,created_at,updated_at
-      FROM evo_local_entities WHERE entity_type=? AND deleted_at IS NULL
-      ORDER BY updated_at DESC LIMIT ?
-    `).all(entityType, limit);
     const ownedReadTypes = new Set(["daily_reports", "report_items", "work_entries", "gpon_reports"]);
-    const visibleRows = actor.role === "worker" && ownedReadTypes.has(entityType)
-      ? rows.filter(row => {
-          const payload = JSON.parse(row.payload_json);
-          const owners = OWNER_FIELDS.map(key => payload?.[key]).filter(value => typeof value === "string" && value.length);
-          return owners.length > 0 && owners.every(owner => owner === actor.user_id);
-        })
-      : rows;
+    let rows;
+    if (actor.role === "worker" && ownedReadTypes.has(entityType)) {
+      // Apply ownership filtering before LIMIT so records belonging to this worker
+      // cannot disappear behind newer records created by other workers.
+      const ownerPaths = OWNER_FIELDS.map(key => `json_extract(payload_json, '$.${key}')`);
+      const anyOwned = ownerPaths.map(path => `${path}=?`).join(" OR ");
+      const noConflictingOwner = ownerPaths.map(path => `(${path} IS NULL OR ${path}='' OR ${path}=?)`).join(" AND ");
+      const sql = `
+        SELECT entity_id,project_id,payload_json,local_version,cloud_version,sync_state,created_at,updated_at
+        FROM evo_local_entities
+        WHERE entity_type=? AND deleted_at IS NULL
+          AND (${anyOwned})
+          AND ${noConflictingOwner}
+        ORDER BY updated_at DESC LIMIT ?
+      `;
+      rows = db.prepare(sql).all(entityType, ...OWNER_FIELDS.map(() => actor.user_id),
+        ...OWNER_FIELDS.map(() => actor.user_id), limit);
+    } else {
+      rows = db.prepare(`
+        SELECT entity_id,project_id,payload_json,local_version,cloud_version,sync_state,created_at,updated_at
+        FROM evo_local_entities WHERE entity_type=? AND deleted_at IS NULL
+        ORDER BY updated_at DESC LIMIT ?
+      `).all(entityType, limit);
+    }
+    const visibleRows = rows;
     return actor.role === "worker" ? visibleRows.map(row => ({ ...row, payload: stripPrivateFields(JSON.parse(row.payload_json)) })) :
       visibleRows.map(row => ({ ...row, payload: JSON.parse(row.payload_json) }));
   }
