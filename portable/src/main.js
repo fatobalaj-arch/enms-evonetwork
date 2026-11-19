@@ -8,6 +8,7 @@ const { importActivationBundle } = require("./activation");
 const { createLocalRepository } = require("./repository");
 const { createSyncQueue } = require("./sync-queue");
 const crypto = require("node:crypto");
+const { fileURLToPath } = require("node:url");
 const { getWindowsDeviceId } = require("./device-identity");
 let trustedDeviceId;
 
@@ -48,14 +49,27 @@ async function createWindow() {
     }
   });
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  const trustedRendererPath = path.resolve(__dirname, "..", "ui", "index.html");
   mainWindow.webContents.on("will-navigate", (event, url) => {
-    if (!url.startsWith("file://")) event.preventDefault();
+    let requestedPath = "";
+    try { requestedPath = path.resolve(fileURLToPath(url)); } catch {}
+    if (requestedPath !== trustedRendererPath) event.preventDefault();
   });
   await mainWindow.loadFile(path.join(__dirname, "..", "ui", "index.html"));
 }
 
 function registerIpc() {
-  ipcMain.handle("evo:status", () => ({
+  const trustedRendererPath = path.resolve(__dirname, "..", "ui", "index.html");
+  const handle = (channel, handler) => ipcMain.handle(channel, (event, ...args) => {
+    let senderPath = "";
+    try { senderPath = path.resolve(fileURLToPath(event.senderFrame.url)); } catch {}
+    if (event.sender !== mainWindow?.webContents || event.senderFrame !== event.sender.mainFrame ||
+        senderPath !== trustedRendererPath) {
+      throw new Error("Burimi i kërkesës nuk është i autorizuar.");
+    }
+    return handler(event, ...args);
+  });
+  handle("evo:status", () => ({
     appVersion: app.getVersion(),
     platform: process.platform,
     dbReady: Boolean(database),
@@ -63,7 +77,7 @@ function registerIpc() {
     unlocked: Boolean(database),
     portableStorage: Boolean(process.env.PORTABLE_EXECUTABLE_DIR)
   }));
-  ipcMain.handle("evo:unlock-storage", async (_event, passphrase) => {
+  handle("evo:unlock-storage", async (_event, passphrase) => {
     if (database) return { unlocked: true };
     if (typeof passphrase !== "string" || passphrase.length < 12) throw new Error("Përdor një fjalëkalim databaze me së paku 12 karaktere.");
     database = await openDatabase(storagePaths.db, passphrase);
@@ -71,11 +85,11 @@ function registerIpc() {
     repository = createLocalRepository(database, { deviceId: trustedDeviceId });
     return { unlocked: true };
   });
-  ipcMain.handle("evo:activation-status", () => ({
+  handle("evo:activation-status", () => ({
     deviceId: trustedDeviceId,
     activation: database ? (database.prepare("SELECT device_id, activation_id, expires_at, revoked_at FROM evo_device_activation LIMIT 1").get() || null) : null
   }));
-  ipcMain.handle("evo:import-activation", async () => {
+  handle("evo:import-activation", async () => {
     if (!database) throw new Error("Zhblloko fillimisht databazën lokale.");
     const result = await dialog.showOpenDialog(mainWindow, { title: "Zgjidh paketën e aktivizimit EVO", properties: ["openFile"], filters: [{ name: "EVO activation", extensions: ["evoactivation", "json"] }] });
     if (result.canceled || !result.filePaths[0]) return { canceled: true };
@@ -92,7 +106,7 @@ function registerIpc() {
     repository = createLocalRepository(database, { deviceId: trustedDeviceId });
     return { canceled: false, ...imported };
   });
-  ipcMain.handle("evo:login", async (_event, credentials) => {
+  handle("evo:login", async (_event, credentials) => {
     if (!database) throw new Error("Databaza lokale nuk është gati.");
     const activation = database.prepare("SELECT expires_at, revoked_at FROM evo_device_activation LIMIT 1").get();
     if (!activation || activation.revoked_at || (activation.expires_at && Date.parse(activation.expires_at) <= Date.now())) throw new Error("Pajisja nuk është e aktivizuar ose aktivizimi ka skaduar.");
@@ -101,16 +115,16 @@ function registerIpc() {
     sessions.set(token, { userId: result.user.id, expiresAt: Date.now() + 8 * 60 * 60 * 1000 });
     return { ...result, token };
   });
-  ipcMain.handle("evo:list-entities", (_event, token, entityType, options) => {
+  handle("evo:list-entities", (_event, token, entityType, options) => {
     const user = requireSession(token);
     return repository.list(user.user_id, entityType, options);
   });
-  ipcMain.handle("evo:save-entity", (_event, token, input) => {
+  handle("evo:save-entity", (_event, token, input) => {
     const user = requireSession(token);
     return repository.save(user.user_id, input?.entityType, input?.entityId, input?.payload, input?.operation, input?.projectId || null);
   });
-  ipcMain.handle("evo:logout", (_event, token) => { sessions.delete(String(token || "")); return { loggedOut: true }; });
-  ipcMain.handle("evo:backup", async (_event, token) => {
+  handle("evo:logout", (_event, token) => { sessions.delete(String(token || "")); return { loggedOut: true }; });
+  handle("evo:backup", async (_event, token) => {
     requireSession(token);
     throw new Error("Backup-i i paketuar dhe rikthimi ende nuk janë implementuar. Nuk krijohet kopje rezervë që nuk mund të rikthehet.");
   });
