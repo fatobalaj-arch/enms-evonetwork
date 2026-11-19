@@ -1020,7 +1020,9 @@ async function renderFinanceManagement(){
    const pf=projectFinanceMap.get(p.id),rows=payments.filter(x=>x.project_finance_id===pf?.id);
    const paid=rows.reduce((sum,x)=>sum+Number(x.amount||0),0);
    const net=Number(pf?.net_amount||0),balance=net-paid;
-   return '<tr><td>'+esc(p.name)+'</td><td>'+rows.length+'</td><td>'+eur(paid)+'</td><td>'+(pf?eur(net):'<span class="muted">Financa e projektit mungon</span>')+'</td><td>'+(pf?eur(balance):"—")+'</td></tr>';
+   const netDisplay=pf?(net>0?eur(net):'<span class="muted">Pa vlerë neto të regjistruar</span>'):'<span class="muted">Financa e projektit mungon</span>';
+   const balanceDisplay=pf&&net>0?eur(balance):'<span class="muted">Nuk llogaritet</span>';
+   return '<tr><td>'+esc(p.name)+'</td><td>'+rows.length+'</td><td>'+eur(paid)+'</td><td>'+netDisplay+'</td><td>'+balanceDisplay+'</td></tr>';
   }).join("");
   root.innerHTML=financeWarning+'<div class="grid">'+stat("Pagesa të pranuara",eur(paidTotal),"Të gjitha projektet")+stat("Regjistrime pagesash",String(payments.length),"Historiku i pagesave")+stat("Projekte me financë",String(finance.length),"Llogari financiare të krijuara")+'</div>'+
    '<section class="card"><h3>Regjistro pagesë të projektit</h3><form id="projectPaymentForm" class="formgrid"><div class="field"><label>Projekti</label><select name="project_id" required><option value="">Zgjidh projektin</option>'+cache.projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("")+'</select></div><div class="field"><label>Data e pagesës</label><input name="paid_on" type="date" value="'+today+'" required></div><div class="field"><label>Shuma (€)</label><input name="amount" type="number" min="0.01" step="0.01" required></div><div class="field"><label>Referenca</label><input name="reference" maxlength="160" placeholder="Nr. transaksionit / faturës"></div><div class="field full"><label>Shënime</label><input name="notes" maxlength="1000"></div><button class="primary">Ruaj pagesën</button></form><p class="small muted">Çdo pagesë ruhet si regjistrim më vete. Pagesat e pjesshme lejohen; historiku nuk mbishkruhet.</p></section>'+
