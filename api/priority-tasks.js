@@ -80,7 +80,7 @@ module.exports=async function handler(req,res){
    if(completionError){console.error("[EVO intervention completion]",completionError.message);return send(res,409,{error:completionError.message||"Raporti financiar nuk u ruajt."})}
    if(!completion?.ok)return send(res,409,{error:"Databaza nuk e konfirmoi raportin dhe mbylljen."});
    let notified=0;
-   if(!completion.already_closed&&process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT){
+   if(!completion.duplicate_prevented&&process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT){
     try{
      webpush.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY);
      const [{data:admins,error:adminError},{data:workerProfile}]=await Promise.all([
@@ -92,7 +92,7 @@ module.exports=async function handler(req,res){
      if(adminIds.length){
       const {data:subs,error:subError}=await db.from("push_subscriptions").select("subscription").in("user_id",adminIds);
       if(subError)throw subError;
-      const payload=JSON.stringify({title:"EVO – Intervenimi u mbyll",body:(workerProfile?.full_name||"Punëtori")+" mbylli: "+(completion.task_title||"Intervenim")+" pa raport shpenzimesh.",url:"/?page=priorities",tag:"evo-intervention-closed-"+id});
+      const payload=JSON.stringify({title:"EVO – Intervenimi u mbyll",body:(workerProfile?.full_name||"Punëtori")+" mbylli: "+(completion.task_title||"Intervenim")+"; raporti u regjistrua.",url:"/?page=priorities",tag:"evo-intervention-closed-"+id});
       for(const sub of subs||[]){try{await webpush.sendNotification(sub.subscription,payload);notified++}catch(e){if(e.statusCode!==404&&e.statusCode!==410)console.error("[EVO intervention close push]",e?.message||e)}}
      }
     }catch(e){console.error("[EVO intervention close notification]",e?.message||e)}
