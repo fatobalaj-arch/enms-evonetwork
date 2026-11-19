@@ -33,6 +33,9 @@
       "db/**/*",
       "package.json"
     ],
+    "extraResources": [
+      { "from": "activation-public.pem", "to": "activation-public.pem" }
+    ],
     "win": {
       "target": [
         {
