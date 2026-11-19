@@ -101,7 +101,9 @@ module.exports=async function(req,res){
    }
    const clean=[];
    for(const x of body.items){
-    const name=String(x.position_name||"").trim(),positionId=UUID.test(String(x.position_id||""))?String(x.position_id):null,selected=positionId?catalogById.get(positionId):null;
+    const rawPositionId=String(x.position_id||"").trim();
+    if(rawPositionId&&!UUID.test(rawPositionId))return res.status(400).json({error:"Identifikuesi i pozicionit nuk është i vlefshëm."});
+    const name=String(x.position_name||"").trim(),positionId=rawPositionId||null,selected=positionId?catalogById.get(positionId):null;
     let unit=String(x.unit||"").trim();
     if(!unit&&selected)unit=String(selected.unit||"").trim();
     const qty=Number(x.quantity);
