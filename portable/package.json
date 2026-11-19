@@ -8,7 +8,7 @@
     "start": "electron .",
     "rebuild": "electron-rebuild -f -w better-sqlite3-multiple-ciphers,argon2",
     "dist:win": "npm run rebuild && electron-builder --win nsis portable",
-    "lint": "node --check src/main.js && node --check src/preload.js && node --check src/db.js && node --check src/key-manager.js && node --check src/auth.js && node --check src/activation.js && node --check src/repository.js && node --check ui/renderer.js && node --check src/sync-queue.js && node --check scripts/evo-activation.js && node --check test/database.test.js && node --check test/activation.test.js",
+    "lint": "node --check src/main.js && node --check src/preload.js && node --check src/db.js && node --check src/key-manager.js && node --check src/auth.js && node --check src/activation.js && node --check src/device-identity.js && node --check src/repository.js && node --check ui/renderer.js && node --check src/sync-queue.js && node --check scripts/evo-activation.js && node --check test/database.test.js && node --check test/activation.test.js && node --check test/device-identity.test.js",
     "test": "node --test"
   },
   "devDependencies": {
