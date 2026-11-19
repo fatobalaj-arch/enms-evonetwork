@@ -9,9 +9,11 @@ const activationStatus = document.getElementById("activation-status");
 
 async function refreshActivation() {
   try {
-    const activation = await window.evoDesktop.activationStatus();
+    const status = await window.evoDesktop.activationStatus();
+    const activation = status.activation;
+    document.getElementById("device-id").textContent = status.deviceId || "ID e pajisjes nuk u lexua";
     activationStatus.textContent = activation ? (activation.expires_at ? `Aktivizuar deri më ${new Date(activation.expires_at).toLocaleDateString("sq-AL")}` : "Pajisja është e aktivizuar") : "Pajisja nuk është aktivizuar.";
-    form.querySelector("button[type=submit]").disabled = !activation || Boolean(activation.revoked_at) || Boolean(activation.expires_at && Date.parse(activation.expires_at) <= Date.now());
+    form.querySelector("button[type=submit]").disabled = !activation || activation.device_id !== status.deviceId || Boolean(activation.revoked_at) || Boolean(activation.expires_at && Date.parse(activation.expires_at) <= Date.now());
   } catch { activationStatus.textContent = "Nuk u verifikua aktivizimi."; }
 }
 
