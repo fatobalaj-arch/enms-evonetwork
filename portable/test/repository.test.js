@@ -63,7 +63,7 @@ test("worker operation matrix blocks opening installations and interventions", (
   assert.throws(() => assertRole(worker, "installations", "write", "create"), /nuk ka autorizim/);
   assert.doesNotThrow(() => assertRole(worker, "installations", "write", "action"));
   assert.throws(() => assertRole(worker, "interventions", "write", "create"), /nuk ka autorizim/);
-  assert.doesNotThrow(() => assertRole(worker, "interventions", "write", "update"));
+  assert.throws(() => assertRole(worker, "interventions", "write", "update"), /nuk ka autorizim/);
   assert.throws(() => assertRole(worker, "daily_reports", "write", "delete"), /nuk ka autorizim/);
 });
 
