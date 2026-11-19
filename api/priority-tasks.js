@@ -15,11 +15,11 @@ module.exports=async function handler(req,res){
   if(pe||!p||p.is_active===false||!["admin","worker"].includes(p.role))return send(res,403,{error:"Llogaria nuk është aktive."});
   const b=req.body||{},action=String(b.action||"");
   if(action==="list"){
-   let updatesQuery=db.from("evo_priority_task_updates").select("id,task_id,worker_id,status,accepted_at,started_at,completed_at,completion_comment,updated_at").order("updated_at",{ascending:false});
-   // Workers may see only their own status and comments; admins retain the full team overview.
-   if(p.role!=="admin")updatesQuery=updatesQuery.eq("worker_id",auth.user.id);
-   const {data:allUpdates,error:ue}=await updatesQuery;if(ue)throw ue;
    const {data:allTasks,error:te}=await db.from("evo_priority_tasks").select("id,title,client_name,description,location,due_date,project_id,created_by,created_at,is_active,claimed_by,claimed_at,closed_at,resolution_note").order("created_at",{ascending:false});if(te)throw te;
+   let updatesQuery=db.from("evo_priority_task_updates").select("id,task_id,worker_id,status,accepted_at,started_at,completed_at,completion_comment,updated_at").order("updated_at",{ascending:false});
+   // Workers see their own claimable assignment plus the responsible worker update for each task; admins see all history.
+   if(p.role!=="admin"){const visibleWorkerIds=[...new Set([auth.user.id,...(allTasks||[]).map(x=>x.claimed_by).filter(Boolean)])];updatesQuery=updatesQuery.in("worker_id",visibleWorkerIds);}
+   const {data:allUpdates,error:ue}=await updatesQuery;if(ue)throw ue;
    const tasks=allTasks||[],updates=allUpdates||[],idsPeople=[...new Set([...tasks.map(x=>x.created_by),...tasks.map(x=>x.claimed_by).filter(Boolean),...updates.map(x=>x.worker_id)])];
    const {data:people,error:pe2}=idsPeople.length?await db.from("profiles").select("id,full_name,role,is_active").in("id",idsPeople):{data:[],error:null};if(pe2)throw pe2;
    return send(res,200,{tasks,updates,workers:people||[]});
