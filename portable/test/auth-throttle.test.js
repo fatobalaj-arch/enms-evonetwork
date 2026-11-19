@@ -39,6 +39,8 @@ test("login throttling normalizes identity and isolates devices", () => {
   const one = createAuthThrottle(db, "DEVICE-1");
   const two = createAuthThrottle(db, "DEVICE-2");
   one.recordFailure(" Worker  One ", Date.parse("2026-11-19T08:00:00.000Z"));
-  assert.throws(() => one.assertAllowed("worker one", Date.parse("2026-11-19T08:00:01.000Z")) === undefined ? (() => { throw Error("expected lock"); })() : null);
-  assert.doesNotThrow(() => two.assertAllowed("worker one", Date.parse("2026-11-19T08:00:01.000Z")));
+  one.recordFailure("worker one", Date.parse("2026-11-19T08:00:01.000Z"));
+  assert.equal(db.rows.size, 1, "same normalized identity must share one counter");
+  two.recordFailure("worker one", Date.parse("2026-11-19T08:00:01.000Z"));
+  assert.equal(db.rows.size, 2, "different devices must use separate counters");
 });
