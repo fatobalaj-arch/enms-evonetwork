@@ -22,7 +22,7 @@ let storagePaths;
 let authThrottle;
 const sessions = new Map();
 function requireSession(token) {
-  return requireActiveSession(database, sessions, token);
+  return requireActiveSession(database, sessions, token, trustedDeviceId);
 }
 
 function userDataPaths() {
@@ -102,7 +102,8 @@ function registerIpc() {
       throw new Error("Kjo paketë nuk i përket këtij kompjuteri. Përdor ID-në e pajisjes që shfaqet në ekran.");
     }
     const imported = importActivationBundle(database, bundle, publicKey);
-    const deviceId = database.prepare("SELECT device_id FROM evo_device_activation LIMIT 1").get().device_id;
+    sessions.clear();
+    const deviceId = trustedDeviceId;
     repository = createLocalRepository(database, { deviceId: trustedDeviceId });
     return { canceled: false, ...imported };
   });
