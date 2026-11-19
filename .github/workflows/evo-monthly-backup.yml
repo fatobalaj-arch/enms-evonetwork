@@ -28,8 +28,10 @@ jobs:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
         run: |
           set -euo pipefail
+          test -n "$BACKUP_ENCRYPTION_PASSPHRASE" || { echo "::error::BACKUP_ENCRYPTION_PASSPHRASE is missing; plaintext backups are not permitted."; exit 1; }
           test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::SUPABASE_DB_PASSWORD is missing. Add it in repository Actions secrets."; exit 1; }
           test -n "$GMAIL_APP_PASSWORD" || { echo "::error::GMAIL_APP_PASSWORD is missing"; exit 1; }
           test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "::error::SUPABASE_SERVICE_ROLE_KEY is missing"; exit 1; }
@@ -150,18 +152,27 @@ jobs:
           printf '%s\n' 'Auth users/identity metadata and Storage bucket configuration/object files are included. Auth password hashes are not exported; restored users may need password resets. A tested restore is still required before this can be called a complete disaster-recovery plan.' > backup/SCOPE.txt
           (cd backup && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
 
-      - name: Package backup
+      - name: Encrypt and verify backup archive
+        env:
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
         run: |
           set -euo pipefail
-          tar -czf evo-supabase-backup-$(date -u +%Y%m%dT%H%M%SZ).tar.gz -C backup .
-          sha256sum evo-supabase-backup-*.tar.gz > backup-archive.sha256
+          archive="evo-supabase-backup-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
+          tar -czf "$archive" -C backup .
+          # Encrypt before any artifact upload or email. Never retain/upload the plaintext archive.
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" --symmetric --cipher-algo AES256 --output "$archive.gpg" "$archive"
+          test -s "$archive.gpg"
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_ENCRYPTION_PASSPHRASE" --decrypt "$archive.gpg" | tar -tzf - >/dev/null
+          sha256sum "$archive.gpg" > backup-archive.sha256
+          rm -f "$archive"
+          test ! -e "$archive"
 
       - name: Store backup artifact
         uses: actions/upload-artifact@v4
         with:
           name: evo-supabase-monthly-backup-${{ github.run_id }}
           path: |
-            evo-supabase-backup-*.tar.gz
+            evo-supabase-backup-*.tar.gz.gpg
             backup-archive.sha256
           if-no-files-found: error
           retention-days: 90
@@ -175,7 +186,7 @@ jobs:
           from email.message import EmailMessage
           from pathlib import Path
 
-          files = glob.glob("evo-supabase-backup-*.tar.gz")
+          files = glob.glob("evo-supabase-backup-*.tar.gz.gpg")
           if len(files) != 1:
               raise SystemExit("Expected exactly one backup archive")
           archive = Path(files[0])
@@ -184,16 +195,16 @@ jobs:
           sender = "fatobalaj@gmail.com"
           recipient = "fatobalaj@gmail.com"
           msg = EmailMessage()
-          msg["Subject"] = f"EvoNetwork – Supabase database backup {archive.name}"
+          msg["Subject"] = f"EvoNetwork – Encrypted Supabase database backup {archive.name}"
           msg["From"] = sender
           msg["To"] = recipient
           msg.set_content(
-              "Attached is the scheduled EvoNetwork PostgreSQL database dump.\n"
+              "Attached is the AES-256 encrypted EvoNetwork backup archive. Decrypt with the separately stored BACKUP_ENCRYPTION_PASSPHRASE secret.\n"
               "This archive includes PostgreSQL, Auth user/identity metadata, and Storage bucket/object files. "
               "Auth password hashes are not exported; restored users may need password resets. "
               "A restore test is still required before declaring disaster recovery complete."
           )
-          msg.add_attachment(archive.read_bytes(), maintype="application", subtype="gzip", filename=archive.name)
+          msg.add_attachment(archive.read_bytes(), maintype="application", subtype="octet-stream", filename=archive.name)
           password = os.environ["GMAIL_APP_PASSWORD"].replace(" ", "")
           with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context()) as smtp:
               smtp.login(sender, password)
