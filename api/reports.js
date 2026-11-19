@@ -132,13 +132,13 @@ async function submitHandler(req, res) {
       const positionId = String(item?.position_id || "");
       const quantity = Number(item?.quantity);
       const unit = String(item?.unit || "").trim();
-      if (!uuid.test(positionId) || !Number.isFinite(quantity) || quantity <= 0 || quantity > 100000000 || !unit || unit.length > 40) {
+      if (!uuid.test(positionId) || !Number.isFinite(quantity) || quantity <= 0 || quantity > 100000000 || unit.length > 40) {
         return res.status(400).json({ error: "Njëri nga pozicionet ka të dhëna të pavlefshme." });
       }
       cleanItems.push({
         position_id: positionId,
         quantity,
-        unit,
+        unit: unit || null,
         description: String(item?.description || "").slice(0, 1000)
       });
     }
@@ -165,10 +165,14 @@ async function submitHandler(req, res) {
 
     const positionIds = [...new Set(cleanItems.map(item => item.position_id))];
     const { data: positions, error: positionsError } = await admin
-      .from("work_positions").select("id,is_active").in("id", positionIds);
+      .from("work_positions").select("id,is_active,unit").in("id", positionIds);
     if (positionsError || !positions || positions.length !== positionIds.length ||
-        positions.some(position => position.is_active === false)) {
-      return res.status(400).json({ error: "Një ose më shumë pozicione nuk ekzistojnë ose janë joaktive." });
+        positions.some(position => position.is_active === false || !String(position.unit || "").trim())) {
+      return res.status(400).json({ error: "Një ose më shumë pozicione nuk ekzistojnë, janë joaktive ose nuk kanë njësi të përcaktuar në katalog." });
+    }
+    const unitByPosition = new Map(positions.map(position => [position.id, String(position.unit || "").trim()]));
+    for (const item of cleanItems) {
+      if (!item.unit) item.unit = unitByPosition.get(item.position_id);
     }
 
     const { data: positionPrices, error: pricesError } = await admin
