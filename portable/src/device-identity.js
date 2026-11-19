@@ -19,7 +19,7 @@ function getWindowsDeviceId() {
   } catch {
     throw new Error("Nuk u lexua Windows MachineGuid. Aktivizimi ndalet për të mos pranuar një pajisje të paidentifikuar.");
   }
-  const match = output.match(/MachineGuid\\s+REG_SZ\\s+([0-9a-f-]{32,36})/i);
+  const match = output.match(/MachineGuid\s+REG_SZ\s+([0-9a-f-]{32,36})/i);
   if (!match) throw new Error("Windows MachineGuid nuk u gjet në regjistër.");
   return deriveDeviceId(match[1]);
 }
