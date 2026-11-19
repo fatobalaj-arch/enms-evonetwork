@@ -51,6 +51,8 @@ test("offline installation claim is allowed only while unclaimed or already owne
   assert.doesNotThrow(() => assertInstallationClaim(actor, { status: "open" }, { action: "claim" }));
   assert.doesNotThrow(() => assertInstallationClaim(actor, { claimed_by_user_id: "worker-1" }, { action: "claim", comment: "Po e marr" }));
   assert.throws(() => assertInstallationClaim(actor, { claimed_by_user_id: "worker-2" }, { action: "claim" }), /punëtor tjetër/);
+  assert.throws(() => assertInstallationClaim(actor, { worker_user_id: "worker-2" }, { action: "claim" }), /punëtor tjetër/);
+  assert.throws(() => assertInstallationClaim(actor, { claimed_by_user_id: "worker-1", assigned_worker_id: "worker-2" }, { action: "claim" }), /punëtor tjetër/);
   assert.throws(() => assertInstallationClaim(actor, { status: "open" }, { action: "claim", price: 5 }), /fusha të palejuara/);
 });
 
