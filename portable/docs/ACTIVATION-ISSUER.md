@@ -52,3 +52,8 @@ Importoje skedarin `.evoactivation` në EVO Portable. Çdo pajisje duhet të ket
 - Para build-it përfundimtar, kopjo çelësin publik të miratuar në `portable/activation-public.pem` dhe konfiguro Electron Builder ta vendosë në `resources/activation-public.pem`.
 - Çelësi privat nuk duhet të jetë kurrë në GitHub, në paketën e punëtorit ose në kodin e aplikacionit.
 - Mos përdor të dhëna reale të punëtorëve deri sa aktivizimi, shpërndarja e kredencialeve dhe rikthimi të testohen në Windows.
+
+
+## GitHub Actions build configuration
+
+Before running the Windows build workflow, add the approved PEM public key as the repository Actions secret `EVO_ACTIVATION_PUBLIC_KEY`. The workflow fails closed if this secret is missing or is not a PEM public key. It writes a temporary `activation-public.pem`, packages it into Electron `resources/activation-public.pem`, and removes the temporary source file even if the build fails. Never add the private key as a GitHub Actions secret for the worker build; the private key remains only on the secure activation-issuer PC.
