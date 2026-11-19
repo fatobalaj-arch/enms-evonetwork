@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const { openDatabase, closeDatabase } = require("./db");
 const { authenticateLocal } = require("./auth");
 const { createAuthThrottle } = require("./auth-throttle");
-const { importActivationBundle } = require("./activation");
+const { importActivationBundle, getDeviceActivation } = require("./activation");
 const { createLocalRepository } = require("./repository");
 const { createSyncQueue } = require("./sync-queue");
 const crypto = require("node:crypto");
@@ -87,7 +87,7 @@ function registerIpc() {
   });
   handle("evo:activation-status", () => ({
     deviceId: trustedDeviceId,
-    activation: database ? (database.prepare("SELECT device_id, activation_id, expires_at, revoked_at FROM evo_device_activation WHERE device_id=?").get(trustedDeviceId) || null) : null
+    activation: database ? (getDeviceActivation(database, trustedDeviceId) || null) : null
   }));
   handle("evo:import-activation", async () => {
     if (!database) throw new Error("Zhblloko fillimisht databazën lokale.");
@@ -108,7 +108,7 @@ function registerIpc() {
   });
   handle("evo:login", async (_event, credentials) => {
     if (!database) throw new Error("Databaza lokale nuk është gati.");
-    const activation = database.prepare("SELECT expires_at, revoked_at FROM evo_device_activation WHERE device_id=?").get(trustedDeviceId);
+    const activation = getDeviceActivation(database, trustedDeviceId);
     if (!activation || activation.revoked_at || (activation.expires_at && (!Number.isFinite(Date.parse(activation.expires_at)) || Date.parse(activation.expires_at) <= Date.now()))) throw new Error("Pajisja nuk është e aktivizuar ose aktivizimi ka skaduar.");
     const identity = String(credentials?.identity || "").trim();
     authThrottle.assertAllowed(identity);
