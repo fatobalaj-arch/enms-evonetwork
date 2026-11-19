@@ -14,9 +14,11 @@ async function openDatabase(filePath, passphrase) {
     db.pragma(`key="x'${key}'"`);
     db.pragma("cipher_page_size=4096");
     db.pragma("kdf_iter=256000");
-    const cipherVersion = db.pragma("cipher_version", { simple: true });
-    if (typeof cipherVersion !== "string" || cipherVersion.trim().length === 0) {
-      throw new Error("SQLCipher nuk u verifikua; refuzohet databaza e pambrojtur.");
+    // SQLite3 Multiple Ciphers exposes the active cipher through PRAGMA cipher;
+    // cipher_version is SQLCipher-specific and is not a reliable probe here.
+    const activeCipher = db.pragma("cipher", { simple: true });
+    if (String(activeCipher || "").toLowerCase() !== "sqlcipher") {
+      throw new Error("SQLCipher nuk është aktiv; refuzohet databaza e pambrojtur.");
     }
     db.pragma("foreign_keys = ON");
     db.pragma("journal_mode = WAL");
