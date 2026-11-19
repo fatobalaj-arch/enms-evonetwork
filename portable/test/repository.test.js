@@ -168,13 +168,14 @@ test("intervention claim and close persist safe state and append outbox events",
     assert.equal(row.sync_state, "pending");
 
     const events = db.prepare("SELECT event_id,operation,payload_json FROM evo_sync_outbox WHERE entity_type='interventions' AND entity_id='intervention-1' ORDER BY rowid").all();
-    assert.equal(events.length, 2);
-    assert.equal(events[0].event_id, claim.eventId);
-    assert.equal(events[1].event_id, close.eventId);
-    assert.equal(events[0].operation, "action");
+    assert.equal(events.length, 3);
+    assert.equal(events[0].operation, "create");
+    assert.equal(events[1].event_id, claim.eventId);
+    assert.equal(events[2].event_id, close.eventId);
     assert.equal(events[1].operation, "action");
-    assert.equal(JSON.parse(events[0].payload_json).payload.claimed_by_user_id, "worker-1");
-    assert.equal(JSON.parse(events[1].payload_json).payload.completion_comment, "Lidhja u kontrollua dhe u rregullua");
+    assert.equal(events[2].operation, "action");
+    assert.equal(JSON.parse(events[1].payload_json).payload.claimed_by_user_id, "worker-1");
+    assert.equal(JSON.parse(events[2].payload_json).payload.completion_comment, "Lidhja u kontrollua dhe u rregullua");
   } finally {
     if (db) closeDatabase(db);
     fs.rmSync(root, { recursive: true, force: true });
