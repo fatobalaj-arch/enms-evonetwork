@@ -61,14 +61,24 @@ module.exports=async function handler(req,res){
   }
   if(action==="close"){
    if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtorët mund ta përfundojnë intervenimin."});
-   const id=String(b.task_id||""),comment=String(b.completion_comment||"").trim();
+   const id=String(b.task_id||""),comment=String(b.completion_comment||"").trim(),items=Array.isArray(b.items)?b.items:[];
    const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-   if(!uuid.test(id)||comment.length<3||comment.length>3000)return send(res,400,{error:"Shkruaj komentin e punës (3 deri në 3000 karaktere)."});
-   const {data:completion,error:completionError}=await db.rpc("evo_close_priority_intervention_without_expenses",{
-    p_task_id:id,p_worker_id:auth.user.id,p_comment:comment
+   if(!uuid.test(id)||comment.length<3||comment.length>3000||items.length<1||items.length>100)return send(res,400,{error:"Plotëso komentin dhe së paku një pozicion me sasi."});
+   const cleanItems=[];
+   for(const item of items){
+    const position_id=String(item?.position_id||""),quantity=Number(item?.quantity),unit=String(item?.unit||"").trim(),description=String(item?.description||"").trim();
+    if(!uuid.test(position_id)||!Number.isFinite(quantity)||quantity<=0||quantity>100000000||!unit||unit.length>40||description.length>1000)return send(res,400,{error:"Kontrollo pozicionet, sasitë dhe njësitë."});
+    cleanItems.push({position_id,quantity,unit,description});
+   }
+   const {data:task,error:taskError}=await db.from("evo_priority_tasks").select("id,project_id,claimed_by,is_active").eq("id",id).maybeSingle();
+   if(taskError)throw taskError;
+   if(!task||task.claimed_by!==auth.user.id)return send(res,403,{error:"Vetëm punëtori përgjegjës mund ta mbyllë intervenimin."});
+   if(!task.project_id)return send(res,409,{error:"Ky intervenim nuk është lidhur me projekt. Njofto administratorin para mbylljes."});
+   const {data:completion,error:completionError}=await db.rpc("evo_complete_intervention_report",{
+    p_task_id:id,p_worker_id:auth.user.id,p_project_id:task.project_id,p_comment:comment,p_items:cleanItems
    });
-   if(completionError){console.error("[EVO intervention close]",completionError.message);return send(res,409,{error:completionError.message||"Intervenimi nuk u mbyll."})}
-   if(!completion?.ok)return send(res,409,{error:"Databaza nuk e konfirmoi mbylljen."});
+   if(completionError){console.error("[EVO intervention completion]",completionError.message);return send(res,409,{error:completionError.message||"Raporti financiar nuk u ruajt."})}
+   if(!completion?.ok)return send(res,409,{error:"Databaza nuk e konfirmoi raportin dhe mbylljen."});
    let notified=0;
    if(!completion.already_closed&&process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT){
     try{
@@ -87,7 +97,7 @@ module.exports=async function handler(req,res){
      }
     }catch(e){console.error("[EVO intervention close notification]",e?.message||e)}
    }
-   return send(res,200,{ok:true,closed:true,expense_report_created:false,notified,already_closed:!!completion.already_closed});
+   return send(res,200,{ok:true,closed:true,finance_report_created:true,calculated_total:completion.calculated_total,report_id:completion.report_id,duplicate_prevented:!!completion.duplicate_prevented,notified,already_closed:!!completion.duplicate_prevented});
   }
   if(action==="claim"){
    if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtorët mund ta marrin përsipër detyrën."});
