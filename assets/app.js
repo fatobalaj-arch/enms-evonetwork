@@ -882,7 +882,7 @@ async function renderFinanceManagement(){
  if(!admin()){$("view").innerHTML=msg("Vetëm administratori ka qasje.","error");return}
  const v=$("view"),eur=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"}),today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"}),month=today.slice(0,7);
  v.innerHTML=shell("Financat","Kontratat, shpenzimet operative dhe pagat — të ndara.",'<button id="finRefresh">↻ Rifresko</button>')+
- '<div class="row" style="gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" data-fin-tab="overview">Përmbledhja financiare</button><button type="button" data-fin-tab="contracts">Kontratat</button><button type="button" data-fin-tab="expenses">Shpenzimet operative</button><button type="button" data-fin-tab="payroll">Pagat mujore</button><button type="button" data-fin-tab="interventions">Financat e intervenimeve</button><button type="button" data-fin-tab="expense_reports">Raportet e shpenzimeve</button><button type="button" data-fin-tab="settlement">Kolaudimi final</button></div><div id="finBody"></div>';
+ '<div class="row" style="gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" data-fin-tab="overview">Përmbledhja financiare</button><button type="button" data-fin-tab="contracts">Kontratat</button><button type="button" data-fin-tab="payments">Pagesat e projekteve</button><button type="button" data-fin-tab="expenses">Shpenzimet operative</button><button type="button" data-fin-tab="payroll">Pagat mujore</button><button type="button" data-fin-tab="interventions">Financat e intervenimeve</button><button type="button" data-fin-tab="expense_reports">Raportet e shpenzimeve</button><button type="button" data-fin-tab="settlement">Kolaudimi final</button></div><div id="finBody"></div>';
  const root=$("finBody");
  $("finRefresh").onclick=()=>renderFinanceManagement();
  v.querySelectorAll("[data-fin-tab]").forEach(b=>{b.classList.toggle("primary",b.dataset.finTab===financeSection);b.onclick=()=>{financeSection=b.dataset.finTab;renderFinanceManagement()}});
@@ -1013,6 +1013,30 @@ async function renderFinanceManagement(){
    try{const {data,error}=await db.rpc("evo_set_default_contract",{p_contract_id:nextId,p_note:note||null});if(error)throw error;alert("Kontrata u ndryshua. Projekte të përditësuara: "+Number(data?.projects_updated||0));await renderFinanceManagement()}
    catch(e){alert("Kontrata nuk u ndryshua: "+(e.message||e))}
    finally{btn.disabled=false}
+  };
+ }else if(financeSection==="payments"){
+  const projectFinanceMap=new Map(finance.map(x=>[x.project_id,x]));
+  const projectPaymentRows=cache.projects.map(p=>{
+   const pf=projectFinanceMap.get(p.id),rows=payments.filter(x=>x.project_finance_id===pf?.id);
+   const paid=rows.reduce((sum,x)=>sum+Number(x.amount||0),0);
+   return '<tr><td>'+esc(p.name)+'</td><td>'+rows.length+'</td><td>'+eur(paid)+'</td><td>'+(pf?eur(pf.net_amount):'<span class="muted">Financa e projektit mungon</span>')+'</td></tr>';
+  }).join("");
+  root.innerHTML=financeWarning+'<div class="grid">'+stat("Pagesa të pranuara",eur(paidTotal),"Të gjitha projektet")+stat("Regjistrime pagesash",String(payments.length),"Historiku i pagesave")+stat("Projekte me financë",String(finance.length),"Llogari financiare të krijuara")+'</div>'+
+   '<section class="card"><h3>Regjistro pagesë të projektit</h3><form id="projectPaymentForm" class="formgrid"><div class="field"><label>Projekti</label><select name="project_id" required><option value="">Zgjidh projektin</option>'+cache.projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("")+'</select></div><div class="field"><label>Data e pagesës</label><input name="paid_on" type="date" value="'+today+'" required></div><div class="field"><label>Shuma (€)</label><input name="amount" type="number" min="0.01" step="0.01" required></div><div class="field"><label>Referenca</label><input name="reference" maxlength="160" placeholder="Nr. transaksionit / faturës"></div><div class="field full"><label>Shënime</label><input name="notes" maxlength="1000"></div><button class="primary">Ruaj pagesën</button></form><p class="small muted">Çdo pagesë ruhet si regjistrim më vete. Pagesat e pjesshme lejohen; historiku nuk mbishkruhet.</p></section>'+
+   '<section class="card"><h3>Gjendja e pagesave sipas projekteve</h3><div class="tablewrap"><table><thead><tr><th>Projekti</th><th>Pagesa</th><th>Shuma e pranuar</th><th>Netto kontraktuale</th></tr></thead><tbody>'+projectPaymentRows+'</tbody></table></div></section>'+
+   '<section class="card"><h3>Historiku i pagesave</h3><div class="tablewrap"><table><thead><tr><th>Data</th><th>Projekti</th><th>Shuma</th><th>Referenca</th><th>Shënime</th></tr></thead><tbody>'+payments.map(x=>{const pf=finance.find(y=>y.id===x.project_finance_id),p=cache.projects.find(y=>y.id===pf?.project_id);return '<tr><td>'+esc(x.paid_on||"—")+'</td><td>'+esc(p?.name||"Projekt i arkivuar")+'</td><td>'+eur(x.amount)+'</td><td>'+esc(x.reference||"—")+'</td><td>'+esc(x.notes||"—")+'</td></tr>'}).join("")+'</tbody></table></div>'+(payments.length?"":'<p class="muted">Nuk ka ende pagesa të regjistruara.</p>')+'</section>';
+  $("projectPaymentForm").onsubmit=async ev=>{
+   ev.preventDefault();const form=ev.currentTarget,btn=ev.submitter;btn.disabled=true;
+   try{
+    const fd=new FormData(form),projectId=String(fd.get("project_id")||""),amount=Number(fd.get("amount")),paidOn=String(fd.get("paid_on")||"");
+    if(!cache.projects.some(p=>p.id===projectId))throw Error("Zgjidh një projekt ekzistues.");
+    if(!Number.isFinite(amount)||amount<=0)throw Error("Shuma duhet të jetë më e madhe se zero.");
+    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(paidOn)||Number.isNaN(Date.parse(paidOn+"T00:00:00")))throw Error("Data e pagesës nuk është e vlefshme.");
+    const pf=projectFinanceMap.get(projectId);if(!pf?.id)throw Error("Llogaria financiare e projektit nuk u gjet. Rifresko EVO-n dhe provo përsëri.");
+    const {error}=await db.from("evo_project_payments").insert({project_finance_id:pf.id,amount,paid_on:paidOn,reference:String(fd.get("reference")||"").trim()||null,notes:String(fd.get("notes")||"").trim()||null,created_by:session.user.id});
+    if(error)throw error;
+    alert("Pagesa u regjistrua me sukses.");await renderFinanceManagement();
+   }catch(error){alert("Pagesa nuk u ruajt: "+(error.message||error));btn.disabled=false}
   };
  }else if(financeSection==="expenses"){
   const monthExpenses=expenses.filter(x=>String(x.expense_date||"").startsWith(month)),sum=monthExpenses.reduce((s,x)=>s+Number(x.amount),0);
