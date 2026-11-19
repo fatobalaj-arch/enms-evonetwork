@@ -15,11 +15,19 @@ module.exports=async function handler(req,res){
   if(pe||!p||p.is_active===false||!["admin","worker"].includes(p.role))return send(res,403,{error:"Llogaria nuk është aktive."});
   const b=req.body||{},action=String(b.action||"");
   if(action==="list"){
-   const {data:allUpdates,error:ue}=await db.from("evo_priority_task_updates").select("id,task_id,worker_id,status,accepted_at,started_at,completed_at,completion_comment,updated_at").order("updated_at",{ascending:false});if(ue)throw ue;
    const {data:allTasks,error:te}=await db.from("evo_priority_tasks").select("id,title,client_name,description,location,due_date,project_id,created_by,created_at,is_active,claimed_by,claimed_at,closed_at,resolution_note").order("created_at",{ascending:false});if(te)throw te;
-   const tasks=allTasks||[],updates=allUpdates||[],idsPeople=[...new Set([...tasks.map(x=>x.created_by),...tasks.map(x=>x.claimed_by).filter(Boolean),...updates.map(x=>x.worker_id)])];
+   const tasks=allTasks||[];
+   // Workers see the shared intervention register, but not every other worker's
+   // assignment/status history. Return only their own update and each task claimant's update.
+   const visibleWorkerIds=p.role==="admin"
+    ? null
+    : [...new Set([auth.user.id,...tasks.map(x=>x.claimed_by).filter(Boolean)])];
+   let updatesQuery=db.from("evo_priority_task_updates").select("id,task_id,worker_id,status,accepted_at,started_at,completed_at,completion_comment,updated_at").order("updated_at",{ascending:false});
+   if(visibleWorkerIds)updatesQuery=updatesQuery.in("worker_id",visibleWorkerIds);
+   const {data:updates,error:ue}=await updatesQuery;if(ue)throw ue;
+   const idsPeople=[...new Set([...tasks.map(x=>x.claimed_by).filter(Boolean),...(p.role==="admin"?tasks.map(x=>x.created_by):[])])];
    const {data:people,error:pe2}=idsPeople.length?await db.from("profiles").select("id,full_name,role,is_active").in("id",idsPeople):{data:[],error:null};if(pe2)throw pe2;
-   return send(res,200,{tasks,updates,workers:people||[]});
+   return send(res,200,{tasks,updates:updates||[],workers:people||[]});
   }
   if(action==="create"){
    if(p.role!=="admin")return send(res,403,{error:"Vetëm administratori mund të krijojë detyra."});
