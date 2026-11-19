@@ -947,7 +947,7 @@ async function renderFinanceManagement(){
   const unpricedGponRows=unpricedGponItems.map(x=>{const r=gponReportById.get(x.report_id);return '<tr><td>'+esc(r?.report_date||"")+'</td><td>'+esc(r?.location||"")+'</td><td>'+esc(x.position_name||"")+'</td><td>'+Number(x.approved_quantity??x.quantity??0).toLocaleString("sq-AL")+' '+esc(x.unit||"")+'</td><td><span class="badge warning">Kërkon lidhje me kontratën</span></td></tr>';}).join("");
   const implementedGponRows=implementedGponAccessories.map(x=>{const r=gponReportById.get(x.report_id);return '<tr><td>'+esc(r?.report_date||"")+'</td><td>'+esc(r?.location||"")+'</td><td>'+esc(x.position_name||"")+'</td><td>'+Number(x.approved_quantity??x.quantity??0).toLocaleString("sq-AL")+' '+esc(x.unit||"")+'</td><td><span class="badge">Material i implementuar · i përfshirë në kontratë</span></td><td><b>'+accessoryContractRate+'</b><div class="small muted">Nuk llogaritet çmim për copë</div></td></tr>';}).join("");
   const gponTotal=pricedGponItems.reduce((sum,x)=>sum+Number(x.approved_quantity??x.quantity??0)*gponPrice(x),0);
-  const approved=cache.reports.filter(r=>r.status==="approved");
+  const approved=cache.reports.filter(r=>r.status==="approved"&&!r.source_intervention_task_id);
   const approvedIds=new Set(approved.map(r=>r.id));
   const approvedItems=cache.items.filter(x=>approvedIds.has(x.report_id)&&!linkedSourceIds.has(x.id));
   const isMaterialEvidenceOnlyWorkItem=x=>{const name=String(cache.positions.find(p=>p.id===x.position_id)?.name||x.description||"").trim();return /^1x8,\s*sc\/upc$/i.test(name)||/^sc\/upc\s*-\s*sc\/apc,\s*\d+\s*m$/i.test(name)};
@@ -974,7 +974,7 @@ async function renderFinanceManagement(){
   const completedInstallations=cache.installations.filter(x=>x.status==="completed");
   const installationProjectRows=[...new Set(completedInstallations.map(x=>x.batch_id))].map(batchId=>{const batch=cache.installationBatches.find(b=>b.id===batchId);const project=cache.projects.find(p=>p.id===batch?.project_id);const count=completedInstallations.filter(x=>x.batch_id===batchId).length;return '<tr><td>'+esc(project?.name||batch?.title||"Projekt pa emër")+'</td><td>'+count+'</td></tr>';}).join("");
   const linked=contract?cache.projects.filter(p=>p.contract_id===contract.id):[];
-  const interventionTaskProject=new Map((interventionExpenseTasks||[]).map(t=>[t.id,t.project_id||null]));
+  const interventionTaskProject=new Map([...(cache.priorityTasks||[]),...(interventionExpenseTasks||[])].map(t=>[t.id,t.project_id||null]));
   const projectRows=cache.projects.map(p=>{
    const gpReports=approvedGponReports.filter(r=>r.project_id===p.id),gpIds=new Set(gpReports.map(r=>r.id));
    const gpItems=approvedGponItems.filter(x=>gpIds.has(x.report_id));
@@ -995,7 +995,7 @@ async function renderFinanceManagement(){
    const projectInterventionAmount=projectInterventions.reduce((sum,x)=>sum+Number(x.total_amount||0),0)+projectExpenseReports.reduce((sum,x)=>sum+Number(x.calculated_total||0),0);
    const projectInterventionUnknown=projectExpenseItems.filter(x=>x.unit_price_snapshot===null||x.unit_price_snapshot===undefined||!Number.isFinite(Number(x.unit_price_snapshot))).length;
    const amount=known.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0)+gpAmount+ledgerAmount+installationAmount+projectInterventionAmount;
-   return '<tr><td>'+esc(p.name)+'</td><td>'+ (reps.length+projectExpenseReports.length) +'</td><td>'+ (its.length+projectExpenseItems.length) +'</td><td>'+ (unknown+projectInterventionUnknown) +'</td><td>'+eur(installationAmount)+'</td><td>'+eur(projectInterventionAmount)+'</td><td>'+eur(amount)+'</td></tr>';
+   return '<tr><td>'+esc(p.name)+'</td><td>'+ (reps.length+projectInterventions.length+projectExpenseReports.length) +'</td><td>'+ (its.length+projectExpenseItems.length) +'</td><td>'+ (unknown+projectInterventionUnknown) +'</td><td>'+eur(installationAmount)+'</td><td>'+eur(projectInterventionAmount)+'</td><td>'+eur(amount)+'</td></tr>';
   }).join("");
   root.innerHTML=financeWarning+'<div class="grid">'+
    stat("Kontrata Telekom",eur(contract?.contract_total_gross||0),"Vlera e kontratës kryesore")+
@@ -1004,7 +1004,7 @@ async function renderFinanceManagement(){
    stat("Faturimi i instalimeve",eur(installationTotal),installationBilling.length+" pozicione 42.0 / 43.0")+
    stat("Realizim me çmim të regjistruar",eur(workTotal+installationTotal),(priced.length+pricedGponItems.length+installationBilling.length)+" pozicione me çmim")+
    stat("Pozicione për verifikim",String(unpriced.length),"Pa çmim ose pa lidhje kontraktuale")+
-   stat("Intervenime të mbyllura",eur(interventionTotal),interventionFinance.length+" raporte financiare")+
+   stat("Intervenime të mbyllura",eur(interventionTotal),(legacyInterventionFinance.length+approvedInterventionExpenseReports.length)+" raporte financiare të llogaritura")+
    stat("Shpenzime operative",eur(expenseTotal),"Regjistri i shpenzimeve")+
    stat("Paga të papaguara",eur(payrollTotal-payrollPaid),"Paga totale minus pagesat")+
    stat("Pagesa të pranuara",eur(paidTotal),"Pagesat e regjistruara për projekte")+
