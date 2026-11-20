@@ -32,13 +32,13 @@ module.exports=async function handler(req,res){
   }
   if(action==="create"){
    if(p.role!=="admin")return send(res,403,{error:"Vetëm administratori mund të krijojë detyra."});
-   const title=String(b.title||"").trim(),clientName=String(b.client_name||"").trim(),description=String(b.description||"").trim(),location=String(b.location||"").trim(),projectId=String(b.project_id||"").trim();
-   if(title.length<2||title.length>160||clientName.length<2||clientName.length>200||location.length<3||location.length>300||description.length<5||description.length>4000||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId))return send(res,400,{error:"Plotëso projektin, titullin, lokacionin dhe detajet teknike."});
-   const {data:project,error:projectError}=await db.from("projects").select("id,status").eq("id",projectId).maybeSingle();if(projectError)throw projectError;if(!project||project.status!=="active")return send(res,409,{error:"Projekti nuk është aktiv ose nuk u gjet."});
+   const title=String(b.title||"").trim(),clientName=String(b.client_name||"").trim(),description=String(b.description||"").trim(),location=String(b.location||"").trim();
+   if(title.length<2||title.length>160||clientName.length<2||clientName.length>200||location.length<3||location.length>300||description.length<5||description.length>4000)return send(res,400,{error:"Plotëso titullin, lokacionin dhe detajet teknike."});
+   const {data:project,error:projectError}=await db.from("projects").select("id,status").eq("name","Intervenimet").eq("status","active").maybeSingle();if(projectError)throw projectError;if(!project)return send(res,409,{error:'Projekti aktiv "Intervenimet" nuk u gjet.'});
    const {data:workers,error:we}=await db.from("profiles").select("id").eq("role","worker").eq("is_active",true);if(we)throw we;
    if(!workers?.length)return send(res,409,{error:"Nuk ka punëtorë aktivë."});
    const due=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-   const {data:task,error:ce}=await db.from("evo_priority_tasks").insert({title,client_name:clientName,description,location,project_id:projectId,due_date:due,created_by:auth.user.id}).select("*").single();if(ce||!task)throw ce||new Error("Detyra nuk u krijua.");
+   const {data:task,error:ce}=await db.from("evo_priority_tasks").insert({title,client_name:clientName,description,location,project_id:project.id,due_date:due,created_by:auth.user.id}).select("*").single();if(ce||!task)throw ce||new Error("Detyra nuk u krijua.");
    const {error:ae2}=await db.from("evo_priority_task_updates").insert(workers.map(w=>({task_id:task.id,worker_id:w.id,status:"new"})));
    if(ae2){await db.from("evo_priority_tasks").delete().eq("id",task.id);throw ae2}
    let sent=0,failed=0,withoutSubscription=workers.length;
@@ -55,8 +55,8 @@ module.exports=async function handler(req,res){
    const id=String(b.task_id||""),projectId=String(b.project_id||"");
    const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
    if(!uuid.test(id)||!uuid.test(projectId))return send(res,400,{error:"Zgjidh intervenimin dhe projektin."});
-   const {data:project,error:projectError}=await db.from("projects").select("id,status").eq("id",projectId).maybeSingle();if(projectError)throw projectError;if(!project||project.status!=="active")return send(res,409,{error:"Projekti nuk është aktiv."});
-   const {data:task,error:taskError}=await db.from("evo_priority_tasks").update({project_id:projectId,updated_at:new Date().toISOString()}).eq("id",id).is("project_id",null).select("id,project_id").maybeSingle();if(taskError)throw taskError;if(!task)return send(res,409,{error:"Intervenimi tashmë ka projekt ose nuk u gjet. Rifresko listën."});
+   const {data:project,error:projectError}=await db.from("projects").select("id,status").eq("name","Intervenimet").eq("status","active").maybeSingle();if(projectError)throw projectError;if(!project)return send(res,409,{error:'Projekti aktiv "Intervenimet" nuk u gjet.'});if(projectId!==project.id)return send(res,409,{error:'Intervenimet lidhen vetëm me projektin "Intervenimet".'});
+   const {data:task,error:taskError}=await db.from("evo_priority_tasks").update({project_id:project.id,updated_at:new Date().toISOString()}).eq("id",id).is("project_id",null).select("id,project_id").maybeSingle();if(taskError)throw taskError;if(!task)return send(res,409,{error:"Intervenimi tashmë ka projekt ose nuk u gjet. Rifresko listën."});
    return send(res,200,{ok:true,task});
   }
   if(action==="close"){
@@ -70,9 +70,11 @@ module.exports=async function handler(req,res){
     if(!uuid.test(position_id)||!Number.isFinite(quantity)||quantity<=0||quantity>100000000||unit.length>40||description.length>1000)return send(res,400,{error:"Kontrollo pozicionet dhe sasitë."});
     cleanItems.push({position_id,quantity,unit:unit||null,description});
    }
+   const {data:interventionProject,error:interventionProjectError}=await db.from("projects").select("id,status").eq("name","Intervenimet").eq("status","active").maybeSingle();if(interventionProjectError)throw interventionProjectError;if(!interventionProject)return send(res,409,{error:'Projekti aktiv "Intervenimet" nuk u gjet.'});
    const {data:task,error:taskError}=await db.from("evo_priority_tasks").select("id,project_id,claimed_by,is_active").eq("id",id).maybeSingle();
    if(taskError)throw taskError;
    if(!task||task.claimed_by!==auth.user.id)return send(res,403,{error:"Vetëm punëtori përgjegjës mund ta mbyllë intervenimin."});
+   if(task.project_id!==interventionProject.id)return send(res,409,{error:'Ky intervenim nuk është i lidhur me projektin "Intervenimet". Njofto administratorin para mbylljes.'});
    if(!task.project_id)return send(res,409,{error:"Ky intervenim nuk është lidhur me projekt. Njofto administratorin para mbylljes."});
    const {data:completion,error:completionError}=await db.rpc("evo_complete_intervention_report",{
     p_task_id:id,p_worker_id:auth.user.id,p_project_id:task.project_id,p_comment:comment,p_items:cleanItems
