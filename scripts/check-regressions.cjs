@@ -29,6 +29,11 @@ assert.match(interventionRegister, /filter\(t\s*=>\s*reports\.has\(t\.id\)\)/,
   "only completed tasks with an archived report may contribute to the displayed total");
 assert.match(interventionRegister, /evo_intervention_finance/,
   "intervention-only finance ledger must supply the intervention totals");
+
+assert.match(interventionRegister, /admin\(\)\?"evo_admin_work_report_items":"work_report_items"/,
+  "worker intervention archive must use the own-report RLS table because no worker price view exists");
+assert.doesNotMatch(app, /evo_worker_work_report_items/,
+  "do not reference the nonexistent worker report-items view");
 assert.match(interventionRegister, /admin\(\)\s*\?/,
   "financial amounts must remain admin-only in the intervention register");
 
