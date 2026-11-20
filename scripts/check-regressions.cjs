@@ -157,7 +157,7 @@ assert.match(dashboardIntelligence, /cache\.priorityTasks/,
   "dashboard must summarize existing priority/intervention tasks");
 assert.match(dashboardIntelligence, /unit_price/,
   "dashboard must flag approved report positions without a historical price");
-assert.match(dashboardIntelligence, /!r\.source_intervention_task_id/,
+assert.match(dashboardIntelligence, /activeProjectIds\.has\(r\.project_id\)&&!r\.source_intervention_task_id/,
   "dashboard daily-work alerts must exclude intervention archive reports");
 assert.match(dashboardIntelligence, /materialEvidenceOnly/,
   "dashboard must not misclassify evidence-only cable materials as billable missing-price positions");
