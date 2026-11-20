@@ -184,3 +184,15 @@ Pozicioni 43.0 mbetet në katalogun e kontratës si përshkrim origjinal; nuk p�
 - GitHub `main` është `protected=false`. Duhet branch protection me required status checks për `EVO quality gate` dhe `ENMS quality gates`. Lidhja aktuale nuk ka leje administrative për këtë konfigurim.
 - Testimi real me dy llogari të ndara (admin dhe worker) në telefon nuk është kryer nga kjo seancë.
 - CI është filtër regresioni; pa branch protection, një push direkt në `main` mund të nisë deployment pavarësisht rezultatit të workflow. Mos e quaj publikimin të bllokuar automatikisht derisa required checks të jenë konfiguruar.
+
+
+### Prova e autorizimit në databazë (20.11.2026)
+
+Testet u kryen me `SET LOCAL ROLE authenticated` dhe pretendimin e identitetit në transaksione `ROLLBACK`; nuk u ndryshuan të dhëna:
+- Punëtori i testit nuk lexoi asnjë rresht nga financat e projekteve, pagesat, financat e intervenimeve, faturimi, artikujt e kontratës ose çmimet e pozicioneve (0 rreshta në secilën tabelë).
+- Administratori lexoi të dhënat e lejuara: 6 finance projektesh, 1 finance intervenimi, 1 rresht artikujsh finance intervenimi, 22 hyrje faturimi, 67 artikuj kontrate dhe 74 çmime pune.
+- Pamja `evo_worker_gpon_report_items` ktheu vetëm 69 artikuj për punëtorin e testit; pamjet administrative të artikujve kthyen 0 për punëtorin. Për administratorin, pamjet administrative kthyen 18 artikuj pune dhe 75 artikuj GPON.
+- `has_table_privilege` konfirmoi: `anon=false`, `authenticated=false`, `service_role=true` për leximin e `evo_intervention_events`.
+- Inventari i funksioneve SECURITY DEFINER nuk gjeti asnjë funksion publik të ekzekutueshëm nga `PUBLIC`, `anon` ose `authenticated`.
+
+Këto janë prova SQL të RLS/privilegjeve dhe jo testim real të hyrjes në aplikacion nga telefoni. Testi E2E me kredenciale të ndara admin/worker mbetet i hapur.
