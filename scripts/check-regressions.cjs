@@ -177,6 +177,10 @@ assert.match(workerPriceSecurity, /revoke select on table public\.evo_gpon_repor
   "workers must not have unrestricted direct GPON item SELECT");
 assert.match(workerPriceSecurity, /revoke select \(unit_price, approved_unit_price, contract_item_id\)[\s\S]*?from anon, authenticated, public/i,
   "GPON item prices and contract links must be revoked from workers");
+assert.match(workerPriceSecurity, /revoke insert \(unit_price, approved_unit_price, contract_item_id\),\s*update \(unit_price, approved_unit_price, contract_item_id\)/i,
+  "workers must not be able to insert or update GPON prices and contract links");
+assert.match(workerPriceSecurity, /revoke insert \(calculated_total\), update \(calculated_total\)/i,
+  "workers must not be able to write daily report totals");
 assert.match(workerPriceSecurity, /revoke select \(approved_unit_price_snapshot, approved_total_snapshot\)[\s\S]*?from anon, authenticated, public/i,
   "project-work financial snapshots must be revoked from workers");
 assert.match(workerPriceSecurity, /revoke select \(calculated_total\)[\s\S]*?from anon, authenticated, public/i,
