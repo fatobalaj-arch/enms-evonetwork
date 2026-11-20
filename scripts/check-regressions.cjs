@@ -177,15 +177,16 @@ assert.match(read("index.html"), /data-page="control"[^>]*>[\s\S]*?Qendra e kont
 console.log("PASS administrator control center guards (admin-only, existing modules, read-only audit history, navigation).");
 
 const adminCommands = section(app, "function normalizeAdminCommand(value){", "async function renderAdminControlCenter(){");
-assert.ok(adminCommands.includes(String.raw`replace(/[\\u0300-\\u036f]/g,"")`),
+const slash = String.fromCharCode(92);
+assert.ok(adminCommands.includes("replace(/["+slash+"u0300-"+slash+"u036f]/g,\"\")"),
   "admin commands must normalize Albanian diacritics");
-assert.ok(adminCommands.includes(String.raw`replace(/\\s+/g," ")`),
+assert.ok(adminCommands.includes("replace(/"+slash+"s+/g,\" \")"),
   "admin commands must normalize whitespace");
-assert.ok(adminCommands.includes(String.raw`projekt\\s*:`),
+assert.ok(adminCommands.includes("projekt"+slash+"s*:"),
   "project creation command must accept whitespace before the colon");
-assert.ok(adminCommands.includes(String.raw`punetor\\s*:`),
+assert.ok(adminCommands.includes("punetor"+slash+"s*:"),
   "worker creation command must accept whitespace before the colon");
-assert.ok(adminCommands.includes(String.raw`pozicion\\s*:`),
+assert.ok(adminCommands.includes("pozicion"+slash+"s*:"),
   "position creation command must accept whitespace before the colon");
 
 console.log("PASS admin command regression guards (Albanian diacritics, whitespace, project/worker/position command parsing).");
