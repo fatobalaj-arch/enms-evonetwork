@@ -11,6 +11,7 @@ const indexHtml = read("index.html");
 const teamPlanningApi = read("api/team-planning.js");
 const teamPlanningMigration = read("supabase/migrations/20261120200000_evo_daily_team_vehicle_planning.sql");
 const teamAssignmentFunction = read("supabase/migrations/20261120200500_evo_atomic_daily_team_assignment.sql");
+const reportTeamMigration = read("supabase/migrations/20261120201000_link_reports_to_daily_teams.sql");
 
 const migration = read("supabase/migrations/20261120121504_intervention_archive_and_fdb_piece_tariff.sql");
 const reconcile = read("supabase/migrations/20261120121558_reconcile_historical_fdb_intervention_position.sql");
@@ -215,6 +216,14 @@ assert.match(liveAdminChecks, /adminUnmappedBillableReportLines\(\)/,
 assert.match(controlCenter, /Rreshta financiarë për verifikim/,
   "the control center must visibly surface approved billable lines requiring contract review");
 
+assert.match(reportTeamMigration, /ADD COLUMN IF NOT EXISTS team_id uuid REFERENCES public\\.evo_teams/,
+  "daily reports must retain a link to the scheduled team");
+assert.match(reportTeamMigration, /AFTER INSERT OR UPDATE OR DELETE ON public\\.evo_team_daily_members/,
+  "daily team changes must synchronize existing report team links");
+assert.match(app, /data-label="Ekipi"/,
+  "the administrator report archive must display the assigned team");
+assert.match(app, /cache\\.teams=teamData\\.teams/,
+  "the admin refresh must load team labels for report grouping");
 assert.match(app, /async function teamPlanningApi\(payload\)/,
   "daily team planning must use the authenticated server API");
 assert.match(app, /async function renderTeamPlanning\(/,
