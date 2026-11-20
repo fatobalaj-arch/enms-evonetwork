@@ -22,6 +22,14 @@ const dailyReports = section(app, "async function renderProjectDailyReports", "a
 assert.match(dailyReports, /is\("source_intervention_task_id",\s*null\)/,
   "ordinary daily reports must exclude intervention archive rows");
 
+assert.match(dailyReports, /contract_item_id/,
+  "project report totals must distinguish official contract positions from legacy material prices");
+assert.match(dailyReports, /financeApprovedItems\\.reduce/,
+  "project report totals must be calculated only from approved contract-linked items");
+assert.match(dailyReports, /isMaterialEvidenceOnlyWorkItem/,
+  "legacy material evidence must not be counted as contract realization");
+
+
 const interventionRegister = section(app, "async function renderProjectInterventions", "async function openGponExpansion");
 assert.match(interventionRegister, /not\("source_intervention_task_id",\s*"is",\s*null\)/,
   "intervention archive must include only reports linked to intervention tasks");
