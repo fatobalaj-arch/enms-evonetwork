@@ -67,8 +67,16 @@ jobs:
               or has_column_privilege('authenticated','public.evo_gpon_report_items','contract_item_id','select')
               or has_column_privilege('authenticated','public.project_work_entries','approved_unit_price_snapshot','select')
               or has_column_privilege('authenticated','public.project_work_entries','approved_total_snapshot','select')
-              or has_column_privilege('authenticated','public.work_reports','calculated_total','select') then
-              raise exception 'Worker can read a contract price, financial snapshot, or daily report total';
+              or has_column_privilege('authenticated','public.work_reports','calculated_total','select')
+              or has_column_privilege('authenticated','public.evo_gpon_report_items','unit_price','insert')
+              or has_column_privilege('authenticated','public.evo_gpon_report_items','approved_unit_price','insert')
+              or has_column_privilege('authenticated','public.evo_gpon_report_items','contract_item_id','insert')
+              or has_column_privilege('authenticated','public.evo_gpon_report_items','unit_price','update')
+              or has_column_privilege('authenticated','public.evo_gpon_report_items','approved_unit_price','update')
+              or has_column_privilege('authenticated','public.evo_gpon_report_items','contract_item_id','update')
+              or has_column_privilege('authenticated','public.work_reports','calculated_total','insert')
+              or has_column_privilege('authenticated','public.work_reports','calculated_total','update') then
+              raise exception 'Worker can read or write a contract price, financial snapshot, or daily report total';
             end if;
             if not has_column_privilege('authenticated','public.work_report_items','quantity','select')
               or not has_column_privilege('authenticated','public.evo_gpon_report_items','quantity','select')
