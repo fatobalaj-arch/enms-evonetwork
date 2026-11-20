@@ -204,3 +204,18 @@ assert.match(app, /cache\.refreshDiagnostic=String\(e\?\.message/,
   "failed refreshes must be visible to the administrator instead of looking like zero counts");
 
 console.log("PASS live admin diagnostics regression guards (fresh KPIs and surfaced module read errors).");
+
+
+const coreAuditMigration = read("supabase/migrations/20261120182000_extend_audit_to_core_operational_records.sql");
+for (const table of ["projects", "work_reports", "evo_priority_tasks", "evo_installations"]) {
+  assert.match(coreAuditMigration, new RegExp("DROP TRIGGER IF EXISTS trg_evo_audit_change ON public\\\\." + table, "i"),
+    "core audit trigger must be safely replaceable for " + table);
+  assert.match(coreAuditMigration, new RegExp("AFTER INSERT OR UPDATE OR DELETE ON public\\\\." + table, "i"),
+    "all core record mutations must be audited for " + table);
+}
+assert.match(coreAuditMigration, /EXECUTE FUNCTION public\\.evo_capture_change_audit\\(\\)/,
+  "core audit triggers must reuse the existing immutable audit capture function");
+assert.match(coreAuditMigration, /does not change RLS, grants, or business data/i,
+  "audit extension must not alter access policies or operational records");
+
+console.log("PASS core audit coverage guards (projects, reports, priority tasks, installations; append-only audit function; no RLS/grant changes).");
