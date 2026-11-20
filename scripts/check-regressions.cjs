@@ -103,6 +103,8 @@ assert.match(dashboardRender, /else if\(page==="finances"\)\{\s*if\(!admin\(\)\)
 const financeManagement = section(app, "async function renderFinanceManagement(){", "async function ");
 assert.match(financeManagement, /^async function renderFinanceManagement\(\)\{\s*if\(!admin\(\)\)/,
   "finance management must retain its independent administrator-only guard");
+assert.equal((financeManagement.match(/const expenseTaskIds=new Set\\(interventionExpenseReports\\.filter\\(x=>x\\.status==="approved"\\)\\.map\\(x=>x\\.priority_task_id\\)\\)/g)||[]).length,2,
+  "pending or rejected intervention reports must not suppress legacy finance totals in either finance view");
 
 const dashboardInterventions = section(app, "function dashboardInterventionsHtml(){", "function priorityExpenseFormHtml");
 assert.match(dashboardInterventions, /data-priority-claim/,
@@ -206,6 +208,8 @@ assert.match(projectCloseout, /filter\(x=>x\.is_active===false\)/,
   "only completed interventions may contribute to project closeout");
 assert.match(projectCloseout, /!tasksWithExpenseReports\.has\(x\.priority_task_id\)/,
   "legacy and new intervention finance sources must not bill the same task twice");
+assert.match(projectCloseout, /const tasksWithExpenseReports=new Set\(projectExpenseReports\.map\(x=>x\.priority_task_id\)\)/,
+  "only approved intervention expense reports may suppress legacy finance rows in closeout");
 assert.match(projectCloseout, /projectInterventionFinanceIds/,
   "intervention finance lines must be scoped to the selected project");
 console.log("PASS project closeout guards (closed intervention finance included, pending intervention reports excluded, project scoping and no double count).");
