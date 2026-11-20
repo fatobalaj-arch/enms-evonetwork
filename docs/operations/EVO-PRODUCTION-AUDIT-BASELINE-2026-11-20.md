@@ -23,10 +23,10 @@ This comparison identifies source-control drift; it does **not** prove that ever
 - Active central contract: `TK-LOT4-FERIZAJ`; gross contract value: €780,765.50.
 - Contract items and catalog mappings: 67 items, 67 mappings.
 - Daily reports: 9 total (8 approved, 1 pending).
-- Approved daily report items: 17. After the fix, the admin view exposes 11 approved, contract-linked, priced billable lines with a calculated value of €220.82. Six unlinked rows are material/accessory evidence (SC/UPC–SC/APC patch cables and 1x8 splitters), not billable construction lines.
-- GPON reports: 7 approved, 75 items. Thirteen rows are included accessories (fundore, kapse FLAT and anchoring equipment) already included in the aerial cable contract price. One separate item, “Testim i splitterave primar”, still has no confirmed contract price/mapping and remains outside recognized contract revenue. Do not invent a price or map it to a different testing position.
-- Installations: 7 completed; each has exactly one posted billing entry. The 14 legacy billing rows are void, not active duplicate charges. No duplicate billing source keys were found.
-- Priority tasks: 4 total (3 active, 1 closed). One approved intervention expense report is recorded at €2.10.
+- Approved daily report items: 17. Eleven have contract links and price snapshots; seven of those are also mirrored into GPON report items by source ID and must not be counted twice. Four independent daily billable lines total €119.06. Six unlinked rows are material/accessory evidence (SC/UPC–SC/APC patch cables and 1x8 splitters), not billable construction lines.
+- GPON reports: 7 approved, 75 items. The current deduplicated calculation includes 61 contract-priced, non-accessory GPON lines totaling €18,504.16. Thirteen rows are included accessories (fundore, kapse FLAT and anchoring equipment) already included in the aerial cable contract price. One separate item, “Testim i splitterave primar”, still has no confirmed contract price/mapping and remains outside recognized contract revenue. Do not invent a price or map it to a different testing position.
+- Installations: 7 completed; each has exactly one posted billing entry totaling €276.50 at €39.50 per installation. The 14 legacy billing rows are void, not active duplicate charges. No duplicate billing source keys were found.
+- Priority tasks: 4 total (3 active, 1 closed). One approved intervention expense report is recorded at €2.10 and is an expense, not project revenue. Keep it separate from realized work and installation billing.
 - Operating expenses: 1 record. Payroll: 1 record. Project payments: 0 records.
 - Project finance rows currently have zero gross/net terms. This is an unentered project-specific agreement, not a calculation of work completed; the payment screen correctly labels these terms as awaiting confirmed values. Do not copy the full central contract amount into every project.
 
