@@ -45,7 +45,7 @@ Recovery checklist:
 
 Quality gate `.github/workflows/evo-quality-gate.yml` tani përfshin:
 - kontrollet JSON dhe sintaksën e API-së, browser bundle-it dhe service worker;
-- `node scripts/check-regressions.cjs`, që kontrollon ndarjen e raporteve ditore/intervenimeve, tarifën e kombinuar të instalimit 39,50 €, panelin e intervenimeve për punëtorin, ridrejtimin e financave dhe privatësinë e eventeve të vjetra të intervenimeve.
+- `node scripts/check-regressions.cjs`, që kontrollon ndarjen e raporteve ditore/intervenimeve, tarifën e kombinuar 39,50 €, panelin e intervenimeve për punëtorin, ridrejtimin e financave, privatësinë e eventeve të vjetra dhe autorizimin API (JWT, profil aktiv, role admin/worker, pronësinë e intervenimit dhe RPC atomike).
 
 Për commit-in `df6c55474d9440c2530f0f4f681351d93317df56`, të dy workflow-t (EVO dhe ENMS) përfunduan me SUCCESS dhe Vercel Production arriti READY.
 
