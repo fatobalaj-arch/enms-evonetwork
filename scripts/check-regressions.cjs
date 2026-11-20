@@ -62,7 +62,7 @@ const installationBilling = read("supabase/migrations/20261120124000_combine_ins
 const installationTariffRestore = read("supabase/migrations/20261120225500_restore_contract_installation_positions_42_43.sql");
 assert.match(installationTariffRestore, /unit_price\s*=\s*21\.00/i,
   "official contract position 42.0 must be restored to its historical €21.00 tariff");
-assert.match(installationTariffRestore, /v_price43\\s*<>\\s*18\\.90/i,
+assert.match(installationTariffRestore, /v_price43\s*<>\s*18\.90/i,
   "official contract position 43.0 must retain its €18.90 tariff");
 assert.match(installationTariffRestore, /round\(v_item42\.unit_price \+ v_item43\.unit_price, 2\) <> 39\.90/i,
   "installation billing must verify the two official contract prices sum to €39.90");
