@@ -99,6 +99,10 @@ jobs:
               or has_column_privilege('authenticated','public.evo_gpon_report_items','unit_price','update')
               or has_column_privilege('authenticated','public.evo_gpon_report_items','approved_unit_price','update')
               or has_column_privilege('authenticated','public.evo_gpon_report_items','contract_item_id','update')
+              or has_column_privilege('authenticated','public.project_work_entries','approved_unit_price_snapshot','insert')
+              or has_column_privilege('authenticated','public.project_work_entries','approved_total_snapshot','insert')
+              or has_column_privilege('authenticated','public.project_work_entries','approved_unit_price_snapshot','update')
+              or has_column_privilege('authenticated','public.project_work_entries','approved_total_snapshot','update')
               or has_column_privilege('authenticated','public.work_reports','calculated_total','insert')
               or has_column_privilege('authenticated','public.work_reports','calculated_total','update') then
               raise exception 'Worker can read or write a contract price, financial snapshot, or daily report total';
