@@ -838,7 +838,7 @@ async function renderProjectKolaudim(root,eur){
    const projectExpenseReports=(expenseReportsResult.data||[]).filter(x=>x.status==="approved"&&projectTaskIds.has(x.priority_task_id));
    const projectExpenseReportIds=new Set(projectExpenseReports.map(x=>x.id));
    const projectExpenseReportItems=(expenseItemsResult.data||[]).filter(x=>projectExpenseReportIds.has(x.report_id));
-   const tasksWithExpenseReports=new Set((expenseReportsResult.data||[]).map(x=>x.priority_task_id));
+   const tasksWithExpenseReports=new Set(projectExpenseReports.map(x=>x.priority_task_id));
    const projectInterventionFinanceIds=new Set((interventionFinanceRows.data||[]).filter(x=>projectTaskIds.has(x.priority_task_id)&&!tasksWithExpenseReports.has(x.priority_task_id)).map(x=>x.id));
    const interventionFinanceItems=(interventionItemRows.data||[]).filter(x=>projectInterventionFinanceIds.has(x.intervention_finance_id));
    const linkedSourceIds=new Set([...gponItems.map(x=>x.source_report_item_id),...projectEntries.map(x=>x.source_report_item_id)].filter(Boolean));
@@ -991,7 +991,7 @@ async function renderFinanceManagement(){
   const projectEntryTotal=pricedProjectEntries.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.approved_unit_price_snapshot||0),0);
   const workTotal=priced.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0)+gponTotal+projectEntryTotal;
   const installationTotal=installationBilling.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
-  const expenseTaskIds=new Set(interventionExpenseReports.map(x=>x.priority_task_id));
+  const expenseTaskIds=new Set(interventionExpenseReports.filter(x=>x.status==="approved").map(x=>x.priority_task_id));
   const legacyInterventionFinance=interventionFinance.filter(x=>!expenseTaskIds.has(x.priority_task_id));
   const approvedInterventionExpenseReports=interventionExpenseReports.filter(x=>x.status==="approved");
   const approvedInterventionReportIds=new Set(approvedInterventionExpenseReports.map(x=>x.id));
@@ -1148,7 +1148,7 @@ async function renderFinanceManagement(){
    }));
   }catch(error){root.innerHTML=financeWarning+msg("Raportet nuk u ngarkuan: "+esc(error.message||error),"error")}
  }else if(financeSection==="interventions"){
-  const expenseTaskIds=new Set(interventionExpenseReports.map(x=>x.priority_task_id));
+  const expenseTaskIds=new Set(interventionExpenseReports.filter(x=>x.status==="approved").map(x=>x.priority_task_id));
   const legacyFinance=interventionFinance.filter(x=>!expenseTaskIds.has(x.priority_task_id));
   const approvedExpenseReports=interventionExpenseReports.filter(x=>x.status==="approved");
   const total=legacyFinance.reduce((s,x)=>s+Number(x.total_amount||0),0)+approvedExpenseReports.reduce((s,x)=>s+Number(x.calculated_total||0),0);
