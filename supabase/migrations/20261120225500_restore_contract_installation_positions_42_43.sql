@@ -7,7 +7,7 @@ begin;
 do $$
 declare
   v_count integer;
-  v_price42 numeric;
+  v_contract_id uuid;
   v_price43 numeric;
 begin
   select count(*) into v_count
@@ -18,9 +18,15 @@ begin
     raise exception 'Expected exactly one overwritten 42.0 contract item at EUR 39.50; found %.', v_count;
   end if;
 
+  select contract_id into v_contract_id
+    from public.evo_contract_items
+   where item_code = '42.0' and unit = 'konsumator'
+     and unit_price = 39.50;
+
   select unit_price into v_price43
     from public.evo_contract_items
-   where item_code = '43.0' and unit = 'konsumator';
+   where contract_id = v_contract_id
+     and item_code = '43.0' and unit = 'konsumator';
   if not found or v_price43 <> 18.90 then
     raise exception 'The original 43.0 tariff is not EUR 18.90; refusing to change installation billing.';
   end if;
@@ -30,7 +36,8 @@ $$;
 update public.evo_contract_items
    set description = 'Ndërtimi i rrjetit në brendshëm në ndërtesat/shtëpitë e përfunduara, nga kutia degëzuese në kooridor të kateve të objekteve banesore/muri i jashtëm (nëse është shtëpi apo biznes) deri në prizë duke përshi spllajsimet në kuti degëzuese dhe prize. Duhet të bëhet shtrirja e kabllos optike me 2 fije nga kutia degëzuese, me tërheqje deri te priza, në gypat ekzistues apo kanaleta ekzistuese. Këtu përfshihet furnizimi i kabllos, prizës, kanaletave apo materialeve tjera të nevojshme. Nëse gypat ose kanaletet janë të zëna me kabllo tjera, duhet të hiqen kabllot ekzistuese dhe të futet kabllo optike. Në rast nevoje duhet të bëhen edhe punët tjera sipas kërkesës së klientëve si: vendosja e kanaletave, shpimi i mureve, riparimi i vrimave, heqja dhe vendosja e llajsneve, dhe punë tjera të ngjashme. Me kërkesë të klientit duhet të vendosen edhe kabllot tjera që janë heqë përkohësisht (psh kabllot koaksiale, UTP...) të cilat duhet të blihen. Vëmendje: Ky pozicion përfshin punët dhe materialet.',
        unit_price = 21.00
- where item_code = '42.0'
+ where contract_id = v_contract_id
+   and item_code = '42.0'
    and unit = 'konsumator';
 
 create or replace function public.evo_sync_installation_billing()
