@@ -3,7 +3,10 @@ name: EVO one-time production schema baseline snapshot
 on:
   push:
     branches:
-      - ops/schema-baseline-snapshot-20261120
+      - main
+    paths:
+      - .github/workflows/evo-schema-baseline-snapshot.yml
+  workflow_dispatch:
 
 permissions:
   contents: read
