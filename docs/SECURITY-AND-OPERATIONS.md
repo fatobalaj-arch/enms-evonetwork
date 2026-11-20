@@ -45,7 +45,7 @@ Backup-i aktual mujor duhet trajtuar si kopje e databazës PostgreSQL, jo si kop
 - Migrimi i prodhimit: `20261120170608_secure_legacy_intervention_events_service_role_only`; i njëjti migrim është versionuar në `supabase/migrations/` në Git.
 - Verifikimi i privilegjeve konfirmoi se 13 tabelat service-role-only nuk kanë asnjë privilegj të drejtpërdrejtë për `anon` ose `authenticated`. Këto tabela kanë 91 privilegje për `service_role`; RLS pa policy në to është qëllimshëm dhe nuk duhet “rregulluar” duke shtuar politika të gjera.
 - Auditimi i funksioneve SECURITY DEFINER nuk gjeti asnjë funksion të tillë të ekzekutueshëm nga `PUBLIC`, `anon` ose `authenticated`.
-- Quality gate tani ekzekuton edhe `node scripts/check-regressions.cjs`, përveç kontrolleve sintaksore.
+- Quality gate tani ekzekuton edhe `node scripts/check-regressions.cjs`, përveç kontrolleve sintaksore. Regression guards kontrollojnë JWT, profilin aktiv, ndarjen admin/worker, pronësinë e intervenimit dhe përdorimin e RPC-së atomike të përfundimit.
 - Për commit-in e kontrolluar, EVO quality gate dhe ENMS quality gates përfunduan me SUCCESS; Vercel Production u konfirmua READY.
 - Mbeten për t'u kryer nga pronari: aktivizimi i leaked-password protection në Supabase Auth dhe mbrojtja e degës `main` me status checks të detyrueshme. Lidhja aktuale GitHub nuk jep leje administrative për ta lexuar/ndryshuar branch protection.
 - Nuk është kryer ende test E2E me llogari reale admin/worker; READY dhe CI green nuk e zëvendësojnë këtë provë.
