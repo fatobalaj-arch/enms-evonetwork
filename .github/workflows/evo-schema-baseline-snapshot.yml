@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   schema-snapshot:
@@ -79,6 +79,43 @@ jobs:
           (cd baseline && sha256sum *.sql *.csv > SHA256SUMS)
           tar -czf evo-production-schema-baseline.tar.gz -C baseline .
           sha256sum evo-production-schema-baseline.tar.gz > evo-production-schema-baseline.sha256
+
+
+      - name: Commit reviewed schema snapshot to a dedicated branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          branch="ops/production-schema-baseline-${RUN_ID}"
+          target="supabase/baselines/production-${RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          mkdir -p "$target"
+          cp baseline/* "$target/"
+          cat > "$target/README.md" <<'EOF'
+          # Production schema snapshot
+
+          Read-only snapshot exported from the live EVO Supabase project by the
+          one-time GitHub Actions workflow. This directory is an audit/reference
+          baseline, **not an active Supabase migration**. Do not move this SQL
+          into `supabase/migrations` or run it against production without a
+          reviewed migration-reconciliation plan.
+
+          `schema.sql` contains the application schemas exported by Supabase CLI.
+          `roles.sql` contains role settings. The CSV files inventory the live
+          migration history, public/private/storage objects, RLS policies, and
+          public/private functions. Supabase-managed Auth and Storage schemas
+          are not recreated by this schema dump; the policy inventory records
+          applicable Storage policies separately.
+
+          The snapshot includes no application table data, Auth users, passwords,
+          or Storage objects. Verify `SHA256SUMS` before using any file.
+          EOF
+          git add "$target"
+          git commit -m "Add production schema baseline ${RUN_ID}"
+          git push origin HEAD
 
       - name: Upload schema baseline artifact
         uses: actions/upload-artifact@v4
