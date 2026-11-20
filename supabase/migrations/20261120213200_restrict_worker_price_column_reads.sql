@@ -198,6 +198,9 @@ grant select (
 revoke select on table public.project_work_entries from anon, authenticated, public;
 revoke select (approved_unit_price_snapshot, approved_total_snapshot)
   on table public.project_work_entries from anon, authenticated, public;
+revoke insert (approved_unit_price_snapshot, approved_total_snapshot),
+  update (approved_unit_price_snapshot, approved_total_snapshot)
+  on table public.project_work_entries from anon, authenticated, public;
 grant select (
   id,
   project_id,
