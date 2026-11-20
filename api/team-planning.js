@@ -24,8 +24,18 @@ module.exports = async function handler(req, res) {
     if(userError||!userData.user) return res.status(401).json({error:"Sesioni nuk është i vlefshëm."});
     const admin=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
     const {data:profile,error:profileError}=await admin.from("profiles").select("id,role,is_active").eq("id",userData.user.id).maybeSingle();
-    if(profileError||!profile||profile.role!=="admin"||profile.is_active===false) return res.status(403).json({error:"Vetëm administratori aktiv ka qasje në planifikimin e ekipeve."});
     const body=req.body||{}, action=String(body.action||"");
+    if(action==="my_assignment") {
+      if(!profile||profile.is_active===false||!["admin","worker"].includes(profile.role)) return res.status(403).json({error:"Llogaria nuk ka qasje në planifikimin ditor."});
+      const date=String(body.work_date||new Date().toISOString().slice(0,10));
+      const {data:member,error:memberError}=await admin.from("evo_team_daily_members").select("assignment_id,work_date").eq("worker_id",userData.user.id).eq("work_date",date).maybeSingle();
+      if(memberError) throw memberError;
+      if(!member) return res.status(200).json({assignment:null,work_date:date});
+      const {data:assignment,error:assignmentError}=await admin.from("evo_team_daily_assignments").select("*,team:evo_teams(name,description),vehicle:evo_vehicles(name,plate_number),project:projects(name)").eq("id",member.assignment_id).maybeSingle();
+      if(assignmentError) throw assignmentError;
+      return res.status(200).json({assignment,work_date:date});
+    }
+    if(profileError||!profile||profile.role!=="admin"||profile.is_active===false) return res.status(403).json({error:"Vetëm administratori aktiv ka qasje në planifikimin e ekipeve."});
     if(action==="list") {
       const date=String(body.work_date||new Date().toISOString().slice(0,10));
       const [teams,vehicles,workers,projects,assignments]=await Promise.all([
