@@ -190,3 +190,17 @@ assert.ok(adminCommands.includes("pozicion"+slash+"s*:"),
   "position creation command must accept whitespace before the colon");
 
 console.log("PASS admin command regression guards (Albanian diacritics, whitespace, project/worker/position command parsing).");
+
+const liveAdminChecks = section(app, "async function runAdminCommand(raw){", "async function renderAdminControlCenter(){");
+assert.match(liveAdminChecks, /sa projekte aktive[\s\S]*?await refresh\(\)/,
+  "admin project KPI commands must refresh data before reporting counts");
+assert.match(liveAdminChecks, /sa punetor[\s\S]*?await refresh\(\)/,
+  "admin worker KPI commands must refresh data before reporting counts");
+assert.match(liveAdminChecks, /sa raporte ne pritje[\s\S]*?await refresh\(\)/,
+  "admin pending-report KPI commands must refresh data before reporting counts");
+assert.match(liveAdminChecks, /kontrollo gjendjen[\s\S]*?await refresh\(\)[\s\S]*?cache\.workerDiagnostic\?\.error[\s\S]*?cache\.catalogDiagnostic[\s\S]*?cache\.priorityError[\s\S]*?cache\.installationError/,
+  "admin status command must refresh and surface worker, catalog, intervention and installation errors");
+assert.match(app, /cache\.refreshDiagnostic=String\(e\?\.message/,
+  "failed refreshes must be visible to the administrator instead of looking like zero counts");
+
+console.log("PASS live admin diagnostics regression guards (fresh KPIs and surfaced module read errors).");
