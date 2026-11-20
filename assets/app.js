@@ -195,6 +195,14 @@ async function refresh(){
  }
 }
 
+async function teamPlanningApi(payload){
+ const {data,error}=await db.auth.getSession();
+ if(error||!data?.session?.access_token)throw new Error("Sesioni ka skaduar. Hyr përsëri.");
+ const response=await fetch("/api/team-planning",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify(payload)});
+ let result={};try{result=await response.json()}catch(_){}
+ if(!response.ok)throw new Error(result.error||"Planifikimi nuk u krye.");
+ return result;
+}
 async function interventionExpenseApi(payload){
  const {data,error}=await db.auth.getSession();
  if(error||!data?.session?.access_token)throw new Error("Sesioni ka skaduar. Hyr përsëri.");
@@ -1512,6 +1520,7 @@ async function runAdminCommand(raw){
  if(!command)return {ok:false,message:"Shkruaj një kërkesë. P.sh. “hap projektet” ose “krijo projekt: Rahovica | IPKO | Ferizaj”."};
  const routes=[
   {keys:["projekt","projektet"],page:"projects",label:"Projektet"},
+  {keys:["ekip","ekipet","automjet","automjetet","pikap","pikapet"],page:"teams",label:"Ekipet dhe automjetet"},
   {keys:["financa","financat","kontrata","kontratat"],page:"finances",label:"Kontratat dhe financat"},
   {keys:["pozicion","pozicionet","katalog"],page:"positions",label:"Katalogu i pozicioneve"},
   {keys:["punetor","punetoret","llogari"],page:"workers",label:"Punëtorët"},
@@ -1521,7 +1530,7 @@ async function runAdminCommand(raw){
   {keys:["raport","raportet"],page:"reports",label:"Raportet e punës"}
  ];
  if(command==="ndihme"||command==="komandat"||command==="cfare mund te bej"){
-  return {ok:true,message:"Mund të shkruash: hap projektet/financat/punëtorët/intervenimet/instalimet/raportet; krijo projekt: Emri | Klienti | Lokacioni; shto punëtor: Emri; shto pozicion: Emri | Kategoria | Njësia | Kodi; sa projekte aktive; sa punëtorë aktivë; sa raporte në pritje; kontrollo gjendjen."};
+  return {ok:true,message:"Mund të shkruash: hap projektet/ekipet/financat/punëtorët/intervenimet/instalimet/raportet; krijo projekt: Emri | Klienti | Lokacioni; shto punëtor: Emri; shto pozicion: Emri | Kategoria | Njësia | Kodi; sa projekte aktive; sa punëtorë aktivë; sa raporte në pritje; kontrollo gjendjen."};
  }
  if(command.includes("sa projekte aktive")||command.includes("numri i projekteve aktive")){
   await refresh();
@@ -1566,6 +1575,28 @@ async function runAdminCommand(raw){
  if(route){if(route.page==="finances")financeSection="contracts";await go(route.page);return {ok:true,message:"U hap moduli: "+route.label+"."};}
  return {ok:false,message:"Nuk e njoha këtë komandë. Shkruaj “ndihmë” për shembuj. Për momentin pranoj komanda të qarta; nuk kryej ndryshime të pakontrolluara."};
 }
+async function renderTeamPlanning(){
+ const v=$("view"),today=new Date().toISOString().slice(0,10);
+ v.innerHTML=shell("Ekipet dhe automjetet","Planifikimi ditor i tri ekipeve, punëtorëve dhe deri në 10 pikapëve.",'<div class="row"><button type="button" id="teamRefresh">↻ Rifresko</button></div>')+'<div id="teamPlanningBody"><p class="muted">Duke ngarkuar planifikimin...</p></div>';
+ const root=$("teamPlanningBody");
+ try{
+  const data=await teamPlanningApi({action:"list",work_date:today});
+  const activeTeams=(data.teams||[]).filter(x=>x.is_active),activeVehicles=(data.vehicles||[]).filter(x=>x.is_active);
+  root.innerHTML='<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px"><section class="card"><div class="statlabel">Ekipe aktive</div><div class="stat">'+activeTeams.length+'/3</div></section><section class="card"><div class="statlabel">Automjete aktive</div><div class="stat">'+activeVehicles.length+'/10</div></section><section class="card"><div class="statlabel">Punëtorë aktivë</div><div class="stat">'+(data.workers||[]).length+'</div></section><section class="card"><div class="statlabel">Ekipe të planifikuara sot</div><div class="stat">'+(data.assignments||[]).length+'</div></section></div>'+
+  '<section class="card"><h3>Regjistro ekip</h3><form id="teamCreateForm" class="formgrid"><div class="field"><label>Emri i ekipit</label><input name="name" required maxlength="80" placeholder="Ekipi 1"></div><div class="field"><label>Përshkrimi / specializimi</label><input name="description" maxlength="300" placeholder="Shtrirje kablloje, instalime..."></div><div class="field"><button class="primary">Ruaj ekipin</button></div></form><p class="small muted">Maksimumi 3 ekipe. Çaktivizimi ruan historikun e caktimeve.</p></section>'+
+  '<section class="card"><h3>Regjistro automjet</h3><form id="vehicleCreateForm" class="formgrid"><div class="field"><label>Emri / identifikimi</label><input name="name" required maxlength="80" placeholder="Pikap 1"></div><div class="field"><label>Targat</label><input name="plate_number" maxlength="20" placeholder="01-000-AA"></div><div class="field"><button class="primary">Ruaj automjetin</button></div></form><p class="small muted">Maksimumi 10 automjete. Një automjet nuk mund t'u caktohet dy ekipeve në të njëjtën ditë.</p></section>'+
+  '<section class="card"><h3>Planifiko punën ditore</h3><form id="dailyTeamForm" class="formgrid"><div class="field"><label>Data</label><input type="date" name="work_date" value="'+today+'" required></div><div class="field"><label>Ekipi</label><select name="team_id" required><option value="">Zgjidh ekipin</option>'+activeTeams.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("")+'</select></div><div class="field"><label>Automjeti</label><select name="vehicle_id"><option value="">Pa automjet</option>'+activeVehicles.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name+(x.plate_number?" · "+x.plate_number:""))+'</option>').join("")+'</select></div><div class="field"><label>Projekti</label><select name="project_id"><option value="">Pa projekt të caktuar</option>'+(data.projects||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("")+'</select></div><div class="field full"><label>Punëtorët (mund të zgjedhësh disa)</label><select name="worker_ids" multiple required size="6">'+(data.workers||[]).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.full_name||"Punëtor")+'</option>').join("")+'</select><small class="muted">Një punëtor mund të jetë vetëm në një ekip në të njëjtën ditë.</small></div><div class="field full"><label>Detyra / shënime</label><textarea name="notes" rows="2" maxlength="2000" placeholder="Puna që do të kryejë ekipi..."></textarea></div><div class="field"><button class="primary">Ruaj planifikimin</button></div></form></section>'+
+  '<section class="card"><h3>Planifikimi për '+new Date(today+"T12:00:00").toLocaleDateString("sq-AL")+'</h3><div class="tablewrap"><table><thead><tr><th>Ekipi</th><th>Punëtorët</th><th>Automjeti</th><th>Projekti</th><th>Detyra</th></tr></thead><tbody>'+(data.assignments||[]).map(a=>'<tr><td>'+esc(a.evo_teams?.name||"—")+'</td><td>'+esc((a.evo_team_daily_members||[]).map(m=>m.worker?.full_name||"Punëtor").join(", "))+'</td><td>'+esc(a.evo_vehicles?.name||"—")+'</td><td>'+esc(a.projects?.name||"—")+'</td><td>'+esc(a.notes||"—")+'</td></tr>').join("")+'</tbody></table></div>'+(data.assignments?.length?"":"<p class=\"muted\">Nuk ka ekipe të planifikuara për këtë datë.</p>")+'</section>'+
+  '<section class="card"><h3>Regjistrat</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px"><div><b>Ekipet</b>'+(data.teams||[]).map(x=>'<div class="row" style="justify-content:space-between;margin-top:8px"><span>'+esc(x.name)+' '+pill(x.is_active)+'</span><button type="button" data-team-toggle="'+esc(x.id)+'" data-active="'+(!x.is_active)+'">'+(x.is_active?"Çaktivizo":"Aktivizo")+'</button></div>').join("")+'</div><div><b>Automjetet</b>'+(data.vehicles||[]).map(x=>'<div class="row" style="justify-content:space-between;margin-top:8px"><span>'+esc(x.name+(x.plate_number?" · "+x.plate_number:""))+' '+pill(x.is_active)+'</span><button type="button" data-vehicle-toggle="'+esc(x.id)+'" data-active="'+(!x.is_active)+'">'+(x.is_active?"Çaktivizo":"Aktivizo")+'</button></div>').join("")+'</div></div></section>';
+  $("teamCreateForm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.currentTarget);try{await teamPlanningApi({action:"save_team",name:fd.get("name"),description:fd.get("description")});await renderTeamPlanning()}catch(err){alert(err.message)}};
+  $("vehicleCreateForm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.currentTarget);try{await teamPlanningApi({action:"save_vehicle",name:fd.get("name"),plate_number:fd.get("plate_number")});await renderTeamPlanning()}catch(err){alert(err.message)}};
+  $("dailyTeamForm").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,fd=new FormData(form),workers=[...form.elements.worker_ids.selectedOptions].map(x=>x.value),button=form.querySelector('button[type="submit"],button:not([type])');if(!workers.length){alert("Zgjidh së paku një punëtor.");return}button.disabled=true;try{await teamPlanningApi({action:"assign_daily",work_date:fd.get("work_date"),team_id:fd.get("team_id"),vehicle_id:fd.get("vehicle_id")||null,project_id:fd.get("project_id")||null,worker_ids:workers,notes:fd.get("notes")});alert("Planifikimi u ruajt.");await renderTeamPlanning()}catch(err){alert(err.message)}finally{button.disabled=false}};
+  root.querySelectorAll("[data-team-toggle]").forEach(b=>b.onclick=async()=>{try{await teamPlanningApi({action:"toggle_team",id:b.dataset.teamToggle,is_active:b.dataset.active==="true"});await renderTeamPlanning()}catch(err){alert(err.message)}});
+  root.querySelectorAll("[data-vehicle-toggle]").forEach(b=>b.onclick=async()=>{try{await teamPlanningApi({action:"toggle_vehicle",id:b.dataset.vehicleToggle,is_active:b.dataset.active==="true"});await renderTeamPlanning()}catch(err){alert(err.message)}});
+  $("teamRefresh").onclick=()=>renderTeamPlanning();
+ }catch(error){root.innerHTML='<div class="notice error">Planifikimi nuk u lexua: '+esc(error.message||"Gabim")+'</div>'}
+}
+
 async function renderAdminControlCenter(){
  if(!admin()){$("view").innerHTML=msg("Vetëm administratori ka qasje në Qendrën e Kontrollit.","error");return}
  const v=$("view"),count=value=>Number(value||0).toLocaleString("sq-AL");
@@ -1573,7 +1604,7 @@ async function renderAdminControlCenter(){
  const activeWorkers=(cache.profiles||[]).filter(x=>x.role==="worker"&&x.is_active!==false).length;
  const pendingReports=(cache.reports||[]).filter(x=>["pending","submitted"].includes(x.status)).length;
  const unmappedBillableLines=adminUnmappedBillableReportLines();
- const quick=[["projects","Projektet","Projekte, status dhe lokacione"],["finances","Kontratat dhe financat","Kontrata, çmime dhe pagesa"],["positions","Katalogu i pozicioneve","Pozicionet dhe njësitë"],["workers","Punëtorët","Llogaritë dhe qasja"],["materials","Materialet dhe depoja","Stoku dhe lëvizjet"],["priorities","Intervenimet","Detyrat dhe statuset"],["installations","Instalimet","Lista dhe marrja përsipër"],["reports","Raportet e punës","Raportet ditore"]];
+ const quick=[["projects","Projektet","Projekte, status dhe lokacione"],["teams","Ekipet dhe automjetet","Planifikimi ditor i ekipeve dhe pikapëve"],["finances","Kontratat dhe financat","Kontrata, çmime dhe pagesa"],["positions","Katalogu i pozicioneve","Pozicionet dhe njësitë"],["workers","Punëtorët","Llogaritë dhe qasja"],["materials","Materialet dhe depoja","Stoku dhe lëvizjet"],["priorities","Intervenimet","Detyrat dhe statuset"],["installations","Instalimet","Lista dhe marrja përsipër"],["reports","Raportet e punës","Raportet ditore"]];
  v.innerHTML=shell("Qendra e kontrollit EVO","Shkruaj kërkesën në gjuhën tënde. Për ndryshime, EVO ta hap formularin dhe ti e konfirmon ruajtjen.",'<div class="row"><button type="button" id="controlRefresh">↻ Rifresko gjendjen</button></div>')+
  '<section class="card" style="border:1px solid var(--blue)"><h3>Asistenti administrativ</h3><p class="small muted">Shkruaj një komandë të thjeshtë. Për veprime që ndryshojnë të dhëna, kontrollon formularin dhe e konfirmon vetë.</p><form id="adminCommandForm"><div class="field"><label for="adminCommandInput">Çfarë dëshiron të bësh?</label><textarea id="adminCommandInput" rows="2" maxlength="500" placeholder="p.sh. krijo projekt: Rahovica | IPKO | Ferizaj" autocomplete="off"></textarea></div><div class="row"><button class="primary" type="submit">Ekzekuto komandën</button><button type="button" id="adminCommandHelp">Shembuj komandash</button></div></form><div id="adminCommandResult" aria-live="polite" class="small muted" style="margin-top:12px">Shembuj: “hap financat”, “shto punëtor: Arben Krasniqi”, “sa projekte aktive”.</div></section>'+
  '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0">'+
@@ -1636,6 +1667,9 @@ async function render(){
    '<div id="workerform"></div><div class="card worker-card">'+workerTable()+'</div>';
   $("workerRegisterBtn").addEventListener("click",()=>formWorker());
   $("workerRefreshBtn").addEventListener("click",async()=>{await refresh();go("workers")});
+ }else if(page==="teams"){
+  if(!admin()){v.innerHTML=msg("Nuk keni leje për këtë faqe.","error");return}
+  await renderTeamPlanning();
  }else if(page==="reports"){
   v.innerHTML=shell(admin()?"Arkivi i raporteve ditore":"Raportet e punës",admin()?"Kërko raportet sipas datës, punëtorit ose projektit. Historiku ruhet dhe nuk zë panelin kryesor.":"Regjistro realizimet ditore. Pas dërgimit, raporti kalon te administratori.",admin()?'<div class="row"><button class="primary" onclick="formReport()">+ Raport i ri</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':'<button class="primary" onclick="formReport()">+ Raport i ri</button>')+
    '<div id="reportform"></div>'+(admin()?reportArchiveHtml():'<div class="card"><h3>Raportet e dërguara</h3><p class="muted">Raportet e konfirmuara dërgohen te administratori. Për historikun dhe miratimin, kontakto administratorin.</p></div>');
