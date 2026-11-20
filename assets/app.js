@@ -1422,10 +1422,17 @@ async function renderGponPage(){
 }
 
 async function openProjectFromDashboard(projectId){
- if(!admin())return;
- await go("projects");
- await openProjectWork(projectId);
+ if(!admin()){alert("Vetëm administratori mund të menaxhojë projektet.");return}
+ try{
+  await go("projects");
+  const root=$("projectWorkPanel");
+  const project=(cache.projects||[]).find(p=>p.id===projectId);
+  if(!root||!project)throw new Error("Projekti ose paneli i menaxhimit nuk u gjet. Rifresko faqen dhe provo përsëri.");
+  await openProjectWork(projectId);
+  root.scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(error){alert("Projekti nuk u hap: "+(error?.message||String(error)));}
 }
+window.openProjectFromDashboard=openProjectFromDashboard;
 
 function dashboardProjectsHtml(){
  if(!admin())return "";
@@ -1499,9 +1506,13 @@ async function render(){
  }else if(page==="materials"){
   renderMaterialManagement();
   }else if(page==="gpon"){
-  await renderGponPage();
+  const rahovica=(cache.projects||[]).find(p=>p.id==="e047440d-f683-40c8-9922-662f6a185c93"||/^rahovica$/i.test(p.name||""));
+  page="projects";
+  try{const url=new URL(window.location.href);url.searchParams.set("page","projects");history.replaceState({evoPage:"projects"},"",url.pathname+url.search+url.hash)}catch(_){}
+  v.innerHTML=shell("Projektet","Rahovica është projekt i zakonshëm; evidenca GPON hapet brenda projektit.")+(admin()?'<div id="projectform"></div>':"")+'<div class="card tablewrap">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
+  if(rahovica)await openProjectWork(rahovica.id);
  }else if(page==="projects"){
-  v.innerHTML=shell("Projektet","Projektet ku regjistrohen realizimet ditore.",'<button class="primary" type="button" onclick="go(\'gpon\')">Zgjerimi GPON – Rahovicë</button>'+(admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':""))+
+  v.innerHTML=shell("Projektet","Të gjitha projektet menaxhohen në të njëjtën listë. GPON, instalimet dhe intervenimet janë kategori pune brenda projektit.",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
    (admin()?'<div id="projectform"></div>':"")+'<div class="card tablewrap">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
  }else if(page==="positions"){
   v.innerHTML=shell("Katalogu i pozicioneve","Katalog qendror me kode, njësi dhe çmime të menaxhuara në sistem.",admin()?'<button class="primary" onclick="formPosition()">+ Shto pozicion</button>':"")+
