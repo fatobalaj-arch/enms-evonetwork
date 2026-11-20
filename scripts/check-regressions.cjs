@@ -77,7 +77,7 @@ assert.match(dashboardRender, /else if\(page==="finances"\)\{\s*if\(!admin\(\)\)
   "workers opening the finance route directly must be redirected to the dashboard");
 
 const financeManagement = section(app, "async function renderFinanceManagement(){", "async function ");
-const projectExpenseMigration = read("supabase/migrations/20261120200000_project_expense_and_payroll_allocations.sql");
+const projectExpenseMigration = read("supabase/migrations/20261120200000_link_operating_expenses_to_projects.sql");
 assert.match(financeManagement, /project_id:String\(fd.get\("project_id"\)\|\|""\)\|\|null/,
   "operating expenses must support an optional project assignment");
 assert.match(financeManagement, /data-expense-save/,
