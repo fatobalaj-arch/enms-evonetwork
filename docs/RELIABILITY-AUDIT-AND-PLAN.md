@@ -95,3 +95,32 @@ Ky është auditim teknik i kodit dhe konfigurimit të dukshëm, jo penetration 
 - Quality gate statik nuk provon RLS, autorizimin në çdo endpoint, sjelljen e browser-it ose testimin real me llogari punëtori/administratori.
 - Nuk ka test restore të plotë të DB + Auth + Storage të dokumentuar në këtë ndryshim.
 - Asnjë modul nuk etiketohet 100% funksional pa prova funksionale përkatëse.
+
+
+## Rregulli i detyrueshëm kundër përsëritjes së defekteve (2026-11-20)
+
+Çdo ndryshim në `main` kalon kontrollet automatike të CI për sintaksën dhe invariantet e EVO-s. CI është filtër minimal regresioni; nuk zëvendëson testet e integrimit, testet me role të ndara ose provën reale në UI.
+
+### Procedura për çdo defekt
+
+1. Regjistro defektin një herë me modul, simptomë, shkakun e verifikuar, provën riprodhuese dhe commit-in që e zgjidh.
+2. Para ndryshimit, kontrollo kodin aktiv, skemën/migrimet dhe rrjedhën e lidhur. Mos krijo zgjidhje të dytë pa verifikuar të parën.
+3. Shto test regresioni që dështon para rregullimit dhe kalon pas tij. Për çështje databaze, përdor migrim të ri, të ripërsëritshëm vetëm kur është projektuar shprehimisht si i tillë; kontrollo gjendjen para aplikimit.
+4. Ruaj ndarjen e moduleve dhe privilegjet. Mos përdor të dhëna të prodhimit për prova destruktive; testet e integrimit kryhen në mjedis të izoluar ose me transaksione rollback.
+5. Kërko CI të gjelbër për commit-in e saktë. Nëse dështon, ndalo publikimin dhe rregullo shkakun.
+6. Pas publikimit, verifiko SHA/commit-in, statusin Production, përgjigjen e faqes dhe gabimet runtime. HTTP 200 ose READY nuk quhet provë e plotë funksionale.
+7. Mbylle defektin vetëm kur evidenca, testi, migrimi (nëse ka) dhe verifikimi pas publikimit janë të dokumentuara. Nëse testi real UI nuk mund të kryhet nga mjetet, shënoje qartë si të pakryer dhe kërko verifikim nga përdoruesi.
+
+### Invariantet e mbuluara nga quality gate
+
+- Raportet e zakonshme ditore nuk lexojnë raportet me `source_intervention_task_id`.
+- Arkivi i intervenimeve lexon vetëm raportet me lidhje burimore te intervenimi.
+- Totali i intervenimeve merret nga libri i veçantë financiar i intervenimeve.
+- Çmimet financiare në regjistrin e intervenimeve shfaqen vetëm për administratorin.
+- Arkivimi është idempotent për të njëjtin intervenim; FDB ruan tarifën e konfirmuar 2,10 €/copë.
+
+### Kufizimet që mbeten të qarta
+
+- Quality gate statik nuk provon RLS, autorizimin në çdo endpoint, sjelljen e browser-it ose testimin real me llogari punëtori/administratori.
+- Nuk ka test restore të plotë të DB + Auth + Storage të dokumentuar në këtë ndryshim.
+- Asnjë modul nuk etiketohet 100% funksional pa prova funksionale përkatëse.
