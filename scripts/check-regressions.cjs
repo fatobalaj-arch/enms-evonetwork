@@ -145,3 +145,29 @@ assert.match(workerManagementApi, /profile\.role!=="admin"/,
   "worker account administration must remain restricted to an active administrator");
 
 console.log("PASS API authorization regression guards (JWT, active profiles, role separation, intervention ownership, atomic completion).");
+
+const navigation = read("index.html");
+assert.doesNotMatch(navigation, /data-page="(?:teams|vehicles|fleet|team-planning|vehicle-planning)"/i,
+  "daily team and vehicle planning must stay removed from EVO navigation");
+
+const payrollManagement = section(app, "async function renderFinanceManagement(){", "async function ");
+assert.doesNotMatch(payrollManagement, /db\.from\("evo_worker_payroll"\)/,
+  "monthly payroll records must not drive worker payments");
+assert.match(payrollManagement, /Pagesat sipas punëve të kryera/,
+  "worker payments must be presented per completed work");
+assert.match(payrollManagement, /marrëveshjes individuale/,
+  "worker payments must follow each worker's individual agreement");
+assert.doesNotMatch(payrollManagement, /Pagat mujore|Paga të papaguara/,
+  "monthly salary totals must not be shown as worker pay");
+
+const systemHealth = section(app, "async function renderSystemHealth(){", "async function renderProjectDailyReports");
+assert.match(systemHealth, /if\(!admin\(\)\)/,
+  "system health page must remain administrator-only");
+assert.match(systemHealth, /const realizedTotal=dailyWorkTotal\+gponWorkTotal\+projectWorkTotal\+installationTotal;/,
+  "realized revenue must include approved work and installation billings only");
+assert.doesNotMatch(systemHealth, /const realizedTotal=[^;]*interventionTotal/,
+  "intervention expenses must not be added to realized revenue");
+assert.match(systemHealth, /Shpenzimet e intervenimeve/,
+  "intervention expenses must be displayed separately from revenue");
+
+console.log("PASS EVO director audit and business-rule guards (no team/vehicle planning, per-work individual payments, admin-only health page, expense/revenue separation).");
