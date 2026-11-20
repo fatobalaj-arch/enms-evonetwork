@@ -175,3 +175,17 @@ assert.match(app, /if\(!admin\(\)\)return \{ok:false,message:/,
 assert.match(read("index.html"), /data-page="control"[^>]*>[\s\S]*?Qendra e kontrollit EVO/,
   "the control center must be available in the administrator navigation");
 console.log("PASS administrator control center guards (admin-only, existing modules, read-only audit history, navigation).");
+
+const adminCommands = section(app, "function normalizeAdminCommand(value){", "async function renderAdminControlCenter(){");
+assert.ok(adminCommands.includes(String.raw`replace(/[\\u0300-\\u036f]/g,"")`),
+  "admin commands must normalize Albanian diacritics");
+assert.ok(adminCommands.includes(String.raw`replace(/\\s+/g," ")`),
+  "admin commands must normalize whitespace");
+assert.ok(adminCommands.includes(String.raw`projekt\\s*:`),
+  "project creation command must accept whitespace before the colon");
+assert.ok(adminCommands.includes(String.raw`punetor\\s*:`),
+  "worker creation command must accept whitespace before the colon");
+assert.ok(adminCommands.includes(String.raw`pozicion\\s*:`),
+  "position creation command must accept whitespace before the colon");
+
+console.log("PASS admin command regression guards (Albanian diacritics, whitespace, project/worker/position command parsing).");
