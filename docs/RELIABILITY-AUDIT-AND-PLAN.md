@@ -14,7 +14,7 @@ ENMS është aplikacion aktiv me frontend statik, API serverless në Vercel dhe 
 | Frontend | Ende një bundle i madh | `assets/app.js` rreth 200 KB; nxjerrja nga HTML nuk është modularizim i plotë |
 | API | Endpoint-e të ndara | Duhet auditim endpoint-për-endpoint i roleve, validimit dhe kufijve |
 | Database | RLS aktive në tabelat kryesore të kontrolluara | RLS aktive nuk provon vetvetiu se çdo policy është e saktë |
-| Backup | Jo disaster recovery i plotë | Workflow aktual eksporton roles/schema/data; shënon shprehimisht se Auth dhe Storage nuk përfshihen |
+| Backup | Mbulim i zgjeruar; restore i paprovuar | Workflow eksporton PostgreSQL roles/schema/data, Auth user metadata/identities dhe Storage buckets/objects; password hashes dhe sekretet nuk përfshihen. Artifact 90 ditë + checksums SHA-256; restore rehearsal ende mungon |
 | CI | Kontroll sintakse | Më parë nuk kontrollonte `assets/app.js`; ky boshllëk adresohet në këtë ndryshim |
 | Runtime | Një grup gabimesh në 24 orët e kontrolluara | `IDENTITY_REQUIRED` në `/api/installations`; ky është refuzim validimi për rresht pa identifikues të mjaftueshëm |
 | Dependencies | Pa lockfile në depo në kontrollin e kryer | Duhet vendosur menaxher paketash dhe lockfile pas testimit të instalimit/build-it |
@@ -37,10 +37,10 @@ ENMS është aplikacion aktiv me frontend statik, API serverless në Vercel dhe 
 
 ### 2. Backup dhe rikthim
 - Mbaj dump-in ekzistues PostgreSQL si një shtresë, jo si kopje të plotë.
-- Shto eksport të Supabase Auth users dhe backup të objekteve Storage me metadata, duke përdorur kredenciale server-side të kufizuara.
+- Workflow mujor tashmë eksporton Auth user records/metadata/identities dhe Storage bucket configuration/objects me kredenciale server-side.
 - Ruaj backup-et të enkriptuara në lokacion të pavarur nga projekti primar; mos i vendos në Git.
 - Dokumento rikthimin e DB, Auth dhe Storage në projekt të izoluar.
-- Provo restore dhe verifiko numrat/checksum-et para se të quhet backup i vlefshëm.
+- Kryej restore rehearsal në projekt të izoluar; verifiko numrat, checksums, hyrjen e përdoruesve (me reset të fjalëkalimeve kur duhet) dhe qasjen te objektet para se të quhet DR i verifikuar.
 - Mos ruaj apo dërgo fjalëkalime të përdoruesve; rikthimi i Auth duhet të ndjekë mekanizmin e mbështetur nga Supabase dhe procesin e rivendosjes së fjalëkalimit.
 
 ### 3. Modularizimi i frontend-it
