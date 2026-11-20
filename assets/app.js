@@ -180,6 +180,7 @@ async function refresh(){
    cache.prices=prices;
   }else{
    cache.profiles=profile?[profile]:[];cache.prices=[];
+   try{const mine=await teamPlanningApi({action:"my_assignment",work_date:reportArchiveToday()});cache.myTeamAssignment=mine.assignment||null;cache.myTeamAssignmentError=null}catch(teamError){cache.myTeamAssignment=null;cache.myTeamAssignmentError=teamError.message||"Caktimi ditor nuk u lexua."}
   }
   try{const teamData=await teamPlanningApi({action:"list",work_date:new Date().toISOString().slice(0,10)});cache.teams=teamData.teams||[];cache.teamPlanningDiagnostic=null}catch(teamError){cache.teamPlanningDiagnostic=teamError.message||"Planifikimi i ekipeve nuk u lexua.";console.error("[EVO team planning refresh]",teamError)}
   try{const pd=await priorityApi({action:"list"});cache.priorityTasks=pd.tasks||[];cache.priorityUpdates=pd.updates||[];cache.priorityWorkers=pd.workers||[];cache.priorityError=null}catch(pe){cache.priorityError=pe.message||"Detyrat nuk u lexuan.";console.error("[EVO priority refresh]",pe)}
@@ -417,6 +418,14 @@ async function handlePriorityTaskAction(button){
  const original=button.textContent;button.disabled=true;button.textContent="Duke ruajtur...";
  try{await updatePriorityStatus(taskId,status)}
  catch(error){button.disabled=false;button.textContent=original;alert(error?.message||"Statusi nuk u ndryshua. Provo përsëri.");}
+}
+function dashboardTeamAssignmentHtml(){
+ if(admin())return "";
+ if(cache.myTeamAssignmentError)return '<section class="card">'+msg("Caktimi i ekipit nuk u lexua: "+esc(cache.myTeamAssignmentError),"error")+'</section>';
+ const a=cache.myTeamAssignment;
+ if(!a)return '<section class="card"><h3>Ekipi yt për sot</h3><p class="muted">Nuk ke ende ekip të caktuar për sot. Kontakto administratorin.</p></section>';
+ const members=a.team?.name||"Ekipi";
+ return '<section class="card"><div class="row" style="justify-content:space-between"><h3>Ekipi yt për sot</h3><span class="pill green">I caktuar</span></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div><div class="statlabel">Ekipi</div><b>'+esc(members)+'</b></div><div><div class="statlabel">Automjeti</div><b>'+esc(a.vehicle?.name||"Pa automjet")+'</b></div><div><div class="statlabel">Projekti</div><b>'+esc(a.project?.name||"Pa projekt")+'</b></div></div>'+(a.notes?'<p style="white-space:pre-wrap;margin-top:10px">'+esc(a.notes)+'</p>':"")+'</section>';
 }
 function dashboardInterventionsHtml(){
  const tasks=cache.priorityTasks;
@@ -1638,7 +1647,7 @@ async function render(){
   await renderAdminControlCenter();
  }else if(page==="dashboard"){
   v.innerHTML=shell("Paneli kryesor",admin()?"Përmbledhja qendrore e projekteve dhe intervenimeve.":"Intervenimet dhe gjendja e tyre.",admin()?'<button id="evoResetReportsBtn" class="danger" onclick="resetWorkReports()">Mbyll muajin & Reset punimet</button>':"")+
-   dashboardProjectsHtml()+dashboardInterventionsHtml();
+   dashboardProjectsHtml()+dashboardTeamAssignmentHtml()+dashboardInterventionsHtml();
   // No background dashboard refresh: data changes only when the user requests a refresh
   // or performs an action that explicitly reloads the relevant section.
   if(dashboardRefreshTimer){clearInterval(dashboardRefreshTimer);dashboardRefreshTimer=null;}
