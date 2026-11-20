@@ -98,7 +98,7 @@ $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dat
 async function go(p,fromPop=false){
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja"};
+ const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja",control:"Qendra e kontrollit EVO"};
  $("topTitle").textContent=names[p]||p;
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -1491,9 +1491,50 @@ function dashboardProjectsHtml(){
  '<p class="small muted" style="margin:12px 0 0">Kjo përmbledhje nuk është bilanci i kontratës. TVSH-ja, pagesat e pranuara, shpenzimet operative dhe pagat nuk përfshihen.</p></section>';
 }
 
+async function renderAdminControlCenter(){
+ if(!admin()){$("view").innerHTML=msg("Vetëm administratori ka qasje në Qendrën e Kontrollit.","error");return}
+ const v=$("view"),count=value=>Number(value||0).toLocaleString("sq-AL");
+ const activeProjects=(cache.projects||[]).filter(x=>x.status==="active").length;
+ const activeWorkers=(cache.profiles||[]).filter(x=>x.role==="worker"&&x.is_active!==false).length;
+ const pendingReports=(cache.reports||[]).filter(x=>["pending","submitted"].includes(x.status)).length;
+ const quick=[
+  ["projects","Projektet","Krijo, ndrysho, arkivo dhe kontrollo projektet","Hap projektet","⌂"],
+  ["finances","Kontratat dhe financat","Menaxho kontratat, çmimet, pagesat, shpenzimet dhe pagat","Hap financat","€"],
+  ["positions","Katalogu i pozicioneve","Menaxho pozicionet dhe njësitë e punës","Hap katalogun","▣"],
+  ["workers","Punëtorët dhe qasja","Krijo llogari, çaktivizo ose menaxho punëtorët","Hap punëtorët","♙"],
+  ["materials","Materialet dhe depoja","Regjistro materialet, hyrjet, daljet dhe kthimet","Hap depon","▤"],
+  ["priorities","Intervenimet","Kontrollo detyrat, prioritetet dhe statuset","Hap intervenimet","!"],
+  ["installations","Instalimet","Menaxho listën e instalimeve dhe marrjen përsipër","Hap instalimet","⌂"],
+  ["reports","Raportet e punës","Kontrollo, aprovo dhe kërko raportet e punëtorëve","Hap raportet","▤"]
+ ];
+ v.innerHTML=shell("Qendra e kontrollit EVO","Një vend për administrimin e përditshëm. Veprimet hapin modulet ekzistuese; nuk krijohen sisteme paralele.",'<button type="button" id="controlRefresh">↻ Rifresko gjendjen</button>')+
+ '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:14px 0">'+
+ '<section class="card"><div class="statlabel">Projekte aktive</div><div class="stat">'+count(activeProjects)+'</div></section>'+
+ '<section class="card"><div class="statlabel">Punëtorë aktivë</div><div class="stat">'+count(activeWorkers)+'</div></section>'+
+ '<section class="card"><div class="statlabel">Raporte në pritje</div><div class="stat">'+count(pendingReports)+'</div></section>'+
+ '<section class="card"><div class="statlabel">Raporte në arkiv</div><div class="stat">'+count((cache.reports||[]).length)+'</div></section></div>'+
+ '<section class="card"><h3>Menaxhimi i EVO-s</h3><p class="muted small">Zgjidh modulin që dëshiron të menaxhosh. Qasja dhe rregullat ekzistuese të secilit modul ruhen.</p><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">'+quick.map(x=>'<article class="card" style="margin:0"><div class="row"><span class="pill">'+esc(x[4])+'</span><b>'+esc(x[1])+'</b></div><p class="small muted">'+esc(x[2])+'</p><button type="button" class="primary" data-control-page="'+esc(x[0])+'">'+esc(x[3])+'</button></article>').join("")+'</div></section>'+
+ '<section class="card"><div class="row" style="justify-content:space-between"><div><h3>Historiku i ndryshimeve</h3><p class="small muted">Regjistrat e auditimit shfaqen vetëm për administratorin. Kjo pamje është vetëm për lexim.</p></div><span class="pill">Vetëm lexim</span></div><div id="controlAudit"><p class="muted">Duke lexuar historikun...</p></div></section>'+
+ '<section class="card"><h3>Parimet e sigurisë</h3><ul><li>Ndryshimet në kontrata dhe çmime bëhen në modulin financiar.</li><li>Çdo veprim i rëndësishëm duhet të ruajë historikun.</li><li>Punëtorët nuk kanë qasje në këtë qendër.</li><li>Nuk ka fshirje masive ose reset nga kjo faqe.</li></ul></section>';
+ $("controlRefresh").onclick=async()=>{await refresh();go("control")};
+ v.querySelectorAll("[data-control-page]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.controlPage)));
+ const audit=$("controlAudit");
+ try{
+  const {data,error}=await db.from("evo_change_audit").select("id,table_name,record_id,operation,actor_id,changed_at").order("changed_at",{ascending:false}).limit(20);
+  if(error)throw error;
+  const names=new Map((cache.profiles||[]).map(p=>[p.id,p.full_name||p.name||p.email||"Administrator"]));
+  audit.innerHTML='<div class="tablewrap"><table><thead><tr><th>Koha</th><th>Tabela</th><th>Veprimi</th><th>Përdoruesi</th><th>Regjistri</th></tr></thead><tbody>'+
+   (data||[]).map(x=>'<tr><td>'+esc(new Date(x.changed_at).toLocaleString("sq-AL"))+'</td><td>'+esc(x.table_name)+'</td><td>'+esc(x.operation)+'</td><td>'+esc(names.get(x.actor_id)||"Administrator")+'</td><td>'+esc(x.record_id||"—")+'</td></tr>').join("")+
+   '</tbody></table></div>';
+  if(!data?.length)audit.innerHTML='<p class="muted">Nuk ka ende ndryshime të regjistruara.</p>';
+ }catch(error){audit.innerHTML='<div class="notice error">Historiku nuk u lexua. '+esc(error.message||"Gabim")+'</div>'}
+}
+
 async function render(){
  if(!profile)return;const v=$("view");
- if(page==="dashboard"){
+ if(page==="control"){
+  await renderAdminControlCenter();
+ }else if(page==="dashboard"){
   v.innerHTML=shell("Paneli kryesor",admin()?"Përmbledhja qendrore e projekteve dhe intervenimeve.":"Intervenimet dhe gjendja e tyre.",admin()?'<button id="evoResetReportsBtn" class="danger" onclick="resetWorkReports()">Mbyll muajin & Reset punimet</button>':"")+
    dashboardProjectsHtml()+dashboardInterventionsHtml();
   // No background dashboard refresh: data changes only when the user requests a refresh
