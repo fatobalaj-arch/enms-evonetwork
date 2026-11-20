@@ -1575,8 +1575,8 @@ async function runAdminCommand(raw){
  if(route){if(route.page==="finances")financeSection="contracts";await go(route.page);return {ok:true,message:"U hap moduli: "+route.label+"."};}
  return {ok:false,message:"Nuk e njoha këtë komandë. Shkruaj “ndihmë” për shembuj. Për momentin pranoj komanda të qarta; nuk kryej ndryshime të pakontrolluara."};
 }
-async function renderTeamPlanning(){
- const v=$("view"),today=new Date().toISOString().slice(0,10);
+async function renderTeamPlanning(workDate){
+ const v=$("view"),today=workDate||new Date().toISOString().slice(0,10);
  v.innerHTML=shell("Ekipet dhe automjetet","Planifikimi ditor i tri ekipeve, punëtorëve dhe deri në 10 pikapëve.",'<div class="row"><button type="button" id="teamRefresh">↻ Rifresko</button></div>')+'<div id="teamPlanningBody"><p class="muted">Duke ngarkuar planifikimin...</p></div>';
  const root=$("teamPlanningBody");
  try{
@@ -1590,10 +1590,10 @@ async function renderTeamPlanning(){
   '<section class="card"><h3>Regjistrat</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px"><div><b>Ekipet</b>'+(data.teams||[]).map(x=>'<div class="row" style="justify-content:space-between;margin-top:8px"><span>'+esc(x.name)+' '+pill(x.is_active)+'</span><button type="button" data-team-toggle="'+esc(x.id)+'" data-active="'+(!x.is_active)+'">'+(x.is_active?"Çaktivizo":"Aktivizo")+'</button></div>').join("")+'</div><div><b>Automjetet</b>'+(data.vehicles||[]).map(x=>'<div class="row" style="justify-content:space-between;margin-top:8px"><span>'+esc(x.name+(x.plate_number?" · "+x.plate_number:""))+' '+pill(x.is_active)+'</span><button type="button" data-vehicle-toggle="'+esc(x.id)+'" data-active="'+(!x.is_active)+'">'+(x.is_active?"Çaktivizo":"Aktivizo")+'</button></div>').join("")+'</div></div></section>';
   $("teamCreateForm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.currentTarget);try{await teamPlanningApi({action:"save_team",name:fd.get("name"),description:fd.get("description")});await renderTeamPlanning()}catch(err){alert(err.message)}};
   $("vehicleCreateForm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.currentTarget);try{await teamPlanningApi({action:"save_vehicle",name:fd.get("name"),plate_number:fd.get("plate_number")});await renderTeamPlanning()}catch(err){alert(err.message)}};
-  $("dailyTeamForm").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,fd=new FormData(form),workers=[...form.elements.worker_ids.selectedOptions].map(x=>x.value),button=form.querySelector('button[type="submit"],button:not([type])');if(!workers.length){alert("Zgjidh së paku një punëtor.");return}button.disabled=true;try{await teamPlanningApi({action:"assign_daily",work_date:fd.get("work_date"),team_id:fd.get("team_id"),vehicle_id:fd.get("vehicle_id")||null,project_id:fd.get("project_id")||null,worker_ids:workers,notes:fd.get("notes")});alert("Planifikimi u ruajt.");await renderTeamPlanning()}catch(err){alert(err.message)}finally{button.disabled=false}};
+  $("dailyTeamForm").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,fd=new FormData(form),workers=[...form.elements.worker_ids.selectedOptions].map(x=>x.value),button=form.querySelector('button[type="submit"],button:not([type])');if(!workers.length){alert("Zgjidh së paku një punëtor.");return}button.disabled=true;try{await teamPlanningApi({action:"assign_daily",work_date:fd.get("work_date"),team_id:fd.get("team_id"),vehicle_id:fd.get("vehicle_id")||null,project_id:fd.get("project_id")||null,worker_ids:workers,notes:fd.get("notes")});alert("Planifikimi u ruajt.");await renderTeamPlanning(fd.get("work_date"))}catch(err){alert(err.message)}finally{button.disabled=false}};
   root.querySelectorAll("[data-team-toggle]").forEach(b=>b.onclick=async()=>{try{await teamPlanningApi({action:"toggle_team",id:b.dataset.teamToggle,is_active:b.dataset.active==="true"});await renderTeamPlanning()}catch(err){alert(err.message)}});
   root.querySelectorAll("[data-vehicle-toggle]").forEach(b=>b.onclick=async()=>{try{await teamPlanningApi({action:"toggle_vehicle",id:b.dataset.vehicleToggle,is_active:b.dataset.active==="true"});await renderTeamPlanning()}catch(err){alert(err.message)}});
-  $("teamRefresh").onclick=()=>renderTeamPlanning();
+  $("teamRefresh").onclick=()=>renderTeamPlanning($("dailyTeamForm")?.elements.work_date.value||today);
  }catch(error){root.innerHTML='<div class="notice error">Planifikimi nuk u lexua: '+esc(error.message||"Gabim")+'</div>'}
 }
 
