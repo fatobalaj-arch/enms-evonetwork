@@ -147,3 +147,24 @@ Provat me role të simuluara në transaksione rollback:
 Gjetjet INFO për 12 tabela me RLS pa politika u lanë pa politika të reja, sepse verifikimi i privilegjeve konfirmoi se `anon` dhe `authenticated` nuk kanë privilegje CRUD mbi ato tabela. Këto tabela nuk janë të ekspozuara përmes Data API me privilegje direkte.
 
 **Mbetet jashtë mundësive të migrimeve SQL:** aktivizimi i Supabase Auth Leaked Password Protection. Duhet aktivizuar te Dashboard > Authentication > Settings > Password Security > Leaked password protection. Deri atëherë, kjo gjetje mbetet e hapur.
+
+
+## Tarifa e bashkuar e instalimit (2026-11-20)
+
+U konfirmua nga drejtori që pozicionet kontraktuale 42.0 dhe 43.0 përbëjnë së bashku **një instalim të vetëm**. Tarifa përfundimtare është **39,50 € për instalim** (jo 39,50 € për secilin pozicion).
+
+Migrimi `20261120124000_combine_installation_positions_42_43_tariff_3950.sql`:
+- E ruan pozicionin 42.0 si artikullin përfaqësues të instalimit të plotë dhe vendos tarifën 39,50 € për njësi konsumator.
+- E ruan përshkrimin se tarifa bashkon pozicionet 42.0 + 43.0.
+- Ndryshon trigger-in e faturimit që për çdo instalim të përfunduar të krijojë vetëm një rresht `42.0+43.0`, sasi 1, çmim 39,50 €.
+- Rreshtat e vjetër 42.0 dhe 43.0 shënohen `void` dhe ruhen për audit; nuk fshihen.
+- Backfill idempotent për instalimet e përfunduara ekzistuese.
+
+Verifikimi pas migrimit:
+- 7 instalime të përfunduara = 7 rreshta aktivë.
+- Çdo rresht ka sasi 1 dhe çmim 39,50 €.
+- Totali aktiv: 276,50 €.
+- 14 rreshtat e vjetër me ndarje 42.0/43.0 ruhen si histori `void`.
+- Shtohen regression guards për tarifën, bashkimin, backfill-in dhe parandalimin e faturimit të dyfishtë.
+
+Pozicioni 43.0 mbetet në katalogun e kontratës si përshkrim origjinal; nuk përdoret më si rresht i dytë faturimi për instalimin e plotë.
