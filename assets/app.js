@@ -1439,7 +1439,7 @@ function dashboardIntelligenceHtml(){
  const projects=(cache.projects||[]).filter(p=>p.status==="active");
  const reports=cache.reports||[],items=cache.items||[],tasks=cache.priorityTasks||[];
  const activeProjectIds=new Set(projects.map(p=>p.id));
- const projectReports=reports.filter(r=>activeProjectIds.has(r.project_id));
+ const projectReports=reports.filter(r=>activeProjectIds.has(r.project_id)&&!r.source_intervention_task_id);
  const projectsWithoutReports=projects.filter(p=>!projectReports.some(r=>r.project_id===p.id));
  const staleProjects=projects.filter(p=>{
   const own=projectReports.filter(r=>r.project_id===p.id);
