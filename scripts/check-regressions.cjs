@@ -203,9 +203,9 @@ assert.match(liveAdminChecks, /kontrollo gjendjen[\s\S]*?await refresh\(\)[\s\S]
 assert.match(app, /cache\.refreshDiagnostic=String\(e\?\.message/,
   "failed refreshes must be visible to the administrator instead of looking like zero counts");
 
-assert.match(app, /function adminUnmappedBillableReportLines\\(\\)/,
+assert.match(app, /function adminUnmappedBillableReportLines\(\)/,
   "the control center must calculate approved billable lines missing contract linkage or price");
-assert.match(liveAdminChecks, /adminUnmappedBillableReportLines\\(\\)/,
+assert.match(liveAdminChecks, /adminUnmappedBillableReportLines\(\)/,
   "the admin status command must include contract-pricing diagnostics");
 assert.match(controlCenter, /Rreshta financiarë për verifikim/,
   "the control center must visibly surface approved billable lines requiring contract review");
