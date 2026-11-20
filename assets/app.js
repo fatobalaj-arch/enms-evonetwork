@@ -1496,6 +1496,16 @@ function dashboardProjectsHtml(){
 function normalizeAdminCommand(value){
  return String(value||"").toLocaleLowerCase("sq").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
 }
+function adminUnmappedBillableReportLines(){
+ const approvedIds=new Set((cache.reports||[]).filter(r=>r.status==="approved"&&!r.source_intervention_task_id).map(r=>r.id));
+ return (cache.items||[]).filter(item=>{
+  if(!approvedIds.has(item.report_id))return false;
+  const position=cache.historyPositions?.find(p=>p.id===item.position_id);
+  const name=String(position?.name||item.description||"").trim();
+  if(/^1x8,\s*sc\/upc$/i.test(name)||/^sc\/upc\s*-\s*sc\/apc,\s*\d+\s*m$/i.test(name))return false;
+  return !item.contract_item_id||item.unit_price===null||item.unit_price===undefined||!Number.isFinite(Number(item.unit_price));
+ });
+}
 async function runAdminCommand(raw){
  if(!admin())return {ok:false,message:"Kjo qendër është vetëm për administratorin."};
  const input=String(raw||"").trim(),command=normalizeAdminCommand(input);
@@ -1528,7 +1538,9 @@ async function runAdminCommand(raw){
  if(command.includes("kontrollo gjendjen")||command==="statusi"||command==="kontrollo statusin"){
   await refresh();
   const failed=[cache.refreshDiagnostic,cache.workerDiagnostic?.error,cache.catalogDiagnostic,cache.priorityError,cache.installationError].filter(Boolean);
-  return {ok:!failed.length,message:failed.length?"U gjetën këto probleme gjatë rifreskimit: "+failed.join(" · "):"Rifreskimi i projekteve, raporteve, punëtorëve dhe kontrolleve të intervenimeve/instalimeve nuk raportoi gabime. Ky është kontroll teknik i leximeve, jo provë e plotë e krijimit, miratimit ose faturimit."};
+  const unmapped=adminUnmappedBillableReportLines();
+  const financeCheck=unmapped?" Ka "+unmapped+" rreshta financiarë të aprovuar pa lidhje/çmim kontraktual; nuk përfshihen në total derisa të korrigjohen.":" Nuk u gjetën rreshta financiarë të aprovuar pa lidhje/çmim kontraktual.";
+  return {ok:!failed.length&&!unmapped,message:(failed.length?"U gjetën këto probleme gjatë rifreskimit: "+failed.join(" · "):"Kontrolli teknik i leximeve përfundoi pa gabime.")+financeCheck+" Kontrolli nuk zëvendëson testimin fund-më-fund të krijimit, aprovimit dhe faturimit."};
  }
  const createProject=input.match(/^(?:krijo|shto) projekt\s*:\s*(.+)$/i);
  if(createProject){
@@ -1560,11 +1572,12 @@ async function renderAdminControlCenter(){
  const activeProjects=(cache.projects||[]).filter(x=>x.status==="active").length;
  const activeWorkers=(cache.profiles||[]).filter(x=>x.role==="worker"&&x.is_active!==false).length;
  const pendingReports=(cache.reports||[]).filter(x=>["pending","submitted"].includes(x.status)).length;
+ const unmappedBillableLines=adminUnmappedBillableReportLines();
  const quick=[["projects","Projektet","Projekte, status dhe lokacione"],["finances","Kontratat dhe financat","Kontrata, çmime dhe pagesa"],["positions","Katalogu i pozicioneve","Pozicionet dhe njësitë"],["workers","Punëtorët","Llogaritë dhe qasja"],["materials","Materialet dhe depoja","Stoku dhe lëvizjet"],["priorities","Intervenimet","Detyrat dhe statuset"],["installations","Instalimet","Lista dhe marrja përsipër"],["reports","Raportet e punës","Raportet ditore"]];
  v.innerHTML=shell("Qendra e kontrollit EVO","Shkruaj kërkesën në gjuhën tënde. Për ndryshime, EVO ta hap formularin dhe ti e konfirmon ruajtjen.",'<div class="row"><button type="button" id="controlRefresh">↻ Rifresko gjendjen</button></div>')+
  '<section class="card" style="border:1px solid var(--blue)"><h3>Asistenti administrativ</h3><p class="small muted">Shkruaj një komandë të thjeshtë. Për veprime që ndryshojnë të dhëna, kontrollon formularin dhe e konfirmon vetë.</p><form id="adminCommandForm"><div class="field"><label for="adminCommandInput">Çfarë dëshiron të bësh?</label><textarea id="adminCommandInput" rows="2" maxlength="500" placeholder="p.sh. krijo projekt: Rahovica | IPKO | Ferizaj" autocomplete="off"></textarea></div><div class="row"><button class="primary" type="submit">Ekzekuto komandën</button><button type="button" id="adminCommandHelp">Shembuj komandash</button></div></form><div id="adminCommandResult" aria-live="polite" class="small muted" style="margin-top:12px">Shembuj: “hap financat”, “shto punëtor: Arben Krasniqi”, “sa projekte aktive”.</div></section>'+
  '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0">'+
- '<section class="card"><div class="statlabel">Projekte aktive</div><div class="stat">'+count(activeProjects)+'</div></section><section class="card"><div class="statlabel">Punëtorë aktivë</div><div class="stat">'+count(activeWorkers)+'</div></section><section class="card"><div class="statlabel">Raporte në pritje</div><div class="stat">'+count(pendingReports)+'</div></section><section class="card"><div class="statlabel">Raporte në arkiv</div><div class="stat">'+count((cache.reports||[]).length)+'</div></section></div>'+
+ '<section class="card"><div class="statlabel">Projekte aktive</div><div class="stat">'+count(activeProjects)+'</div></section><section class="card"><div class="statlabel">Punëtorë aktivë</div><div class="stat">'+count(activeWorkers)+'</div></section><section class="card"><div class="statlabel">Raporte në pritje</div><div class="stat">'+count(pendingReports)+'</div></section><section class="card"><div class="statlabel">Raporte në arkiv</div><div class="stat">'+count((cache.reports||[]).length)+'</div></section><section class="card"><div class="statlabel">Rreshta financiarë për verifikim</div><div class="stat">'+count(unmappedBillableLines)+'</div><div class="small muted">Vetëm pozicione të aprovuara që mungojnë lidhjen/çmimin kontraktual</div></section></div>'+
  '<section class="card"><h3>Modulet kryesore</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">'+quick.map(x=>'<article class="card" style="margin:0"><b>'+esc(x[1])+'</b><p class="small muted">'+esc(x[2])+'</p><button type="button" data-control-page="'+esc(x[0])+'">Hap modulin</button></article>').join("")+'</div></section>'+
  '<section class="card"><div class="row" style="justify-content:space-between"><div><h3>Historiku i ndryshimeve</h3><p class="small muted">Regjistrat e auditimit shfaqen vetëm për administratorin. Vetëm lexim.</p></div><span class="pill">Vetëm lexim</span></div><div id="controlAudit"><p class="muted">Duke lexuar historikun...</p></div></section>';
  $("controlRefresh").onclick=async()=>{await refresh();go("control")};
