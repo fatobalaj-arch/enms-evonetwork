@@ -1970,7 +1970,7 @@ async function exportProjectCollation(projectId){
   const target=cache.projects.find(p=>p.id===projectId);if(String(target?.name||"").toLocaleLowerCase("sq").includes("zgjerimi gpon")){alert("Për GPON përdor kolaudimin e veçantë GPON.");return;}
   try{
    const {data:p,error}=await db.from("projects").select("*").eq("id",projectId).single();if(error)throw error;
-   const [a,b]=await Promise.all([db.from("project_positions").select("*").eq("project_id",projectId).order("sort_order"),db.from("project_work_entries").select("*").eq("project_id",projectId).order("work_date")]);
+   const [a,b]=await Promise.all([db.from("project_positions").select("*").eq("project_id",projectId).order("sort_order"),db.from("evo_admin_project_work_entries").select("*").eq("project_id",projectId).order("work_date")]);
    if(a.error)throw a.error;if(b.error)throw b.error;
    const ps=a.data||[],es=b.data||[];
    const q=ps.length?await db.from("project_position_prices").select("*").in("project_position_id",ps.map(x=>x.id)):{data:[],error:null};
