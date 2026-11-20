@@ -78,6 +78,9 @@ jobs:
           revoke all on table public.work_report_items from anon, authenticated, public;
           grant select (id, report_id, position_id, quantity, unit, description, created_at)
             on table public.work_report_items to authenticated;
+          grant select on public.evo_admin_work_report_items to authenticated;
+          grant usage on schema private to authenticated;
+          grant execute on function private.evo_admin_list_work_report_items() to authenticated;
           do $evo$
           begin
             if to_regclass('public.projects') is null
@@ -87,6 +90,10 @@ jobs:
               or to_regclass('public.evo_admin_work_report_items') is null
               or to_regprocedure('private.evo_admin_list_work_report_items()') is null then
               raise exception 'Required EVO tables, admin view, or checked RPC are missing from the clean schema rebuild';
+            end if;
+            if not has_table_privilege('authenticated','public.evo_admin_work_report_items','select')
+              or not has_function_privilege('authenticated','private.evo_admin_list_work_report_items()','execute') then
+              raise exception 'Admin report view grants are missing from the clean schema rebuild';
             end if;
             if has_column_privilege('authenticated','public.work_report_items','unit_price','select')
               or has_column_privilege('authenticated','public.work_report_items','contract_item_id','select') then
