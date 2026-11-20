@@ -91,3 +91,15 @@ assert.match(dashboardInterventions, /Ruaj raportin dhe mbyll intervenimin/,
   "the worker completion action must remain available");
 
 console.log("PASS worker dashboard and finance access regression guards (shared interventions, refresh loading, worker finance redirect, admin finance guard, claim and completion controls).");
+
+const legacyEventsSecurity = read("supabase/migrations/20261120170608_secure_legacy_intervention_events_service_role_only.sql");
+assert.match(legacyEventsSecurity, /drop policy if exists evo_intervention_events_authenticated_read/i,
+  "legacy intervention event history must not be readable by every authenticated user");
+assert.match(legacyEventsSecurity, /revoke all privileges on table public\.evo_intervention_events\s+from anon, authenticated/i,
+  "legacy intervention event table must remain inaccessible to anon and authenticated roles");
+assert.match(legacyEventsSecurity, /grant all privileges on table public\.evo_intervention_events\s+to service_role/i,
+  "legacy intervention event server-side operations must remain available to service_role");
+assert.doesNotMatch(legacyEventsSecurity, /grant\s+select\s+on\s+table\s+public\.evo_intervention_events\s+to\s+authenticated/i,
+  "no broad authenticated read grant may be reintroduced for legacy intervention events");
+
+console.log("PASS legacy intervention-event security guards (authenticated read removed, service-role-only access preserved).");
