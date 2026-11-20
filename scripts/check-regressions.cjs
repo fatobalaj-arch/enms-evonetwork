@@ -229,8 +229,9 @@ assert.match(teamAssignmentFunction, /SECURITY DEFINER/,
   "daily team assignment must run only through the restricted server-side security-definer function");
 assert.match(teamAssignmentFunction, /role='admin'/,
   "the atomic assignment function must validate the active administrator");
-assert.match(teamAssignmentFunction, /DELETE FROM public\\.evo_team_daily_members[\\s\\S]*?INSERT INTO public\\.evo_team_daily_members/,
-  "daily team membership replacement must be atomic within one database transaction");
+assert.ok(teamAssignmentFunction.indexOf("DELETE FROM public.evo_team_daily_members") >= 0 &&
+  teamAssignmentFunction.indexOf("DELETE FROM public.evo_team_daily_members") < teamAssignmentFunction.indexOf("INSERT INTO public.evo_team_daily_members"),
+  "daily team membership replacement must delete and then insert within one database function");
 assert.match(teamPlanningApi, /evo_save_daily_team_assignment/,
   "daily assignments must use the atomic database function");
 assert.match(teamPlanningMigration, /UNIQUE\(worker_id,\s*work_date\)/,
