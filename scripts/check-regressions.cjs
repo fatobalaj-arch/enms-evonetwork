@@ -68,7 +68,7 @@ assert.match(installationTariffRestore, /round\(v_item42\.unit_price \+ v_item43
   "installation billing must verify the two official contract prices sum to €39.90");
 assert.match(installationTariffRestore, /'42\.0',[\s\S]*?'43\.0'/,
   "one completed installation must create separate ledger entries for both contract positions");
-assert.match(installationTariffRestore, /source_line_key = '42\.0\+43\.0'[\s\S]*?set billing_status = 'void'/,
+assert.match(installationTariffRestore, /update public\.evo_billing_entries[\s\S]*?set billing_status = 'void'[\s\S]*?source_line_key = '42\.0\+43\.0'/i,
   "the incorrect combined €39.50 postings must be voided and retained for audit");
 assert.match(installationTariffRestore, /where i\.status = 'completed'[\s\S]*?on conflict \(source_module, source_record_id, source_line_key\)/,
   "completed installations must be reconciled idempotently into the two official contract lines");
