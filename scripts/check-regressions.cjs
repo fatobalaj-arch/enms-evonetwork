@@ -170,3 +170,14 @@ assert.match(installationCatalogGuard, /set is_active\s*=\s*false/i,
   "the standalone 43.0 option must be hidden from new work reports without deleting history");
 console.log("PASS combined installation catalog guard (43.0 remains historical contract data and cannot be billed as a separate new work-report line).");
 
+const projectCloseout = section(app, 'const projectSelect=$("kolaudProject")', "async function renderFinanceManagement");
+assert.match(projectCloseout, /source_intervention_task_id",\\s*null/,
+  "intervention archive work reports must not be counted again as ordinary approved reports in closeout");
+assert.match(projectCloseout, /evo_intervention_finance_items/,
+  "project closeout must load priced intervention finance line items");
+assert.match(projectCloseout, /key:"intervention:"/,
+  "closed intervention finance lines must be represented once in project closeout");
+assert.match(projectCloseout, /projectInterventionFinanceIds/,
+  "intervention finance lines must be scoped to the selected project");
+console.log("PASS project closeout guards (closed intervention finance included, pending intervention reports excluded, project scoping and no double count).");
+
