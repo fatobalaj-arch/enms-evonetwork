@@ -47,5 +47,5 @@ Backup-i aktual mujor duhet trajtuar si kopje e databazës PostgreSQL, jo si kop
 - Auditimi i funksioneve SECURITY DEFINER nuk gjeti asnjë funksion të tillë të ekzekutueshëm nga `PUBLIC`, `anon` ose `authenticated`.
 - Quality gate tani ekzekuton edhe `node scripts/check-regressions.cjs`, përveç kontrolleve sintaksore. Regression guards kontrollojnë JWT, profilin aktiv, ndarjen admin/worker, pronësinë e intervenimit dhe përdorimin e RPC-së atomike të përfundimit.
 - Për commit-in e kontrolluar, EVO quality gate dhe ENMS quality gates përfunduan me SUCCESS; Vercel Production u konfirmua READY.
-- Mbeten për t'u kryer nga pronari: aktivizimi i leaked-password protection në Supabase Auth dhe mbrojtja e degës `main` me status checks të detyrueshme. Lidhja aktuale GitHub nuk jep leje administrative për ta lexuar/ndryshuar branch protection.
+- Mbeten për t'u kryer nga pronari: leaked-password protection në Supabase Auth dhe mbrojtja e degës `main` me status checks të detyrueshme. Organizata Supabase është në planin Free; leaked-password protection kërkon plan Pro ose më të lartë. Lidhja aktuale GitHub nuk jep leje administrative për ta lexuar/ndryshuar branch protection.
 - Nuk është kryer ende test E2E me llogari reale admin/worker; READY dhe CI green nuk e zëvendësojnë këtë provë.
