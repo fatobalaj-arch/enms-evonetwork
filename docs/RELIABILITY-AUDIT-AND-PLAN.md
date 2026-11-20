@@ -175,7 +175,7 @@ Pozicioni 43.0 mbetet në katalogun e kontratës si përshkrim origjinal; nuk p�
 ### Të integruara
 - Migrimi `20261120170608_secure_legacy_intervention_events_service_role_only.sql` është aplikuar në Supabase dhe është ruajtur në Git. Tabela e eventeve të vjetra të intervenimeve tani është vetëm për `service_role`; u hoq leximi i gjerë për çdo përdorues të autentikuar.
 - Verifikimi i databazës: 13 tabela të dizajnuara për përdorim vetëm nga `service_role` kanë 0 privilegje direkte për `anon`/`authenticated`.
-- Quality gate `evo-quality-gate.yml` ekzekuton testet e regresionit nga `scripts/check-regressions.cjs`.
+- Quality gate `evo-quality-gate.yml` ekzekuton testet e regresionit nga `scripts/check-regressions.cjs`, përfshirë JWT, profilin aktiv, ndarjen admin/worker, pronësinë e intervenimit dhe RPC-në atomike të përfundimit.
 - Për commit-in `df6c55474d9440c2530f0f4f681351d93317df56`: EVO quality gate SUCCESS, ENMS quality gates SUCCESS, Vercel Production READY.
 - Kontrolli i runtime errors për 24 orët e fundit nuk ktheu gabime.
 
