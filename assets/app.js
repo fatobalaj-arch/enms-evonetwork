@@ -1451,8 +1451,13 @@ function dashboardIntelligenceHtml(){
   return latest>0&&(Date.now()-latest)>=7*24*60*60*1000;
  });
  const pending=projectReports.filter(r=>r.status==="pending");
- const approvedIds=new Set(projectReports.filter(r=>r.status==="approved").map(r=>r.id));
- const unpriced=items.filter(item=>approvedIds.has(item.report_id)&&(item.unit_price==null||!Number.isFinite(Number(item.unit_price))));
+ const approvedIds=new Set(projectReports.filter(r=>r.status==="approved"&&!r.source_intervention_task_id).map(r=>r.id));
+ const historicalPositions=cache.historyPositions||cache.positions||[];
+ const materialEvidenceOnly=item=>{
+  const name=String(historicalPositions.find(p=>p.id===item.position_id)?.name||item.description||"").trim();
+  return /^1x8,\\s*sc\\/upc$/i.test(name)||/^sc\\/upc\\s*-\\s*sc\\/apc,\\s*\\d+\\s*m$/i.test(name);
+ };
+ const unpriced=items.filter(item=>approvedIds.has(item.report_id)&&!materialEvidenceOnly(item)&&(!item.contract_item_id||item.unit_price==null||!Number.isFinite(Number(item.unit_price))));
  const openTasks=tasks.filter(t=>t.is_active!==false);
  const unassignedTasks=openTasks.filter(t=>!t.claimed_by);
  const metric=(label,value,description,target)=>'<button type="button" class="card stat-card" style="margin:0;min-width:0" onclick="go(\''+target+'\')"><div class="statlabel">'+label+'</div><div class="stat">'+value+'</div><div class="small muted">'+description+'</div><div class="stat-hint">Hap modulin ›</div></button>';
