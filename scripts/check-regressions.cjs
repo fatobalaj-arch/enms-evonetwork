@@ -175,6 +175,14 @@ assert.match(projectCloseout, /source_intervention_task_id",\s*null/,
   "intervention archive work reports must not be counted again as ordinary approved reports in closeout");
 assert.match(projectCloseout, /evo_intervention_finance_items/,
   "project closeout must load priced intervention finance line items");
+assert.match(projectCloseout, /evo_intervention_expense_reports/,
+  "project closeout must load approved intervention expense reports");
+assert.match(projectCloseout, /evo_intervention_expense_report_items/,
+  "project closeout must load approved intervention expense line items");
+assert.match(projectCloseout, /status==="approved"&&projectTaskIds.has/,
+  "only approved reports belonging to completed interventions in the selected project may enter closeout");
+assert.match(projectCloseout, /key:"intervention-expense:"/,
+  "approved new-module intervention expense lines must be represented in closeout");
 assert.match(projectCloseout, /key:"intervention:"/,
   "closed intervention finance lines must be represented once in project closeout");
 assert.match(projectCloseout, /projectInterventionFinanceIds/,
