@@ -10,6 +10,7 @@ const app = read("assets/app.js");
 const indexHtml = read("index.html");
 const teamPlanningApi = read("api/team-planning.js");
 const teamPlanningMigration = read("supabase/migrations/20261120200000_evo_daily_team_vehicle_planning.sql");
+const teamAssignmentFunction = read("supabase/migrations/20261120200500_evo_atomic_daily_team_assignment.sql");
 
 const migration = read("supabase/migrations/20261120121504_intervention_archive_and_fdb_piece_tariff.sql");
 const reconcile = read("supabase/migrations/20261120121558_reconcile_historical_fdb_intervention_position.sql");
@@ -224,6 +225,12 @@ assert.match(indexHtml, /data-page="teams"/,
   "team planning must be present in admin navigation");
 assert.match(teamPlanningApi, /role!=="admin"/,
   "team planning API must reject non-admin users");
+assert.match(teamAssignmentFunction, /SECURITY DEFINER/,
+  "daily team assignment must run only through the restricted server-side security-definer function");
+assert.match(teamAssignmentFunction, /role='admin'/,
+  "the atomic assignment function must validate the active administrator");
+assert.match(teamAssignmentFunction, /DELETE FROM public\\.evo_team_daily_members[\\s\\S]*?INSERT INTO public\\.evo_team_daily_members/,
+  "daily team membership replacement must be atomic within one database transaction");
 assert.match(teamPlanningApi, /evo_save_daily_team_assignment/,
   "daily assignments must use the atomic database function");
 assert.match(teamPlanningMigration, /UNIQUE\(worker_id,\s*work_date\)/,
