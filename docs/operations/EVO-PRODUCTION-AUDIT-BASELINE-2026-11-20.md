@@ -72,7 +72,13 @@ This confirms technical access paths, not that any worker actually viewed or mis
 
 ## Test status and next work
 
-- Static audit of inline HTML handlers: 68 handler attributes and 45 called functions; no undeclared or unexposed handler functions were found after the merged button fix.
-- Vercel production build is READY; browser-level tap testing with real admin and worker sessions is still required.
-- Next priorities: reconcile migration history and create a clean schema baseline; verify the financial overview in the live admin UI after the report-view fix; perform worker/admin permission tests; run and restore-test a monthly backup; then build the director's consolidated system-health panel.
+- Static audit of the updated frontend: 68 inline handler attributes, 45 called functions, and no undeclared/unexposed handler functions.
+- EVO and ENMS automated regression gates pass on the current PR branch, including guards for no team/vehicle planning, per-work worker payments, revenue/expense separation, and checked admin financial views.
+- A dedicated privacy workflow is exporting the current production schema read-only and testing the consolidated migration in an isolated local Supabase stack. The latest run is still in progress; do not claim this test has passed until its final result is green.
+- The existing Vercel production deployment is READY at the older commit `2f5f8e1`. A preview for the new frontend was refused because the daily deployment quota was reached. The new frontend has not been deployed or browser-tested with real admin/worker sessions.
+- GPON price privacy hotfix `20261120213151` is applied and verified. The remaining daily-report total and project-work snapshot migration `20261120213200` is intentionally pending until the frontend preview is successful.
+- Monthly backup is scheduled, but a successful backup run and a tested restore are still unverified.
+
+Next priorities: finish the isolated privacy test; wait for Vercel preview capacity; test the new director health and finance screens with admin and worker sessions; deploy the frontend; apply the consolidated privacy migration; then run and restore-test the monthly backup.
+
 - Keep team/vehicle daily planning removed. Do not restore that module or its navigation.
