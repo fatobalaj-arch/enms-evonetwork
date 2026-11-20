@@ -72,7 +72,10 @@ jobs:
           migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | head -n 1)"
           test -n "$migration_file"
           cp "$GITHUB_WORKSPACE/baseline/schema.sql" "$migration_file"
-          cp "$GITHUB_WORKSPACE/supabase/migrations/20261120205111_secure_work_report_item_pricing_and_finance_link.sql" supabase/migrations/20261120210426_secure_work_report_item_pricing_and_finance_link.sql
+          baseline_version="${migration_file##*/}"
+          baseline_version="${baseline_version%%_*}"
+          secure_version="$(python3 -c 'import datetime,sys; d=datetime.datetime.strptime(sys.argv[1], "%Y%m%d%H%M%S"); print((d+datetime.timedelta(seconds=1)).strftime("%Y%m%d%H%M%S"))' "$baseline_version")"
+          cp "$GITHUB_WORKSPACE/supabase/migrations/20261120205111_secure_work_report_item_pricing_and_finance_link.sql" "supabase/migrations/${secure_version}_secure_work_report_item_pricing_and_finance_link.sql"
           supabase start
           supabase db reset --local
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
