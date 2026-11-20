@@ -103,3 +103,45 @@ assert.doesNotMatch(legacyEventsSecurity, /grant\s+select\s+on\s+table\s+public\
   "no broad authenticated read grant may be reintroduced for legacy intervention events");
 
 console.log("PASS legacy intervention-event security guards (authenticated read removed, service-role-only access preserved).");
+
+const priorityApi = read("api/priority-tasks.js");
+assert.match(priorityApi, /auth\.getUser\(token\)/,
+  "priority task API must validate the Supabase JWT before service-role access");
+assert.match(priorityApi, /p\.is_active===false/,
+  "priority task API must reject inactive profiles");
+assert.match(priorityApi, /if\(p\.role!=="admin"\)/,
+  "priority task creation and release must remain admin-only");
+assert.match(priorityApi, /if\(p\.role!=="worker"\)/,
+  "priority task claim and completion must remain worker-only");
+assert.match(priorityApi, /task\.claimed_by!==auth\.user\.id/,
+  "only the worker who claimed an intervention may complete it");
+assert.match(priorityApi, /evo_complete_intervention_report/,
+  "intervention completion must keep using the atomic financial-report RPC");
+
+const interventionExpensesApi = read("api/intervention-expenses.js");
+assert.match(interventionExpensesApi, /auth\.getUser\(token\)/,
+  "intervention expense API must validate the Supabase JWT");
+assert.match(interventionExpensesApi, /profile\.role !== "admin"/,
+  "intervention expense review and finance reads must remain admin-only");
+
+const installationsApi = read("api/installations.js");
+assert.match(installationsApi, /auth\.getUser\(token\)/,
+  "installation API must validate the Supabase JWT");
+assert.match(installationsApi, /profile\.is_active===false/,
+  "installation API must reject inactive profiles");
+assert.match(installationsApi, /profile\.role!=="worker"/,
+  "installation claim and worker status actions must enforce the worker role");
+
+const reportsApi = read("api/reports.js");
+assert.match(reportsApi, /auth\.getUser\(token\)/,
+  "reports API must validate the Supabase JWT");
+assert.match(reportsApi, /profile\.is_active === false/,
+  "reports API must reject inactive profiles");
+
+const workerManagementApi = read("api/workers/manage.js");
+assert.match(workerManagementApi, /userClient\.auth\.getUser\(token\)/,
+  "worker account management must verify the current session");
+assert.match(workerManagementApi, /profile\.role!=="admin"/,
+  "worker account administration must remain restricted to an active administrator");
+
+console.log("PASS API authorization regression guards (JWT, active profiles, role separation, intervention ownership, atomic completion).");
