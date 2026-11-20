@@ -61,6 +61,20 @@ jobs:
           test -s baseline/schema.sql
           test -s baseline/roles.sql
 
+      - name: Rebuild the schema in a clean local Supabase stack
+        run: |
+          set -euo pipefail
+          testdir="$(mktemp -d)"
+          trap 'cd "$testdir" && supabase stop --no-backup >/dev/null 2>&1 || true; rm -rf "$testdir"' EXIT
+          cd "$testdir"
+          supabase init --force
+          supabase migration new production_schema_baseline
+          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | head -n 1)"
+          test -n "$migration_file"
+          cp "$GITHUB_WORKSPACE/baseline/schema.sql" "$migration_file"
+          supabase start
+          supabase db reset --local
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -c "select to_regclass('public.projects') is not null as projects, to_regclass('public.work_reports') is not null as work_reports, to_regclass('public.evo_installations') is not null as installations, to_regclass('public.evo_billing_entries') is not null as billing, to_regclass('public.evo_admin_work_report_items') is not null as admin_report_view, has_column_privilege('authenticated','public.work_report_items','unit_price','select') as worker_can_read_price"
       - name: Export migration history and security inventory
         run: |
           set -euo pipefail
@@ -82,6 +96,7 @@ jobs:
 
 
       - name: Commit reviewed schema snapshot to a dedicated branch
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.run_id }}
