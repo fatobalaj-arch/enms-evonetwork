@@ -12,7 +12,7 @@
 ## Kujdes / punë të mbetura
 
 1. **UI monolitike:** `index.html` është rreth 240 KB dhe mban shumë logjikë në një skedar. Kjo e bën më të vështirë mirëmbajtjen dhe rrit rrezikun e gabimeve gjatë ndryshimeve. Ndarja duhet bërë me hapa të vegjël, jo me zhvendosje masive.
-2. **Backup jo i plotë për disaster recovery:** workflow mujor eksporton PostgreSQL roles/schema/data, por vetë workflow shënon se nuk përfshin Supabase Auth-managed data ose Storage objects. Duhet backup i veçantë për këto dhe provë reale restore.
+2. **Backup dhe rikthimi:** workflow mujor përfshin PostgreSQL roles/schema/data, Auth user records me metadata/identities dhe Storage bucket configuration/objects. Ai krijon SHA-256 checksums, ruan artifact 90 ditë dhe dërgon email (arkivi bashkëngjitet deri në 17 MB; përndryshe dërgohet linku i Actions run). Auth password hashes nuk eksportohen; përdoruesve të rikthyer mund t'u duhet reset i fjalëkalimit. Restore rehearsal në projekt të veçantë nuk është kryer ende, prandaj DR nuk është verifikuar.
 3. **Varësitë:** `package.json` përdor versione semver dhe aktualisht nuk ka lockfile në depo. Për riprodhueshmëri, vendoset lockfile pasi të zgjidhet një menaxher paketash dhe versionet të testohen.
 4. **Testimi:** kontrolli aktual mbulon sintaksën e API-së dhe JavaScript inline në HTML. Ai nuk zëvendëson testet funksionale/E2E për hyrjen, rolet, instalimet dhe raportet.
 5. **Vëzhgimi:** duhet kontroll periodik i gabimeve runtime dhe i dështimeve të backup-it; një deployment READY nuk provon që të gjitha rrjedhat e punës funksionojnë.
@@ -36,7 +36,7 @@
 
 ## Backup
 
-Backup-i aktual mujor duhet trajtuar si kopje e databazës PostgreSQL, jo si kopje e plotë e aplikacionit. Për rikuperim të plotë duhen mbuluar veçmas Auth, Storage, konfigurimet dhe sekretet (sekretet ruhen në menaxher të sigurt, jo në backup të zakonshëm), si dhe një test restore i dokumentuar.
+Backup-i mujor mbulon PostgreSQL roles/schema/data, Auth user records (metadata/identities) dhe Storage bucket configuration/objects. Përfshin checksums SHA-256, artifact 90-ditor në GitHub Actions dhe njoftim me email. Auth password hashes nuk eksportohen; pas rikthimit mund të kërkohet reset i fjalëkalimeve. Sekretet nuk përfshihen dhe duhet të ruhen veçmas në menaxher të sigurt. Deri në kryerjen dhe dokumentimin e restore test-it në projekt të izoluar, ky backup nuk konsiderohet plan i verifikuar disaster recovery.
 
 
 ## Përditësim i auditimit – 20.11.2026
