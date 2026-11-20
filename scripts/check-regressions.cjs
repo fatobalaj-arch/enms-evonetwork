@@ -165,3 +165,10 @@ assert.match(app, /work_reports/);
 assert.match(app, /work_report_items/,
   "parsed work must continue through the existing project-linked report and finance workflow");
 console.log("PASS simple worker reporting regression guards (plain-language input, verified field aliases, duplicate quantity merge, ambiguity protection, existing report/finance path).");
+
+assert.match(app, /Përshkrimi origjinal i punëtorit:/,
+  "the worker's exact original free-text description must be retained in the saved report");
+assert.match(app, /description:row\.dataset\.sourceDescription\|\|""/,
+  "each parsed report item must retain its source wording for traceability");
+assert.match(app, /free_text:\$\("reportFreeText"\)\?\.value\|\|""/,
+  "the exact free-text draft must survive navigation or an interrupted session");
