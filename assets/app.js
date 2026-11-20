@@ -2331,8 +2331,9 @@ async function formReport(){
    if(!Number.isFinite(quantity)||quantity<=0){errors.push("Sasia nuk është e vlefshme te: “"+chunk+"”");continue}
    const text=normalizeReportText(chunk);
    const candidates=[];
+   const reportAliases={"282f884f-548f-496d-98b3-a7cea4ade906":["FLET 12F","FLAT 12F"]};
    for(const position of pos){
-    const names=[position.name,position.code].filter(Boolean).map(normalizeReportText).filter(x=>x.length>=3);
+    const names=[position.name,position.code,...(reportAliases[position.id]||[])].filter(Boolean).map(normalizeReportText).filter(x=>x.length>=3);
     const matched=names.filter(name=>(" "+text+" ").includes(" "+name+" "));
     if(matched.length)candidates.push({position,score:Math.max(...matched.map(x=>x.length))});
    }
