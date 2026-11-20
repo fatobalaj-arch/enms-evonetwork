@@ -64,6 +64,17 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/evo-schema/schema.sql"
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261120213200_restrict_worker_price_column_reads.sql"
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
+          select table_name,column_name,
+            has_column_privilege('authenticated',format('public.%I',table_name),column_name,'select') as can_select,
+            has_column_privilege('authenticated',format('public.%I',table_name),column_name,'insert') as can_insert,
+            has_column_privilege('authenticated',format('public.%I',table_name),column_name,'update') as can_update
+          from (values
+            ('work_report_items','unit_price'),('work_report_items','contract_item_id'),
+            ('evo_gpon_report_items','unit_price'),('evo_gpon_report_items','approved_unit_price'),('evo_gpon_report_items','contract_item_id'),
+            ('project_work_entries','approved_unit_price_snapshot'),('project_work_entries','approved_total_snapshot'),
+            ('work_reports','calculated_total')
+          ) as sensitive(table_name,column_name)
+          order by table_name,column_name;
           do $evo$
           begin
             if to_regclass('public.evo_admin_work_report_items') is null
