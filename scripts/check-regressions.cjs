@@ -200,4 +200,8 @@ assert.doesNotMatch(app, /db\.from\("project_work_entries"\)\.select\("\*"\)/,
 assert.doesNotMatch(app, /db\.from\("work_reports"\)\.select\("\*"\)/,
   "admin UI must not read daily-report totals directly from the base table");
 
-console.log("PASS worker price privacy guards (GPON prices, project-work snapshots, daily totals, checked admin views).");
+const gponApi = read("api/gpon/reports.js");
+assert.match(gponApi, /map\(\(\{unit_price,approved_unit_price,contract_item_id,\.\.\.item\}\)=>item\)/,
+  "worker GPON API responses must omit prices and contract links");
+
+console.log("PASS worker price privacy guards (GPON API, direct columns, project-work snapshots, daily totals, checked admin views).");
