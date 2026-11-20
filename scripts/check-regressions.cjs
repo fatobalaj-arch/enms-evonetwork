@@ -64,6 +64,10 @@ assert.match(installationTariffRestore, /unit_price\s*=\s*21\.00/i,
   "official contract position 42.0 must be restored to its historical €21.00 tariff");
 assert.match(installationTariffRestore, /v_price43\s*<>\s*18\.90/i,
   "official contract position 43.0 must retain its €18.90 tariff");
+assert.match(installationTariffRestore, /select contract_id into v_contract_id[\s\S]*?where item_code = '42\.0'/i,
+  "installation tariff restoration must identify the exact contract before updating its price");
+assert.match(installationTariffRestore, /where contract_id = v_contract_id[\s\S]*?item_code = '42\.0'/i,
+  "installation tariff restoration must not overwrite position 42.0 in unrelated contracts");
 assert.match(installationTariffRestore, /round\(v_item42\.unit_price \+ v_item43\.unit_price, 2\) <> 39\.90/i,
   "installation billing must verify the two official contract prices sum to €39.90");
 assert.match(installationTariffRestore, /'42\.0',[\s\S]*?'43\.0'/,
@@ -72,6 +76,12 @@ assert.match(installationTariffRestore, /update public\.evo_billing_entries[\s\S
   "the incorrect combined €39.50 postings must be voided and retained for audit");
 assert.match(installationTariffRestore, /where i\.status = 'completed'[\s\S]*?on conflict \(source_module, source_record_id, source_line_key\)/,
   "completed installations must be reconciled idempotently into the two official contract lines");
+assert.match(app, /const completedInstallations=cache\.installations\.filter\(x=>x\.status==="completed"\)/,
+  "completed installation count must come from unique installation records, not the two billing components");
+assert.match(app, /const installationTotal=installationBilling\.reduce\(\(sum,x\)=>sum\+Number\(x\.total_amount\|\|0\),0\)/,
+  "installation finance total must sum the two official billing components into one €39.90 installation value");
+assert.match(app, /const count=completedInstallations\.filter\(x=>x\.batch_id===batchId\)\.length/,
+  "installation list counts must count each completed installation once, not each contract component");
 assert.match(installationBilling, /source_line_key in \('42\.0','43\.0'\)/,
   "the original installation ledger migration must preserve both official position keys");
 console.log("PASS installation tariff regression guards (official 42.0 €21.00 + 43.0 €18.90, €39.90 total once per installation, legacy combined lines voided, idempotent backfill).");
