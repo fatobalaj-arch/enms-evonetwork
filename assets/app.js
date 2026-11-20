@@ -1528,7 +1528,7 @@ async function render(){
 
 let gponExpansionRecords=[];
 async function renderProjectDailyReports(projectId,root){
- const {data:reports,error}=await db.from("work_reports").select("id,worker_id,project_id,report_date,description,status,review_note,created_at").eq("project_id",projectId).order("report_date",{ascending:false}).order("created_at",{ascending:false});
+ const {data:reports,error}=await db.from("work_reports").select("id,worker_id,project_id,report_date,description,status,review_note,created_at").eq("project_id",projectId).is("source_intervention_task_id",null).order("report_date",{ascending:false}).order("created_at",{ascending:false});
  if(error)throw error;
  const list=reports||[],ids=list.map(x=>x.id);
  let items=[],positions=[];
@@ -1561,23 +1561,56 @@ async function renderProjectDailyReports(projectId,root){
 }
 async function renderProjectInterventions(projectId,root){
  try{
-  const [taskResult,reportResult]=await Promise.all([
-   priorityApi({action:"list"}),
-   db.from("work_reports").select("id,source_intervention_task_id,status,report_date,calculated_total").eq("project_id",projectId).not("source_intervention_task_id","is",null)
-  ]);
-  if(reportResult.error)throw reportResult.error;
+  const taskResult=await priorityApi({action:"list"});
   const tasks=(taskResult.tasks||[]).filter(x=>x.project_id===projectId).sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
-  const updates=taskResult.updates||[],workers=taskResult.workers||[];
-  const reports=new Map((reportResult.data||[]).map(x=>[x.source_intervention_task_id,x]));
-  const open=tasks.filter(x=>x.is_active),closed=tasks.filter(x=>!x.is_active);
+  const closedTasks=tasks.filter(x=>!x.is_active),openTasks=tasks.filter(x=>x.is_active);
+  const {data:reportRows,error:reportError}=await db.from("work_reports").select("id,worker_id,source_intervention_task_id,status,report_date,description,calculated_total").eq("project_id",projectId).not("source_intervention_task_id","is",null);
+  if(reportError)throw reportError;
+  const reports=new Map((reportRows||[]).map(x=>[x.source_intervention_task_id,x]));
+  const reportIds=(reportRows||[]).map(x=>x.id);
+  let reportItems=[],financeRows=[];
+  if(reportIds.length){
+   const itemView=admin()?"evo_admin_work_report_items":"evo_worker_work_report_items";
+   const itemFields=admin()?"report_id,position_id,quantity,unit,description,unit_price":"report_id,position_id,quantity,unit,description";
+   const {data,error}=await db.from(itemView).select(itemFields).in("report_id",reportIds);
+   if(error)throw error;
+   reportItems=data||[];
+  }
+  if(admin()&&closedTasks.length){
+   const {data,error}=await db.from("evo_intervention_finance").select("priority_task_id,total_amount,closed_at").in("priority_task_id",closedTasks.map(x=>x.id));
+   if(error)throw error;
+   financeRows=data||[];
+  }
+  const finance=new Map(financeRows.map(x=>[x.priority_task_id,x]));
+  const workers=taskResult.workers||[],updates=taskResult.updates||[];
+  const positionById=new Map((cache.historyPositions||[]).map(x=>[x.id,x]));
+  const reportLabel={pending:"Arkivuar · në pritje të shqyrtimit",approved:"Arkivuar",rejected:"Raporti u refuzua",returned:"Raporti u kthye për korrigjim"};
   const cards=tasks.map(task=>{
    const worker=workers.find(x=>x.id===task.claimed_by);
    const update=updates.find(x=>x.task_id===task.id&&x.worker_id===task.claimed_by);
-   const report=reports.get(task.id);
-   const reportLabel=report?("Raporti: "+({pending:"Në pritje të aprovimit",approved:"Aprovuar",returned:"Kthyer për korrigjim"}[report.status]||report.status)):(task.is_active?"Raporti krijohet kur mbyllet":"Raporti financiar mungon në historikun e vjetër");
-   return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><b>'+esc(task.title||"Intervenim")+'</b><span class="pill '+(task.is_active?"red":"green")+'">'+(task.is_active?"E hapur":"E mbyllur")+'</span></div><div class="small muted">'+esc(task.due_date||task.created_at||"—")+' · '+esc(task.client_name||"")+' · '+esc(task.location||"—")+'</div><div class="small">Përgjegjësi: '+esc(worker?.full_name||"Pa caktim")+'</div><div class="small muted">'+esc(reportLabel)+(report&&report.calculated_total!=null?" · "+Number(report.calculated_total).toFixed(2)+" €":"")+'</div>'+(update?.completion_comment?'<p style="white-space:pre-wrap;margin:8px 0 0"><b>Komenti i mbylljes:</b> '+esc(update.completion_comment)+'</p>':(task.resolution_note?'<p style="white-space:pre-wrap;margin:8px 0 0"><b>Shënimi i mbylljes:</b> '+esc(task.resolution_note)+'</p>':""))+'</article>';
+   const report=reports.get(task.id),closed=!task.is_active;
+   const label=report?(reportLabel[report.status]||("Raporti: "+report.status)):(closed?"Raporti i arkivit mungon":"Raporti krijohet gjatë mbylljes");
+   const ledger=finance.get(task.id);
+   const amount=admin()&&closed&&report&&ledger?" · "+Number(ledger.total_amount||0).toFixed(2)+" €":"";
+   return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><b>'+esc(task.title||"Intervenim")+'</b><span class="pill '+(closed?"green":"red")+'">'+(closed?"E përfunduar":"E hapur")+'</span></div><div class="small muted">'+esc(task.due_date||task.created_at||"—")+' · '+esc(task.client_name||"")+' · '+esc(task.location||"—")+'</div><div class="small">Përgjegjësi: '+esc(worker?.full_name||"Pa caktim")+'</div><div class="small muted">'+esc(label)+amount+'</div>'+(update?.completion_comment?'<p style="white-space:pre-wrap;margin:8px 0 0"><b>Komenti i mbylljes:</b> '+esc(update.completion_comment)+'</p>':(task.resolution_note?'<p style="white-space:pre-wrap;margin:8px 0 0"><b>Shënimi i mbylljes:</b> '+esc(task.resolution_note)+'</p>':""))+'</article>';
   }).join("");
-  root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Intervenimet e këtij projekti</h3><div class="row" style="gap:10px;flex-wrap:wrap"><span class="pill red">Të hapura: '+open.length+'</span><span class="pill green">Të mbyllura: '+closed.length+'</span></div>'+(cards||'<p class="muted">Nuk ka intervenime të regjistruara për këtë projekt.</p>')+'<p class="small muted">Raportet me pozicione dhe sasitë e realizuara shfaqen veçmas te “Raportet ditore nga terreni”.</p></section>');
+  const archivedTasks=closedTasks.filter(t=>reports.has(t.id));
+  const archiveTotal=archivedTasks.reduce((sum,t)=>sum+Number(finance.get(t.id)?.total_amount||0),0);
+  const archiveRows=archivedTasks.flatMap(task=>{
+   const report=reports.get(task.id),worker=workers.find(x=>x.id===(report?.worker_id||task.claimed_by));
+   const lines=reportItems.filter(x=>x.report_id===report.id);
+   if(!lines.length)return ['<tr><td>'+esc(report.report_date||task.due_date||"—")+'</td><td>'+esc(task.title)+'</td><td>'+esc(worker?.full_name||"—")+'</td><td colspan="'+(admin()?4:2)+'" class="muted">Raporti u ruajt, por nuk ka pozicione të lidhura.</td></tr>'];
+   return lines.map(item=>{
+    const position=positionById.get(item.position_id),name=position?.name||"Pozicion";
+    const quantity=Number(item.quantity||0),price=admin()?item.unit_price:null;
+    const lineTotal=price!==null&&price!==undefined?quantity*Number(price):null;
+    return '<tr><td>'+esc(report.report_date||task.due_date||"—")+'</td><td>'+esc(task.title)+'</td><td>'+esc(worker?.full_name||"—")+'</td><td>'+esc(name)+'</td><td>'+quantity.toLocaleString("sq-AL",{maximumFractionDigits:3})+' '+esc(item.unit||position?.unit||"")+'</td>'+(admin()?'<td>'+(price==null?"Pa çmim":Number(price).toFixed(2)+" €")+'</td><td>'+(lineTotal==null?"—":lineTotal.toFixed(2)+" €")+'</td>':"")+'</tr>';
+   });
+  });
+  const archiveHead='<section class="card"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3>Arkivi i intervenimeve të përfunduara</h3><p class="small muted">Vetëm raportet e lidhura drejtpërdrejt me intervenimet e mbyllura. Raportet ditore, GPON dhe instalimet nuk përfshihen.</p></div>'+(admin()?'<div><div class="small muted">Totali i intervenimeve të arkivuara</div><h2 style="margin:4px 0">'+archiveTotal.toLocaleString("sq-AL",{style:"currency",currency:"EUR"})+'</h2></div>':"")+'</div>';
+  const archiveTable='<div class="tablewrap"><table><thead><tr><th>Data</th><th>Intervenimi</th><th>Punëtori</th><th>Pozicioni</th><th>Sasia</th>'+(admin()?'<th>Çmimi</th><th>Vlera</th>':"")+'</tr></thead><tbody>'+(archiveRows.join("")||'<tr><td colspan="'+(admin()?7:5)+'" class="muted">Nuk ka ende intervenime të përfunduara të arkivuara.</td></tr>')+'</tbody></table></div>';
+  const missingArchive=closedTasks.filter(t=>!reports.has(t.id));
+  root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Intervenimet e këtij projekti</h3><div class="row" style="gap:10px;flex-wrap:wrap"><span class="pill red">Të hapura: '+openTasks.length+'</span><span class="pill green">Të përfunduara: '+closedTasks.length+'</span></div>'+(cards||'<p class="muted">Nuk ka intervenime të regjistruara për këtë projekt.</p>')+(missingArchive.length?'<p class="small muted">Kujdes: '+missingArchive.length+' intervenim(e) të mbyllura ende nuk kanë raport të arkivuar; nuk përfshihen në total.</p>':"")+'</section>'+archiveHead+archiveTable+'</section>');
  }catch(error){
   root.insertAdjacentHTML("beforeend",'<section class="card">'+msg("Regjistri i intervenimeve nuk u ngarkua: "+(error?.message||String(error)),"error")+'</section>');
  }
