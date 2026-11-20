@@ -1581,7 +1581,7 @@ async function renderProjectInterventions(projectId,root){
   const reportIds=(reportRows||[]).map(x=>x.id);
   let reportItems=[],financeRows=[];
   if(reportIds.length){
-   const itemView=admin()?"evo_admin_work_report_items":"evo_worker_work_report_items";
+   const itemView=admin()?"evo_admin_work_report_items":"work_report_items";
    const itemFields=admin()?"report_id,position_id,quantity,unit,description,unit_price":"report_id,position_id,quantity,unit,description";
    const {data,error}=await db.from(itemView).select(itemFields).in("report_id",reportIds);
    if(error)throw error;
