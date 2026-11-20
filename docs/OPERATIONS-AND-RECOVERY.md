@@ -16,7 +16,7 @@ The workflow `.github/workflows/evo-quality-gate.yml` checks:
 These are static checks. They do not replace phone/browser regression tests, worker-account tests, or end-to-end checks against a separate test database.
 
 ## Backup and recovery
-The existing monthly database export workflow must not be described as a complete disaster-recovery backup unless Supabase Auth users and Storage objects are also covered and a restore has been tested.
+The monthly workflow now exports PostgreSQL roles/schema/data, Supabase Auth user records (including user/app metadata and identities), Storage bucket configuration, and downloaded Storage objects. It creates SHA-256 checksums, packages the export, stores a GitHub Actions artifact for 90 days, and emails the archive when it is no larger than 17 MB (otherwise the email points to the Actions run). Auth password hashes are not exported, so restored users may need password resets. This is broader backup coverage, but it is not yet a proven disaster-recovery process: a restore rehearsal in a separate Supabase project remains mandatory.
 
 Recovery checklist:
 1. Pause production changes while investigating an incident.
@@ -36,7 +36,7 @@ Recovery checklist:
 
 ## Known production follow-ups
 - Reconcile Git migration files with the migration history recorded in the live Supabase project before any schema deployment.
-- Extend backup coverage to Supabase Auth users and Storage objects, then run a restore rehearsal in a separate project.
+- Run and verify the scheduled/manual backup, then rehearse restoration of PostgreSQL, Auth user metadata, and Storage objects in a separate project. Record counts, checksums, login recovery, and object access; do not call disaster recovery complete until this passes.
 - Review Supabase security-advisor findings without adding broad client grants or weakening existing in-function admin checks.
 - Use a separate test Supabase project for preview deployments; do not use production data for experimental previews.
 
