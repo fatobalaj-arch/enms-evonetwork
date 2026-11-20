@@ -145,3 +145,55 @@ assert.match(workerManagementApi, /profile\.role!=="admin"/,
   "worker account administration must remain restricted to an active administrator");
 
 console.log("PASS API authorization regression guards (JWT, active profiles, role separation, intervention ownership, atomic completion).");
+
+const navigation = read("index.html");
+assert.doesNotMatch(navigation, /data-page="(?:teams|vehicles|fleet|team-planning|vehicle-planning)"/i,
+  "daily team and vehicle planning must stay removed from EVO navigation");
+
+const payrollManagement = section(app, "async function renderFinanceManagement(){", "async function ");
+assert.doesNotMatch(payrollManagement, /db\.from\("evo_worker_payroll"\)/,
+  "monthly payroll records must not drive worker payments");
+assert.match(payrollManagement, /Pagesat sipas punëve të kryera/,
+  "worker payments must be presented per completed work");
+assert.match(payrollManagement, /marrëveshjes individuale/,
+  "worker payments must follow each worker's individual agreement");
+assert.doesNotMatch(payrollManagement, /Pagat mujore|Paga të papaguara/,
+  "monthly salary totals must not be shown as worker pay");
+
+const systemHealth = section(app, "async function renderSystemHealth(){", "async function renderProjectDailyReports");
+assert.match(systemHealth, /if\(!admin\(\)\)/,
+  "system health page must remain administrator-only");
+assert.match(systemHealth, /const realizedTotal=dailyWorkTotal\+gponWorkTotal\+projectWorkTotal\+installationTotal;/,
+  "realized revenue must include approved work and installation billings only");
+assert.doesNotMatch(systemHealth, /const realizedTotal=[^;]*interventionTotal/,
+  "intervention expenses must not be added to realized revenue");
+assert.match(systemHealth, /Shpenzimet e intervenimeve/,
+  "intervention expenses must be displayed separately from revenue");
+
+console.log("PASS EVO director audit and business-rule guards (no team/vehicle planning, per-work individual payments, admin-only health page, expense/revenue separation).");
+
+const workerPriceSecurity = read("supabase/migrations/20261120211900_restrict_worker_price_column_reads.sql");
+assert.match(workerPriceSecurity, /revoke select on table public\.evo_gpon_report_items from anon, authenticated, public/i,
+  "workers must not have unrestricted direct GPON item SELECT");
+assert.match(workerPriceSecurity, /revoke select \(unit_price, approved_unit_price, contract_item_id\)[\s\S]*?from anon, authenticated, public/i,
+  "GPON item prices and contract links must be revoked from workers");
+assert.match(workerPriceSecurity, /revoke select \(approved_unit_price_snapshot, approved_total_snapshot\)[\s\S]*?from anon, authenticated, public/i,
+  "project-work financial snapshots must be revoked from workers");
+assert.match(workerPriceSecurity, /revoke select \(calculated_total\)[\s\S]*?from anon, authenticated, public/i,
+  "daily report totals must be revoked from workers");
+assert.match(workerPriceSecurity, /private\.evo_admin_list_gpon_report_items[\s\S]*?private\.is_admin\(\)/,
+  "GPON admin prices must be exposed only through a checked admin function");
+assert.match(workerPriceSecurity, /private\.evo_admin_list_project_work_entries[\s\S]*?private\.is_admin\(\)/,
+  "project-work prices must be exposed only through a checked admin function");
+assert.match(workerPriceSecurity, /private\.evo_admin_list_work_reports[\s\S]*?private\.is_admin\(\)/,
+  "daily report totals must be exposed only through a checked admin function");
+assert.match(app, /evo_admin_project_work_entries/,
+  "admin project-work screens must use the checked price view");
+assert.match(app, /evo_admin_work_reports/,
+  "admin daily-report screens must use the checked totals view");
+assert.doesNotMatch(app, /db\.from\("project_work_entries"\)\.select\("\*"\)/,
+  "admin UI must not read project-work financial snapshots directly from the base table");
+assert.doesNotMatch(app, /db\.from\("work_reports"\)\.select\("\*"\)/,
+  "admin UI must not read daily-report totals directly from the base table");
+
+console.log("PASS worker price privacy guards (GPON prices, project-work snapshots, daily totals, checked admin views).");
