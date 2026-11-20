@@ -62,24 +62,25 @@ assert.match(installationBilling, /where i\.status = 'completed'[\s\S]*?on confl
 console.log("PASS installation tariff regression guards (positions 42.0 + 43.0 combined, €39.50 once per installation, old lines voided, idempotent backfill).");
 
 
-const dashboardRender = section(app, "async function render(){", "\\n\\nlet gponExpansionRecords");
-assert.match(dashboardRender, /if\\(page==="dashboard"\\)[\\s\\S]*?dashboardInterventionsHtml\\(\\)/,
+
+const dashboardRender = section(app, "async function render(){", "let gponExpansionRecords");
+assert.match(dashboardRender, /if\(page==="dashboard"\)[\s\S]*?dashboardInterventionsHtml\(\)/,
   "the main dashboard must render the shared interventions list for workers and admins");
 
-const refresh = section(app, "async function refresh(){", "\\n\\nasync function interventionExpenseApi");
-assert.match(refresh, /priorityApi\\(\\{action:"list"\\}\\)/,
+const refresh = section(app, "async function refresh(){", "async function interventionExpenseApi");
+assert.match(refresh, /priorityApi\(\{action:"list"\}\)/,
   "dashboard refresh must fetch the intervention list");
-assert.match(refresh, /cache\\.priorityTasks=pd\\.tasks\\|\\|\\[\\]/,
+assert.match(refresh, /cache\.priorityTasks=pd\.tasks\|\|\[\]/,
   "fetched interventions must populate the dashboard cache before render");
 
-assert.match(dashboardRender, /else if\\(page==="finances"\\)\\{\\s*if\\(!admin\\(\\)\\)\\{go\\("dashboard"\\);return\\}/,
+assert.match(dashboardRender, /else if\(page==="finances"\)\{\s*if\(!admin\(\)\)\{go\("dashboard"\);return\}/,
   "workers opening the finance route directly must be redirected to the dashboard");
 
-const financeManagement = section(app, "async function renderFinanceManagement(){", "\\n\\nasync function ");
-assert.match(financeManagement, /^async function renderFinanceManagement\\(\\)\\{\\s*if\\(!admin\\(\\)\\)/,
+const financeManagement = section(app, "async function renderFinanceManagement(){", "async function ");
+assert.match(financeManagement, /^async function renderFinanceManagement\(\)\{\s*if\(!admin\(\)\)/,
   "finance management must retain its independent administrator-only guard");
 
-const dashboardInterventions = section(app, "function dashboardInterventionsHtml(){", "\\nfunction priorityExpenseFormHtml");
+const dashboardInterventions = section(app, "function dashboardInterventionsHtml(){", "function priorityExpenseFormHtml");
 assert.match(dashboardInterventions, /data-priority-claim/,
   "workers must retain the take-responsibility control on open interventions");
 assert.match(dashboardInterventions, /data-intervention-close-form/,
