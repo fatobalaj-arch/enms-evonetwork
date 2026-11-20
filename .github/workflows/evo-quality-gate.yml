@@ -47,5 +47,8 @@ jobs:
       - name: Check service worker JavaScript syntax
         run: node --check public-sw.js
 
+      - name: Run EVO regression guards
+        run: node scripts/check-regressions.cjs
+
       - name: Check patch whitespace
         run: git diff --check
