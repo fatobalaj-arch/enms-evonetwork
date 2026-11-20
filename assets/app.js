@@ -98,7 +98,7 @@ $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dat
 async function go(p,fromPop=false){
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja"};
+ const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja",control:"Qendra e kontrollit"};
  $("topTitle").textContent=names[p]||p;
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -1493,6 +1493,8 @@ function dashboardProjectsHtml(){
 
 async function render(){
  if(!profile)return;const v=$("view");
+ if(page==="control"&&!admin()){go("dashboard");return}
+ if(page==="control"){await renderControlCenter();return}
  if(page==="dashboard"){
   v.innerHTML=shell("Paneli kryesor",admin()?"Përmbledhja qendrore e projekteve dhe intervenimeve.":"Intervenimet dhe gjendja e tyre.",admin()?'<button id="evoResetReportsBtn" class="danger" onclick="resetWorkReports()">Mbyll muajin & Reset punimet</button>':"")+
    dashboardProjectsHtml()+dashboardInterventionsHtml();
@@ -1536,6 +1538,40 @@ async function render(){
  }
 }
 
+
+
+async function renderControlCenter(){
+ if(!admin()){$("view").innerHTML=msg("Vetëm administratori ka qasje.","error");return}
+ const v=$("view");
+ const cards=[
+  ["projects","Projektet","Krijo, ndrysho, aktivizo ose mbyll projektet.","▦"],
+  ["workers","Punëtorët","Llogaritë, ekipet dhe qasja e punëtorëve.","♙"],
+  ["positions","Pozicionet","Katalogu, njësitë dhe pozicionet aktive.","▣"],
+  ["finances","Kontratat dhe financat","Kontratat, çmimet, pagesat, shpenzimet dhe pagat.","€"],
+  ["reports","Raportet e punës","Kontrollo, mirato dhe kërko raportet ditore.","▤"],
+  ["priorities","Intervenimet","Detyrat, prioritetet dhe gjendja e intervenimeve.","!"],
+  ["installations","Instalimet","Menaxho porositë dhe instalimet.","⌂"],
+  ["materials","Materialet / Depoja","Gjendja dhe lëvizjet e materialeve.","▧"]
+ ];
+ v.innerHTML=shell("Qendra e kontrollit","Menaxho EVO-n nga një vend i vetëm. Zgjidh funksionin që dëshiron; nuk ke nevojë të hysh në pjesët teknike.",'<button type="button" id="controlRefresh">↻ Rifresko</button>')+
+ '<div class="grid cols-2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:14px 0">'+cards.map(c=>'<button type="button" class="card" data-control-page="'+c[0]+'" style="text-align:left;cursor:pointer;min-height:112px"><div style="font-size:22px;color:var(--accent)">'+c[3]+'</div><h3 style="margin:8px 0 4px">'+c[1]+'</h3><p class="small muted" style="margin:0">'+c[2]+'</p></button>').join("")+'</div>'+
+ '<section class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Historiku i ndryshimeve</h3><span class="small muted">Regjistrimet e fundit</span></div><div id="controlAudit" style="margin-top:12px"><p class="muted">Duke lexuar historikun...</p></div></section>'+
+ '<section class="card" style="margin-top:14px"><h3>Si funksionon kjo qendër?</h3><p class="muted">Këtu i gjen të gjitha menaxhimet kryesore. Ndryshimet ruhen në modulet ekzistuese të EVO-s. Historiku dhe autorizimet mbeten aktive; nuk krijohen kopje të dyfishta të të dhënave.</p></section>';
+ v.querySelectorAll("[data-control-page]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.controlPage)));
+ $("controlRefresh").onclick=()=>renderControlCenter();
+ const audit=$("controlAudit");
+ try{
+  const {data,error}=await db.from("evo_change_audit").select("id,table_name,record_id,operation,actor_id,changed_at").order("changed_at",{ascending:false}).limit(12);
+  if(error)throw error;
+  const logs=data||[];
+  if(!logs.length){audit.innerHTML='<p class="muted">Nuk ka ende ndryshime të regjistruara.</p>';return}
+  const actorIds=[...new Set(logs.map(x=>x.actor_id).filter(Boolean))];
+  let actors=[];
+  if(actorIds.length){const result=await db.from("profiles").select("id,full_name,email").in("id",actorIds);if(!result.error)actors=result.data||[]}
+  const actorById=new Map(actors.map(x=>[x.id,x.full_name||x.email||"Administrator"]));
+  audit.innerHTML='<div class="tablewrap"><table><thead><tr><th>Data</th><th>Veprimi</th><th>Moduli</th><th>Përdoruesi</th></tr></thead><tbody>'+logs.map(x=>'<tr><td>'+esc(new Date(x.changed_at).toLocaleString("sq-AL"))+'</td><td><span class="pill">'+esc(x.operation)+'</span></td><td>'+esc(x.table_name)+'</td><td>'+esc(actorById.get(x.actor_id)||"Sistem")+'</td></tr>').join("")+'</tbody></table></div>';
+ }catch(error){audit.innerHTML='<div class="notice error">Historiku nuk mund të lexohet. '+esc(error?.message||String(error))+'</div>'}
+}
 
 let gponExpansionRecords=[];
 async function renderProjectDailyReports(projectId,root){
