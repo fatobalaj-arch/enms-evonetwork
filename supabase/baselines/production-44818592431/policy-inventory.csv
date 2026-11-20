@@ -1,0 +1,112 @@
+schemaname,tablename,policyname,cmd,roles,qual,with_check
+public,evo_billing_entries,evo_billing_entries_admin_read,SELECT,{authenticated},private.is_admin(),
+public,evo_catalog_contract_mappings,evo_catalog_contract_mappings_admin_read,SELECT,{authenticated},is_admin(),
+public,evo_change_audit,evo_change_audit_admin_read,SELECT,{authenticated},private.is_admin(),
+public,evo_contract_default_history,evo_contract_history_admin_insert,INSERT,{authenticated},,( SELECT is_admin() AS is_admin)
+public,evo_contract_default_history,evo_contract_history_admin_read,SELECT,{authenticated},is_admin(),
+public,evo_contract_items,evo_contract_items_admin_all,ALL,{authenticated},private.is_admin(),private.is_admin()
+public,evo_contract_settings,evo_contract_settings_admin_manage,ALL,{authenticated},( SELECT private.is_admin() AS is_admin),( SELECT private.is_admin() AS is_admin)
+public,evo_contracts,evo_contracts_admin_all,ALL,{authenticated},private.is_admin(),private.is_admin()
+public,evo_gpon_expansion_records,evo_gpon_expansion_records_admin_delete,DELETE,{authenticated},( SELECT private.is_admin() AS is_admin),
+public,evo_gpon_expansion_records,evo_gpon_expansion_records_admin_insert,INSERT,{authenticated},,( SELECT private.is_admin() AS is_admin)
+public,evo_gpon_expansion_records,evo_gpon_expansion_records_admin_update,UPDATE,{authenticated},( SELECT private.is_admin() AS is_admin),( SELECT private.is_admin() AS is_admin)
+public,evo_gpon_expansion_records,evo_gpon_expansion_records_authenticated_read,SELECT,{authenticated},"(( SELECT private.is_admin() AS is_admin) OR (created_by = ( SELECT auth.uid() AS uid)) OR (EXISTS ( SELECT 1
+   FROM evo_gpon_reports r
+  WHERE ((r.project_id = evo_gpon_expansion_records.project_id) AND (r.submitted_by = ( SELECT auth.uid() AS uid))))))",
+public,evo_gpon_finalization_items,evo_gpon_finalization_items_read,SELECT,{authenticated},"(EXISTS ( SELECT 1
+   FROM evo_gpon_finalizations f
+  WHERE ((f.id = evo_gpon_finalization_items.finalization_id) AND ( SELECT private.is_admin() AS is_admin))))",
+public,evo_gpon_finalizations,evo_gpon_finalizations_read,SELECT,{authenticated},( SELECT private.is_admin() AS is_admin),
+public,evo_gpon_report_events,evo_gpon_report_events_insert,INSERT,{authenticated},,"((actor_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1
+   FROM evo_gpon_reports r
+  WHERE ((r.id = evo_gpon_report_events.report_id) AND (r.submitted_by = ( SELECT auth.uid() AS uid)) AND (r.status = 'submitted'::text)))))"
+public,evo_gpon_report_events,evo_gpon_report_events_read,SELECT,{authenticated},"(EXISTS ( SELECT 1
+   FROM evo_gpon_reports r
+  WHERE ((r.id = evo_gpon_report_events.report_id) AND (( SELECT private.is_admin() AS is_admin) OR (r.submitted_by = ( SELECT auth.uid() AS uid))))))",
+public,evo_gpon_report_items,evo_gpon_report_items_admin_update,UPDATE,{authenticated},( SELECT private.is_admin() AS is_admin),( SELECT private.is_admin() AS is_admin)
+public,evo_gpon_report_items,evo_gpon_report_items_read,SELECT,{authenticated},"(EXISTS ( SELECT 1
+   FROM evo_gpon_reports r
+  WHERE ((r.id = evo_gpon_report_items.report_id) AND (( SELECT private.is_admin() AS is_admin) OR (r.submitted_by = ( SELECT auth.uid() AS uid))))))",
+public,evo_gpon_report_items,evo_gpon_report_items_submit,INSERT,{authenticated},,"(EXISTS ( SELECT 1
+   FROM evo_gpon_reports r
+  WHERE ((r.id = evo_gpon_report_items.report_id) AND (r.submitted_by = ( SELECT auth.uid() AS uid)) AND (r.status = 'submitted'::text))))"
+public,evo_gpon_reports,evo_gpon_reports_admin_update,UPDATE,{authenticated},( SELECT private.is_admin() AS is_admin),( SELECT private.is_admin() AS is_admin)
+public,evo_gpon_reports,evo_gpon_reports_read,SELECT,{authenticated},(( SELECT private.is_admin() AS is_admin) OR (submitted_by = ( SELECT auth.uid() AS uid))),
+public,evo_gpon_reports,evo_gpon_reports_submit,INSERT,{authenticated},,((submitted_by = ( SELECT auth.uid() AS uid)) AND (status = 'submitted'::text))
+public,evo_installation_batches,evo_installation_batches_admin_read,SELECT,{authenticated},private.is_admin(),
+public,evo_installations,evo_installations_admin_read,SELECT,{authenticated},private.is_admin(),
+public,evo_intervention_expense_report_items,evo_intervention_expense_report_items_admin_read,SELECT,{authenticated},private.is_admin(),
+public,evo_intervention_expense_reports,evo_intervention_expense_reports_admin_read,SELECT,{authenticated},private.is_admin(),
+public,evo_intervention_finance,evo_intervention_finance_admin_all,ALL,{authenticated},( SELECT private.is_admin() AS is_admin),( SELECT private.is_admin() AS is_admin)
+public,evo_intervention_finance_items,evo_intervention_finance_items_admin_all,ALL,{authenticated},( SELECT private.is_admin() AS is_admin),( SELECT private.is_admin() AS is_admin)
+public,evo_material_movements,evo_material_movements_admin_insert,INSERT,{authenticated},,(( SELECT private.is_admin() AS is_admin) AND (created_by = ( SELECT auth.uid() AS uid)))
+public,evo_material_movements,evo_material_movements_admin_read,SELECT,{authenticated},( SELECT private.is_admin() AS is_admin),
+public,evo_materials,evo_materials_admin_insert,INSERT,{authenticated},,(( SELECT private.is_admin() AS is_admin) AND (created_by = ( SELECT auth.uid() AS uid)))
+public,evo_materials,evo_materials_admin_read,SELECT,{authenticated},( SELECT private.is_admin() AS is_admin),
+public,evo_materials,evo_materials_admin_update,UPDATE,{authenticated},( SELECT private.is_admin() AS is_admin),( SELECT private.is_admin() AS is_admin)
+public,evo_operating_expenses,evo_operating_expenses_admin_all,ALL,{authenticated},( SELECT private.is_admin() AS is_admin),( SELECT private.is_admin() AS is_admin)
+public,evo_priority_tasks,evo_priority_tasks_admin_read,SELECT,{authenticated},private.is_admin(),
+public,evo_project_closeout_mappings,evo_project_closeout_mappings_admin_all,ALL,{authenticated},private.is_admin(),private.is_admin()
+public,evo_project_finance,evo_project_finance_admin_all,ALL,{authenticated},private.is_admin(),private.is_admin()
+public,evo_project_payments,evo_project_payments_admin_all,ALL,{authenticated},private.is_admin(),private.is_admin()
+public,evo_project_text_report_items,evo_project_text_report_items_admin_all,ALL,{authenticated},( SELECT private.is_admin() AS is_admin),( SELECT private.is_admin() AS is_admin)
+public,evo_project_text_reports,evo_project_text_reports_admin_update,UPDATE,{authenticated},( SELECT private.is_admin() AS is_admin),( SELECT private.is_admin() AS is_admin)
+public,evo_project_text_reports,evo_project_text_reports_insert,INSERT,{authenticated},,"((worker_id = ( SELECT auth.uid() AS uid)) AND (status = 'submitted'::text) AND (EXISTS ( SELECT 1
+   FROM (projects p
+     JOIN profiles pr ON ((pr.id = ( SELECT auth.uid() AS uid))))
+  WHERE ((p.id = evo_project_text_reports.project_id) AND (p.status = 'active'::text) AND (pr.is_active IS TRUE)))))"
+public,evo_project_text_reports,evo_project_text_reports_read,SELECT,{authenticated},(( SELECT private.is_admin() AS is_admin) OR (worker_id = ( SELECT auth.uid() AS uid))),
+public,evo_worker_payroll,evo_worker_payroll_admin_all,ALL,{authenticated},( SELECT private.is_admin() AS is_admin),( SELECT private.is_admin() AS is_admin)
+public,lot4_ferizaj_catalog,lot4_catalog_admin_read,SELECT,{authenticated},( SELECT private.is_admin() AS is_admin),
+public,profiles,profiles_admin_update,UPDATE,{authenticated},( SELECT private.is_admin() AS is_admin),( SELECT private.is_admin() AS is_admin)
+public,profiles,profiles_select,SELECT,{authenticated},((id = ( SELECT auth.uid() AS uid)) OR ( SELECT private.is_admin() AS is_admin)),
+public,project_position_prices,project_position_prices_admin_only,ALL,{authenticated},( SELECT private.is_admin() AS is_admin),( SELECT private.is_admin() AS is_admin)
+public,project_positions,project_positions_admin_delete,DELETE,{authenticated},( SELECT private.is_admin() AS is_admin),
+public,project_positions,project_positions_admin_insert,INSERT,{authenticated},,( SELECT private.is_admin() AS is_admin)
+public,project_positions,project_positions_admin_update,UPDATE,{authenticated},( SELECT private.is_admin() AS is_admin),( SELECT private.is_admin() AS is_admin)
+public,project_positions,project_positions_read,SELECT,{authenticated},"((is_active AND (EXISTS ( SELECT 1
+   FROM projects p
+  WHERE ((p.id = project_positions.project_id) AND (p.status = 'active'::text))))) OR ( SELECT private.is_admin() AS is_admin))",
+public,project_work_entries,project_work_entries_admin_delete,DELETE,{authenticated},( SELECT private.is_admin() AS is_admin),
+public,project_work_entries,project_work_entries_admin_update,UPDATE,{authenticated},( SELECT private.is_admin() AS is_admin),( SELECT private.is_admin() AS is_admin)
+public,project_work_entries,project_work_entries_insert,INSERT,{authenticated},,"(( SELECT private.is_admin() AS is_admin) OR ((worker_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1
+   FROM (projects p
+     JOIN project_positions pp ON ((pp.project_id = p.id)))
+  WHERE ((p.id = project_work_entries.project_id) AND (p.status = 'active'::text) AND (pp.id = project_work_entries.project_position_id) AND (pp.is_active = true)))) AND (EXISTS ( SELECT 1
+   FROM profiles pr
+  WHERE ((pr.id = ( SELECT auth.uid() AS uid)) AND (pr.is_active IS TRUE))))))"
+public,project_work_entries,project_work_entries_read,SELECT,{authenticated},"(( SELECT private.is_admin() AS is_admin) OR ((worker_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1
+   FROM profiles pr
+  WHERE ((pr.id = ( SELECT auth.uid() AS uid)) AND (pr.role = 'worker'::text) AND (pr.is_active IS TRUE))))))",
+public,projects,projects_admin_delete,DELETE,{authenticated},( SELECT private.is_admin() AS is_admin),
+public,projects,projects_admin_insert,INSERT,{authenticated},,( SELECT private.is_admin() AS is_admin)
+public,projects,projects_admin_update,UPDATE,{authenticated},( SELECT private.is_admin() AS is_admin),( SELECT private.is_admin() AS is_admin)
+public,projects,projects_read,SELECT,{authenticated},((status = 'active'::text) OR ( SELECT private.is_admin() AS is_admin)),
+public,work_position_prices,work_position_prices_admin_read,SELECT,{authenticated},private.is_admin(),
+public,work_positions,positions_admin_delete,DELETE,{authenticated},( SELECT private.is_admin() AS is_admin),
+public,work_positions,positions_admin_insert,INSERT,{authenticated},,( SELECT private.is_admin() AS is_admin)
+public,work_positions,positions_admin_update,UPDATE,{authenticated},( SELECT private.is_admin() AS is_admin),( SELECT private.is_admin() AS is_admin)
+public,work_positions,positions_read,SELECT,{authenticated},((is_active IS TRUE) OR ( SELECT private.is_admin() AS is_admin)),
+public,work_report_items,report_items_delete,DELETE,{authenticated},"(( SELECT private.is_admin() AS is_admin) OR (EXISTS ( SELECT 1
+   FROM work_reports r
+  WHERE ((r.id = work_report_items.report_id) AND (r.worker_id = ( SELECT auth.uid() AS uid)) AND (r.status = 'pending'::text)))))",
+public,work_report_items,report_items_insert,INSERT,{authenticated},,"(( SELECT private.is_admin() AS is_admin) OR (EXISTS ( SELECT 1
+   FROM work_reports r
+  WHERE ((r.id = work_report_items.report_id) AND (r.worker_id = ( SELECT auth.uid() AS uid)) AND (r.status = 'pending'::text)))))"
+public,work_report_items,report_items_read,SELECT,{authenticated},"(( SELECT private.is_admin() AS is_admin) OR (EXISTS ( SELECT 1
+   FROM work_reports r
+  WHERE ((r.id = work_report_items.report_id) AND (r.worker_id = ( SELECT auth.uid() AS uid))))))",
+public,work_report_items,report_items_update,UPDATE,{authenticated},"(( SELECT private.is_admin() AS is_admin) OR (EXISTS ( SELECT 1
+   FROM work_reports r
+  WHERE ((r.id = work_report_items.report_id) AND (r.worker_id = ( SELECT auth.uid() AS uid)) AND (r.status = 'pending'::text)))))","(( SELECT private.is_admin() AS is_admin) OR (EXISTS ( SELECT 1
+   FROM work_reports r
+  WHERE ((r.id = work_report_items.report_id) AND (r.worker_id = ( SELECT auth.uid() AS uid)) AND (r.status = 'pending'::text)))))"
+public,work_reports,reports_delete,DELETE,{authenticated},( SELECT private.is_admin() AS is_admin),
+public,work_reports,reports_insert,INSERT,{authenticated},,"((worker_id = ( SELECT auth.uid() AS uid)) AND (status = 'pending'::text) AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.is_active IS TRUE)))))"
+public,work_reports,reports_read,SELECT,{authenticated},(( SELECT private.is_admin() AS is_admin) OR (worker_id = ( SELECT auth.uid() AS uid))),
+public,work_reports,reports_update,UPDATE,{authenticated},(( SELECT private.is_admin() AS is_admin) OR ((worker_id = ( SELECT auth.uid() AS uid)) AND (status = 'pending'::text))),(( SELECT private.is_admin() AS is_admin) OR ((worker_id = ( SELECT auth.uid() AS uid)) AND (status = 'pending'::text)))
+public,work_reports_archive,work_reports_archive_admin_delete,DELETE,{authenticated},private.is_admin(),
+public,work_reports_archive,work_reports_archive_admin_insert,INSERT,{authenticated},,private.is_admin()
+public,work_reports_archive,work_reports_archive_admin_read,SELECT,{authenticated},private.is_admin(),
