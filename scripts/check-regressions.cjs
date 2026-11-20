@@ -161,11 +161,11 @@ assert.match(controlCenter, /data-control-page/,
   "control center module shortcuts must be interactive");
 assert.match(app, /async function runAdminCommand\(raw\)/,
   "the administrator control center must accept text commands");
-assert.match(app, /createProject=input\\.match/,
+assert.match(app, /createProject=input\.match/,
   "the text assistant must support opening a prefilled project form");
-assert.match(app, /createWorker=input\\.match/,
+assert.match(app, /createWorker=input\.match/,
   "the text assistant must support opening a prefilled worker form");
-assert.match(app, /createPosition=input\\.match/,
+assert.match(app, /createPosition=input\.match/,
   "the text assistant must support opening a prefilled position form");
 assert.match(app, /Asgjë nuk u ruajt ende/,
   "text commands must not silently persist changes before administrator confirmation");
