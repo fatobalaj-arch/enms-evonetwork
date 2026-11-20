@@ -121,6 +121,9 @@ grant select on public.evo_admin_work_reports to authenticated;
 revoke select on table public.evo_gpon_report_items from anon, authenticated, public;
 revoke select (unit_price, approved_unit_price, contract_item_id)
   on table public.evo_gpon_report_items from anon, authenticated, public;
+revoke insert (unit_price, approved_unit_price, contract_item_id),
+  update (unit_price, approved_unit_price, contract_item_id)
+  on table public.evo_gpon_report_items from anon, authenticated, public;
 grant select (
   id,
   report_id,
@@ -158,6 +161,8 @@ grant select (
 -- Daily report totals are not visible to workers. Admins read them through the checked view.
 revoke select on table public.work_reports from anon, authenticated, public;
 revoke select (calculated_total)
+  on table public.work_reports from anon, authenticated, public;
+revoke insert (calculated_total), update (calculated_total)
   on table public.work_reports from anon, authenticated, public;
 grant select (
   id,
