@@ -23,6 +23,7 @@ CREATE INDEX evo_worker_payroll_allocations_project_idx
   ON public.evo_worker_payroll_allocations(project_id);
 
 ALTER TABLE public.evo_worker_payroll_allocations ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.evo_worker_payroll_allocations TO authenticated;
 
 CREATE POLICY evo_worker_payroll_allocations_admin_all
   ON public.evo_worker_payroll_allocations
@@ -80,6 +81,8 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.evo_guard_payroll_allocation_total() FROM PUBLIC, anon, authenticated;
 
 CREATE TRIGGER evo_worker_payroll_allocation_total_guard
   BEFORE INSERT OR UPDATE ON public.evo_worker_payroll_allocations
