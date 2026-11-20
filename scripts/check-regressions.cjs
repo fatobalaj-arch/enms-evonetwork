@@ -226,9 +226,9 @@ assert.match(teamPlanningApi, /role!=="admin"/,
   "team planning API must reject non-admin users");
 assert.match(teamPlanningApi, /evo_save_daily_team_assignment/,
   "daily assignments must use the atomic database function");
-assert.match(teamPlanningMigration, /UNIQUE\(worker_id,work_date\)/,
+assert.match(teamPlanningMigration, /UNIQUE\(worker_id,\s*work_date\)/,
   "a worker must not be assigned to two teams on the same day");
-assert.match(teamPlanningMigration, /UNIQUE\(vehicle_id,work_date\)/,
+assert.match(teamPlanningMigration, /UNIQUE\(vehicle_id,\s*work_date\)/,
   "a vehicle must not be assigned to two teams on the same day");
 assert.match(teamPlanningMigration, /REVOKE ALL ON public\.evo_teams/,
   "team planning tables must not be directly exposed to client roles");
