@@ -49,23 +49,20 @@ Use the contract assigned to each project as the single source of contractual pr
 Implement and test on this feature branch and a non-production environment first. Do not deploy or change production UI until all module tests and reconciliation pass. Database migrations must be versioned in the repository before production rollout.
 
 
-## Installation billing rule — confirmed by director (2026-11-18)
-For every installation that transitions to `completed`, the billing engine must always post both contract items:
-- Item `42.0`: 1 `konsumator` × 21.00 EUR.
-- Item `43.0`: 1 `konsumator` × 18.90 EUR.
-- Fixed total: **39.90 EUR per completed client installation**.
-- Item `44.0` / drop cable is excluded from this installation billing rule. The company purchases drop cable itself; related stock/depot handling is recorded separately and is not charged again here.
-- Do not add drop cable as an extra billable item. Do not bill either 42.0 or 43.0 more than once for the same installation.
-- If an installation is reopened, its posted billing lines must be voided; if it is completed again, reactivate the same source lines without duplicating them. Keep the original price snapshot.
+## Installation billing rule — latest director instruction (2026-11-20)
+For every installation that transitions to `completed`, the billing engine posts exactly one combined line:
+- Source contract positions: `42.0` + `43.0`.
+- Combined tariff: **39.50 EUR per completed client installation**.
+- Ledger key: `42.0+43.0`; quantity is exactly 1 per installation.
+- Drop cable / item `44.0` is excluded and must not be charged again.
+- Reopening an installation voids its posted ledger line; completing it again reactivates the same idempotent line, without a duplicate.
+- The historical 39.90 EUR value and two-line posting described in the earlier 2026-11-18 draft are superseded by this 2026-11-20 instruction. Do not use 39.90 EUR in new calculations.
 
 ## Staged implementation (feature branch only)
-- Added migration `supabase/migrations/20261118090000_installation_billing_42_43.sql`.
-- It creates an idempotent central ledger `evo_billing_entries`, protected by RLS with admin-only reads and no direct worker access.
-- It adds an after-status-change trigger on `evo_installations`: completion resolves project → contract → items 42.0 and 43.0, snapshots both prices, and posts exactly two lines; reopening voids the lines.
-- The migration backfills already-completed installations once, with conflict protection.
-- Live read-only verification before rollout: the `instalimet` project has 6 completed installations and its assigned contract has both required items with unit `konsumator`. The database schema migration has **not** been applied to production.
-- Still required before production: test in a non-production database; verify close/reopen/reclose, idempotency, snapshot retention, admin-only visibility; then integrate the central ledger with project and director financial reports. No Vercel deployment has been made.
-
+- Migration `supabase/migrations/20261120124000_combine_installation_positions_42_43_tariff_3950.sql` updates the combined contract tariff to 39.50 EUR and replaces prior posted 42.0/43.0 lines with one combined line per installation, retaining old entries as void for audit.
+- The live database has an active `trg_evo_sync_installation_billing` trigger on insert/update of `evo_installations`.
+- Read-only verification on 2026-11-20: 7 posted installation entries total EUR 276.50; 14 historical entries are void; 0 completed installations are missing a posted combined entry; 0 posted installation entries have an amount other than EUR 39.50.
+- The billing ledger is admin-only for reads; service role performs trigger writes. Do not expose it to worker accounts.
 
 ## Director finance overview integration (staged)
 - Updated `assets/app.js` finance overview to read posted `evo_billing_entries` and include installation billing totals in the director-wide recognized realization.
