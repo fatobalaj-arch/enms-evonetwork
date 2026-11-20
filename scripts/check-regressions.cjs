@@ -232,6 +232,12 @@ assert.match(app, /page==="teams"/,
   "team planning must be reachable as a page");
 assert.match(indexHtml, /data-page="teams"/,
   "team planning must be present in admin navigation");
+assert.match(teamPlanningApi, /action==="my_assignment"/,
+  "workers must be able to retrieve their own daily team assignment");
+assert.match(teamPlanningApi, /eq\("worker_id",userData\.user\.id\)/,
+  "worker assignment lookup must be scoped to the authenticated user ID");
+assert.match(app, /function dashboardTeamAssignmentHtml\(\)/,
+  "the worker dashboard must display the daily team assignment");
 assert.match(teamPlanningApi, /role!=="admin"/,
   "team planning API must reject non-admin users");
 assert.match(teamAssignmentFunction, /SECURITY DEFINER/,
