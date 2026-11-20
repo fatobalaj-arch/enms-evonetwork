@@ -145,3 +145,20 @@ assert.match(workerManagementApi, /profile\.role!=="admin"/,
   "worker account administration must remain restricted to an active administrator");
 
 console.log("PASS API authorization regression guards (JWT, active profiles, role separation, intervention ownership, atomic completion).");
+
+
+const controlCenter = section(app, "async function renderAdminControlCenter()", "async function render(){");
+assert.match(app, /control:"Qendra e kontrollit EVO"/,
+  "the administrator control center must have a stable page title and route");
+assert.match(controlCenter, /if\(!admin\(\)\)/,
+  "the control center must independently enforce administrator-only access");
+for (const page of ["projects","finances","positions","workers","materials","priorities","installations","reports"]) {
+  assert.ok(controlCenter.includes('"'+page+'"'), "control center must link to the existing "+page+" module");
+}
+assert.match(controlCenter, /from\("evo_change_audit"\)\.select\("id,table_name,record_id,operation,actor_id,changed_at"\)/,
+  "the control center must read the existing audit log without modifying it");
+assert.match(controlCenter, /data-control-page/,
+  "control center module shortcuts must be interactive");
+assert.match(read("index.html"), /data-page="control"[^>]*>[\s\S]*?Qendra e kontrollit EVO/,
+  "the control center must be available in the administrator navigation");
+console.log("PASS administrator control center guards (admin-only, existing modules, read-only audit history, navigation).");
