@@ -49,7 +49,7 @@ This comparison identifies source-control drift; it does **not** prove that ever
 - A successful backup run and a tested restore were **not verified** during this audit. Until a restore test succeeds, do not describe the setup as a fully tested disaster-recovery plan.
 - Push reminder data currently has 9 subscriptions, 13 recorded runs, and 3 deliveries.
 
-## Follow-up worker financial-privacy finding — migration pending
+## Follow-up worker financial-privacy finding — partially mitigated
 
 A deeper authenticated-worker test after the initial report-item fix found additional direct-table exposure paths:
 
@@ -57,11 +57,18 @@ A deeper authenticated-worker test after the initial report-item fix found addit
 - The same worker scope could read one own daily-report row with `calculated_total`.
 - The worker role also had SELECT privileges on project-work price snapshots. There were no worker-owned project-work rows at the time of this check, but future rows would have been readable.
 
-This confirms a technical access path, not that any worker actually viewed or misused the values.
+This confirms technical access paths, not that any worker actually viewed or misused the values.
 
-A consolidated migration, `20261120213200_restrict_worker_price_column_reads.sql`, and frontend changes are prepared in the open worker-privacy PR. The migration revokes direct financial-column access and routes administrator reads through checked SECURITY DEFINER views, while preserving worker-safe quantity/description views and the GPON API response shape. It also blocks worker writes to GPON price fields and daily report totals.
+**GPON hotfix applied to production:** migration `20261120213151_restrict_gpon_item_worker_price_access.sql` is recorded in Supabase migration history. Verification after application confirms:
+- Authenticated workers cannot SELECT `unit_price`, `approved_unit_price`, or `contract_item_id` from `evo_gpon_report_items`.
+- Workers cannot INSERT or UPDATE those GPON financial columns.
+- The worker-safe GPON view still returns the worker's 6 report-item rows with quantities/descriptions.
+- The checked admin GPON view still returns all 75 items, including 61 priced items.
+- A non-admin attempt to query the admin GPON view is rejected with `42501`.
 
-**The migration has not been applied to production.** The frontend must first be deployed because the currently deployed admin screens still read some of these base tables directly. Vercel temporarily refused new deployments after the daily deployment quota was reached. Keep the PR unmerged and do not apply the migration until a successful preview/production build confirms the updated admin screens work.
+**Remaining exposure:** worker access to `work_reports.calculated_total` and project-work price snapshots is still technically possible. The consolidated migration `20261120213200_restrict_worker_price_column_reads.sql` is prepared in this PR to close those paths, replace the other admin financial views with checked SECURITY DEFINER functions, and preserve safe worker reads. It also keeps intervention expenses separate from realized revenue.
+
+**The consolidated migration has not been applied.** The current production frontend still reads some `work_reports` and `project_work_entries` base tables directly. Deploy the updated frontend first, verify the admin screens, then apply the consolidated migration. Vercel temporarily refused new preview deployments after the daily deployment quota was reached, so the remaining migration and production release are on hold until a successful preview build is available.
 
 ## Test status and next work
 
