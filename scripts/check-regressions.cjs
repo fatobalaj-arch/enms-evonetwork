@@ -52,7 +52,7 @@ assert.match(installationBilling, /'42\.0\+43\.0'/,
   "billing must emit one combined 42.0 + 43.0 line per installation");
 assert.match(installationBilling, /quantity,\s*unit_price_snapshot[\s\S]*?1,\s*39\.50/i,
   "one completed installation must be billed once at €39.50");
-assert.match(installationBilling, /source_line_key in \\('42\\.0','43\\.0'\\)/,
+assert.ok(installationBilling.includes("source_line_key in ('42.0','43.0')"),
   "both previous contract line keys must be recognized for historical voiding");
 assert.match(installationBilling, /update public\\.evo_billing_entries\\s+set billing_status = 'void'/,
   "old two-line installation postings must be voided and retained for audit");
