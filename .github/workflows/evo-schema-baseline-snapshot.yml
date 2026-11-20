@@ -74,7 +74,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/baseline/schema.sql" "$migration_file"
           baseline_version="$(basename "$migration_file" | cut -d_ -f1)"
           privacy_version="$(python3 -c 'import datetime,sys; d=datetime.datetime.strptime(sys.argv[1], "%Y%m%d%H%M%S"); print((d+datetime.timedelta(seconds=1)).strftime("%Y%m%d%H%M%S"))' "$baseline_version")"
-          cp "$GITHUB_WORKSPACE/supabase/migrations/20261120211900_restrict_worker_price_column_reads.sql" "supabase/migrations/$privacy_version\_restrict_worker_price_column_reads.sql"
+          cp "$GITHUB_WORKSPACE/supabase/migrations/20261120211900_restrict_worker_price_column_reads.sql" "supabase/migrations/$privacy_version"_restrict_worker_price_column_reads.sql
           supabase start
           supabase db reset --local
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
