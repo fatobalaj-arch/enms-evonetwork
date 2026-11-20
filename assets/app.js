@@ -818,7 +818,7 @@ async function renderProjectKolaudim(root,eur){
     db.from("project_positions").select("id,name,unit,code,qualification_position_id").in("project_id",projectIds),
     db.from("evo_project_closeout_mappings").select("*").eq("project_id",projectId),
     db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle(),
-    db.from("evo_priority_tasks").select("id").eq("project_id",projectId),
+    db.from("evo_priority_tasks").select("id,is_active").eq("project_id",projectId),
     db.from("evo_intervention_finance").select("id,priority_task_id"),
     db.from("evo_intervention_finance_items").select("id,intervention_finance_id,position_id,quantity,unit,unit_price,line_total")
    ]);
@@ -829,7 +829,7 @@ async function renderProjectKolaudim(root,eur){
 
    const gponItems=(gi.data||[]).filter(x=>gponIds.has(x.report_id));
    const projectEntries=pwe.data||[],projectPositionMap=new Map((ppos.data||[]).map(x=>[x.id,x]));
-   const projectTaskIds=new Set((taskRows.data||[]).map(x=>x.id));
+   const projectTaskIds=new Set((taskRows.data||[]).filter(x=>x.is_active===false).map(x=>x.id));
    const projectInterventionFinanceIds=new Set((interventionFinanceRows.data||[]).filter(x=>projectTaskIds.has(x.priority_task_id)).map(x=>x.id));
    const interventionFinanceItems=(interventionItemRows.data||[]).filter(x=>projectInterventionFinanceIds.has(x.intervention_finance_id));
    const linkedSourceIds=new Set([...gponItems.map(x=>x.source_report_item_id),...projectEntries.map(x=>x.source_report_item_id)].filter(Boolean));
