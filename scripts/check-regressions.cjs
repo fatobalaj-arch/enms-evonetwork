@@ -171,7 +171,7 @@ assert.match(installationCatalogGuard, /set is_active\s*=\s*false/i,
 console.log("PASS combined installation catalog guard (43.0 remains historical contract data and cannot be billed as a separate new work-report line).");
 
 const projectCloseout = section(app, 'const projectSelect=$("kolaudProject")', "async function renderFinanceManagement");
-assert.match(projectCloseout, /source_intervention_task_id",\\s*null/,
+assert.match(projectCloseout, /source_intervention_task_id",\s*null/,
   "intervention archive work reports must not be counted again as ordinary approved reports in closeout");
 assert.match(projectCloseout, /evo_intervention_finance_items/,
   "project closeout must load priced intervention finance line items");
