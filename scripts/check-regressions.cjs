@@ -7,6 +7,10 @@ const assert = require("node:assert/strict");
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const app = read("assets/app.js");
+const indexHtml = read("index.html");
+const teamPlanningApi = read("api/team-planning.js");
+const teamPlanningMigration = read("supabase/migrations/20261120200000_evo_daily_team_vehicle_planning.sql");
+
 const migration = read("supabase/migrations/20261120121504_intervention_archive_and_fdb_piece_tariff.sql");
 const reconcile = read("supabase/migrations/20261120121558_reconcile_historical_fdb_intervention_position.sql");
 
