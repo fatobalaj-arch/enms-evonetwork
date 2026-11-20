@@ -168,3 +168,19 @@ Verifikimi pas migrimit:
 - Shtohen regression guards për tarifën, bashkimin, backfill-in dhe parandalimin e faturimit të dyfishtë.
 
 Pozicioni 43.0 mbetet në katalogun e kontratës si përshkrim origjinal; nuk përdoret më si rresht i dytë faturimi për instalimin e plotë.
+
+
+## Status i ri i verifikimit – 20.11.2026
+
+### Të integruara
+- Migrimi `20261120170608_secure_legacy_intervention_events_service_role_only.sql` është aplikuar në Supabase dhe është ruajtur në Git. Tabela e eventeve të vjetra të intervenimeve tani është vetëm për `service_role`; u hoq leximi i gjerë për çdo përdorues të autentikuar.
+- Verifikimi i databazës: 13 tabela të dizajnuara për përdorim vetëm nga `service_role` kanë 0 privilegje direkte për `anon`/`authenticated`.
+- Quality gate `evo-quality-gate.yml` ekzekuton testet e regresionit nga `scripts/check-regressions.cjs`.
+- Për commit-in `df6c55474d9440c2530f0f4f681351d93317df56`: EVO quality gate SUCCESS, ENMS quality gates SUCCESS, Vercel Production READY.
+- Kontrolli i runtime errors për 24 orët e fundit nuk ktheu gabime.
+
+### Gjetje / veprime që mbeten
+- Supabase Security Advisor vazhdon të raportojë `auth_leaked_password_protection` WARN. Aktivizohet nga pronari në Supabase Dashboard → Authentication → Settings → Password Security → Leaked password protection. Ky konfigurim nuk mund të ndryshohet nga SQL migration.
+- GitHub `main` është `protected=false`. Duhet branch protection me required status checks për `EVO quality gate` dhe `ENMS quality gates`. Lidhja aktuale nuk ka leje administrative për këtë konfigurim.
+- Testimi real me dy llogari të ndara (admin dhe worker) në telefon nuk është kryer nga kjo seancë.
+- CI është filtër regresioni; pa branch protection, një push direkt në `main` mund të nisë deployment pavarësisht rezultatit të workflow. Mos e quaj publikimin të bllokuar automatikisht derisa required checks të jenë konfiguruar.
