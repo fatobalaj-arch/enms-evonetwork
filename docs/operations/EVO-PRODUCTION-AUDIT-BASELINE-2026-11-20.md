@@ -59,7 +59,7 @@ A deeper authenticated-worker test after the initial report-item fix found addit
 
 This confirms a technical access path, not that any worker actually viewed or misused the values.
 
-A consolidated migration, `20261120211900_restrict_worker_price_column_reads.sql`, and frontend changes are prepared in the open worker-privacy PR. The migration revokes direct financial-column access and routes administrator reads through checked SECURITY DEFINER views, while preserving worker-safe quantity/description views and the GPON API response shape. It also blocks worker writes to GPON price fields and daily report totals.
+A consolidated migration, `20261120213200_restrict_worker_price_column_reads.sql`, and frontend changes are prepared in the open worker-privacy PR. The migration revokes direct financial-column access and routes administrator reads through checked SECURITY DEFINER views, while preserving worker-safe quantity/description views and the GPON API response shape. It also blocks worker writes to GPON price fields and daily report totals.
 
 **The migration has not been applied to production.** The frontend must first be deployed because the currently deployed admin screens still read some of these base tables directly. Vercel temporarily refused new deployments after the daily deployment quota was reached. Keep the PR unmerged and do not apply the migration until a successful preview/production build confirms the updated admin screens work.
 
