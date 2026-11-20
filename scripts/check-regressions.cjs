@@ -82,6 +82,10 @@ assert.match(financeManagement, /evo_worker_payroll_allocations/,
   "admin finance must load payroll allocations for project-level cost accounting");
 assert.match(financeManagement, /project_id:String\(fd.get\("project_id"\)\|\|""\)\|\|null/,
   "operating expenses must support an optional project assignment");
+assert.match(financeManagement, /data-expense-save/,
+  "admins must be able to assign existing historical operating expenses to projects");
+assert.match(financeManagement, /payroll\.flatMap\(p=>\(payrollAllocationsById/,
+  "admins must be able to review and remove payroll allocations from historical payroll periods");
 assert.match(financeManagement, /payrollAllocationForm/,
   "admin finance must expose a payroll-to-project allocation form");
 assert.match(financeManagement, /knownContribution/,
