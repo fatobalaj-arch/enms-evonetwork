@@ -159,6 +159,19 @@ assert.match(controlCenter, /from\("evo_change_audit"\)\.select\("id,table_name,
   "the control center must read the existing audit log without modifying it");
 assert.match(controlCenter, /data-control-page/,
   "control center module shortcuts must be interactive");
+assert.match(app, /async function runAdminCommand\(raw\)/,
+  "the administrator control center must accept text commands");
+assert.match(app, /krijo projekt:/,
+  "the text assistant must support opening a prefilled project form");
+assert.match(app, /shto punetor:/,
+  "the text assistant must support opening a prefilled worker form");
+assert.match(app, /shto pozicion:/,
+  "the text assistant must support opening a prefilled position form");
+assert.match(app, /Asgjë nuk u ruajt ende/,
+  "text commands must not silently persist changes before administrator confirmation");
+assert.match(app, /if\(!admin\(\)\)return \{ok:false,message:/,
+  "text command execution must independently enforce administrator access");
+
 assert.match(read("index.html"), /data-page="control"[^>]*>[\s\S]*?Qendra e kontrollit EVO/,
   "the control center must be available in the administrator navigation");
 console.log("PASS administrator control center guards (admin-only, existing modules, read-only audit history, navigation).");
