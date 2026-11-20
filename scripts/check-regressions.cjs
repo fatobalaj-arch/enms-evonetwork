@@ -24,7 +24,7 @@ assert.match(dailyReports, /is\("source_intervention_task_id",\s*null\)/,
 
 assert.match(dailyReports, /contract_item_id/,
   "project report totals must distinguish official contract positions from legacy material prices");
-assert.match(dailyReports, /financeApprovedItems\\.reduce/,
+assert.match(dailyReports, /financeApprovedItems\.reduce/,
   "project report totals must be calculated only from approved contract-linked items");
 assert.match(dailyReports, /isMaterialEvidenceOnlyWorkItem/,
   "legacy material evidence must not be counted as contract realization");
