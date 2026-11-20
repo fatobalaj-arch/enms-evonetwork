@@ -37,7 +37,7 @@ This comparison identifies source-control drift; it does **not** prove that ever
 - The report-item access issue has been corrected:
   - `authenticated` can read only safe report-item columns from `work_report_items` under the existing RLS rules.
   - `unit_price` and `contract_item_id` are not selectable directly by workers.
-  - The admin-only `evo_admin_work_report_items` view is security-barrier enabled, owner-executed, guarded by `private.is_admin()`, and now includes `contract_item_id`.
+  - The admin-only `evo_admin_work_report_items` view is security-barrier enabled and security-invoker enabled. It delegates to `private.evo_admin_list_work_report_items()`, a SECURITY DEFINER function that checks `private.is_admin()` and raises `42501` for non-admins. Authenticated admins have view SELECT and function EXECUTE; anon does not. The view exposes `contract_item_id` to the guarded admin path.
   - Verification: worker role has no privilege to read price or contract-link columns; the admin view returns 18 report-item rows, including 12 contract-linked rows.
 - The 62 unused-index advisor findings are informational. Do not drop indexes solely because the database is still small or an index has not yet been used.
 
