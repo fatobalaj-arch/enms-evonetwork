@@ -1,0 +1,87 @@
+name: EVO one-time production schema baseline snapshot
+
+on:
+  push:
+    branches:
+      - ops/schema-baseline-snapshot-20261120
+
+permissions:
+  contents: read
+
+jobs:
+  schema-snapshot:
+    name: Export production schema and migration inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Verify database secret
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::SUPABASE_DB_PASSWORD is missing."; exit 1; }
+
+      - name: Build secure production database URL
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_ENV"
+          import os
+          from urllib.parse import quote
+          password = os.environ["SUPABASE_DB_PASSWORD"]
+          user = quote("postgres.nuuwdhqifawprtdcghkz", safe="")
+          secret = quote(password, safe="")
+          print("BACKUP_DB_URL=postgresql://" + user + ":" + secret + "@aws-1-eu-central-1.pooler.supabase.com:5432/postgres")
+          PY
+
+      - name: Export schema and roles only
+        run: |
+          set -euo pipefail
+          mkdir -p baseline
+          supabase db dump --db-url "$BACKUP_DB_URL" -f baseline/schema.sql
+          supabase db dump --db-url "$BACKUP_DB_URL" -f baseline/roles.sql --role-only
+          test -s baseline/schema.sql
+          test -s baseline/roles.sql
+
+      - name: Export migration history and security inventory
+        run: |
+          set -euo pipefail
+          psql "$BACKUP_DB_URL" -v ON_ERROR_STOP=1 -c "COPY (SELECT version, name FROM supabase_migrations.schema_migrations ORDER BY version) TO STDOUT WITH CSV HEADER" > baseline/migration-history.csv
+          psql "$BACKUP_DB_URL" -v ON_ERROR_STOP=1 -c "COPY (SELECT n.nspname AS schema_name, c.relname AS object_name, c.relkind, c.relrowsecurity AS rls_enabled, c.relforcerowsecurity AS force_rls, coalesce(array_to_string(c.reloptions, ','), '') AS reloptions FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','private','storage') AND c.relkind IN ('r','v','m','f') ORDER BY n.nspname,c.relname) TO STDOUT WITH CSV HEADER" > baseline/object-inventory.csv
+          psql "$BACKUP_DB_URL" -v ON_ERROR_STOP=1 -c "COPY (SELECT schemaname, tablename, policyname, cmd, roles, qual, with_check FROM pg_policies WHERE schemaname IN ('public','private','storage') ORDER BY schemaname,tablename,policyname) TO STDOUT WITH CSV HEADER" > baseline/policy-inventory.csv
+          psql "$BACKUP_DB_URL" -v ON_ERROR_STOP=1 -c "COPY (SELECT n.nspname AS schema_name, p.proname AS function_name, pg_get_function_identity_arguments(p.oid) AS arguments, p.prosecdef AS security_definer, coalesce(array_to_string(p.proconfig, ','), '') AS settings FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname IN ('public','private') ORDER BY n.nspname,p.proname) TO STDOUT WITH CSV HEADER" > baseline/function-inventory.csv
+          test -s baseline/migration-history.csv
+          test -s baseline/object-inventory.csv
+          test -s baseline/policy-inventory.csv
+          test -s baseline/function-inventory.csv
+
+      - name: Add checksums and package
+        run: |
+          set -euo pipefail
+          (cd baseline && sha256sum *.sql *.csv > SHA256SUMS)
+          tar -czf evo-production-schema-baseline.tar.gz -C baseline .
+          sha256sum evo-production-schema-baseline.tar.gz > evo-production-schema-baseline.sha256
+
+      - name: Upload schema baseline artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: evo-production-schema-baseline-${{ github.run_id }}
+          path: |
+            evo-production-schema-baseline.tar.gz
+            evo-production-schema-baseline.sha256
+          if-no-files-found: error
+          retention-days: 30
