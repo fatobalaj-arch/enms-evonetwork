@@ -145,3 +145,15 @@ assert.match(workerManagementApi, /profile\.role!=="admin"/,
   "worker account administration must remain restricted to an active administrator");
 
 console.log("PASS API authorization regression guards (JWT, active profiles, role separation, intervention ownership, atomic completion).");
+
+const installationCatalogGuard = read("supabase/migrations/20261120224000_hide_separate_installation_component_from_work_report_catalog.sql");
+assert.match(installationCatalogGuard, /lc\.code\s*=\s*'43'/,
+  "the standalone 43.0 installation component must be identified by the official catalog code");
+assert.match(installationCatalogGuard, /lc\.category\s*=\s*'Punët ndërtimore dhe profesionale'/,
+  "only the official construction/professional catalog item may be deactivated");
+assert.match(installationCatalogGuard, /from public\.work_report_items[\s\S]*?raise exception/,
+  "historical use of position 43.0 must stop the migration instead of altering existing reports");
+assert.match(installationCatalogGuard, /set is_active\s*=\s*false/i,
+  "the standalone 43.0 option must be hidden from new work reports without deleting history");
+console.log("PASS combined installation catalog guard (43.0 remains historical contract data and cannot be billed as a separate new work-report line).");
+
