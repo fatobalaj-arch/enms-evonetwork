@@ -1,4 +1,4 @@
-name: ENMS syntax guard
+name: ENMS quality gates
 
 on:
   pull_request:
@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 jobs:
-  syntax:
-    name: Validate API and browser JavaScript
+  quality:
+    name: JavaScript syntax and EVO regression guards
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -19,6 +19,8 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - name: Check JavaScript syntax
+          node-version: 22
+      - name: Check JavaScript syntax and local references
         run: node scripts/check-syntax.cjs
+      - name: Check EVO regression invariants
+        run: node scripts/check-regressions.cjs
