@@ -44,3 +44,18 @@ assert.match(reconcile, /where fi\.intervention_finance_id=v_finance_id[\s\S]*?a
   "historical FDB reconciliation must verify the official contract-priced position before moving the line");
 
 console.log("PASS intervention archive regression guards (daily separation, source linkage, totals, admin-only pricing, idempotency, FDB tariff).");
+
+const installationBilling = read("supabase/migrations/20261120124000_combine_installation_positions_42_43_tariff_3950.sql");
+assert.match(installationBilling, /unit_price\s*=\s*39\.50/i,
+  "combined installation contract position must be priced at €39.50");
+assert.match(installationBilling, /'42\.0\+43\.0'/,
+  "billing must emit one combined 42.0 + 43.0 line per installation");
+assert.match(installationBilling, /quantity,\s*unit_price_snapshot[\s\S]*?1,\s*39\.50/i,
+  "one completed installation must be billed once at €39.50");
+assert.match(installationBilling, /source_line_key in \('42\.0','43\.0'\)[\s\S]*?billing_status = 'void'/,
+  "old two-line installation postings must be voided and retained for audit");
+assert.match(installationBilling, /where i\.status = 'completed'[\s\S]*?on conflict \(source_module, source_record_id, source_line_key\)/,
+  "completed installations must be backfilled idempotently as one combined line");
+
+console.log("PASS installation tariff regression guards (positions 42.0 + 43.0 combined, €39.50 once per installation, old lines voided, idempotent backfill).");
+
