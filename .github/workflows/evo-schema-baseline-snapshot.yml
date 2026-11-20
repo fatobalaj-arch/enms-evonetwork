@@ -1,3 +1,4 @@
+# One-time read-only production schema snapshot; run only when this workflow file changes or manually dispatched.
 name: EVO one-time production schema baseline snapshot
 
 on:
