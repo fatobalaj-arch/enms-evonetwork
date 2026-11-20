@@ -1491,44 +1491,92 @@ function dashboardProjectsHtml(){
  '<p class="small muted" style="margin:12px 0 0">Kjo përmbledhje nuk është bilanci i kontratës. TVSH-ja, pagesat e pranuara, shpenzimet operative dhe pagat nuk përfshihen.</p></section>';
 }
 
+function normalizeAdminCommand(value){
+ return String(value||"").toLocaleLowerCase("sq").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/\\s+/g," ").trim();
+}
+async function runAdminCommand(raw){
+ if(!admin())return {ok:false,message:"Kjo qendër është vetëm për administratorin."};
+ const input=String(raw||"").trim(),command=normalizeAdminCommand(input);
+ if(!command)return {ok:false,message:"Shkruaj një kërkesë. P.sh. “hap projektet” ose “krijo projekt: Rahovica | IPKO | Ferizaj”."};
+ const routes=[
+  {keys:["projekt","projektet"],page:"projects",label:"Projektet"},
+  {keys:["financa","financat","kontrata","kontratat"],page:"finances",label:"Kontratat dhe financat"},
+  {keys:["pozicion","pozicionet","katalog"],page:"positions",label:"Katalogu i pozicioneve"},
+  {keys:["punetor","punetoret","llogari"],page:"workers",label:"Punëtorët"},
+  {keys:["material","materialet","depo"],page:"materials",label:"Materialet dhe depoja"},
+  {keys:["intervenim","intervenimet","prioritet"],page:"priorities",label:"Intervenimet"},
+  {keys:["instalim","instalimet"],page:"installations",label:"Instalimet"},
+  {keys:["raport","raportet"],page:"reports",label:"Raportet e punës"}
+ ];
+ if(command==="ndihme"||command==="komandat"||command==="cfare mund te bej"){
+  return {ok:true,message:"Mund të shkruash: hap projektet/financat/punëtorët/intervenimet/instalimet/raportet; krijo projekt: Emri | Klienti | Lokacioni; shto punëtor: Emri; shto pozicion: Emri | Kategoria | Njësia | Kodi; sa projekte aktive; sa punëtorë aktivë; sa raporte në pritje; kontrollo gjendjen."};
+ }
+ if(command.includes("sa projekte aktive")||command.includes("numri i projekteve aktive")){
+  return {ok:true,message:"Ka "+(cache.projects||[]).filter(x=>x.status==="active").length+" projekte aktive."};
+ }
+ if(command.includes("sa punetor")||command.includes("numri i punetoreve")){
+  return {ok:true,message:"Ka "+(cache.profiles||[]).filter(x=>x.role==="worker"&&x.is_active!==false).length+" punëtorë aktivë."};
+ }
+ if(command.includes("sa raporte ne pritje")||command.includes("raporte ne pritje")){
+  return {ok:true,message:"Ka "+(cache.reports||[]).filter(x=>["pending","submitted"].includes(x.status)).length+" raporte në pritje."};
+ }
+ if(command.includes("kontrollo gjendjen")||command==="statusi"||command==="kontrollo statusin"){
+  const failed=[cache.catalogDiagnostic,cache.priorityError,cache.installationError].filter(Boolean);
+  return {ok:!failed.length,message:failed.length?"U gjetën këto paralajmërime: "+failed.join(" · "):"Kontrollet bazë të leximit nuk raportojnë gabime. Ky nuk është test i plotë i të gjitha funksioneve."};
+ }
+ const createProject=input.match(/^(?:krijo|shto) projekt\\s*:\\s*(.+)$/i);
+ if(createProject){
+  const parts=createProject[1].split("|").map(x=>x.trim());
+  if(!parts[0])return {ok:false,message:"Mungon emri i projektit. Formati: krijo projekt: Emri | Klienti | Lokacioni"};
+  await go("projects");formProject();
+  const form=$("fproject");if(form){form.elements.name.value=parts[0];if(parts[1])form.elements.client_name.value=parts[1];if(parts[2])form.elements.location.value=parts[2];}
+  return {ok:true,message:"Formulari i projektit u plotësua. Kontrolloji të dhënat dhe shtyp “Ruaj projektin” për ta krijuar. Asgjë nuk u ruajt ende."};
+ }
+ const createWorker=input.match(/^(?:shto|krijo) punetor\\s*:\\s*(.+)$/i);
+ if(createWorker){
+  const name=createWorker[1].trim();if(name.length<2)return {ok:false,message:"Shkruaj emrin e plotë të punëtorit."};
+  await go("workers");formWorker();const field=$("fw")?.elements.full_name;if(field)field.value=name;
+  return {ok:true,message:"Emri u vendos në formular. Vendos fjalëkalimin fillestar dhe konfirmo krijimin e llogarisë. Asnjë llogari nuk u krijua ende."};
+ }
+ const createPosition=input.match(/^(?:shto|krijo) pozicion\\s*:\\s*(.+)$/i);
+ if(createPosition){
+  const parts=createPosition[1].split("|").map(x=>x.trim());if(!parts[0])return {ok:false,message:"Mungon emri. Formati: shto pozicion: Emri | Kategoria | Njësia | Kodi"};
+  await go("positions");formPosition();const form=$("fpos");if(form){form.elements.name.value=parts[0];if(parts[1])form.elements.category.value=parts[1];if(parts[2])form.elements.unit.value=parts[2];if(parts[3])form.elements.code.value=parts[3];}
+  return {ok:true,message:"Formulari i pozicionit u plotësua. Kontrolloje dhe shtyp “Ruaj pozicionin”. Asgjë nuk u ruajt ende."};
+ }
+ const route=routes.find(item=>item.keys.some(key=>command.includes(key))&&(command.startsWith("hap ")||command.startsWith("shfaq ")||command.startsWith("menaxho ")||command===key||command===item.keys[0]));
+ if(route){if(route.page==="finances")financeSection="contracts";await go(route.page);return {ok:true,message:"U hap moduli: "+route.label+"."};}
+ return {ok:false,message:"Nuk e njoha këtë komandë. Shkruaj “ndihmë” për shembuj. Për momentin pranoj komanda të qarta; nuk kryej ndryshime të pakontrolluara."};
+}
 async function renderAdminControlCenter(){
  if(!admin()){$("view").innerHTML=msg("Vetëm administratori ka qasje në Qendrën e Kontrollit.","error");return}
  const v=$("view"),count=value=>Number(value||0).toLocaleString("sq-AL");
  const activeProjects=(cache.projects||[]).filter(x=>x.status==="active").length;
  const activeWorkers=(cache.profiles||[]).filter(x=>x.role==="worker"&&x.is_active!==false).length;
  const pendingReports=(cache.reports||[]).filter(x=>["pending","submitted"].includes(x.status)).length;
- const quick=[
-  ["projects","Projektet","Krijo, ndrysho, arkivo dhe kontrollo projektet","Hap projektet","⌂"],
-  ["finances","Kontratat dhe financat","Menaxho kontratat, çmimet, pagesat, shpenzimet dhe pagat","Hap financat","€"],
-  ["positions","Katalogu i pozicioneve","Menaxho pozicionet dhe njësitë e punës","Hap katalogun","▣"],
-  ["workers","Punëtorët dhe qasja","Krijo llogari, çaktivizo ose menaxho punëtorët","Hap punëtorët","♙"],
-  ["materials","Materialet dhe depoja","Regjistro materialet, hyrjet, daljet dhe kthimet","Hap depon","▤"],
-  ["priorities","Intervenimet","Kontrollo detyrat, prioritetet dhe statuset","Hap intervenimet","!"],
-  ["installations","Instalimet","Menaxho listën e instalimeve dhe marrjen përsipër","Hap instalimet","⌂"],
-  ["reports","Raportet e punës","Kontrollo, aprovo dhe kërko raportet e punëtorëve","Hap raportet","▤"]
- ];
- v.innerHTML=shell("Qendra e kontrollit EVO","Një vend për administrimin e përditshëm. Veprimet hapin modulet ekzistuese; nuk krijohen sisteme paralele.",'<div class="row"><button type="button" id="controlNewProject" class="primary">+ Projekt i ri</button><button type="button" id="controlNewPosition">+ Pozicion i ri</button><button type="button" id="controlNewWorker">+ Punëtor i ri</button><button type="button" id="controlRefresh">↻ Rifresko gjendjen</button></div>')+
- '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:14px 0">'+
- '<section class="card"><div class="statlabel">Projekte aktive</div><div class="stat">'+count(activeProjects)+'</div></section>'+
- '<section class="card"><div class="statlabel">Punëtorë aktivë</div><div class="stat">'+count(activeWorkers)+'</div></section>'+
- '<section class="card"><div class="statlabel">Raporte në pritje</div><div class="stat">'+count(pendingReports)+'</div></section>'+
- '<section class="card"><div class="statlabel">Raporte në arkiv</div><div class="stat">'+count((cache.reports||[]).length)+'</div></section></div>'+
- '<section class="card"><h3>Menaxhimi i EVO-s</h3><p class="muted small">Zgjidh modulin që dëshiron të menaxhosh. Qasja dhe rregullat ekzistuese të secilit modul ruhen.</p><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">'+quick.map(x=>'<article class="card" style="margin:0"><div class="row"><span class="pill">'+esc(x[4])+'</span><b>'+esc(x[1])+'</b></div><p class="small muted">'+esc(x[2])+'</p><button type="button" class="primary" data-control-page="'+esc(x[0])+'">'+esc(x[3])+'</button></article>').join("")+'</div></section>'+
- '<section class="card"><div class="row" style="justify-content:space-between"><div><h3>Historiku i ndryshimeve</h3><p class="small muted">Regjistrat e auditimit shfaqen vetëm për administratorin. Kjo pamje është vetëm për lexim.</p></div><span class="pill">Vetëm lexim</span></div><div id="controlAudit"><p class="muted">Duke lexuar historikun...</p></div></section>'+
- '<section class="card"><h3>Parimet e sigurisë</h3><ul><li>Ndryshimet në kontrata dhe çmime bëhen në modulin financiar.</li><li>Çdo veprim i rëndësishëm duhet të ruajë historikun.</li><li>Punëtorët nuk kanë qasje në këtë qendër.</li><li>Nuk ka fshirje masive ose reset nga kjo faqe.</li></ul></section>';
+ const quick=[["projects","Projektet","Projekte, status dhe lokacione"],["finances","Kontratat dhe financat","Kontrata, çmime dhe pagesa"],["positions","Katalogu i pozicioneve","Pozicionet dhe njësitë"],["workers","Punëtorët","Llogaritë dhe qasja"],["materials","Materialet dhe depoja","Stoku dhe lëvizjet"],["priorities","Intervenimet","Detyrat dhe statuset"],["installations","Instalimet","Lista dhe marrja përsipër"],["reports","Raportet e punës","Raportet ditore"]];
+ v.innerHTML=shell("Qendra e kontrollit EVO","Shkruaj kërkesën në gjuhën tënde. Për ndryshime, EVO ta hap formularin dhe ti e konfirmon ruajtjen.",'<div class="row"><button type="button" id="controlRefresh">↻ Rifresko gjendjen</button></div>')+
+ '<section class="card" style="border:1px solid var(--blue)"><h3>Asistenti administrativ</h3><p class="small muted">Shkruaj një komandë të thjeshtë. Për veprime që ndryshojnë të dhëna, kontrollon formularin dhe e konfirmon vetë.</p><form id="adminCommandForm"><div class="field"><label for="adminCommandInput">Çfarë dëshiron të bësh?</label><textarea id="adminCommandInput" rows="2" maxlength="500" placeholder="p.sh. krijo projekt: Rahovica | IPKO | Ferizaj" autocomplete="off"></textarea></div><div class="row"><button class="primary" type="submit">Ekzekuto komandën</button><button type="button" id="adminCommandHelp">Shembuj komandash</button></div></form><div id="adminCommandResult" aria-live="polite" class="small muted" style="margin-top:12px">Shembuj: “hap financat”, “shto punëtor: Arben Krasniqi”, “sa projekte aktive”.</div></section>'+
+ '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0">'+
+ '<section class="card"><div class="statlabel">Projekte aktive</div><div class="stat">'+count(activeProjects)+'</div></section><section class="card"><div class="statlabel">Punëtorë aktivë</div><div class="stat">'+count(activeWorkers)+'</div></section><section class="card"><div class="statlabel">Raporte në pritje</div><div class="stat">'+count(pendingReports)+'</div></section><section class="card"><div class="statlabel">Raporte në arkiv</div><div class="stat">'+count((cache.reports||[]).length)+'</div></section></div>'+
+ '<section class="card"><h3>Modulet kryesore</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">'+quick.map(x=>'<article class="card" style="margin:0"><b>'+esc(x[1])+'</b><p class="small muted">'+esc(x[2])+'</p><button type="button" data-control-page="'+esc(x[0])+'">Hap modulin</button></article>').join("")+'</div></section>'+
+ '<section class="card"><div class="row" style="justify-content:space-between"><div><h3>Historiku i ndryshimeve</h3><p class="small muted">Regjistrat e auditimit shfaqen vetëm për administratorin. Vetëm lexim.</p></div><span class="pill">Vetëm lexim</span></div><div id="controlAudit"><p class="muted">Duke lexuar historikun...</p></div></section>';
  $("controlRefresh").onclick=async()=>{await refresh();go("control")};
- $("controlNewProject").onclick=async()=>{await go("projects");formProject()};
- $("controlNewPosition").onclick=async()=>{await go("positions");formPosition()};
- $("controlNewWorker").onclick=async()=>{await go("workers");formWorker()};
+ $("adminCommandHelp").onclick=()=>{$("adminCommandInput").value="ndihmë";$("adminCommandForm").requestSubmit()};
+ $("adminCommandForm").onsubmit=async event=>{
+  event.preventDefault();const button=event.currentTarget.querySelector('button[type="submit"]'),output=$("adminCommandResult"),raw=$("adminCommandInput").value;
+  if(button.disabled)return;button.disabled=true;button.textContent="Duke kontrolluar...";
+  try{const result=await runAdminCommand(raw);output.className="small "+(result.ok?"notice success":"notice error");output.textContent=result.message;}
+  catch(error){output.className="small notice error";output.textContent="Komanda nuk u krye: "+(error?.message||"Gabim i panjohur.");}
+  finally{button.disabled=false;button.textContent="Ekzekuto komandën";}
+ };
  v.querySelectorAll("[data-control-page]").forEach(b=>b.addEventListener("click",async()=>{if(b.dataset.controlPage==="finances")financeSection="contracts";await go(b.dataset.controlPage)}));
  const audit=$("controlAudit");
  try{
   const {data,error}=await db.from("evo_change_audit").select("id,table_name,record_id,operation,actor_id,changed_at").order("changed_at",{ascending:false}).limit(20);
   if(error)throw error;
   const names=new Map((cache.profiles||[]).map(p=>[p.id,p.full_name||p.name||p.email||"Administrator"]));
-  audit.innerHTML='<div class="tablewrap"><table><thead><tr><th>Koha</th><th>Tabela</th><th>Veprimi</th><th>Përdoruesi</th><th>Regjistri</th></tr></thead><tbody>'+
-   (data||[]).map(x=>'<tr><td>'+esc(new Date(x.changed_at).toLocaleString("sq-AL"))+'</td><td>'+esc(x.table_name)+'</td><td>'+esc(x.operation)+'</td><td>'+esc(names.get(x.actor_id)||"Administrator")+'</td><td>'+esc(x.record_id||"—")+'</td></tr>').join("")+
-   '</tbody></table></div>';
+  audit.innerHTML='<div class="tablewrap"><table><thead><tr><th>Koha</th><th>Tabela</th><th>Veprimi</th><th>Përdoruesi</th><th>Regjistri</th></tr></thead><tbody>'+(data||[]).map(x=>'<tr><td>'+esc(new Date(x.changed_at).toLocaleString("sq-AL"))+'</td><td>'+esc(x.table_name)+'</td><td>'+esc(x.operation)+'</td><td>'+esc(names.get(x.actor_id)||"Administrator")+'</td><td>'+esc(x.record_id||"—")+'</td></tr>').join("")+'</tbody></table></div>';
   if(!data?.length)audit.innerHTML='<p class="muted">Nuk ka ende ndryshime të regjistruara.</p>';
  }catch(error){audit.innerHTML='<div class="notice error">Historiku nuk u lexua. '+esc(error.message||"Gabim")+'</div>'}
 }
