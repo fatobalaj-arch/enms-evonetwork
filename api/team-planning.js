@@ -33,7 +33,7 @@ module.exports = async function handler(req, res) {
         admin.from("evo_vehicles").select("*").order("name"),
         admin.from("profiles").select("id,full_name,is_active").eq("role","worker").neq("is_active",false).order("full_name"),
         admin.from("projects").select("id,name,status").eq("status","active").order("name"),
-        admin.from("evo_team_daily_assignments").select("*,evo_teams(name),evo_vehicles(name,plate_number),projects(name),evo_team_daily_members(id,worker_id,profiles:worker_id(full_name))").eq("work_date",date).order("created_at")
+        admin.from("evo_team_daily_assignments").select("*,evo_teams(name),evo_vehicles(name,plate_number),projects(name),evo_team_daily_members(id,worker_id,worker:profiles!evo_team_daily_members_worker_id_fkey(full_name))").eq("work_date",date).order("created_at")
       ]);
       for(const x of [teams,vehicles,workers,projects,assignments]) if(x.error) throw x.error;
       return res.status(200).json({teams:teams.data,vehicles:vehicles.data,workers:workers.data,projects:projects.data,assignments:assignments.data,work_date:date});
