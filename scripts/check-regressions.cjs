@@ -103,7 +103,7 @@ assert.match(dashboardRender, /else if\(page==="finances"\)\{\s*if\(!admin\(\)\)
 const financeManagement = section(app, "async function renderFinanceManagement(){", "async function ");
 assert.match(financeManagement, /^async function renderFinanceManagement\(\)\{\s*if\(!admin\(\)\)/,
   "finance management must retain its independent administrator-only guard");
-assert.match(financeManagement, /const expenseTaskIds=new Set\(interventionExpenseReports\.filter\(x=>x\.status==="approved"\)\.map\(x=>x\.priority_task_id"\)/,
+assert.match(financeManagement, /const expenseTaskIds=new Set\(interventionExpenseReports\.filter\(x=>x\.status==="approved"\)\.map\(x=>x\.priority_task_id\)\)/,
   "pending or rejected intervention reports must not suppress legacy finance totals in either finance view");
 
 const dashboardInterventions = section(app, "function dashboardInterventionsHtml(){", "function priorityExpenseFormHtml");
