@@ -110,8 +110,8 @@ window.addEventListener("popstate",event=>{const target=event.state?.evoPage;if(
 async function rows(table,order="created_at"){
  const all=[],pageSize=500,maxPages=100;
  for(let pageIndex=0;pageIndex<maxPages;pageIndex++){
-  const sourceTable=table==="work_report_items"&&admin()?"evo_admin_work_report_items":table;
-  const columns=table==="work_report_items"&&!admin()?"id,report_id,position_id,quantity,unit,description,created_at":"*";
+  const sourceTable=admin()&&table==="work_report_items"?"evo_admin_work_report_items":admin()&&table==="work_reports"?"evo_admin_work_reports":admin()&&table==="project_work_entries"?"evo_admin_project_work_entries":table;
+  const columns=!admin()&&table==="work_report_items"?"id,report_id,position_id,quantity,unit,description,created_at":!admin()&&table==="work_reports"?"id,worker_id,project_id,report_date,description,status,reviewed_by,reviewed_at,review_note,created_at,client_submission_id,source_intervention_task_id":!admin()&&table==="project_work_entries"?"id,project_id,project_position_id,worker_id,work_date,quantity,location,note,created_at,source_report_item_id":"*";
   let query=db.from(sourceTable).select(columns);
   query=query.order(order||"created_at",{ascending:order?false:true});
   query=query.order(table==="work_position_prices"?"position_id":"id",{ascending:true});
@@ -804,7 +804,7 @@ async function renderProjectKolaudim(root,eur){
   const projectIds=[projectId];
   try{
    const [wr,wi,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,cs]=await Promise.all([
-    db.from("work_reports").select("*").in("project_id",projectIds).eq("status","approved"),
+    db.from("evo_admin_work_reports").select("*").in("project_id",projectIds).eq("status","approved"),
     db.from("evo_admin_work_report_items").select("*"),
     db.from("evo_gpon_reports").select("*").in("project_id",projectIds).eq("status","approved"),
     db.from("evo_admin_gpon_report_items").select("*"),
@@ -812,7 +812,7 @@ async function renderProjectKolaudim(root,eur){
     db.from("evo_contract_items").select("*").order("item_code"),
     db.from("evo_installation_batches").select("*").in("project_id",projectIds),
     db.from("evo_installations").select("*"),
-    db.from("project_work_entries").select("*").in("project_id",projectIds),
+    db.from("evo_admin_project_work_entries").select("*").in("project_id",projectIds),
     db.from("project_positions").select("id,name,unit,code,qualification_position_id").in("project_id",projectIds),
     db.from("evo_project_closeout_mappings").select("*").eq("project_id",projectId),
     db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle()
@@ -894,7 +894,7 @@ async function renderFinanceManagement(){
   db.from("evo_intervention_finance_items").select("*"),
   db.from("evo_gpon_reports").select("*"),
   db.from("evo_admin_gpon_report_items").select("*"),
-  db.from("project_work_entries").select("*"),
+  db.from("evo_admin_project_work_entries").select("*"),
   db.from("evo_billing_entries").select("id,source_module,project_id,source_record_id,source_line_key,item_code,description_snapshot,unit_snapshot,quantity,unit_price_snapshot,total_amount,billing_status,posted_at").eq("billing_status","posted")
  ]);
  const financeResults=financeSettled.map(x=>x.status==="fulfilled"?x.value:{data:[],error:x.reason});
@@ -1805,7 +1805,7 @@ async function exportProjectCollation(projectId){
   const target=cache.projects.find(p=>p.id===projectId);if(String(target?.name||"").toLocaleLowerCase("sq").includes("zgjerimi gpon")){alert("Për GPON përdor kolaudimin e veçantë GPON.");return;}
   try{
    const {data:p,error}=await db.from("projects").select("*").eq("id",projectId).single();if(error)throw error;
-   const [a,b]=await Promise.all([db.from("project_positions").select("*").eq("project_id",projectId).order("sort_order"),db.from("project_work_entries").select("*").eq("project_id",projectId).order("work_date")]);
+   const [a,b]=await Promise.all([db.from("project_positions").select("*").eq("project_id",projectId).order("sort_order"),db.from("evo_admin_project_work_entries").select("*").eq("project_id",projectId).order("work_date")]);
    if(a.error)throw a.error;if(b.error)throw b.error;
    const ps=a.data||[],es=b.data||[];
    const q=ps.length?await db.from("project_position_prices").select("*").in("project_position_id",ps.map(x=>x.id)):{data:[],error:null};
