@@ -77,7 +77,7 @@ module.exports=async function(req,res){
    if(error)return res.status(500).json({error:"Raportet nuk u lexuan."});
    const visibleReports=isAdmin?(reports||[]):(reports||[]).map(report=>({
     ...report,
-    evo_gpon_report_items:(report.evo_gpon_report_items||[]).map(({unit_price,approved_unit_price,...item})=>item)
+    evo_gpon_report_items:(report.evo_gpon_report_items||[]).map(({unit_price,approved_unit_price,contract_item_id,...item})=>item)
    }));
    return res.status(200).json({ok:true,reports:visibleReports,finalization:finalization||null,positions:positions||[]});
   }
