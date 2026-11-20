@@ -1549,13 +1549,13 @@ async function renderSystemHealth(){
    db.from("evo_billing_entries").select("id,source_module,source_record_id,source_line_key,billing_status,total_amount,project_id"),
    db.from("project_work_entries").select("id,project_id,quantity,approved_unit_price_snapshot,source_report_item_id"),
    db.from("evo_project_finance").select("project_id,contract_gross,net_amount"),
-   db.from("evo_intervention_expense_reports").select("id,status,calculated_total")
+   interventionExpenseApi({action:"list"})
   ]);
-  const failure=[gponReportsResult,gponItemsResult,billingResult,projectEntriesResult,financeResult,interventionReportsResult].find(x=>x.error);
+  const failure=[gponReportsResult,gponItemsResult,billingResult,projectEntriesResult,financeResult].find(x=>x.error);
   if(failure)throw failure.error;
   const projects=cache.projects||[],reports=cache.reports||[],workItems=cache.items||[];
   const gponReports=gponReportsResult.data||[],gponItems=gponItemsResult.data||[];
-  const billing=billingResult.data||[],projectEntries=projectEntriesResult.data||[],finance=financeResult.data||[],interventionReports=interventionReportsResult.data||[];
+  const billing=billingResult.data||[],projectEntries=projectEntriesResult.data||[],finance=financeResult.data||[],interventionReports=interventionReportsResult.reports||[];
   const activeProjects=projects.filter(p=>p.status==="active");
   const projectsWithoutContract=activeProjects.filter(p=>!p.contract_id);
   const approvedReports=reports.filter(r=>r.status==="approved"&&!r.source_intervention_task_id);
