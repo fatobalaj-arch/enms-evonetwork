@@ -1,0 +1,46 @@
+"use strict";
+
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+
+const root = process.cwd();
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+const app = read("assets/app.js");
+const migration = read("supabase/migrations/20261120121504_intervention_archive_and_fdb_piece_tariff.sql");
+const reconcile = read("supabase/migrations/20261120121558_reconcile_historical_fdb_intervention_position.sql");
+
+function section(source, start, end) {
+  const a = source.indexOf(start);
+  assert.notEqual(a, -1, "missing section: " + start);
+  const b = source.indexOf(end, a + start.length);
+  assert.notEqual(b, -1, "missing section end: " + end);
+  return source.slice(a, b);
+}
+
+const dailyReports = section(app, "async function renderProjectDailyReports", "async function renderProjectInterventions");
+assert.match(dailyReports, /is\("source_intervention_task_id",\s*null\)/,
+  "ordinary daily reports must exclude intervention archive rows");
+
+const interventionRegister = section(app, "async function renderProjectInterventions", "async function openGponExpansion");
+assert.match(interventionRegister, /not\("source_intervention_task_id",\s*"is",\s*null\)/,
+  "intervention archive must include only reports linked to intervention tasks");
+assert.match(interventionRegister, /filter\(t\s*=>\s*reports\.has\(t\.id\)\)/,
+  "only completed tasks with an archived report may contribute to the displayed total");
+assert.match(interventionRegister, /evo_intervention_finance/,
+  "intervention-only finance ledger must supply the intervention totals");
+assert.match(interventionRegister, /admin\(\)\s*\?/,
+  "financial amounts must remain admin-only in the intervention register");
+
+assert.match(migration, /on conflict\s*\(source_intervention_task_id\)[\s\S]*?do nothing/i,
+  "intervention archive creation must be idempotent by source task");
+assert.match(migration, /evo_complete_intervention_report/,
+  "intervention completion must be wired through the atomic completion function");
+assert.match(migration, /then 2\.10::numeric/i,
+  "the confirmed FDB-per-piece tariff fallback must remain €2.10");
+assert.match(migration, /source_intervention_task_id is not null/,
+  "legacy FDB exception must be limited to intervention archive rows");
+assert.match(reconcile, /on conflict\s*\(intervention_finance_id,position_id\)\s*do nothing/i,
+  "historical intervention finance reconciliation must not duplicate position lines");
+
+console.log("PASS intervention archive regression guards (daily separation, source linkage, totals, admin-only pricing, idempotency, FDB tariff).");
