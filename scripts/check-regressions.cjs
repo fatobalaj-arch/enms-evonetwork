@@ -185,7 +185,7 @@ assert.match(projectCloseout, /key:"intervention-expense:"/,
   "approved new-module intervention expense lines must be represented in closeout");
 assert.match(projectCloseout, /evo_catalog_contract_mappings/,
   "closeout must use official catalog-to-contract mappings before falling back to text matching");
-assert.match(projectCloseout, /catalogItemIds.map(id=>catalogContractMap.get(id))/,
+assert.match(projectCloseout, /catalogItemIds\.map\(id=>catalogContractMap\.get\(id\)\)/,
   "positions with an official catalog mapping must be matched automatically to their contract item");
 assert.match(projectCloseout, /source_catalog_id/,
   "work and intervention positions must carry their catalog identity into closeout");
