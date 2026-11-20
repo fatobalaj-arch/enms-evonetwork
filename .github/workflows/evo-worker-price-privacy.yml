@@ -32,6 +32,27 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client
 
+      - name: Build secure production database URL
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::SUPABASE_DB_PASSWORD is missing."; exit 1; }
+          python3 - <<'PY' >> "$GITHUB_ENV"
+          import os
+          from urllib.parse import quote
+          user = quote("postgres.nuuwdhqifawprtdcghkz", safe="")
+          password = quote(os.environ["SUPABASE_DB_PASSWORD"], safe="")
+          print("BACKUP_DB_URL=postgresql://" + user + ":" + password + "@aws-1-eu-central-1.pooler.supabase.com:5432/postgres")
+          PY
+
+      - name: Export current production schema (no table data)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/evo-schema"
+          supabase db dump --db-url "$BACKUP_DB_URL" -f "$RUNNER_TEMP/evo-schema/schema.sql"
+          test -s "$RUNNER_TEMP/evo-schema/schema.sql"
+
       - name: Rebuild production schema locally with worker privacy migration
         run: |
           set -euo pipefail
@@ -39,16 +60,9 @@ jobs:
           trap 'cd "$testdir" && supabase stop --no-backup >/dev/null 2>&1 || true; rm -rf "$testdir"' EXIT
           cd "$testdir"
           supabase init --force
-          supabase migration new production_schema_baseline
-          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | head -n 1)"
-          test -n "$migration_file"
-          cp "$GITHUB_WORKSPACE/supabase/baselines/production-44816361251/schema.sql" "$migration_file"
-          cp "$GITHUB_WORKSPACE/supabase/baselines/production-44816361251/roles.sql" supabase/roles.sql
-          baseline_version="$(basename "$migration_file" | cut -d_ -f1)"
-          privacy_version="$(python3 -c 'import datetime,sys; d=datetime.datetime.strptime(sys.argv[1], "%Y%m%d%H%M%S"); print((d+datetime.timedelta(seconds=1)).strftime("%Y%m%d%H%M%S"))' "$baseline_version")"
-          cp "$GITHUB_WORKSPACE/supabase/migrations/20261120213200_restrict_worker_price_column_reads.sql" "supabase/migrations/$privacy_version"_restrict_worker_price_column_reads.sql
           supabase start
-          supabase db reset --local
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/evo-schema/schema.sql"
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migrations/20261120213200_restrict_worker_price_column_reads.sql"
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
           do $evo$
           begin
