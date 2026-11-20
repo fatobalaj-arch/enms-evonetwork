@@ -180,7 +180,7 @@ Pozicioni 43.0 mbetet në katalogun e kontratës si përshkrim origjinal; nuk p�
 - Kontrolli i runtime errors për 24 orët e fundit nuk ktheu gabime.
 
 ### Gjetje / veprime që mbeten
-- Supabase Security Advisor vazhdon të raportojë `auth_leaked_password_protection` WARN. Aktivizohet nga pronari në Supabase Dashboard → Authentication → Settings → Password Security → Leaked password protection. Ky konfigurim nuk mund të ndryshohet nga SQL migration.
+- Supabase Security Advisor vazhdon të raportojë `auth_leaked_password_protection` WARN. Organizata Supabase është në planin Free; funksioni kërkon Pro ose më të lartë. Pas përmirësimit të planit, pronari duhet ta aktivizojë te Supabase Dashboard → Authentication → Settings → Password Security → Leaked password protection. Ky konfigurim nuk mund të ndryshohet nga SQL migration.
 - GitHub `main` është `protected=false`. Duhet branch protection me required status checks për `EVO quality gate` dhe `ENMS quality gates`. Lidhja aktuale nuk ka leje administrative për këtë konfigurim.
 - Testimi real me dy llogari të ndara (admin dhe worker) në telefon nuk është kryer nga kjo seancë.
 - CI është filtër regresioni; pa branch protection, një push direkt në `main` mund të nisë deployment pavarësisht rezultatit të workflow. Mos e quaj publikimin të bllokuar automatikisht derisa required checks të jenë konfiguruar.
