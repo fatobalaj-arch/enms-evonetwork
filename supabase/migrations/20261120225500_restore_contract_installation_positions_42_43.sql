@@ -4,7 +4,7 @@
 -- 43.0 = EUR 18.90. Their sum is EUR 39.90 per completed installation.
 begin;
 
-do $$
+do $migration$
 declare
   v_count integer;
   v_contract_id uuid;
@@ -38,7 +38,7 @@ begin
      and item_code = '42.0'
      and unit = 'konsumator';
 end;
-$;
+$migration$;
 
 create or replace function public.evo_sync_installation_billing()
 returns trigger
