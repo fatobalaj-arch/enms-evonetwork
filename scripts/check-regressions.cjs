@@ -145,3 +145,23 @@ assert.match(workerManagementApi, /profile\.role!=="admin"/,
   "worker account administration must remain restricted to an active administrator");
 
 console.log("PASS API authorization regression guards (JWT, active profiles, role separation, intervention ownership, atomic completion).");
+
+const freeTextReportParser = section(app, " const normalizeReportText=", " const itemRow=");
+assert.match(app, /id="reportFreeText"/,
+  "worker reporting must offer one plain-language work description field");
+assert.match(app, /id="parseReportText"/,
+  "plain-language report must be converted to catalog positions before submission");
+assert.match(freeTextReportParser, /282f884f-548f-496d-98b3-a7cea4ade906.*FLET 12F.*FLAT 12F/,
+  "FLET/FLAT 12F must map to the verified aerial optical cable catalog position");
+assert.match(freeTextReportParser, /c875ae4d-1648-4f2b-9c6e-0b5184bbe4d0.*FDB.*ODF/,
+  "FDB/ODF field wording must map to the verified distributor cabinet position");
+assert.match(freeTextReportParser, /121db608-52c3-4ba0-b468-981986d9d224.*spllajsim/,
+  "field splicing wording must map to the official splicing position");
+assert.match(freeTextReportParser, /parsed\.set\(position\.id,\{position_id:position\.id,quantity:\(old\?\.quantity\|\|0\)\+quantity/,
+  "repeated occurrences of the same catalog position must be combined instead of duplicated");
+assert.match(freeTextReportParser, /candidates\.length>1/,
+  "ambiguous position matches must be rejected for manual confirmation");
+assert.match(app, /work_reports/);
+assert.match(app, /work_report_items/,
+  "parsed work must continue through the existing project-linked report and finance workflow");
+console.log("PASS simple worker reporting regression guards (plain-language input, verified field aliases, duplicate quantity merge, ambiguity protection, existing report/finance path).");
