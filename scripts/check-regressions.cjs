@@ -214,9 +214,9 @@ assert.match(liveAdminChecks, /adminUnmappedBillableReportLines\(\)/,
 assert.match(controlCenter, /Rreshta financiarë për verifikim/,
   "the control center must visibly surface approved billable lines requiring contract review");
 
-assert.match(app, /async function teamPlanningApi\\(payload\\)/,
+assert.match(app, /async function teamPlanningApi\(payload\)/,
   "daily team planning must use the authenticated server API");
-assert.match(app, /async function renderTeamPlanning\\(\\)/,
+assert.match(app, /async function renderTeamPlanning\(\)/,
   "admin must have a daily team and vehicle planning screen");
 assert.match(app, /page==="teams"/,
   "team planning must be reachable as a page");
@@ -226,11 +226,11 @@ assert.match(teamPlanningApi, /role!=="admin"/,
   "team planning API must reject non-admin users");
 assert.match(teamPlanningApi, /evo_save_daily_team_assignment/,
   "daily assignments must use the atomic database function");
-assert.match(teamPlanningMigration, /UNIQUE\\(worker_id,work_date\\)/,
+assert.match(teamPlanningMigration, /UNIQUE\(worker_id,work_date\)/,
   "a worker must not be assigned to two teams on the same day");
-assert.match(teamPlanningMigration, /UNIQUE\\(vehicle_id,work_date\\)/,
+assert.match(teamPlanningMigration, /UNIQUE\(vehicle_id,work_date\)/,
   "a vehicle must not be assigned to two teams on the same day");
-assert.match(teamPlanningMigration, /REVOKE ALL ON public\\.evo_teams/,
+assert.match(teamPlanningMigration, /REVOKE ALL ON public\.evo_teams/,
   "team planning tables must not be directly exposed to client roles");
 
 console.log("PASS live admin diagnostics regression guards (fresh KPIs and surfaced module read errors).");
@@ -238,9 +238,9 @@ console.log("PASS live admin diagnostics regression guards (fresh KPIs and surfa
 
 const coreAuditMigration = read("supabase/migrations/20261120182000_extend_audit_to_core_operational_records.sql");
 for (const table of ["projects", "work_reports", "evo_priority_tasks", "evo_installations"]) {
-  assert.match(coreAuditMigration, new RegExp("DROP TRIGGER IF EXISTS trg_evo_audit_change ON public\\." + table, "i"),
+  assert.match(coreAuditMigration, new RegExp("DROP TRIGGER IF EXISTS trg_evo_audit_change ON public\." + table, "i"),
     "core audit trigger must be safely replaceable for " + table);
-  assert.match(coreAuditMigration, new RegExp("AFTER INSERT OR UPDATE OR DELETE ON public\\." + table, "i"),
+  assert.match(coreAuditMigration, new RegExp("AFTER INSERT OR UPDATE OR DELETE ON public\." + table, "i"),
     "all core record mutations must be audited for " + table);
 }
 assert.match(coreAuditMigration, /EXECUTE FUNCTION public\.evo_capture_change_audit\(\)/,
