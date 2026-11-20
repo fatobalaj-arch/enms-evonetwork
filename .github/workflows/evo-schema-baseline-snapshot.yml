@@ -1,4 +1,4 @@
-# One-time read-only production schema snapshot; run only when this workflow file changes or manually dispatched.
+# Read-only production schema snapshot and clean local rebuild validation.
 name: EVO one-time production schema baseline snapshot
 
 on:
@@ -96,7 +96,7 @@ jobs:
 
 
       - name: Commit reviewed schema snapshot to a dedicated branch
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.run_id }}
