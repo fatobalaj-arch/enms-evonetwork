@@ -208,9 +208,9 @@ console.log("PASS live admin diagnostics regression guards (fresh KPIs and surfa
 
 const coreAuditMigration = read("supabase/migrations/20261120182000_extend_audit_to_core_operational_records.sql");
 for (const table of ["projects", "work_reports", "evo_priority_tasks", "evo_installations"]) {
-  assert.match(coreAuditMigration, new RegExp("DROP TRIGGER IF EXISTS trg_evo_audit_change ON public\\\\." + table, "i"),
+  assert.match(coreAuditMigration, new RegExp("DROP TRIGGER IF EXISTS trg_evo_audit_change ON public\\." + table, "i"),
     "core audit trigger must be safely replaceable for " + table);
-  assert.match(coreAuditMigration, new RegExp("AFTER INSERT OR UPDATE OR DELETE ON public\\\\." + table, "i"),
+  assert.match(coreAuditMigration, new RegExp("AFTER INSERT OR UPDATE OR DELETE ON public\\." + table, "i"),
     "all core record mutations must be audited for " + table);
 }
 assert.match(coreAuditMigration, /EXECUTE FUNCTION public\\.evo_capture_change_audit\\(\\)/,
