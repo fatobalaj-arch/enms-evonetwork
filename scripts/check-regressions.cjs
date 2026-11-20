@@ -77,6 +77,30 @@ assert.match(dashboardRender, /else if\(page==="finances"\)\{\s*if\(!admin\(\)\)
   "workers opening the finance route directly must be redirected to the dashboard");
 
 const financeManagement = section(app, "async function renderFinanceManagement(){", "async function ");
+const projectCostAllocationMigration = read("supabase/migrations/20261120200000_project_expense_and_payroll_allocations.sql");
+assert.match(financeManagement, /evo_worker_payroll_allocations/,
+  "admin finance must load payroll allocations for project-level cost accounting");
+assert.match(financeManagement, /project_id:String\(fd.get\("project_id"\)\|\|""\)\|\|null/,
+  "operating expenses must support an optional project assignment");
+assert.match(financeManagement, /payrollAllocationForm/,
+  "admin finance must expose a payroll-to-project allocation form");
+assert.match(financeManagement, /knownContribution/,
+  "project finance must show the known contribution after directly assigned expenses and allocated payroll");
+assert.match(projectCostAllocationMigration, /ENABLE ROW LEVEL SECURITY/i,
+  "payroll allocations must have RLS enabled");
+assert.match(projectCostAllocationMigration, /private\.is_admin\(\)/,
+  "payroll allocations must be administrator-only");
+assert.match(projectCostAllocationMigration, /FOR UPDATE/,
+  "payroll allocation guard must serialize allocation changes against the payroll row");
+assert.match(projectCostAllocationMigration, /v_allocated \+ NEW\.amount > v_total/,
+  "payroll allocations must never exceed the worker's monthly payroll total");
+assert.match(projectCostAllocationMigration, /ON DELETE SET NULL/,
+  "deleting a project must not delete historical operating expense records");
+assert.match(projectCostAllocationMigration, /ON DELETE CASCADE/,
+  "payroll allocations must be removed when the source payroll row is removed");
+
+console.log("PASS project cost allocation guards (admin-only allocation, project expenses, payroll cap, historical expense preservation).");
+
 assert.match(financeManagement, /^async function renderFinanceManagement\(\)\{\s*if\(!admin\(\)\)/,
   "finance management must retain its independent administrator-only guard");
 
