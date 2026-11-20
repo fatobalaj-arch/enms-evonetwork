@@ -1492,7 +1492,7 @@ function dashboardProjectsHtml(){
 }
 
 function normalizeAdminCommand(value){
- return String(value||"").toLocaleLowerCase("sq").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/\\s+/g," ").trim();
+ return String(value||"").toLocaleLowerCase("sq").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
 }
 async function runAdminCommand(raw){
  if(!admin())return {ok:false,message:"Kjo qendër është vetëm për administratorin."};
@@ -1524,7 +1524,7 @@ async function runAdminCommand(raw){
   const failed=[cache.catalogDiagnostic,cache.priorityError,cache.installationError].filter(Boolean);
   return {ok:!failed.length,message:failed.length?"U gjetën këto paralajmërime: "+failed.join(" · "):"Kontrollet bazë të leximit nuk raportojnë gabime. Ky nuk është test i plotë i të gjitha funksioneve."};
  }
- const createProject=input.match(/^(?:krijo|shto) projekt\\s*:\\s*(.+)$/i);
+ const createProject=input.match(/^(?:krijo|shto) projekt\s*:\s*(.+)$/i);
  if(createProject){
   const parts=createProject[1].split("|").map(x=>x.trim());
   if(!parts[0])return {ok:false,message:"Mungon emri i projektit. Formati: krijo projekt: Emri | Klienti | Lokacioni"};
@@ -1532,13 +1532,13 @@ async function runAdminCommand(raw){
   const form=$("fproject");if(form){form.elements.name.value=parts[0];if(parts[1])form.elements.client_name.value=parts[1];if(parts[2])form.elements.location.value=parts[2];}
   return {ok:true,message:"Formulari i projektit u plotësua. Kontrolloji të dhënat dhe shtyp “Ruaj projektin” për ta krijuar. Asgjë nuk u ruajt ende."};
  }
- const createWorker=input.match(/^(?:shto|krijo) punetor\\s*:\\s*(.+)$/i);
+ const createWorker=input.match(/^(?:shto|krijo) punetor\s*:\s*(.+)$/i);
  if(createWorker){
   const name=createWorker[1].trim();if(name.length<2)return {ok:false,message:"Shkruaj emrin e plotë të punëtorit."};
   await go("workers");formWorker();const field=$("fw")?.elements.full_name;if(field)field.value=name;
   return {ok:true,message:"Emri u vendos në formular. Vendos fjalëkalimin fillestar dhe konfirmo krijimin e llogarisë. Asnjë llogari nuk u krijua ende."};
  }
- const createPosition=input.match(/^(?:shto|krijo) pozicion\\s*:\\s*(.+)$/i);
+ const createPosition=input.match(/^(?:shto|krijo) pozicion\s*:\s*(.+)$/i);
  if(createPosition){
   const parts=createPosition[1].split("|").map(x=>x.trim());if(!parts[0])return {ok:false,message:"Mungon emri. Formati: shto pozicion: Emri | Kategoria | Njësia | Kodi"};
   await go("positions");formPosition();const form=$("fpos");if(form){form.elements.name.value=parts[0];if(parts[1])form.elements.category.value=parts[1];if(parts[2])form.elements.unit.value=parts[2];if(parts[3])form.elements.code.value=parts[3];}
