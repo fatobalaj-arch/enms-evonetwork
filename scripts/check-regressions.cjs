@@ -213,7 +213,7 @@ for (const table of ["projects", "work_reports", "evo_priority_tasks", "evo_inst
   assert.match(coreAuditMigration, new RegExp("AFTER INSERT OR UPDATE OR DELETE ON public\\." + table, "i"),
     "all core record mutations must be audited for " + table);
 }
-assert.match(coreAuditMigration, /EXECUTE FUNCTION public\\.evo_capture_change_audit\\(\\)/,
+assert.match(coreAuditMigration, /EXECUTE FUNCTION public\.evo_capture_change_audit\(\)/,
   "core audit triggers must reuse the existing immutable audit capture function");
 assert.match(coreAuditMigration, /does not change RLS, grants, or business data/i,
   "audit extension must not alter access policies or operational records");
