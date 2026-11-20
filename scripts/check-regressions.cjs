@@ -172,7 +172,7 @@ assert.match(systemHealth, /Shpenzimet e intervenimeve/,
 
 console.log("PASS EVO director audit and business-rule guards (no team/vehicle planning, per-work individual payments, admin-only health page, expense/revenue separation).");
 
-const workerPriceSecurity = read("supabase/migrations/20261120211900_restrict_worker_price_column_reads.sql");
+const workerPriceSecurity = read("supabase/migrations/20261120213200_restrict_worker_price_column_reads.sql");
 assert.match(workerPriceSecurity, /revoke all on table public\.work_report_items from anon, authenticated, public/i,
   "workers must not have unrestricted direct daily report item SELECT");
 assert.match(workerPriceSecurity, /private\.evo_admin_list_work_report_items[\s\S]*?private\.is_admin\(\)/,
