@@ -216,7 +216,7 @@ assert.match(liveAdminChecks, /adminUnmappedBillableReportLines\(\)/,
 assert.match(controlCenter, /Rreshta financiarë për verifikim/,
   "the control center must visibly surface approved billable lines requiring contract review");
 
-assert.match(reportTeamMigration, /ADD COLUMN IF NOT EXISTS team_id uuid REFERENCES public\.evo_teams/,
+assert.ok(reportTeamMigration.includes("ADD COLUMN IF NOT EXISTS team_id uuid REFERENCES public.evo_teams"),
   "daily reports must retain a link to the scheduled team");
 assert.match(reportTeamMigration, /AFTER INSERT OR UPDATE OR DELETE ON public\.evo_team_daily_members/,
   "daily team changes must synchronize existing report team links");
