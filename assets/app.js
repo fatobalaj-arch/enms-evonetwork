@@ -962,7 +962,7 @@ async function renderFinanceManagement(){
   const approved=cache.reports.filter(r=>r.status==="approved"&&!r.source_intervention_task_id);
   const approvedIds=new Set(approved.map(r=>r.id));
   const approvedItems=cache.items.filter(x=>approvedIds.has(x.report_id)&&!linkedSourceIds.has(x.id));
-  const isMaterialEvidenceOnlyWorkItem=x=>{const name=String(cache.positions.find(p=>p.id===x.position_id)?.name||x.description||"").trim();return /^1x8,\s*sc\/upc$/i.test(name)||/^sc\/upc\s*-\s*sc\/apc,\s*\d+\s*m$/i.test(name)};
+  const isMaterialEvidenceOnlyWorkItem=x=>{const name=String((cache.historyPositions||cache.positions||[]).find(p=>p.id===x.position_id)?.name||x.description||"").trim();return /^1x8,\s*sc\/upc$/i.test(name)||/^sc\/upc\s*-\s*sc\/apc,\s*\d+\s*m$/i.test(name)};
   const financeApprovedItems=approvedItems.filter(x=>!isMaterialEvidenceOnlyWorkItem(x));
   const priced=financeApprovedItems.filter(x=>!!x.contract_item_id&&x.unit_price!==null&&Number.isFinite(Number(x.unit_price)));
   const unlinkedPricedWorkItems=financeApprovedItems.filter(x=>!x.contract_item_id&&x.unit_price!==null&&Number.isFinite(Number(x.unit_price)));
@@ -1570,7 +1570,7 @@ async function renderSystemHealth(){
   const approvedGponItems=gponItems.filter(x=>approvedGponIds.has(x.report_id));
   const linkedSourceIds=new Set([...approvedGponItems.map(x=>x.source_report_item_id),...projectEntries.map(x=>x.source_report_item_id)].filter(Boolean));
   const isMaterialEvidenceOnlyWorkItem=x=>{
-   const name=String((cache.positions||[]).find(p=>p.id===x.position_id)?.name||x.description||"").trim();
+   const name=String((cache.historyPositions||cache.positions||[]).find(p=>p.id===x.position_id)?.name||x.description||"").trim();
    return /^1x8,\s*sc\/upc$/i.test(name)||/^sc\/upc\s*-\s*sc\/apc,\s*\d+\s*m$/i.test(name);
   };
   const approvedWorkItems=workItems.filter(x=>approvedReportIds.has(x.report_id)&&!linkedSourceIds.has(x.id)&&!isMaterialEvidenceOnlyWorkItem(x));
