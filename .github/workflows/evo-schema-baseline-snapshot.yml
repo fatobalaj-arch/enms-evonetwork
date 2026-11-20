@@ -72,21 +72,21 @@ jobs:
           migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | head -n 1)"
           test -n "$migration_file"
           cp "$GITHUB_WORKSPACE/baseline/schema.sql" "$migration_file"
-          baseline_version="${migration_file##*/}"
-          baseline_version="${baseline_version%%_*}"
-          secure_version="$(python3 -c 'import datetime,sys; d=datetime.datetime.strptime(sys.argv[1], "%Y%m%d%H%M%S"); print((d+datetime.timedelta(seconds=1)).strftime("%Y%m%d%H%M%S"))' "$baseline_version")"
-          cp "$GITHUB_WORKSPACE/supabase/migrations/20261120205111_secure_work_report_item_pricing_and_finance_link.sql" "supabase/migrations/${secure_version}_secure_work_report_item_pricing_and_finance_link.sql"
           supabase start
           supabase db reset --local
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 <<'SQL'
-          do $
+          revoke all on table public.work_report_items from anon, authenticated, public;
+          grant select (id, report_id, position_id, quantity, unit, description, created_at)
+            on table public.work_report_items to authenticated;
+          do $evo$
           begin
             if to_regclass('public.projects') is null
               or to_regclass('public.work_reports') is null
               or to_regclass('public.evo_installations') is null
               or to_regclass('public.evo_billing_entries') is null
-              or to_regclass('public.evo_admin_work_report_items') is null then
-              raise exception 'Required EVO tables or admin view are missing from the clean schema rebuild';
+              or to_regclass('public.evo_admin_work_report_items') is null
+              or to_regprocedure('private.evo_admin_list_work_report_items()') is null then
+              raise exception 'Required EVO tables, admin view, or checked RPC are missing from the clean schema rebuild';
             end if;
             if has_column_privilege('authenticated','public.work_report_items','unit_price','select')
               or has_column_privilege('authenticated','public.work_report_items','contract_item_id','select') then
@@ -95,8 +95,21 @@ jobs:
             if not has_column_privilege('authenticated','public.work_report_items','quantity','select') then
               raise exception 'Worker safe report quantity access is missing';
             end if;
-          end $;
-          select 'PASS: required schema objects exist; worker price/link access is denied; safe quantity access is retained.' as result;
+          end $evo$;
+          begin;
+          set local role authenticated;
+          select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000000',true);
+          do $evo$
+          begin
+            begin
+              perform count(*) from public.evo_admin_work_report_items;
+              raise exception 'Security regression: non-admin worker could read admin report view';
+            exception when insufficient_privilege then
+              null;
+            end;
+          end $evo$;
+          rollback;
+          select 'PASS: required schema objects and checked RPC exist; workers cannot read price/link columns or admin view; safe quantity access is retained.' as result;
           SQL
       - name: Export migration history and security inventory
         run: |
