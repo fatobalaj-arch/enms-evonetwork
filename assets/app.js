@@ -805,7 +805,7 @@ async function renderProjectKolaudim(root,eur){
   // Kolaudimi punon vetëm me projektin e zgjedhur; nuk bashkon projekte sipas emrit.
   const projectIds=[projectId];
   try{
-   const [wr,wi,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,cs,taskRows,interventionFinanceRows,interventionItemRows]=await Promise.all([
+   const [wr,wi,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,cs,taskRows,interventionFinanceRows,interventionItemRows,expenseReportsResult,expenseItemsResult]=await Promise.all([
     db.from("work_reports").select("*").in("project_id",projectIds).eq("status","approved").is("source_intervention_task_id",null),
     db.from("evo_admin_work_report_items").select("*"),
     db.from("evo_gpon_reports").select("*").in("project_id",projectIds).eq("status","approved"),
@@ -820,9 +820,11 @@ async function renderProjectKolaudim(root,eur){
     db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle(),
     db.from("evo_priority_tasks").select("id,is_active").eq("project_id",projectId),
     db.from("evo_intervention_finance").select("id,priority_task_id"),
-    db.from("evo_intervention_finance_items").select("id,intervention_finance_id,position_id,quantity,unit,unit_price,line_total")
+    db.from("evo_intervention_finance_items").select("id,intervention_finance_id,position_id,quantity,unit,unit_price,line_total"),
+    db.from("evo_intervention_expense_reports").select("id,priority_task_id,status,calculated_total"),
+    db.from("evo_intervention_expense_report_items").select("id,report_id,position_id,quantity,unit,unit_price_snapshot,line_total")
    ]);
-   const err=[wr,wi,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,cs,taskRows,interventionFinanceRows,interventionItemRows].find(x=>x.error);if(err)throw err.error;
+   const err=[wr,wi,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,cs,taskRows,interventionFinanceRows,interventionItemRows,expenseReportsResult,expenseItemsResult].find(x=>x.error);if(err)throw err.error;
    const contractId=project?.contract_id||cs.data?.default_contract_id||null;
    const contractItems=(ci.data||[]).filter(x=>!contractId||x.contract_id===contractId);
    const reports=wr.data||[],reportIds=new Set(reports.map(x=>x.id)),gponReports=gp.data||[],gponIds=new Set(gponReports.map(x=>x.id));
@@ -830,7 +832,11 @@ async function renderProjectKolaudim(root,eur){
    const gponItems=(gi.data||[]).filter(x=>gponIds.has(x.report_id));
    const projectEntries=pwe.data||[],projectPositionMap=new Map((ppos.data||[]).map(x=>[x.id,x]));
    const projectTaskIds=new Set((taskRows.data||[]).filter(x=>x.is_active===false).map(x=>x.id));
-   const projectInterventionFinanceIds=new Set((interventionFinanceRows.data||[]).filter(x=>projectTaskIds.has(x.priority_task_id)).map(x=>x.id));
+   const projectExpenseReports=(expenseReportsResult.data||[]).filter(x=>x.status==="approved"&&projectTaskIds.has(x.priority_task_id));
+   const projectExpenseReportIds=new Set(projectExpenseReports.map(x=>x.id));
+   const projectExpenseReportItems=(expenseItemsResult.data||[]).filter(x=>projectExpenseReportIds.has(x.report_id));
+   const tasksWithExpenseReports=new Set((expenseReportsResult.data||[]).map(x=>x.priority_task_id));
+   const projectInterventionFinanceIds=new Set((interventionFinanceRows.data||[]).filter(x=>projectTaskIds.has(x.priority_task_id)&&!tasksWithExpenseReports.has(x.priority_task_id)).map(x=>x.id));
    const interventionFinanceItems=(interventionItemRows.data||[]).filter(x=>projectInterventionFinanceIds.has(x.intervention_finance_id));
    const linkedSourceIds=new Set([...gponItems.map(x=>x.source_report_item_id),...projectEntries.map(x=>x.source_report_item_id)].filter(Boolean));
    const positions=new Map((wp.data||[]).map(x=>[x.id,x]));
@@ -841,6 +847,7 @@ async function renderProjectKolaudim(root,eur){
    });
    gponItems.forEach(x=>{const pp=projectPositionMap.get(x.position_id);source.push({key:"gpon:"+x.id,source:"Raportet GPON",name:pp?.name||x.position_name||x.position_code||"Pozicion GPON",unit:pp?.unit||x.unit||"",qualificationPositionId:pp?.qualification_position_id||null,quantity:Number(x.approved_quantity??x.quantity??0),price:x.approved_unit_price==null?(x.unit_price==null?null:Number(x.unit_price)):Number(x.approved_unit_price),sourceId:x.id})});
    interventionFinanceItems.forEach(x=>{const p=positions.get(x.position_id);source.push({key:"intervention:"+x.id,source:"Intervenimet e mbyllura",name:p?.name||"Pozicion intervenimi",unit:x.unit||p?.unit||"",qualificationPositionId:p?.qualification_position_id||null,quantity:Number(x.quantity||0),price:x.unit_price==null?null:Number(x.unit_price),sourceId:x.id})});
+   projectExpenseReportItems.forEach(x=>{const p=positions.get(x.position_id);source.push({key:"intervention-expense:"+x.id,source:"Raportet e aprovuara të intervenimeve",name:p?.name||"Pozicion intervenimi",unit:x.unit||p?.unit||"",qualificationPositionId:p?.qualification_position_id||null,quantity:Number(x.quantity||0),price:x.unit_price_snapshot==null?null:Number(x.unit_price_snapshot),sourceId:x.id})});
    projectEntries.filter(x=>!x.source_report_item_id).forEach(x=>{const p=projectPositionMap.get(x.project_position_id);source.push({key:"project-entry:"+x.id,source:"Evidenca e projektit",name:p?.name||"Pozicion i projektit",unit:p?.unit||"",qualificationPositionId:p?.qualification_position_id||null,quantity:Number(x.quantity||0),price:x.approved_unit_price_snapshot==null?null:Number(x.approved_unit_price_snapshot),sourceId:x.id})});
    const batches=ib.data||[],batchIds=new Set(batches.map(x=>x.id)),completed=(ins.data||[]).filter(x=>batchIds.has(x.batch_id)&&x.status==="completed");
    const installationGroups=new Map();
