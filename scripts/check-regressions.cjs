@@ -77,6 +77,22 @@ assert.match(dashboardRender, /else if\(page==="finances"\)\{\s*if\(!admin\(\)\)
   "workers opening the finance route directly must be redirected to the dashboard");
 
 const financeManagement = section(app, "async function renderFinanceManagement(){", "async function ");
+const projectExpenseMigration = read("supabase/migrations/20261120200000_link_operating_expenses_to_projects.sql");
+assert.match(financeManagement, /project_id:String\(fd.get\("project_id"\)\|\|""\)\|\|null/,
+  "operating expenses must support an optional project assignment");
+assert.match(financeManagement, /data-expense-save/,
+  "admins must be able to assign existing historical operating expenses to projects");
+assert.match(financeManagement, /knownContribution/,
+  "project finance must show the known contribution after directly assigned operating expenses");
+assert.match(projectExpenseMigration, /ON DELETE SET NULL/,
+  "deleting a project must not delete historical operating expense records");
+assert.doesNotMatch(projectExpenseMigration, /evo_worker_payroll_allocations|payroll allocation/i,
+  "worker payroll must remain a fixed company cost and must never be allocated to projects");
+assert.doesNotMatch(financeManagement, /payrollAllocations|payrollAllocationForm|Pagë e ndarë në projekte/,
+  "payroll UI must not expose project allocation controls");
+
+console.log("PASS project expense guards (historical expenses preserved; agreed worker payroll remains fixed and unallocated).");
+
 assert.match(financeManagement, /^async function renderFinanceManagement\(\)\{\s*if\(!admin\(\)\)/,
   "finance management must retain its independent administrator-only guard");
 
