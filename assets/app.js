@@ -1551,7 +1551,7 @@ async function renderSystemHealth(){
    db.from("evo_project_finance").select("project_id,contract_gross,net_amount"),
    interventionExpenseApi({action:"list"})
   ]);
-  const failure=[gponReportsResult,gponItemsResult,billingResult,projectEntriesResult,financeResult].find(x=>x.error);
+  const failure=[gponReportsResult,gponItemsResult,billingResult,projectEntriesResult,financeResult].find(x=>x.error)|| (interventionReportsResult?.error?interventionReportsResult:null);
   if(failure)throw failure.error;
   const projects=cache.projects||[],reports=cache.reports||[],workItems=cache.items||[];
   const gponReports=gponReportsResult.data||[],gponItems=gponItemsResult.data||[];
@@ -1608,7 +1608,7 @@ async function renderSystemHealth(){
   duplicateBilling.forEach(group=>rows.push('<tr><td>Faturim</td><td>'+esc(group[0].source_module||"Burim")+' · '+esc(String(group[0].source_record_id||"").slice(0,8))+'</td><td>'+group.length+' rreshta aktivë me të njëjtin çelës</td></tr>'));
   tasksWithoutProject.forEach(x=>rows.push('<tr><td>Intervenim</td><td>'+esc(x.title||"Detyrë pa emër")+'</td><td>Detyra aktive nuk është lidhur me projekt</td></tr>'));
   const summary='<div class="grid">'+
-   stat("Realizimi i aprovuar",euro(realizedTotal),"Punë ditore, GPON, instalime dhe intervenime")+
+   stat("Realizimi i aprovuar",euro(realizedTotal),"Punë ditore, GPON dhe instalime; shpenzimet e intervenimeve raportohen veçmas")+
    stat("Projekte aktive pa kontratë",String(projectsWithoutContract.length),projectsWithoutContract.length?"Kërkon lidhje":"Të gjitha të lidhura")+
    stat("Raporte ditore në pritje",String(pendingDaily.length),"Në pritje të shqyrtimit")+
    stat("Raporte GPON në pritje",String(pendingGpon.length),"Në pritje të shqyrtimit")+
