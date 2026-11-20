@@ -182,7 +182,7 @@ async function refresh(){
    cache.profiles=profile?[profile]:[];cache.prices=[];
    try{const mine=await teamPlanningApi({action:"my_assignment",work_date:reportArchiveToday()});cache.myTeamAssignment=mine.assignment||null;cache.myTeamAssignmentError=null}catch(teamError){cache.myTeamAssignment=null;cache.myTeamAssignmentError=teamError.message||"Caktimi ditor nuk u lexua."}
   }
-  try{const teamData=await teamPlanningApi({action:"list",work_date:new Date().toISOString().slice(0,10)});cache.teams=teamData.teams||[];cache.teamPlanningDiagnostic=null}catch(teamError){cache.teamPlanningDiagnostic=teamError.message||"Planifikimi i ekipeve nuk u lexua.";console.error("[EVO team planning refresh]",teamError)}
+  if(admin()){try{const teamData=await teamPlanningApi({action:"list",work_date:reportArchiveToday()});cache.teams=teamData.teams||[];cache.teamPlanningDiagnostic=null}catch(teamError){cache.teamPlanningDiagnostic=teamError.message||"Planifikimi i ekipeve nuk u lexua.";console.error("[EVO team planning refresh]",teamError)}}
   try{const pd=await priorityApi({action:"list"});cache.priorityTasks=pd.tasks||[];cache.priorityUpdates=pd.updates||[];cache.priorityWorkers=pd.workers||[];cache.priorityError=null}catch(pe){cache.priorityError=pe.message||"Detyrat nuk u lexuan.";console.error("[EVO priority refresh]",pe)}
   try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationError=null}catch(x){cache.installationError=x.message||"Gabim";console.error("[EVO installations]",x)}
   cache.refreshDiagnostic=null;
