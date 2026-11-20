@@ -49,6 +49,20 @@ This comparison identifies source-control drift; it does **not** prove that ever
 - A successful backup run and a tested restore were **not verified** during this audit. Until a restore test succeeds, do not describe the setup as a fully tested disaster-recovery plan.
 - Push reminder data currently has 9 subscriptions, 13 recorded runs, and 3 deliveries.
 
+## Follow-up worker financial-privacy finding — migration pending
+
+A deeper authenticated-worker test after the initial report-item fix found additional direct-table exposure paths:
+
+- A worker-scoped read could return 6 own GPON report-item rows containing financial columns (`unit_price`, `approved_unit_price`, and/or `contract_item_id`).
+- The same worker scope could read one own daily-report row with `calculated_total`.
+- The worker role also had SELECT privileges on project-work price snapshots. There were no worker-owned project-work rows at the time of this check, but future rows would have been readable.
+
+This confirms a technical access path, not that any worker actually viewed or misused the values.
+
+A consolidated migration, `20261120211900_restrict_worker_price_column_reads.sql`, and frontend changes are prepared in the open worker-privacy PR. The migration revokes direct financial-column access and routes administrator reads through checked SECURITY DEFINER views, while preserving worker-safe quantity/description views and the GPON API response shape. It also blocks worker writes to GPON price fields and daily report totals.
+
+**The migration has not been applied to production.** The frontend must first be deployed because the currently deployed admin screens still read some of these base tables directly. Vercel temporarily refused new deployments after the daily deployment quota was reached. Keep the PR unmerged and do not apply the migration until a successful preview/production build confirms the updated admin screens work.
+
 ## Test status and next work
 
 - Static audit of inline HTML handlers: 68 handler attributes and 45 called functions; no undeclared or unexposed handler functions were found after the merged button fix.
