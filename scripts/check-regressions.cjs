@@ -185,6 +185,10 @@ assert.match(projectCloseout, /key:"intervention-expense:"/,
   "approved new-module intervention expense lines must be represented in closeout");
 assert.match(projectCloseout, /key:"intervention:"/,
   "closed intervention finance lines must be represented once in project closeout");
+assert.match(projectCloseout, /filter\(x=>x\.is_active===false\)/,
+  "only completed interventions may contribute to project closeout");
+assert.match(projectCloseout, /!tasksWithExpenseReports\.has\(x\.priority_task_id\)/,
+  "legacy and new intervention finance sources must not bill the same task twice");
 assert.match(projectCloseout, /projectInterventionFinanceIds/,
   "intervention finance lines must be scoped to the selected project");
 console.log("PASS project closeout guards (closed intervention finance included, pending intervention reports excluded, project scoping and no double count).");
