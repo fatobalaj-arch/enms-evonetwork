@@ -1555,7 +1555,7 @@ async function renderProjectDailyReports(projectId,root){
  const approvedReports=list.filter(r=>r.status==="approved");
  const approvedIds=new Set(approvedReports.map(r=>r.id));
  const approvedItems=items.filter(i=>approvedIds.has(i.report_id));
- const isMaterialEvidenceOnlyWorkItem=x=>{const name=String(pm.get(x.position_id)?.name||x.description||"").trim();return /^1x8,\\s*sc\\/upc$/i.test(name)||/^sc\\/upc\\s*-\\s*sc\\/apc,\\s*\\d+\\s*m$/i.test(name)};
+ const isMaterialEvidenceOnlyWorkItem=x=>{const name=String(pm.get(x.position_id)?.name||x.description||"").trim();return /^1x8,\s*sc\/upc$/i.test(name)||/^sc\/upc\s*-\s*sc\/apc,\s*\d+\s*m$/i.test(name)};
  const materialEvidenceItems=approvedItems.filter(isMaterialEvidenceOnlyWorkItem);
  const financeApprovedItems=approvedItems.filter(x=>!isMaterialEvidenceOnlyWorkItem(x));
  const unpricedItems=financeApprovedItems.filter(i=>!i.contract_item_id||i.unit_price===null||i.unit_price===undefined||!Number.isFinite(Number(i.unit_price)));
