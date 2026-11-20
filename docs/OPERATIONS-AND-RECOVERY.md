@@ -39,3 +39,16 @@ Recovery checklist:
 - Extend backup coverage to Supabase Auth users and Storage objects, then run a restore rehearsal in a separate project.
 - Review Supabase security-advisor findings without adding broad client grants or weakening existing in-function admin checks.
 - Use a separate test Supabase project for preview deployments; do not use production data for experimental previews.
+
+
+## Përditësim i kontrolleve – 20.11.2026
+
+Quality gate `.github/workflows/evo-quality-gate.yml` tani përfshin:
+- kontrollet JSON dhe sintaksën e API-së, browser bundle-it dhe service worker;
+- `node scripts/check-regressions.cjs`, që kontrollon ndarjen e raporteve ditore/intervenimeve, tarifën e kombinuar të instalimit 39,50 €, panelin e intervenimeve për punëtorin, ridrejtimin e financave dhe privatësinë e eventeve të vjetra të intervenimeve.
+
+Për commit-in `df6c55474d9440c2530f0f4f681351d93317df56`, të dy workflow-t (EVO dhe ENMS) përfunduan me SUCCESS dhe Vercel Production arriti READY.
+
+**Kufizim:** dega `main` është aktualisht `protected=false`; workflow-t ekzekutohen, por nuk janë ende status checks të detyrueshme që bllokojnë merge/publish. Duhet që pronari ta aktivizojë branch protection dhe t'i kërkojë kontrollet `EVO quality gate` dhe `ENMS quality gates`.
+
+Testimi real në telefon me llogari admin dhe worker mbetet i hapur. Nuk duhet të shënohet si E2E i përfunduar.
