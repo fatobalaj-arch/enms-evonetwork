@@ -15,6 +15,8 @@ At the time of this audit, Supabase recorded 159 applied migrations, while the r
 
 This comparison identifies source-control drift; it does **not** prove that every unmatched item is unapplied or semantically missing. Some changes may have been applied directly or recorded under different names.
 
+Since that baseline comparison, production has 160 applied migrations and the current `main` branch contains 67 migration SQL files. The GPON privacy hotfix (`20261120213151`) is applied in production but its matching file is still in open PR #93; the consolidated privacy migration (`20261120213200`) is also in that PR and remains unapplied. The PR branch contains 69 migration files. Keep these version numbers aligned before any future schema push.
+
 **Do not run `supabase db push`, `supabase migration repair`, or any linked database reset until a reviewed production schema baseline and migration reconciliation are complete.** Never reset the production database. The next database-source-of-truth task is to export and review the live schema, establish a reproducible baseline, archive/reconcile legacy migration files, and test a clean local rebuild before any future schema push.
 
 ## Verified operational data
