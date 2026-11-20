@@ -40,7 +40,7 @@ assert.match(migration, /then 2\.10::numeric/i,
   "the confirmed FDB-per-piece tariff fallback must remain €2.10");
 assert.match(migration, /source_intervention_task_id is not null/,
   "legacy FDB exception must be limited to intervention archive rows");
-assert.match(reconcile, /on conflict\s*\(intervention_finance_id,position_id\)\s*do nothing/i,
-  "historical intervention finance reconciliation must not duplicate position lines");
+assert.match(reconcile, /where fi\.intervention_finance_id=v_finance_id[\s\S]*?and fi\.position_id=v_contract_position_id/,
+  "historical FDB reconciliation must verify the official contract-priced position before moving the line");
 
 console.log("PASS intervention archive regression guards (daily separation, source linkage, totals, admin-only pricing, idempotency, FDB tariff).");
