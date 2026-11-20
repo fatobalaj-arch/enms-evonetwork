@@ -1507,7 +1507,7 @@ async function renderAdminControlCenter(){
   ["installations","Instalimet","Menaxho listën e instalimeve dhe marrjen përsipër","Hap instalimet","⌂"],
   ["reports","Raportet e punës","Kontrollo, aprovo dhe kërko raportet e punëtorëve","Hap raportet","▤"]
  ];
- v.innerHTML=shell("Qendra e kontrollit EVO","Një vend për administrimin e përditshëm. Veprimet hapin modulet ekzistuese; nuk krijohen sisteme paralele.",'<button type="button" id="controlRefresh">↻ Rifresko gjendjen</button>')+
+ v.innerHTML=shell("Qendra e kontrollit EVO","Një vend për administrimin e përditshëm. Veprimet hapin modulet ekzistuese; nuk krijohen sisteme paralele.",'<div class="row"><button type="button" id="controlNewProject" class="primary">+ Projekt i ri</button><button type="button" id="controlNewPosition">+ Pozicion i ri</button><button type="button" id="controlNewWorker">+ Punëtor i ri</button><button type="button" id="controlRefresh">↻ Rifresko gjendjen</button></div>')+
  '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:14px 0">'+
  '<section class="card"><div class="statlabel">Projekte aktive</div><div class="stat">'+count(activeProjects)+'</div></section>'+
  '<section class="card"><div class="statlabel">Punëtorë aktivë</div><div class="stat">'+count(activeWorkers)+'</div></section>'+
@@ -1517,7 +1517,10 @@ async function renderAdminControlCenter(){
  '<section class="card"><div class="row" style="justify-content:space-between"><div><h3>Historiku i ndryshimeve</h3><p class="small muted">Regjistrat e auditimit shfaqen vetëm për administratorin. Kjo pamje është vetëm për lexim.</p></div><span class="pill">Vetëm lexim</span></div><div id="controlAudit"><p class="muted">Duke lexuar historikun...</p></div></section>'+
  '<section class="card"><h3>Parimet e sigurisë</h3><ul><li>Ndryshimet në kontrata dhe çmime bëhen në modulin financiar.</li><li>Çdo veprim i rëndësishëm duhet të ruajë historikun.</li><li>Punëtorët nuk kanë qasje në këtë qendër.</li><li>Nuk ka fshirje masive ose reset nga kjo faqe.</li></ul></section>';
  $("controlRefresh").onclick=async()=>{await refresh();go("control")};
- v.querySelectorAll("[data-control-page]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.controlPage)));
+ $("controlNewProject").onclick=async()=>{await go("projects");formProject()};
+ $("controlNewPosition").onclick=async()=>{await go("positions");formPosition()};
+ $("controlNewWorker").onclick=async()=>{await go("workers");formWorker()};
+ v.querySelectorAll("[data-control-page]").forEach(b=>b.addEventListener("click",async()=>{if(b.dataset.controlPage==="finances")financeSection="contracts";await go(b.dataset.controlPage)}));
  const audit=$("controlAudit");
  try{
   const {data,error}=await db.from("evo_change_audit").select("id,table_name,record_id,operation,actor_id,changed_at").order("changed_at",{ascending:false}).limit(20);
