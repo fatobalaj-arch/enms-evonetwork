@@ -216,7 +216,7 @@ assert.match(controlCenter, /Rreshta financiarë për verifikim/,
 
 assert.match(app, /async function teamPlanningApi\(payload\)/,
   "daily team planning must use the authenticated server API");
-assert.match(app, /async function renderTeamPlanning\(\)/,
+assert.match(app, /async function renderTeamPlanning\(/,
   "admin must have a daily team and vehicle planning screen");
 assert.match(app, /page==="teams"/,
   "team planning must be reachable as a page");
