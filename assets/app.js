@@ -1547,7 +1547,7 @@ async function renderSystemHealth(){
    db.from("evo_gpon_reports").select("id,project_id,report_date,location,status"),
    db.from("evo_admin_gpon_report_items").select("id,report_id,position_name,quantity,approved_quantity,unit,unit_price,approved_unit_price,contract_item_id,source_report_item_id"),
    db.from("evo_billing_entries").select("id,source_module,source_record_id,source_line_key,billing_status,total_amount,project_id"),
-   db.from("project_work_entries").select("id,project_id,quantity,approved_unit_price_snapshot,source_report_item_id"),
+   db.from("evo_admin_project_work_entries").select("id,project_id,quantity,approved_unit_price_snapshot,source_report_item_id"),
    db.from("evo_project_finance").select("project_id,contract_gross,net_amount"),
    interventionExpenseApi({action:"list"})
   ]);
