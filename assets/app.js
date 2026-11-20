@@ -1455,7 +1455,7 @@ function dashboardIntelligenceHtml(){
  const historicalPositions=cache.historyPositions||cache.positions||[];
  const materialEvidenceOnly=item=>{
   const name=String(historicalPositions.find(p=>p.id===item.position_id)?.name||item.description||"").trim();
-  return /^1x8,\\s*sc\\/upc$/i.test(name)||/^sc\\/upc\\s*-\\s*sc\\/apc,\\s*\\d+\\s*m$/i.test(name);
+  return /^1x8,\s*sc\/upc$/i.test(name)||/^sc\/upc\s*-\s*sc\/apc,\s*\d+\s*m$/i.test(name);
  };
  const unpriced=items.filter(item=>approvedIds.has(item.report_id)&&!materialEvidenceOnly(item)&&(!item.contract_item_id||item.unit_price==null||!Number.isFinite(Number(item.unit_price))));
  const openTasks=tasks.filter(t=>t.is_active!==false);
