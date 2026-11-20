@@ -1434,6 +1434,49 @@ async function openProjectFromDashboard(projectId){
 }
 window.openProjectFromDashboard=openProjectFromDashboard;
 
+function dashboardIntelligenceHtml(){
+ if(!admin())return "";
+ const projects=(cache.projects||[]).filter(p=>p.status==="active");
+ const reports=cache.reports||[],items=cache.items||[],tasks=cache.priorityTasks||[];
+ const activeProjectIds=new Set(projects.map(p=>p.id));
+ const projectReports=reports.filter(r=>activeProjectIds.has(r.project_id)&&!r.source_intervention_task_id);
+ const projectsWithoutReports=projects.filter(p=>!projectReports.some(r=>r.project_id===p.id));
+ const staleProjects=projects.filter(p=>{
+  const own=projectReports.filter(r=>r.project_id===p.id);
+  if(!own.length)return false;
+  const latest=own.reduce((best,r)=>{
+   const stamp=Date.parse(r.report_date||r.created_at||"");
+   return Number.isFinite(stamp)&&stamp>best?stamp:best;
+  },0);
+  return latest>0&&(Date.now()-latest)>=7*24*60*60*1000;
+ });
+ const pending=projectReports.filter(r=>r.status==="pending");
+ const approvedIds=new Set(projectReports.filter(r=>r.status==="approved"&&!r.source_intervention_task_id).map(r=>r.id));
+ const historicalPositions=cache.historyPositions||cache.positions||[];
+ const materialEvidenceOnly=item=>{
+  const name=String(historicalPositions.find(p=>p.id===item.position_id)?.name||item.description||"").trim();
+  return /^1x8,\s*sc\/upc$/i.test(name)||/^sc\/upc\s*-\s*sc\/apc,\s*\d+\s*m$/i.test(name);
+ };
+ const unpriced=items.filter(item=>approvedIds.has(item.report_id)&&!materialEvidenceOnly(item)&&(!item.contract_item_id||item.unit_price==null||!Number.isFinite(Number(item.unit_price))));
+ const openTasks=tasks.filter(t=>t.is_active!==false);
+ const unassignedTasks=openTasks.filter(t=>!t.claimed_by);
+ const metric=(label,value,description,target)=>'<button type="button" class="card stat-card" style="margin:0;min-width:0" onclick="go(\''+target+'\')"><div class="statlabel">'+label+'</div><div class="stat">'+value+'</div><div class="small muted">'+description+'</div><div class="stat-hint">Hap modulin ›</div></button>';
+ const projectRows=[...projectsWithoutReports.map(p=>({name:p.name||"Projekt pa emër",reason:"Pa raporte të regjistruara"})),...staleProjects.map(p=>({name:p.name||"Projekt pa emër",reason:"Pa raport të ri prej së paku 7 ditësh"}))];
+ const uniqueRows=[...new Map(projectRows.map(x=>[x.name+"|"+x.reason,x])).values()];
+ return '<section class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><h3 style="margin:0">Sinjalizimet operative</h3><p class="small muted" style="margin:5px 0 0">Kontroll automatik nga raportet, projektet dhe intervenimet e ngarkuara në EVO.</p></div><span class="pill">Për drejtorinë</span></div>'+
+ '<div class="grid" style="margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">'+
+ metric("Projekte aktive pa raporte",projectsWithoutReports.length,"Kontrollo nëse puna ka filluar","projects")+
+ metric("Projekte pa raport 7+ ditë",staleProjects.length,"Kontrollo aktivitetin e fundit","projects")+
+ metric("Raporte në pritje",pending.length,"Kërkojnë miratim","reports")+
+ metric("Pozicione pa çmim",unpriced.length,"Në raporte të aprovuara","finances")+
+ metric("Intervenime të hapura",openTasks.length,"Detyra ende aktive","priorities")+
+ metric("Pa përgjegjës",unassignedTasks.length,"Intervenime pa punëtor të caktuar","priorities")+
+ '</div>'+
+ (uniqueRows.length?'<div style="margin-top:12px"><b class="small">Projektet që kërkojnë kontroll</b><div class="tablewrap"><table><thead><tr><th>Projekti</th><th>Sinjalizimi</th></tr></thead><tbody>'+uniqueRows.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.reason)+'</td></tr>').join("")+'</tbody></table></div></div>':'')+
+ (unpriced.length?'<div class="notice" style="margin-top:12px"><b>'+unpriced.length+' pozicione pa çmim</b><div class="small">Nuk llogariten si vlerë financiare derisa të verifikohet lidhja me kontratën. EVO nuk vendos çmime automatikisht.</div></div>':'')+
+ '<p class="small muted" style="margin:10px 0 0">Sinjalizimet janë ndihmë për kontroll, jo miratim financiar. Vlerat bazohen në të dhënat e ngarkuara; nuk ndryshojnë asnjë regjistrim.</p></section>';
+}
+
 function dashboardProjectsHtml(){
  if(!admin())return "";
  const projects=[...(cache.projects||[])].sort((a,b)=>{
@@ -1495,7 +1538,7 @@ async function render(){
  if(!profile)return;const v=$("view");
  if(page==="dashboard"){
   v.innerHTML=shell("Paneli kryesor",admin()?"Përmbledhja qendrore e projekteve dhe intervenimeve.":"Intervenimet dhe gjendja e tyre.",admin()?'<button id="evoResetReportsBtn" class="danger" onclick="resetWorkReports()">Mbyll muajin & Reset punimet</button>':"")+
-   dashboardProjectsHtml()+dashboardInterventionsHtml();
+   dashboardProjectsHtml()+dashboardIntelligenceHtml()+dashboardInterventionsHtml();
   // No background dashboard refresh: data changes only when the user requests a refresh
   // or performs an action that explicitly reloads the relevant section.
   if(dashboardRefreshTimer){clearInterval(dashboardRefreshTimer);dashboardRefreshTimer=null;}

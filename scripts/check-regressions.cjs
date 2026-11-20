@@ -145,3 +145,25 @@ assert.match(workerManagementApi, /profile\.role!=="admin"/,
   "worker account administration must remain restricted to an active administrator");
 
 console.log("PASS API authorization regression guards (JWT, active profiles, role separation, intervention ownership, atomic completion).");
+
+const dashboardIntelligence = section(app, "function dashboardIntelligenceHtml()", "function dashboardProjectsHtml()");
+assert.match(dashboardIntelligence, /if\(!admin\(\)\)return ""/,
+  "operational intelligence must remain administrator-only");
+assert.match(dashboardIntelligence, /projectsWithoutReports/,
+  "dashboard must flag active projects without reports");
+assert.match(dashboardIntelligence, /7\*24\*60\*60\*1000/,
+  "dashboard must flag projects with no report for at least seven days");
+assert.match(dashboardIntelligence, /cache\.priorityTasks/,
+  "dashboard must summarize existing priority/intervention tasks");
+assert.match(dashboardIntelligence, /unit_price/,
+  "dashboard must flag approved report positions without a historical price");
+assert.match(dashboardIntelligence, /activeProjectIds\.has\(r\.project_id\)&&!r\.source_intervention_task_id/,
+  "dashboard daily-work alerts must exclude intervention archive reports");
+assert.match(dashboardIntelligence, /materialEvidenceOnly/,
+  "dashboard must not misclassify evidence-only cable materials as billable missing-price positions");
+assert.match(dashboardIntelligence, /!item\.contract_item_id/,
+  "dashboard must flag priced work lines that are not linked to the contract");
+assert.match(app, /dashboardProjectsHtml\(\)\+dashboardIntelligenceHtml\(\)\+dashboardInterventionsHtml\(\)/,
+  "director dashboard must render the operational intelligence section");
+
+console.log("PASS director dashboard intelligence guards (admin-only, stale projects, pending reports, unpriced lines, open/unassigned interventions).");
