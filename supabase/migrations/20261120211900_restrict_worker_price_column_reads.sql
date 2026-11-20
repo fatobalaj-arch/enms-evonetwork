@@ -185,6 +185,5 @@ grant select (
   review_note,
   created_at,
   client_submission_id,
-  source_intervention_task_id,
-  team_id
+  source_intervention_task_id
 ) on table public.work_reports to authenticated;
