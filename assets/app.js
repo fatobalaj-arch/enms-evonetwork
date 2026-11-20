@@ -1559,6 +1559,29 @@ async function renderProjectDailyReports(projectId,root){
  root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Raportet ditore nga terreni</h3><p class="small muted">Shfaqen vetëm raportet e dërguara për këtë projekt.</p>'+(cards||'<p class="muted">Nuk ka ende raporte ditore për këtë projekt.</p>')+'</section>');
  root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Vlera e projektit – raportet e aprovuara</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div class="card" style="margin:0"><div class="small muted">Vlera e aprovuar</div><h2>'+euro(approvedValue)+'</h2></div><div class="card" style="margin:0"><div class="small muted">Raporte të aprovuara</div><h2>'+approvedReports.length+'</h2></div><div class="card" style="margin:0"><div class="small muted">Rreshta pa çmim</div><h2>'+unpricedItems.length+'</h2></div></div><p class="small muted">Llogaritja përfshin vetëm raportet e aprovuara dhe çmimin e ruajtur në momentin e dërgimit. Rreshtat pa çmim nuk përfshihen në vlerë dhe shfaqen veçmas për korrigjim.</p></section>');
 }
+async function renderProjectInterventions(projectId,root){
+ try{
+  const [taskResult,reportResult]=await Promise.all([
+   priorityApi({action:"list"}),
+   db.from("work_reports").select("id,source_intervention_task_id,status,report_date,calculated_total").eq("project_id",projectId).not("source_intervention_task_id","is",null)
+  ]);
+  if(reportResult.error)throw reportResult.error;
+  const tasks=(taskResult.tasks||[]).filter(x=>x.project_id===projectId).sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
+  const updates=taskResult.updates||[],workers=taskResult.workers||[];
+  const reports=new Map((reportResult.data||[]).map(x=>[x.source_intervention_task_id,x]));
+  const open=tasks.filter(x=>x.is_active),closed=tasks.filter(x=>!x.is_active);
+  const cards=tasks.map(task=>{
+   const worker=workers.find(x=>x.id===task.claimed_by);
+   const update=updates.find(x=>x.task_id===task.id&&x.worker_id===task.claimed_by);
+   const report=reports.get(task.id);
+   const reportLabel=report?("Raporti: "+({pending:"Në pritje të aprovimit",approved:"Aprovuar",returned:"Kthyer për korrigjim"}[report.status]||report.status)):(task.is_active?"Raporti krijohet kur mbyllet":"Raporti financiar mungon në historikun e vjetër");
+   return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><b>'+esc(task.title||"Intervenim")+'</b><span class="pill '+(task.is_active?"red":"green")+'">'+(task.is_active?"E hapur":"E mbyllur")+'</span></div><div class="small muted">'+esc(task.due_date||task.created_at||"—")+' · '+esc(task.client_name||"")+' · '+esc(task.location||"—")+'</div><div class="small">Përgjegjësi: '+esc(worker?.full_name||"Pa caktim")+'</div><div class="small muted">'+esc(reportLabel)+(report&&report.calculated_total!=null?" · "+Number(report.calculated_total).toFixed(2)+" €":"")+'</div>'+(update?.completion_comment?'<p style="white-space:pre-wrap;margin:8px 0 0"><b>Komenti i mbylljes:</b> '+esc(update.completion_comment)+'</p>':(task.resolution_note?'<p style="white-space:pre-wrap;margin:8px 0 0"><b>Shënimi i mbylljes:</b> '+esc(task.resolution_note)+'</p>':""))+'</article>';
+  }).join("");
+  root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Intervenimet e këtij projekti</h3><div class="row" style="gap:10px;flex-wrap:wrap"><span class="pill red">Të hapura: '+open.length+'</span><span class="pill green">Të mbyllura: '+closed.length+'</span></div>'+(cards||'<p class="muted">Nuk ka intervenime të regjistruara për këtë projekt.</p>')+'<p class="small muted">Raportet me pozicione dhe sasitë e realizuara shfaqen veçmas te “Raportet ditore nga terreni”.</p></section>');
+ }catch(error){
+  root.insertAdjacentHTML("beforeend",'<section class="card">'+msg("Regjistri i intervenimeve nuk u ngarkua: "+(error?.message||String(error)),"error")+'</section>');
+ }
+}
 async function openGponExpansion(projectId){
  if(!admin()){alert("Evidenca e zgjerimit GPON është vetëm për administratorin.");return}
  const root=$("projectWorkPanel"),project=cache.projects.find(p=>p.id===projectId);
@@ -1627,6 +1650,7 @@ async function openProjectWork(projectId){
   const total=es.reduce((n,e)=>n+(e.approved_total_snapshot!==null&&e.approved_total_snapshot!==undefined?Number(e.approved_total_snapshot):(pm.has(e.project_position_id)?Number(e.quantity)*Number(pm.get(e.project_position_id).unit_price):0)),0),unpricedEntries=es.filter(e=>(e.approved_total_snapshot===null||e.approved_total_snapshot===undefined)&&!pm.has(e.project_position_id)).length;
   root.insertAdjacentHTML("beforeend",'<div class="card"><h3>Realizimet e regjistruara</h3>'+(admin()?'<b>Vlera e llogaritur: '+total.toFixed(2)+' €</b><div class="small muted">Realizime pa tarifë të miratuar: '+unpricedEntries+'</div>':"")+'<div class="tablewrap"><table><thead><tr><th>Data</th><th>Pozicioni</th><th>Sasia</th><th>Lokacioni</th><th>Punëtori</th><th>Shënim</th>'+(admin()?"<th>Çmimi</th><th>Vlera</th>":"")+'</tr></thead><tbody>'+es.map(e=>{const p=ps.find(x=>x.id===e.project_position_id),w=cache.profiles.find(x=>x.id===e.worker_id),price=pm.get(e.project_position_id),savedPrice=e.approved_unit_price_snapshot??price?.unit_price,savedTotal=e.approved_total_snapshot;return '<tr><td>'+esc(e.work_date)+'</td><td>'+esc(p?.name||"—")+'</td><td>'+fmt(e.quantity)+' '+esc(p?.unit||"")+'</td><td>'+esc(e.location||"—")+'</td><td>'+esc(w?.full_name||w?.email||"Punëtor")+'</td><td>'+esc(e.note||"—")+'</td>'+(admin()?'<td>'+(savedPrice!==null&&savedPrice!==undefined?fmt(savedPrice)+" €":"Pa çmim")+'</td><td>'+(savedTotal!==null&&savedTotal!==undefined?Number(savedTotal).toFixed(2)+" €":savedPrice!==null&&savedPrice!==undefined?(Number(e.quantity)*Number(savedPrice)).toFixed(2)+" €":"Pa çmim")+'</td>':"")+'</tr>'}).join("")+'</tbody></table></div></div>');
   await renderProjectDailyReports(projectId,root);
+  await renderProjectInterventions(projectId,root);
   await renderProjectTextReports(projectId,root);
   // Unifikuar: ngarko edhe burimet e tjera që lidhen me projektin, jo vetëm raportet e zakonshme.
   const [gponRes,gponReportRes,batchRes,materialRes,billingRes]=await Promise.all([
