@@ -183,10 +183,12 @@ async function refresh(){
   }
   try{const pd=await priorityApi({action:"list"});cache.priorityTasks=pd.tasks||[];cache.priorityUpdates=pd.updates||[];cache.priorityWorkers=pd.workers||[];cache.priorityError=null}catch(pe){cache.priorityError=pe.message||"Detyrat nuk u lexuan.";console.error("[EVO priority refresh]",pe)}
   try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationError=null}catch(x){cache.installationError=x.message||"Gabim";console.error("[EVO installations]",x)}
+  cache.refreshDiagnostic=null;
   if(!(page==="dashboard"&&$("directorNoticeCreate")))render();
  }catch(e){
-  // Keep the application usable, but never hide a failed workers API request.
-  cache.workerDiagnostic={error:String(e?.message||e||"Gabim i panjohur gjatë ngarkimit.")};
+  // Keep the application usable, but never hide a failed refresh or worker API request.
+  cache.refreshDiagnostic=String(e?.message||e||"Gabim i panjohur gjatë rifreskimit.");
+  cache.workerDiagnostic={error:cache.refreshDiagnostic};
   cache.profiles=profile?[profile]:[];
   console.error("[ENMS refresh]",e);
   if(!(page==="dashboard"&&$("directorNoticeCreate")))render();
@@ -1512,17 +1514,21 @@ async function runAdminCommand(raw){
   return {ok:true,message:"Mund të shkruash: hap projektet/financat/punëtorët/intervenimet/instalimet/raportet; krijo projekt: Emri | Klienti | Lokacioni; shto punëtor: Emri; shto pozicion: Emri | Kategoria | Njësia | Kodi; sa projekte aktive; sa punëtorë aktivë; sa raporte në pritje; kontrollo gjendjen."};
  }
  if(command.includes("sa projekte aktive")||command.includes("numri i projekteve aktive")){
-  return {ok:true,message:"Ka "+(cache.projects||[]).filter(x=>x.status==="active").length+" projekte aktive."};
+  await refresh();
+  return {ok:!cache.refreshDiagnostic,message:"Ka "+(cache.projects||[]).filter(x=>x.status==="active").length+" projekte aktive."+(cache.refreshDiagnostic?" Paralajmërim: "+cache.refreshDiagnostic:"")};
  }
  if(command.includes("sa punetor")||command.includes("numri i punetoreve")){
-  return {ok:true,message:"Ka "+(cache.profiles||[]).filter(x=>x.role==="worker"&&x.is_active!==false).length+" punëtorë aktivë."};
+  await refresh();
+  return {ok:!cache.refreshDiagnostic,message:"Ka "+(cache.profiles||[]).filter(x=>x.role==="worker"&&x.is_active!==false).length+" punëtorë aktivë."+(cache.refreshDiagnostic?" Paralajmërim: "+cache.refreshDiagnostic:"")};
  }
  if(command.includes("sa raporte ne pritje")||command.includes("raporte ne pritje")){
-  return {ok:true,message:"Ka "+(cache.reports||[]).filter(x=>["pending","submitted"].includes(x.status)).length+" raporte në pritje."};
+  await refresh();
+  return {ok:!cache.refreshDiagnostic,message:"Ka "+(cache.reports||[]).filter(x=>["pending","submitted"].includes(x.status)).length+" raporte në pritje."+(cache.refreshDiagnostic?" Paralajmërim: "+cache.refreshDiagnostic:"")};
  }
  if(command.includes("kontrollo gjendjen")||command==="statusi"||command==="kontrollo statusin"){
-  const failed=[cache.catalogDiagnostic,cache.priorityError,cache.installationError].filter(Boolean);
-  return {ok:!failed.length,message:failed.length?"U gjetën këto paralajmërime: "+failed.join(" · "):"Kontrollet bazë të leximit nuk raportojnë gabime. Ky nuk është test i plotë i të gjitha funksioneve."};
+  await refresh();
+  const failed=[cache.refreshDiagnostic,cache.workerDiagnostic?.error,cache.catalogDiagnostic,cache.priorityError,cache.installationError].filter(Boolean);
+  return {ok:!failed.length,message:failed.length?"U gjetën këto probleme gjatë rifreskimit: "+failed.join(" · "):"Rifreskimi i projekteve, raporteve, punëtorëve dhe kontrolleve të intervenimeve/instalimeve nuk raportoi gabime. Ky është kontroll teknik i leximeve, jo provë e plotë e krijimit, miratimit ose faturimit."};
  }
  const createProject=input.match(/^(?:krijo|shto) projekt\s*:\s*(.+)$/i);
  if(createProject){
