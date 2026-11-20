@@ -65,6 +65,15 @@ grant usage on schema private to authenticated;
 grant execute on function private.evo_admin_list_gpon_report_items() to authenticated;
 grant execute on function private.evo_admin_list_project_work_entries() to authenticated;
 grant execute on function private.evo_admin_list_work_reports() to authenticated;
+revoke all on function private.evo_admin_list_work_report_items() from public, anon;
+grant execute on function private.evo_admin_list_work_report_items() to authenticated;
+
+revoke all on public.evo_admin_work_report_items from anon;
+revoke all on public.evo_worker_gpon_report_items from anon;
+revoke all on public.evo_worker_project_work_entries from anon;
+grant select on public.evo_admin_work_report_items to authenticated;
+grant select on public.evo_worker_gpon_report_items to authenticated;
+grant select on public.evo_worker_project_work_entries to authenticated;
 
 create or replace view public.evo_admin_gpon_report_items
 with (security_barrier = true, security_invoker = true)
