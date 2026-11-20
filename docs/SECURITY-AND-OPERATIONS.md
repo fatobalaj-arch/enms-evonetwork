@@ -37,3 +37,15 @@
 ## Backup
 
 Backup-i aktual mujor duhet trajtuar si kopje e databazës PostgreSQL, jo si kopje e plotë e aplikacionit. Për rikuperim të plotë duhen mbuluar veçmas Auth, Storage, konfigurimet dhe sekretet (sekretet ruhen në menaxher të sigurt, jo në backup të zakonshëm), si dhe një test restore i dokumentuar.
+
+
+## Përditësim i auditimit – 20.11.2026
+
+- Tabela `public.evo_intervention_events` u kalua në akses vetëm për `service_role`. U hoq politika që lejonte çdo përdorues të autentikuar të lexonte të gjitha eventet, si dhe privilegjet e drejtpërdrejta `SELECT`/`INSERT` për `authenticated` dhe `anon`.
+- Migrimi i prodhimit: `20261120170608_secure_legacy_intervention_events_service_role_only`; i njëjti migrim është versionuar në `supabase/migrations/` në Git.
+- Verifikimi i privilegjeve konfirmoi se 13 tabelat service-role-only nuk kanë asnjë privilegj të drejtpërdrejtë për `anon` ose `authenticated`. Këto tabela kanë 91 privilegje për `service_role`; RLS pa policy në to është qëllimshëm dhe nuk duhet “rregulluar” duke shtuar politika të gjera.
+- Auditimi i funksioneve SECURITY DEFINER nuk gjeti asnjë funksion të tillë të ekzekutueshëm nga `PUBLIC`, `anon` ose `authenticated`.
+- Quality gate tani ekzekuton edhe `node scripts/check-regressions.cjs`, përveç kontrolleve sintaksore.
+- Për commit-in e kontrolluar, EVO quality gate dhe ENMS quality gates përfunduan me SUCCESS; Vercel Production u konfirmua READY.
+- Mbeten për t'u kryer nga pronari: aktivizimi i leaked-password protection në Supabase Auth dhe mbrojtja e degës `main` me status checks të detyrueshme. Lidhja aktuale GitHub nuk jep leje administrative për ta lexuar/ndryshuar branch protection.
+- Nuk është kryer ende test E2E me llogari reale admin/worker; READY dhe CI green nuk e zëvendësojnë këtë provë.
