@@ -1544,7 +1544,7 @@ async function runAdminCommand(raw){
   await go("positions");formPosition();const form=$("fpos");if(form){form.elements.name.value=parts[0];if(parts[1])form.elements.category.value=parts[1];if(parts[2])form.elements.unit.value=parts[2];if(parts[3])form.elements.code.value=parts[3];}
   return {ok:true,message:"Formulari i pozicionit u plotësua. Kontrolloje dhe shtyp “Ruaj pozicionin”. Asgjë nuk u ruajt ende."};
  }
- const route=routes.find(item=>item.keys.some(key=>command.includes(key))&&(command.startsWith("hap ")||command.startsWith("shfaq ")||command.startsWith("menaxho ")||command===key||command===item.keys[0]));
+ const route=routes.find(item=>item.keys.some(key=>command.includes(key))&&(command.startsWith("hap ")||command.startsWith("shfaq ")||command.startsWith("menaxho ")||item.keys.includes(command)));
  if(route){if(route.page==="finances")financeSection="contracts";await go(route.page);return {ok:true,message:"U hap moduli: "+route.label+"."};}
  return {ok:false,message:"Nuk e njoha këtë komandë. Shkruaj “ndihmë” për shembuj. Për momentin pranoj komanda të qarta; nuk kryej ndryshime të pakontrolluara."};
 }
