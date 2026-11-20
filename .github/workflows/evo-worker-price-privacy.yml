@@ -84,9 +84,13 @@ jobs:
               or not has_column_privilege('authenticated','public.work_reports','description','select') then
               raise exception 'Safe worker report fields are not readable';
             end if;
-            if not has_table_privilege('authenticated','public.evo_admin_gpon_report_items','select')
+            if not has_table_privilege('authenticated','public.evo_admin_work_report_items','select')
+              or not has_table_privilege('authenticated','public.evo_admin_gpon_report_items','select')
               or not has_table_privilege('authenticated','public.evo_admin_project_work_entries','select')
               or not has_table_privilege('authenticated','public.evo_admin_work_reports','select')
+              or not has_table_privilege('authenticated','public.evo_worker_gpon_report_items','select')
+              or not has_table_privilege('authenticated','public.evo_worker_project_work_entries','select')
+              or not has_function_privilege('authenticated','private.evo_admin_list_work_report_items()','execute')
               or not has_function_privilege('authenticated','private.evo_admin_list_gpon_report_items()','execute')
               or not has_function_privilege('authenticated','private.evo_admin_list_project_work_entries()','execute')
               or not has_function_privilege('authenticated','private.evo_admin_list_work_reports()','execute') then
