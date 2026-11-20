@@ -1555,8 +1555,11 @@ async function renderProjectDailyReports(projectId,root){
  const approvedReports=list.filter(r=>r.status==="approved");
  const approvedIds=new Set(approvedReports.map(r=>r.id));
  const approvedItems=items.filter(i=>approvedIds.has(i.report_id));
- const unpricedItems=approvedItems.filter(i=>i.unit_price===null||i.unit_price===undefined||!Number.isFinite(Number(i.unit_price)));
- const approvedValue=approvedItems.reduce((sum,i)=>sum+(i.unit_price===null||i.unit_price===undefined||!Number.isFinite(Number(i.unit_price))?0:Number(i.quantity||0)*Number(i.unit_price)),0);
+ const isMaterialEvidenceOnlyWorkItem=x=>{const name=String(pm.get(x.position_id)?.name||x.description||"").trim();return /^1x8,\\s*sc\\/upc$/i.test(name)||/^sc\\/upc\\s*-\\s*sc\\/apc,\\s*\\d+\\s*m$/i.test(name)};
+ const materialEvidenceItems=approvedItems.filter(isMaterialEvidenceOnlyWorkItem);
+ const financeApprovedItems=approvedItems.filter(x=>!isMaterialEvidenceOnlyWorkItem(x));
+ const unpricedItems=financeApprovedItems.filter(i=>!i.contract_item_id||i.unit_price===null||i.unit_price===undefined||!Number.isFinite(Number(i.unit_price)));
+ const approvedValue=financeApprovedItems.reduce((sum,i)=>sum+(i.contract_item_id&&i.unit_price!==null&&i.unit_price!==undefined&&Number.isFinite(Number(i.unit_price))?Number(i.quantity||0)*Number(i.unit_price):0),0);
  const euro=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"});
  const statusLabel={submitted:"Në pritje",approved:"Aprovuar",returned:"Kthyer për korrigjim"};
  const cards=list.map(report=>{
@@ -1568,7 +1571,7 @@ async function renderProjectDailyReports(projectId,root){
   return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(report.report_date)+'</b><span class="pill">'+esc(statusLabel[report.status]||report.status||"Pa status")+'</span></div><div class="small muted">'+esc(worker?.full_name||worker?.email||"Punëtor")+'</div>'+(report.description?'<p>'+esc(report.description)+'</p>':"")+(detail?'<ul>'+detail+'</ul>':'<p class="small muted">Pa pozicione të regjistruara.</p>')+(report.review_note?'<p class="small muted">Shënim i administratorit: '+esc(report.review_note)+'</p>':"")+'</article>';
  }).join("");
  root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Raportet ditore nga terreni</h3><p class="small muted">Shfaqen vetëm raportet e dërguara për këtë projekt.</p>'+(cards||'<p class="muted">Nuk ka ende raporte ditore për këtë projekt.</p>')+'</section>');
- root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Vlera e projektit – raportet e aprovuara</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div class="card" style="margin:0"><div class="small muted">Vlera e aprovuar</div><h2>'+euro(approvedValue)+'</h2></div><div class="card" style="margin:0"><div class="small muted">Raporte të aprovuara</div><h2>'+approvedReports.length+'</h2></div><div class="card" style="margin:0"><div class="small muted">Rreshta pa çmim</div><h2>'+unpricedItems.length+'</h2></div></div><p class="small muted">Llogaritja përfshin vetëm raportet e aprovuara dhe çmimin e ruajtur në momentin e dërgimit. Rreshtat pa çmim nuk përfshihen në vlerë dhe shfaqen veçmas për korrigjim.</p></section>');
+ root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Vlera e projektit – raportet e aprovuara</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div class="card" style="margin:0"><div class="small muted">Vlera e aprovuar</div><h2>'+euro(approvedValue)+'</h2></div><div class="card" style="margin:0"><div class="small muted">Raporte të aprovuara</div><h2>'+approvedReports.length+'</h2></div><div class="card" style="margin:0"><div class="small muted">Rreshta pa çmim</div><h2>'+unpricedItems.length+'</h2></div></div><p class="small muted">Llogaritja përfshin vetëm pozicionet e aprovuara me lidhje të konfirmuar me kontratën. Materialet e evidentuara dhe rreshtat pa lidhje kontraktuale nuk faturohen në këtë total.</p></section>');
 }
 async function renderProjectInterventions(projectId,root){
  try{
@@ -1582,7 +1585,7 @@ async function renderProjectInterventions(projectId,root){
   let reportItems=[],financeRows=[];
   if(reportIds.length){
    const itemView=admin()?"evo_admin_work_report_items":"work_report_items";
-   const itemFields=admin()?"report_id,position_id,quantity,unit,description,unit_price":"report_id,position_id,quantity,unit,description";
+   const itemFields=admin()?"report_id,position_id,quantity,unit,description,unit_price,contract_item_id":"report_id,position_id,quantity,unit,description";
    const {data,error}=await db.from(itemView).select(itemFields).in("report_id",reportIds);
    if(error)throw error;
    reportItems=data||[];
