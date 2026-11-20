@@ -1,0 +1,57 @@
+# EVO production audit baseline — 2026-11-20
+
+This document records the verified production state and the changes made during the first audit pass. It is an operational baseline, not a claim that every module has passed end-to-end browser testing.
+
+## Production and source control
+
+- Vercel production deployment for `main` was `READY` at commit `2f5f8e1` when checked.
+- The report archive/button-handler fix is merged into `main` (PR #75).
+- The database security/finance-view fix is applied to Supabase and its exact migration source is committed to `main` as `20261120205111_secure_work_report_item_pricing_and_finance_link.sql` (PR #76; migration history version `20261120205111`).
+- The latest database-only migration does not change the frontend bundle, so no new Vercel build is required for that SQL change.
+
+## Database migration drift — important
+
+At the time of this audit, Supabase recorded 159 applied migrations, while the repository contained 65 migration SQL files. A normalized name comparison found 47 name matches, 112 database migration names without a matching repository filename, and 18 repository files without an exact matching database migration name.
+
+This comparison identifies source-control drift; it does **not** prove that every unmatched item is unapplied or semantically missing. Some changes may have been applied directly or recorded under different names.
+
+**Do not run `supabase db push`, `supabase migration repair`, or any linked database reset until a reviewed production schema baseline and migration reconciliation are complete.** Never reset the production database. The next database-source-of-truth task is to export and review the live schema, establish a reproducible baseline, archive/reconcile legacy migration files, and test a clean local rebuild before any future schema push.
+
+## Verified operational data
+
+- Active projects: 5; all 5 have a contract link.
+- Active central contract: `TK-LOT4-FERIZAJ`; gross contract value: €780,765.50.
+- Contract items and catalog mappings: 67 items, 67 mappings.
+- Daily reports: 9 total (8 approved, 1 pending).
+- Approved daily report items: 17. After the fix, the admin view exposes 11 approved, contract-linked, priced billable lines with a calculated value of €220.82. Six unlinked rows are material/accessory evidence (SC/UPC–SC/APC patch cables and 1x8 splitters), not billable construction lines.
+- GPON reports: 7 approved, 75 items. Thirteen rows are included accessories (fundore, kapse FLAT and anchoring equipment) already included in the aerial cable contract price. One separate item, “Testim i splitterave primar”, still has no confirmed contract price/mapping and remains outside recognized contract revenue. Do not invent a price or map it to a different testing position.
+- Installations: 7 completed; each has exactly one posted billing entry. The 14 legacy billing rows are void, not active duplicate charges. No duplicate billing source keys were found.
+- Priority tasks: 4 total (3 active, 1 closed). One approved intervention expense report is recorded at €2.10.
+- Operating expenses: 1 record. Payroll: 1 record. Project payments: 0 records.
+- Project finance rows currently have zero gross/net terms. This is an unentered project-specific agreement, not a calculation of work completed; the payment screen correctly labels these terms as awaiting confirmed values. Do not copy the full central contract amount into every project.
+
+## Security and access checks
+
+- All 14 tables flagged by the RLS-no-policy advisor had no SELECT grant to `anon` or `authenticated` at audit time; they are internal/service-role-only structures. Do not add blanket policies to them.
+- The Auth leaked-password-protection advisor is warning that the feature is disabled. The Supabase organization is on the Free plan; Supabase documents this feature as Pro-plan-and-above. Treat this as a plan limitation, not a frontend code defect.
+- The report-item access issue has been corrected:
+  - `authenticated` can read only safe report-item columns from `work_report_items` under the existing RLS rules.
+  - `unit_price` and `contract_item_id` are not selectable directly by workers.
+  - The admin-only `evo_admin_work_report_items` view is security-barrier enabled, owner-executed, guarded by `private.is_admin()`, and now includes `contract_item_id`.
+  - Verification: worker role has no privilege to read price or contract-link columns; the admin view returns 18 report-item rows, including 12 contract-linked rows.
+- The 62 unused-index advisor findings are informational. Do not drop indexes solely because the database is still small or an index has not yet been used.
+
+## Backup and reminders
+
+- The repository contains a monthly backup workflow scheduled for the first day of each month at 00:15 UTC, with manual dispatch available.
+- The workflow exports PostgreSQL roles/schema/data, Auth user/identity metadata, and Storage bucket/object files; it stores an artifact for 90 days and emails the archive or artifact link.
+- Auth password hashes are not exported; restored users may need password resets.
+- A successful backup run and a tested restore were **not verified** during this audit. Until a restore test succeeds, do not describe the setup as a fully tested disaster-recovery plan.
+- Push reminder data currently has 9 subscriptions, 13 recorded runs, and 3 deliveries.
+
+## Test status and next work
+
+- Static audit of inline HTML handlers: 68 handler attributes and 45 called functions; no undeclared or unexposed handler functions were found after the merged button fix.
+- Vercel production build is READY; browser-level tap testing with real admin and worker sessions is still required.
+- Next priorities: reconcile migration history and create a clean schema baseline; verify the financial overview in the live admin UI after the report-view fix; perform worker/admin permission tests; run and restore-test a monthly backup; then build the director's consolidated system-health panel.
+- Keep team/vehicle daily planning removed. Do not restore that module or its navigation.
