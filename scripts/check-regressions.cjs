@@ -157,6 +157,12 @@ assert.match(dashboardIntelligence, /cache\.priorityTasks/,
   "dashboard must summarize existing priority/intervention tasks");
 assert.match(dashboardIntelligence, /unit_price/,
   "dashboard must flag approved report positions without a historical price");
+assert.match(dashboardIntelligence, /!r\.source_intervention_task_id/,
+  "dashboard daily-work alerts must exclude intervention archive reports");
+assert.match(dashboardIntelligence, /materialEvidenceOnly/,
+  "dashboard must not misclassify evidence-only cable materials as billable missing-price positions");
+assert.match(dashboardIntelligence, /!item\.contract_item_id/,
+  "dashboard must flag priced work lines that are not linked to the contract");
 assert.match(app, /dashboardProjectsHtml\(\)\+dashboardIntelligenceHtml\(\)\+dashboardInterventionsHtml\(\)/,
   "director dashboard must render the operational intelligence section");
 
