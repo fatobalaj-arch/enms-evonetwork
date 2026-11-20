@@ -124,3 +124,26 @@ Ky është auditim teknik i kodit dhe konfigurimit të dukshëm, jo penetration 
 - Quality gate statik nuk provon RLS, autorizimin në çdo endpoint, sjelljen e browser-it ose testimin real me llogari punëtori/administratori.
 - Nuk ka test restore të plotë të DB + Auth + Storage të dokumentuar në këtë ndryshim.
 - Asnjë modul nuk etiketohet 100% funksional pa prova funksionale përkatëse.
+
+
+## Verifikim dhe forcim i sigurisë së raporteve (2026-11-20)
+
+U aplikuan dhe u regjistruan migrimet:
+- `20261120122830_secure_reporting_views_with_invoker_rls_20261120`
+- `20261120122941_restrict_contract_default_rpc_with_admin_rls_20261120`
+- `20261120123001_grant_admin_check_for_invoker_rpc_20261120`
+- `20261120123300_make_public_admin_helper_security_invoker`
+
+Pesë pamjet e raporteve u kaluan në `security_invoker=true`. U dhanë privilegje vetëm SELECT mbi tabelat e artikujve për rolin authenticated, me RLS ekzistuese për administratorin dhe punëtorin. U shtua politika e leximit të rreshtave të vet për punëtorin në `project_work_entries`.
+
+RPC `evo_set_default_contract` dhe kontrolluesi `public.is_admin()` u kaluan në SECURITY INVOKER. Shkrimet e kontratës aktive tani mbrohen nga politika admin-only në `evo_contract_settings` dhe `evo_contract_default_history`.
+
+Provat me role të simuluara në transaksione rollback:
+- Punëtori: 6 raporte të veta, 6 artikuj GPON të vet; 0 rreshta të punëtorëve të tjerë.
+- Administratori: 18 artikuj raportesh pune dhe 75 artikuj GPON.
+- RPC e kontratës: thirrja e administratorit ktheu success; punëtori u refuzua nga kontrolli i rolit.
+- Asnjë ndryshim i qëndrueshëm i kontratës ose i projekteve nuk u bë nga testet (rollback).
+
+Gjetjet INFO për 12 tabela me RLS pa politika u lanë pa politika të reja, sepse verifikimi i privilegjeve konfirmoi se `anon` dhe `authenticated` nuk kanë privilegje CRUD mbi ato tabela. Këto tabela nuk janë të ekspozuara përmes Data API me privilegje direkte.
+
+**Mbetet jashtë mundësive të migrimeve SQL:** aktivizimi i Supabase Auth Leaked Password Protection. Duhet aktivizuar te Dashboard > Authentication > Settings > Password Security > Leaked password protection. Deri atëherë, kjo gjetje mbetet e hapur.
