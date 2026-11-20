@@ -2321,11 +2321,11 @@ async function formReport(){
  const reportPositionOptions=projectId=>pos.filter(p=>p.id!==residentialCassettePositionId||projectId===residentialProjectId).map(p=>'<option value="'+p.id+'" data-unit="'+esc(p.unit||"")+'">'+esc(p.code?p.code+" — ":"")+esc(p.id===residentialCassettePositionId?"KASETAT SPAJUSE NË KATE":(admin()?p.name:shortWorkerPositionName(p.name)))+'</option>').join("");
  const normalizeReportText=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
  const parseFreeTextReport=raw=>{
-  const chunks=String(raw||"").split(/[\\n;,]+/).map(x=>x.trim()).filter(Boolean);
+  const chunks=String(raw||"").split(/[;\\n]+|,\\s+(?=[a-zA-Z])/).map(x=>x.trim()).filter(Boolean);
   if(!chunks.length)return {items:[],errors:["Shkruaj së paku një punë."]};
   const parsed=new Map(),errors=[];
   for(const chunk of chunks){
-   const numberMatch=chunk.match(/(?:^|\\s)(\\d+(?:[.,]\\d+)?)(?:\\s|$)/);
+   const numberMatch=chunk.match(/(?:^|\\s)(\\d+(?:[.,]\\d+)?)(?=\\s|m\\b|metra\\b|meter\\b|km\\b|cop(?:e|ë)?\\b|fije\\b|$)/i);
    if(!numberMatch){errors.push("Nuk u gjet sasia te: “"+chunk+"”");continue}
    const quantity=Number(numberMatch[1].replace(",","."));
    if(!Number.isFinite(quantity)||quantity<=0){errors.push("Sasia nuk është e vlefshme te: “"+chunk+"”");continue}
