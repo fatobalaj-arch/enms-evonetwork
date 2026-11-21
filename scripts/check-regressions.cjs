@@ -179,6 +179,13 @@ const parsedGponAccessories = JSON.parse(JSON.stringify(parseGponFreeTextReport(
   "ADSS 72F 3200m, 250 kapse flat, Spajsim 200 fije"
 )));
 assert.deepEqual(parsedGponAccessories.unparsed, [], "ADSS, KAPSE FLAT and reverse-order splicing quantities must parse");
+const parsedGponAnchors = JSON.parse(JSON.stringify(parseGponFreeTextReport(
+  "14 pajisje ankoruese ADSS, pajisje ankoruese per FLET 39"
+)));
+assert.deepEqual(parsedGponAnchors.unparsed, [], "both aerial anchoring accessory descriptions must parse");
+assert.deepEqual(parsedGponAnchors.items.map(x => [x.position_name, x.quantity, x.unit]), [
+  ["PAJISJE ANKORUESE ADSS", 14, "copë"], ["PAJISJE ANKORUESE PËR FLET", 39, "copë"]
+], "anchoring accessory quantities must retain their correct category and unit");
 
 const workerManagementApi = read("api/workers/manage.js");
 assert.match(workerManagementApi, /userClient\.auth\.getUser\(token\)/,
