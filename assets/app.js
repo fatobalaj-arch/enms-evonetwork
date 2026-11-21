@@ -1219,6 +1219,30 @@ function dashboardDetailHtml(){
 }
 let dashboardRefreshTimer=null;
 
+function parseGponFreeTextReport(raw){
+ const chunks=String(raw||"").split(/[,;\\n]+/).map(x=>x.trim()).filter(Boolean),items=[],unparsed=[];
+ const number=v=>Number(String(v).replace(",","."));
+ for(const chunk of chunks){
+  let m,item=null;
+  if((m=chunk.match(/(\\d+(?:[.,]\\d+)?)\\s*(?:m|metra?|metër|meter)\\s*(?:kabllo\\s*)?(?:flet|flat)\\s*(\\d{1,3})\\s*(?:fije|f)?/i))){
+   item={position_name:"Flet "+m[2]+"F",category:"Flet",unit:"m",quantity:number(m[1])};
+  }else if((m=chunk.match(/(\\d+(?:[.,]\\d+)?)\\s*(?:fije\\s*)?(?:spais|spajsim|spajlime|splice|splicing)\\b/i))){
+   item={position_name:"Splaisime",category:"Spajsime",unit:"fije",quantity:number(m[1])};
+  }else if((m=chunk.match(/(\\d+(?:[.,]\\d+)?)\\s*(?:copë|cope|cop)?\\s*fundore\\b/i))){
+   item={position_name:"FUNDORE",category:"Fundore",unit:"copë",quantity:number(m[1])};
+  }else if((m=chunk.match(/(\\d+(?:[.,]\\d+)?)\\s*(?:copë|cope|cop)?\\s*(fdb|odb)\\b/i))){
+   item={position_name:m[2].toUpperCase(),category:m[2].toUpperCase(),unit:"copë",quantity:number(m[1])};
+  }else if((m=chunk.match(/(\\d+(?:[.,]\\d+)?)\\s*(?:copë|cope|cop)?\\s*(?:xhunt|xhund|junt|joint)\\s*(\\d{1,3})?\\s*(?:fije|f)?/i))){
+   item={position_name:"Xhunt"+(m[2]?" "+m[2]+"F":""),category:"Xhunta",unit:"copë",quantity:number(m[1])};
+  }
+  if(!item||!Number.isFinite(item.quantity)||item.quantity<=0){unparsed.push(chunk);continue;}
+  const key=item.position_name.toLocaleLowerCase("sq-AL")+"|"+item.unit.toLocaleLowerCase("sq-AL");
+  const existing=items.find(x=>(x.position_name.toLocaleLowerCase("sq-AL")+"|"+x.unit.toLocaleLowerCase("sq-AL"))===key);
+  if(existing)existing.quantity+=item.quantity;else items.push(item);
+ }
+ return {items,unparsed};
+}
+
 async function gponApi(payload){
  const {data,error}=await db.auth.getSession();
  if(error||!data?.session?.access_token)throw new Error("Sesioni ka skaduar. Hyr përsëri.");
@@ -1360,7 +1384,7 @@ async function renderGponPage(){
    html+='</div>';
   }
   if(!admin()){
-   html+='<div class="card"><h3>Dërgo raportin e realizimit</h3><p class="muted">Raporti regjistrohet me emrin tënd dhe i dërgohet administratorit për aprovim.</p><form id="gponReportForm"><div class="formgrid"><div class="field"><label>Data e punimeve</label><input name="report_date" type="date" required value="'+new Date().toISOString().slice(0,10)+'"></div><div class="field"><label>Lokacioni / fshati</label><input name="location" placeholder="Rahovicë, Talinoc, Sazli..." required></div><div class="field full"><label>Vërejtje</label><textarea name="description" placeholder="Shënime për punimet..."></textarea></div></div><div id="gponItemRows"></div><div class="row"><button type="button" id="gponAddItem">+ Shto pozicion</button><button type="submit" class="primary">Dërgo raportin si të dorëzuar</button></div><div id="gponFormMsg"></div></form></div>';
+   html+='<div class="card"><h3>Dërgo raportin e realizimit</h3><p class="muted">Raporti regjistrohet me emrin tënd dhe i dërgohet administratorit për aprovim.</p><form id="gponReportForm"><div class="formgrid"><div class="field"><label>Data e punimeve</label><input name="report_date" type="date" required value="'+new Date().toISOString().slice(0,10)+'"></div><div class="field"><label>Lokacioni / fshati</label><input name="location" placeholder="Rahovicë, Talinoc, Sazli..." required></div><div class="field full"><label>Vërejtje</label><textarea name="description" placeholder="Shënime për punimet..."></textarea></div></div><div class="field full" style="margin-top:12px"><label>Raporto punën me tekst të lirë</label><textarea id="gponFreeText" maxlength="3000" placeholder="Shembull: 1800m FLET 12 fije, 58 fundore, 5 fije spais, 1 xhunt 24 f, 5 FDB"></textarea><button type="button" id="gponParseText">Kthe tekstin në pozicione</button><p class="small muted">EVO i ndan vetëm përshkrimet që njeh. Çdo pjesë e paqartë ndalet për kontroll dhe nuk dërgohet automatikisht.</p></div><div id="gponItemRows"></div><div class="row"><button type="button" id="gponAddItem">+ Shto pozicion</button><button type="submit" class="primary">Dërgo raportin si të dorëzuar</button></div><div id="gponFormMsg"></div></form></div>';
   }else{
    html+='<div class="card"><h3>Kontrolli i raporteve</h3><p class="muted">Mund t’i ndryshosh emërtimin, rubrikën, njësinë, sasinë e raportuar, sasinë e aprovuar dhe çmimin në çdo evidencë. Çdo ndryshim ruhet në historik. Pas kolaudimit final, ndryshimet bllokohen.</p></div>';
   }
@@ -1392,7 +1416,26 @@ async function renderGponPage(){
     row.querySelector(".gpon-remove").onclick=()=>row.remove();
    };
    $("gponAddItem").onclick=add;add();
-   $("gponReportForm").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,items=[...list.children].map(row=>{const o=row.querySelector(".gpon-position").selectedOptions[0],custom=row.querySelector(".gpon-custom-name").value.trim();return {position_id:o?.value||null,position_code:o?.dataset.code||"",position_name:custom||o?.dataset.name||"",unit:row.querySelector(".gpon-unit").value.trim(),category:row.querySelector(".gpon-category").value.trim(),quantity:Number(row.querySelector(".gpon-quantity").value)}});if(items.some(x=>!x.position_name||!x.unit||!x.quantity)){ $("gponFormMsg").innerHTML=msg("Plotëso të gjitha pozicionet dhe sasitë.","error");return;}const b=form.querySelector('button[type="submit"]');b.disabled=true;try{const fd=new FormData(form);await gponApi({action:"submit",report_date:fd.get("report_date"),location:fd.get("location"),description:fd.get("description"),items});$("gponFormMsg").innerHTML=msg("Raporti u dërgua me sukses për aprovim.");await renderGponPage();}catch(err){$("gponFormMsg").innerHTML=msg(err.message,"error");}finally{b.disabled=false;}};
+   $("gponParseText").onclick=()=>{
+    const parsed=parseGponFreeTextReport($("gponFreeText")?.value||"");
+    if(parsed.unparsed.length){
+     $("gponFormMsg").innerHTML=msg("Nuk u interpretuan këto pjesë: "+parsed.unparsed.join(" · ")+". Plotësoji manualisht; asnjëra nuk do të dërgohet si pozicion i hamendësuar.","error");
+     return;
+    }
+    if(!parsed.items.length){$("gponFormMsg").innerHTML=msg("Shkruaj së paku një pozicion me sasi dhe njësi të njohur.","error");return;}
+    let firstEmpty=[...list.children].find(row=>!row.querySelector(".gpon-position")?.value&&!row.querySelector(".gpon-custom-name")?.value.trim()&&!row.querySelector(".gpon-quantity")?.value);
+    for(const item of parsed.items){
+     const row=firstEmpty||(()=>{add();return list.lastElementChild;})();
+     firstEmpty=null;
+     row.querySelector(".gpon-position").value="";
+     row.querySelector(".gpon-custom-name").value=item.position_name;
+     row.querySelector(".gpon-quantity").value=String(item.quantity);
+     row.querySelector(".gpon-unit").value=item.unit;
+     row.querySelector(".gpon-category").value=item.category;
+    }
+    $("gponFormMsg").innerHTML=msg("U ndanë "+parsed.items.length+" pozicione. Kontrolloji sasitë dhe njësitë para dërgimit.","success");
+   };
+   $("gponReportForm").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,items=[...list.children].map(row=>{const o=row.querySelector(".gpon-position").selectedOptions[0],custom=row.querySelector(".gpon-custom-name").value.trim();return {position_id:o?.value||null,position_code:o?.dataset.code||"",position_name:custom||o?.dataset.name||"",unit:row.querySelector(".gpon-unit").value.trim(),category:row.querySelector(".gpon-category").value.trim(),quantity:Number(row.querySelector(".gpon-quantity").value)}});if(items.some(x=>!x.position_name||!x.unit||!x.quantity)){ $("gponFormMsg").innerHTML=msg("Plotëso të gjitha pozicionet dhe sasitë.","error");return;}const b=form.querySelector('button[type="submit"]');b.disabled=true;try{const fd=new FormData(form);await gponApi({action:"submit",report_date:fd.get("report_date"),location:fd.get("location"),description:(String(fd.get("description")||"")+"\\nRaporti origjinal: "+String(fd.get("gponFreeText")||"")).slice(0,3000),items});$("gponFormMsg").innerHTML=msg("Raporti u dërgua me sukses për aprovim.");await renderGponPage();}catch(err){$("gponFormMsg").innerHTML=msg(err.message,"error");}finally{b.disabled=false;}};
   }
   if(admin()){
    document.querySelectorAll("[data-gpon-edit-item]").forEach(b=>b.onclick=async()=>{
