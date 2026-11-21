@@ -334,4 +334,20 @@ assert.match(gponApi, /map\(\(\{unit_price,approved_unit_price,contract_item_id,
 
 console.log("PASS worker price privacy guards (GPON API, direct columns, project-work snapshots, daily totals, checked admin views).");
 
+const dashboardGpon = section(app, "async function loadDashboardGponSummaries()", "async function render(){");
+assert.match(dashboardGpon, /from\("evo_gpon_expansion_records"\)/,
+  "project dashboard must load WhatsApp GPON expansion evidence from its authoritative register");
+assert.match(dashboardGpon, /\.in\("project_id",ids\)/,
+  "GPON dashboard quantities must be scoped to the displayed projects");
+assert.match(dashboardGpon, /row\.unit\|\|""\),row\.status\|\|""/,
+  "GPON quantities must remain separated by unit and completion status");
+assert.match(dashboardGpon, /data-gpon-summary/,
+  "every project card must expose a dedicated GPON quantity summary slot");
+assert.match(section(app, "function dashboardProjectsHtml()", "async function loadDashboardGponSummaries"), /data-gpon-summary=/,
+  "the dashboard project cards must render the GPON summary container");
+assert.match(section(app, 'if(page==="dashboard"){', '}else if(page==="priorities")'), /loadDashboardGponSummaries\(\)/,
+  "the project dashboard must populate GPON summaries after rendering");
+
+console.log("PASS project dashboard GPON visibility guards (WhatsApp expansion records, per-project scoping, unit/status separation).");
+
 // Verification branch synchronization marker for the integrated candidate.
