@@ -53,6 +53,9 @@ assert.match(app, /installationApi\(\{action:"list"\}\)/,
   "project detail and closeout must load installations through the authorized API");
 assert.match(app, /priorityApi\(\{action:"list"\}\)/,
   "project closeout must load intervention tasks through the authorized API");
+const catalogMappingGrant = read("supabase/migrations/20261121234500_grant_admin_read_catalog_contract_mappings.sql");
+assert.match(catalogMappingGrant, /grant select on table public\.evo_catalog_contract_mappings to authenticated/i,
+  "catalog-contract mappings must have SELECT granted so the existing admin-only RLS policy can authorize the closeout query");
 assert.match(interventionRegister, /admin\(\)\s*\?/,
   "financial amounts must remain admin-only in the intervention register");
 
