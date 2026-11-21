@@ -2254,25 +2254,61 @@ function formPosition(){
  };
 }
 function filterReportPosition(input){
- const field=input.parentElement,select=field.querySelector(".ri-position");
+ const field=input.closest(".field"),select=field?.querySelector(".ri-position");
+ if(!select)return;
  let results=field.querySelector(".ri-search-results");
- if(!results){results=document.createElement("div");results.className="ri-search-results";results.style.cssText="display:none;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px;background:#10131d;position:relative;z-index:4";input.insertAdjacentElement("afterend",results);}
+ if(!results){
+  results=document.createElement("div");results.className="ri-search-results";
+  results.style.cssText="display:none;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px;background:#10131d;position:relative;z-index:20";
+  input.insertAdjacentElement("afterend",results);
+ }
  if(!select._allOptions)select._allOptions=[...select.options].map(o=>({value:o.value,label:o.textContent,unit:o.dataset.unit||""}));
- const q=input.value.trim().toLocaleLowerCase("sq");
+ const normalize=value=>String(value||"").toLocaleLowerCase("sq").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/ø/g,"o").replace(/[^a-z0-9.]+/g," ").trim();
+ const stopWords=new Set(["jam","jan","eshte","jane","per","me","ne","nga","te","dhe","e","i","u","nje","cop","cope"]);
+ const aliases={shtrit:"shtrirje",shtrire:"shtrirje",shtrir:"shtrirje",shtrirja:"shtrirje",shtrirje:"shtrirje",flet:"kabllo",flat:"kabllo",adss:"kabllo",kabllos:"kabllo",kabllo:"kabllo",spais:"spajsim",spaisim:"spajsim",splicing:"spajsim",spllajsimi:"spajsim",spllajsim:"spajsim",xhunt:"xhunt",fije:"fije",fijes:"fije"};
+ const tokens=value=>normalize(value).split(/\\s+/).filter(Boolean).filter(t=>!stopWords.has(t)).map(t=>aliases[t]||t);
+ const editDistance=(a,b)=>{if(Math.abs(a.length-b.length)>1)return 2;let prev=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const cur=[i];for(let j=1;j<=b.length;j++)cur[j]=Math.min(cur[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur;}return prev[b.length]};
+ const q=tokens(input.value);
  results.replaceChildren();
- const matches=select._allOptions.filter((o,i)=>i>0&&(!q||o.label.toLocaleLowerCase("sq").includes(q)));
- if(!matches.length){const empty=document.createElement("div");empty.textContent=q?"Nuk u gjet pozicion me këtë kërkim.":"Shkruaj për të kërkuar pozicionin.";empty.style.cssText="padding:12px;color:#c7c8ce;font-size:14px";results.appendChild(empty);}
- else matches.slice(0,60).forEach(item=>{
-  const button=document.createElement("button");button.type="button";button.textContent=item.label;
-  button.style.cssText="display:block;width:100%;text-align:left;padding:12px;border:0;border-bottom:1px solid rgba(255,255,255,.1);background:transparent;color:#f5f5f7;font-size:14px;white-space:normal";
-  button.addEventListener("click",()=>{
-   select.value=item.value;
-   input.value=item.label;
-   results.style.display="none";
-   select.dispatchEvent(new Event("change",{bubbles:true}));
+ const options=select._allOptions.filter(o=>o.value);
+ const ranked=options.map(item=>{
+  const text=normalize(item.label),candidate=tokens(item.label),code=normalize(item.value);
+  if(!q.length)return {item,score:0};
+  let score=0,matched=0;
+  for(const term of q){
+   let best=0;
+   for(const word of candidate){
+    if(word===term)best=Math.max(best,12);
+    else if(word.startsWith(term)||term.startsWith(word))best=Math.max(best,8);
+    else if(term.length>=5&&editDistance(term,word)===1)best=Math.max(best,5);
+   }
+   if(term==="kabllo"&&/kabllo|optike|ajrore/.test(text))best=Math.max(best,8);
+   const rangeMatch=term.match(/^\\d+$/)&&text.match(/(\\d+)\\s*[-–]\\s*(\\d+)\\s*fije/);
+   if(rangeMatch&&Number(term)>=Number(rangeMatch[1])&&Number(term)<=Number(rangeMatch[2]))best=Math.max(best,8);
+   if(code.includes(term))best=Math.max(best,10);
+   if(best){matched++;score+=best;}
+  }
+  return {item,score:score+(matched===q.length?10:0),matched};
+ }).filter(x=>!q.length||x.matched>0).sort((a,b)=>b.score-a.score||a.item.label.localeCompare(b.item.label,"sq"));
+ const matches=ranked.slice(0,25);
+ if(!matches.length){
+  const empty=document.createElement("div");empty.textContent="Nuk u gjet përputhje. Provo me fjalë më të shkurtra, p.sh. kabllo, shtrirje, 12 fije, spajsim ose FDB.";
+  empty.style.cssText="padding:12px;color:#c7c8ce;font-size:14px";results.appendChild(empty);
+ }else{
+  const hint=document.createElement("div");hint.textContent=q.length?"Pozicionet më të përafërta — zgjidhe atë që përputhet me punën:":"Pozicionet e katalogut";hint.style.cssText="padding:9px 12px;color:#9caec4;font-size:12px;border-bottom:1px solid rgba(255,255,255,.12)";results.appendChild(hint);
+  matches.forEach(({item,matched})=>{
+   const button=document.createElement("button");button.type="button";
+   button.textContent=item.label+(item.unit?" · "+item.unit:"");
+   button.style.cssText="display:block;width:100%;text-align:left;padding:12px;border:0;border-bottom:1px solid rgba(255,255,255,.1);background:transparent;color:#f5f5f7;font-size:14px;white-space:normal;cursor:pointer";
+   button.addEventListener("mouseenter",()=>button.style.background="rgba(34,197,235,.12)");
+   button.addEventListener("mouseleave",()=>button.style.background="transparent");
+   button.addEventListener("click",()=>{
+    select.value=item.value;input.value=item.label;results.style.display="none";
+    select.dispatchEvent(new Event("change",{bubbles:true}));
+   });
+   results.appendChild(button);
   });
-  results.appendChild(button);
- });
+ }
  results.style.display="block";
 }
 
