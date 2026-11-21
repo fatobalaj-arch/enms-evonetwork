@@ -138,6 +138,12 @@ assert.match(reportsApi, /auth\.getUser\(token\)/,
 assert.match(reportsApi, /profile\.is_active === false/,
   "reports API must reject inactive profiles");
 
+const gponReportsApi = read("api/gpon/reports.js");
+assert.match(gponReportsApi, /from\("projects"\)\.select\("id,name,status"\)\.eq\("name","Rahovica"\)/,
+  "GPON reports must resolve the canonical Rahovica project used by production data");
+assert.doesNotMatch(gponReportsApi, /ilike\("name","%Zgjerimi GPON%"\)/,
+  "GPON reports must not depend on the obsolete display name that does not exist in production");
+
 const workerManagementApi = read("api/workers/manage.js");
 assert.match(workerManagementApi, /userClient\.auth\.getUser\(token\)/,
   "worker account management must verify the current session");
