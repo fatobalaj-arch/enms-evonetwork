@@ -214,6 +214,36 @@ grant select (
   source_report_item_id
 ) on table public.project_work_entries to authenticated;
 
+-- Preserve operational writes while keeping the two financial snapshots
+-- unavailable for worker reads. Existing RLS policies restrict writes to the
+-- owning worker or administrator; the financial guard trigger clears/rejects
+-- worker-supplied snapshots, while admins may set them for approved closeout.
+grant insert (
+  project_id,
+  project_position_id,
+  worker_id,
+  work_date,
+  quantity,
+  location,
+  note,
+  source_report_item_id,
+  approved_unit_price_snapshot,
+  approved_total_snapshot
+) on table public.project_work_entries to authenticated;
+grant update (
+  project_id,
+  project_position_id,
+  worker_id,
+  work_date,
+  quantity,
+  location,
+  note,
+  source_report_item_id,
+  approved_unit_price_snapshot,
+  approved_total_snapshot
+) on table public.project_work_entries to authenticated;
+grant delete on table public.project_work_entries to authenticated;
+
 -- Daily report totals are not visible to workers. Admins read them through the checked view.
 revoke select on table public.work_reports from anon, authenticated, public;
 revoke select (calculated_total)
