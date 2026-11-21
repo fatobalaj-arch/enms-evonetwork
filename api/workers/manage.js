@@ -168,11 +168,19 @@ module.exports = async function handler(req, res) {
 
       const email="worker-"+randomUUID()+"@enms.evonetwork.local";
       const {data,error}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{full_name:name,role:"worker"}});
-      if(error) return res.status(400).json({error:error.message});
-      const createdUser=data.user;
+      if(error) {
+        console.error("[ENMS worker-create auth failed]",{code:error.code||"AUTH_CREATE",message:error.message||"Unknown Auth error"});
+        return res.status(400).json({error:"Llogaria nuk u krijua në Auth: "+error.message,diagnostic_code:error.code||"AUTH_CREATE"});
+      }
+      const createdUser=data?.user;
+      if(!createdUser?.id){
+        return res.status(500).json({error:"Supabase Auth nuk ktheu identifikuesin e llogarisë së krijuar."});
+      }
+      // Supabase's on_auth_user_created trigger may already have inserted the
+      // profile. Upsert by Auth UUID makes both trigger and no-trigger setups safe.
       const {error:profileInsertError}=await admin.from("profiles").upsert({
         id:createdUser.id,
-        email,
+        email:createdUser.email||email,
         full_name:name,
         role:"worker",
         is_active:true
@@ -197,7 +205,18 @@ module.exports = async function handler(req, res) {
           rollback_ok:!rollback.error
         });
       }
-      return res.status(200).json({ok:true,user_id:createdUser.id});
+      const {data:verifiedProfile,error:verifyError}=await admin.from("profiles")
+        .select("id,email,full_name,role,is_active").eq("id",createdUser.id).maybeSingle();
+      if(verifyError||!verifiedProfile||verifiedProfile.role!=="worker"||verifiedProfile.is_active===false){
+        console.error("[ENMS worker-create verification failed]",{code:verifyError?.code||"PROFILE_VERIFY",message:verifyError?.message||"Worker profile missing or invalid",userId:createdUser.id});
+        const rollback=await admin.auth.admin.deleteUser(createdUser.id);
+        return res.status(500).json({
+          error:"Llogaria u krijua në Auth, por profili i punëtorit nuk u verifikua. Krijimi u anulua.",
+          diagnostic_code:verifyError?.code||"PROFILE_VERIFY",
+          rollback_ok:!rollback.error
+        });
+      }
+      return res.status(200).json({ok:true,user_id:createdUser.id,worker:verifiedProfile});
     }
     if(body.action==="update_worker") {
       const id=String(body.user_id||""),name=String(body.full_name||"").trim();
@@ -207,18 +226,22 @@ module.exports = async function handler(req, res) {
       const {data:duplicates,error:duplicateError}=await admin.from("profiles").select("id").ilike("full_name",name).neq("id",id).limit(1);
       if(duplicateError) return res.status(500).json({error:"Nuk u verifikua emri i ri."});
       if(duplicates&&duplicates.length) return res.status(409).json({error:"Ekziston tashmë një punëtor me këtë emër."});
-      const {error}=await admin.from("profiles").update({full_name:name}).eq("id",id);
-      if(error) return res.status(400).json({error:"Emri nuk u ndryshua: "+error.message});
-      return res.status(200).json({ok:true});
+      const {data:updated,error}=await admin.from("profiles").update({full_name:name}).eq("id",id)
+        .select("id,full_name,role,is_active").maybeSingle();
+      if(error) return res.status(400).json({error:"Emri nuk u ndryshua: "+error.message,diagnostic_code:error.code||"PROFILE_UPDATE"});
+      if(!updated) return res.status(409).json({error:"Punëtori nuk u ndryshua. Rifresko listën dhe provo përsëri."});
+      return res.status(200).json({ok:true,worker:updated});
     }
     if(body.action==="toggle_worker") {
       const id=String(body.user_id||""),is_active=body.is_active===true;
       if(!id) return res.status(400).json({error:"Punëtori nuk u identifikua."});
       const {data:target,error:targetError}=await admin.from("profiles").select("id,role").eq("id",id).maybeSingle();
       if(targetError||!target||target.role!=="worker") return res.status(404).json({error:"Punëtori nuk u gjet."});
-      const {error}=await admin.from("profiles").update({is_active}).eq("id",id);
-      if(error) return res.status(400).json({error:"Statusi nuk u ndryshua."});
-      return res.status(200).json({ok:true});
+      const {data:updated,error}=await admin.from("profiles").update({is_active}).eq("id",id)
+        .select("id,full_name,role,is_active").maybeSingle();
+      if(error) return res.status(400).json({error:"Statusi nuk u ndryshua: "+error.message,diagnostic_code:error.code||"PROFILE_STATUS"});
+      if(!updated) return res.status(409).json({error:"Statusi i punëtorit nuk u ndryshua. Rifresko listën."});
+      return res.status(200).json({ok:true,worker:updated});
     }
     if(body.action==="set_report_item_price") {
       const itemId=String(body.item_id||"");
