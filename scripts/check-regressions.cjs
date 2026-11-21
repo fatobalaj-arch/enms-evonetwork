@@ -299,9 +299,9 @@ assert.match(workerPriceSecurity, /grant insert \(worker_id, project_id, team_id
   "workers must retain safe daily report creation fields");
 assert.match(workerPriceSecurity, /grant update \(worker_id, project_id, team_id, report_date, description, status[\s\S]*?on table public\.work_reports to authenticated/i,
   "workers/admins must retain safe report workflow update fields");
-assert.doesNotMatch(workerPriceSecurity, /grant (?:insert|update) \([^)]*\\breviewed_(?:by|at)\\b|grant (?:insert|update) \([^)]*\\breview_note/i,
+assert.doesNotMatch(workerPriceSecurity, /grant (?:insert|update) \([^)]*\breviewed_(?:by|at)\b|grant (?:insert|update) \([^)]*\breview_note/i,
   "workers must not be able to forge administrator review metadata");
-assert.match(workerPriceSecurity, /administrator review is performed[\\s\\S]*?service-role client/i,
+assert.match(workerPriceSecurity, /administrator review is performed[\s\S]*?service-role client/i,
   "administrator review metadata must be written through the authenticated server endpoint");
 assert.match(workerPriceSecurity, /revoke insert \(calculated_total\), update \(calculated_total\)/i,
   "workers must not be able to write daily report totals");
