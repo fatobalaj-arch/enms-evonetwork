@@ -186,6 +186,8 @@ assert.match(app, /function formWorker\(\)[\s\S]*?fetch\("\/api\/workers\/manage
   "the worker creation form must call the authenticated server-side create action");
 assert.match(app, /async function editWorker\(id\)[\s\S]*?adminAction\(\{action:"update_worker"/,
   "the worker edit control must call the authenticated server-side update action");
+assert.match(app, /async function toggleWorker\(id,active\)[\s\S]*?active===true\|\|active==="true"[\s\S]*?is_active:nextActive/,
+  "worker reactivation must accept the boolean value emitted by the button, not silently convert it to false");
 assert.match(app, /async function resetWorkerPassword\(id\)[\s\S]*?action:"reset"/,
   "the worker reset control must call the authenticated server-side password reset action");
 
