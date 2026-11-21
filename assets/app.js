@@ -1512,6 +1512,18 @@ async function openProjectFromDashboard(projectId){
 }
 window.openProjectFromDashboard=openProjectFromDashboard;
 
+
+function dashboardExecutiveHeaderHtml(){
+ const projects=cache.projects||[],reports=cache.reports||[],tasks=cache.priorityTasks||[];
+ const active=projects.filter(p=>p.status==="active").length;
+ const pending=reports.filter(r=>r.status==="pending"||r.status==="submitted").length;
+ const inProgress=tasks.filter(t=>t.is_active&&t.claimed_by).length;
+ const waiting=tasks.filter(t=>t.is_active&&!t.claimed_by).length;
+ const done=tasks.filter(t=>!t.is_active).length;
+ const metric=(label,value,sub,icon)=>'<div class="evo-exec-metric"><div class="evo-exec-metric-top"><span>'+label+'</span><span class="evo-exec-icon">'+icon+'</span></div><strong>'+value+'</strong><small>'+sub+'</small></div>';
+ return '<section class="evo-exec-hero"><div class="evo-exec-copy"><div class="evo-eyebrow"><span></span> EVONETWORK · EXECUTIVE OVERVIEW</div><h1>Mirë se erdhe në EVO</h1><p>Gjendja e punëve, projekteve dhe intervenimeve në një pamje të vetme.</p><div class="evo-exec-actions"><button class="primary" type="button" onclick="go(\'projects\')">Menaxho projektet <span>↗</span></button><button type="button" onclick="go(\'reports\')">Shiko raportet</button><button type="button" onclick="go(\'priorities\')">Intervenimet</button></div></div><div class="evo-exec-brand"><div class="evo-exec-orbit"></div><b>EVO</b><span>NETWORK</span></div></section><section class="evo-exec-metrics">'+metric("Projekte aktive",active,"Në punë","▦")+metric("Raporte në pritje",pending,"Për verifikim","◷")+metric("Në proces",inProgress,"Intervenime të marra","↗")+metric("Të kryera",done,"Intervenime të mbyllura","✓")+'</section>';
+}
+
 function dashboardProjectsHtml(){
  if(!admin())return "";
  const projects=[...(cache.projects||[])].sort((a,b)=>{
@@ -1572,8 +1584,8 @@ function dashboardProjectsHtml(){
 async function render(){
  if(!profile)return;const v=$("view");
  if(page==="dashboard"){
-  v.innerHTML=shell("Paneli kryesor",admin()?"Përmbledhja qendrore e projekteve dhe intervenimeve.":"Intervenimet dhe gjendja e tyre.",admin()?'<button id="evoResetReportsBtn" class="danger" onclick="resetWorkReports()">Mbyll muajin & Reset punimet</button>':"")+
-   dashboardProjectsHtml()+dashboardInterventionsHtml();
+  v.innerHTML=(admin()?dashboardExecutiveHeaderHtml():"")+shell("Paneli kryesor",admin()?"Përmbledhja qendrore e projekteve dhe intervenimeve.":"Intervenimet dhe gjendja e tyre.",admin()?'<button id="evoResetReportsBtn" class="danger" onclick="resetWorkReports()">Mbyll muajin & Reset punimet</button>':"")+
+   '<div class="evo-dashboard-layout">'+dashboardProjectsHtml()+dashboardInterventionsHtml()+'</div>';
   // No background dashboard refresh: data changes only when the user requests a refresh
   // or performs an action that explicitly reloads the relevant section.
   if(dashboardRefreshTimer){clearInterval(dashboardRefreshTimer);dashboardRefreshTimer=null;}
