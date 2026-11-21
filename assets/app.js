@@ -866,7 +866,7 @@ async function renderProjectKolaudim(root,eur){
    const computedRows=[...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,"sq"));
    const closeoutStateResult=await db.from("evo_project_closeout_state").select("source_revision,refreshed_revision,status,snapshot").eq("project_id",projectId).maybeSingle();
    if(closeoutStateResult.error)throw closeoutStateResult.error;
-   const serverSnapshot=closeoutStateResult.data&&Number(closeoutStateResult.data.source_revision)===Number(closeoutStateResult.data.refreshed_revision)&&Array.isArray(closeoutStateResult.data.snapshot?.rows)?closeoutStateResult.data.snapshot.rows:null;
+   const serverSnapshot=closeoutStateResult.data&&["ready","review_needed"].includes(closeoutStateResult.data.status)&&Number(closeoutStateResult.data.source_revision)===Number(closeoutStateResult.data.refreshed_revision)&&Array.isArray(closeoutStateResult.data.snapshot?.rows)?closeoutStateResult.data.snapshot.rows:null;
    const rows=serverSnapshot?serverSnapshot.map(r=>({...r,sourceIds:r.source_ids||[],isExtra:!!r.is_extra,isIncluded:!!r.is_included,materialStatus:r.material_status||null})):computedRows;
    const exactMatch=row=>row.catalogItemIds.map(id=>catalogContractMap.get(id)).filter(Boolean).map(id=>contractItems.find(c=>c.id===id)).find(c=>c&&kolaudUnit(c.unit)===kolaudUnit(row.unit))
      ||contractItems.find(c=>kolaudNormalize(c.description)===kolaudNormalize(row.name)&&kolaudUnit(c.unit)===kolaudUnit(row.unit))
@@ -874,7 +874,7 @@ async function renderProjectKolaudim(root,eur){
    const savedMappings=new Map((cm.data||[]).map(x=>[x.source_key,x]));
    if(!serverSnapshot)rows.forEach(r=>{const saved=savedMappings.get(r.key);r.match=saved?.contract_item_id||exactMatch(r)?.id||"";r.isExtra=!!saved?.is_extra});
    if(backgroundOnly){
-    const unknown=rows.filter(r=>r.price===null||r.price==="CONFLICT").length,extras=rows.filter(r=>!r.match).length;
+    const unknown=rows.filter(r=>!r.isIncluded&&(r.price===null||r.price==="CONFLICT")).length,extras=rows.filter(r=>!r.match&&!r.isIncluded).length;
     const latest=await db.from("evo_project_closeout_state").select("source_revision").eq("project_id",projectId).maybeSingle();
     if(latest.error)throw latest.error;
     if(Number(latest.data?.source_revision||0)!==sourceRevision)return;
