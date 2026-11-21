@@ -160,13 +160,26 @@ async function refresh(){
     console.error("[EVO catalog read]",catalogError);
    }
   }else{
-   // Workers cannot read the priced official catalog (RLS is admin-only).
-   // Their safe work-position list is already protected by work_positions RLS.
-   positions=allPositions.filter(p=>p.is_active!==false&&p.source_catalog_id);
+   // Workers receive only the official contract catalogue through the authenticated reports API.
+   // Never fall back to the broad work_positions table, which also contains legacy material rows.
+   try{
+    const {data:workerSession,error:workerSessionError}=await db.auth.getSession();
+    if(workerSessionError||!workerSession?.session?.access_token)throw new Error("Sesioni i punëtorit ka skaduar.");
+    const response=await fetch("/api/reports",{method:"GET",cache:"no-store",headers:{"Authorization":"Bearer "+workerSession.session.access_token}});
+    const options=await response.json().catch(()=>({}));
+    if(!response.ok||!options.ok)throw new Error(options.error||"Katalogu zyrtar nuk u lexua.");
+    positions=(options.positions||[]).filter(p=>p.is_active!==false&&p.source_catalog_id);
+    cache.catalogDiagnostic=null;
+   }catch(catalogError){
+    let saved=null;try{saved=JSON.parse(localStorage.getItem("evo_report_options_v1:"+session.user.id)||"null")}catch(_){}
+    positions=saved?.catalog_scope==="official-contract-v1"&&Array.isArray(saved.positions)?saved.positions:[];
+    cache.catalogDiagnostic=String(catalogError?.message||catalogError||"Katalogu zyrtar nuk u lexua.");
+    console.error("[EVO worker official catalog]",catalogError);
+   }
   }
   // Keep legacy position labels for historical reports only; they remain inactive and are not offered for new work.
   cache.positions=positions;
-  if(profile?.role==="worker"){try{localStorage.setItem("evo_report_options_v1:"+session.user.id,JSON.stringify({projects:projects.filter(p=>p.status==="active"),positions,saved_at:new Date().toISOString()}))}catch(_){} }
+  if(profile?.role==="worker"){try{localStorage.setItem("evo_report_options_v1:"+session.user.id,JSON.stringify({catalog_scope:"official-contract-v1",projects:projects.filter(p=>p.status==="active"),positions,saved_at:new Date().toISOString()}))}catch(_){} }
   if(admin()){
    const {data:authSession}=await db.auth.getSession();
    if(!authSession?.session?.access_token)throw new Error("Sesioni i administratorit skadoi. Hyr përsëri.");
@@ -2409,11 +2422,11 @@ async function formReport(){
   const options=await optionsResponse.json().catch(()=>({}));
   if(!optionsResponse.ok||!options.ok)throw new Error(options.error||"Projektet dhe pozicionet nuk u ngarkuan. Kodi HTTP: "+optionsResponse.status);
   cache.projects=options.projects||[];
-  cache.positions=options.positions||[];
-  try{localStorage.setItem("evo_report_options_v1:"+session.user.id,JSON.stringify({projects:cache.projects,positions:cache.positions,saved_at:new Date().toISOString()}))}catch(_){}
+  cache.positions=(options.positions||[]).filter(p=>p.is_active!==false&&p.source_catalog_id);
+  try{localStorage.setItem("evo_report_options_v1:"+session.user.id,JSON.stringify({catalog_scope:"official-contract-v1",projects:cache.projects,positions:cache.positions,saved_at:new Date().toISOString()}))}catch(_){}
  }catch(error){
   let restored=false;
-  if(!navigator.onLine){try{const saved=JSON.parse(localStorage.getItem("evo_report_options_v1:"+session.user.id)||"null");if(saved&&Array.isArray(saved.projects)&&Array.isArray(saved.positions)){cache.projects=saved.projects;cache.positions=saved.positions;restored=true}}catch(_){}}
+  if(!navigator.onLine){try{const saved=JSON.parse(localStorage.getItem("evo_report_options_v1:"+session.user.id)||"null");if(saved?.catalog_scope==="official-contract-v1"&&Array.isArray(saved.projects)&&Array.isArray(saved.positions)){cache.projects=saved.projects;cache.positions=saved.positions;restored=true}}catch(_){}}
   if(!restored){reportForm.innerHTML=msg("Formulari nuk mund të ngarkojë të dhënat. "+(error?.message||"Kontrollo lidhjen dhe provo përsëri."),"error")+'<button type="button" onclick="formReport()">Provo përsëri</button>';console.error("[EVO report form load]",error);return}
  }
  const projects=cache.projects.filter(p=>p.status==="active");
