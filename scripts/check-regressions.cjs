@@ -227,6 +227,8 @@ assert.match(gponBillingMigration, /create or replace function public\.evo_sync_
   "contract price snapshots must be persisted only after the project-position row exists");
 assert.match(gponBillingMigration, /after insert or update of contract_item_id, project_id, unit, name/i,
   "project-position contract prices must be synchronized by an after-row trigger");
+assert.match(gponBillingMigration, /if v_contract_id is null then[\s\S]*?Keep historical contract links intact/i,
+  "temporarily unassigned projects must not erase historical contract-position links");
 assert.match(gponBillingMigration, /source_module = 'gpon'/,
   "approved GPON work must enter the central billing ledger");
 assert.match(gponBillingMigration, /v_report_status <> 'approved'/,
