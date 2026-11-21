@@ -63,8 +63,10 @@ const projectCloseout = section(app, "async function renderProjectKolaudim(root,
 const serverCloseoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
 assert.match(projectCloseout, /const refreshBackground=async\(\)=>/,
   "the admin closeout page must retain a lightweight refresh hook");
-assert.match(serverCloseoutWorker, /from\("projects"\)[\s\S]*?eq\("status","active"\)/,
-  "the server worker must independently process every active project");
+assert.match(serverCloseoutWorker, /from\("projects"\)\.select\("id,name,status,closed_at,contract_id"\)/,
+  "the server worker must scan projects independently of their active or completed status");
+assert.doesNotMatch(serverCloseoutWorker, /eq\("status","active"\)/,
+  "completed and archived projects must still receive a final dirty closeout refresh");
 assert.match(serverCloseoutWorker, /source_revision[\s\S]*?refreshed_revision/,
   "background closeouts must track source and refreshed revisions");
 assert.match(serverCloseoutWorker, /status:\(unknown\|\|unmatched\)\?"review_needed":"ready"/,
