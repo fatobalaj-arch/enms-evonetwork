@@ -169,6 +169,14 @@ grant select (
   created_at
 ) on table public.work_report_items to authenticated;
 
+-- Restore safe report-item writes; RLS still limits rows to the owning worker/admin.
+-- Financial price and contract columns remain excluded from client writes.
+grant insert (report_id, position_id, quantity, unit, description)
+  on table public.work_report_items to authenticated;
+grant update (report_id, position_id, quantity, unit, description)
+  on table public.work_report_items to authenticated;
+grant delete on table public.work_report_items to authenticated;
+
 -- GPON item prices and contract links are admin-only. The worker-safe view
 -- exposes quantities/descriptions without any financial columns.
 revoke select on table public.evo_gpon_report_items from anon, authenticated, public;
@@ -264,3 +272,13 @@ grant select (
   client_submission_id,
   source_intervention_task_id
 ) on table public.work_reports to authenticated;
+
+-- Restore report creation and workflow updates without exposing calculated_total.
+-- Existing RLS policies remain authoritative for worker ownership and admin review.
+grant insert (worker_id, project_id, team_id, report_date, description, status,
+  reviewed_by, reviewed_at, review_note, client_submission_id, source_intervention_task_id)
+  on table public.work_reports to authenticated;
+grant update (worker_id, project_id, team_id, report_date, description, status,
+  reviewed_by, reviewed_at, review_note, client_submission_id, source_intervention_task_id)
+  on table public.work_reports to authenticated;
+grant delete on table public.work_reports to authenticated;
