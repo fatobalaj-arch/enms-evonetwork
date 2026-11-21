@@ -1234,6 +1234,12 @@ function parseGponFreeTextReport(raw){
    item={position_name:"Splaisime",category:"Spajsime",unit:"fije",quantity:number(m[1])};
   }else if((m=chunk.match(/(\d+(?:[.,]\d+)?)\s*(?:copë|cope|cop)?\s*kapse\s*flat\b/i))||(m=chunk.match(/\bkapse\s*flat\s*(\d+(?:[.,]\d+)?)/i))){
    item={position_name:"KAPSE FLAT",category:"Kapse",unit:"copë",quantity:number(m[1])};
+  }else if((m=chunk.match(/(\d+(?:[.,]\d+)?)\s*(?:copë|cope|cop)?\s*pajisje\s+ankoruese\s+(adss|per\s+flet)\b/i))){
+   const isAdss=m[2].toLowerCase()==="adss";
+   item={position_name:isAdss?"PAJISJE ANKORUESE ADSS":"PAJISJE ANKORUESE PËR FLET",category:isAdss?"Pajisje ankoruese ADSS":"Pajisje ankoruese për FLET",unit:"copë",quantity:number(m[1])};
+  }else if((m=chunk.match(/\bpajisje\s+ankoruese\s+(adss|per\s+flet)\s*(\d+(?:[.,]\d+)?)/i))){
+   const isAdss=m[1].toLowerCase()==="adss";
+   item={position_name:isAdss?"PAJISJE ANKORUESE ADSS":"PAJISJE ANKORUESE PËR FLET",category:isAdss?"Pajisje ankoruese ADSS":"Pajisje ankoruese për FLET",unit:"copë",quantity:number(m[2])};
   }else if((m=chunk.match(/(\d+(?:[.,]\d+)?)\s*(?:copë|cope|cop)?\s*fundore\b/i))){
    item={position_name:"FUNDORE",category:"Fundore",unit:"copë",quantity:number(m[1])};
   }else if((m=chunk.match(/(\d+(?:[.,]\d+)?)\s*(?:copë|cope|cop)?\s*(fdb|odb)\b/i))){
