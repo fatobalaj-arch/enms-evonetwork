@@ -214,3 +214,41 @@ assert.match(projectCloseout, /projectInterventionFinanceIds/,
   "intervention finance lines must be scoped to the selected project");
 console.log("PASS project closeout guards (closed intervention finance included, pending intervention reports excluded, project scoping and no double count).");
 
+
+
+const gponBillingMigration = read("supabase/migrations/20261121180000_generalize_gpon_project_positions_and_billing.sql");
+assert.match(gponBillingMigration, /evo_ensure_gpon_project_position/,
+  "GPON expansion records must create project positions through the shared, project-agnostic resolver");
+assert.match(gponBillingMigration, /after insert or update of project_id, item_name, category, unit/i,
+  "new GPON expansion records must automatically synchronize into the project catalogue");
+assert.match(gponBillingMigration, /update public\.project_positions pp[\s\S]*?p\.status = 'active'/i,
+  "existing active projects must be reconciled through the same contract-position resolver");
+assert.match(gponBillingMigration, /create or replace function public\.evo_sync_project_position_contract_price/i,
+  "contract price snapshots must be persisted only after the project-position row exists");
+assert.match(gponBillingMigration, /after insert or update of contract_item_id, project_id, unit, name/i,
+  "project-position contract prices must be synchronized by an after-row trigger");
+assert.match(gponBillingMigration, /source_module = 'gpon'/,
+  "approved GPON work must enter the central billing ledger");
+assert.match(gponBillingMigration, /v_report_status <> 'approved'/,
+  "GPON billing must be suppressed when a report is not approved");
+assert.match(gponBillingMigration, /set billing_status = 'void'/,
+  "returning or deleting GPON work must reverse the ledger entry without deleting history");
+assert.match(gponBillingMigration, /on conflict \(source_module, source_record_id, source_line_key\)/i,
+  "GPON billing must be idempotent by report and source line");
+assert.match(gponBillingMigration, /approved_unit_price/,
+  "GPON billing must use the approved price snapshot, not a later live contract price");
+assert.match(gponBillingMigration, /fundore\|kapse flat\|pajisje ankoruese adss/i,
+  "included accessories must remain implementation evidence and must not be billed as separate pieces");
+assert.doesNotMatch(gponBillingMigration, /5135fc7f-bac1-4864-9487-c18d21995e78|e047440d-f683-40c8-9922-662f6a185c93/,
+  "the shared GPON resolver must not contain project-specific IDs");
+
+assert.match(app, /gponBilling=billingEntries\.filter\(x=>x\.source_module==="gpon"\)/,
+  "the finance overview must read approved GPON totals from the central billing ledger");
+assert.match(app, /const gponTotal=gponBilling\.reduce\(/,
+  "director-wide GPON realization must use the central ledger total");
+assert.match(app, /const gpAmount=gponBilling\.filter\(x=>x\.project_id===p\.id\)/,
+  "per-project GPON realization must use the same central ledger");
+assert.doesNotMatch(app, /a40660b1-d9f6-461a-b1a1-9b201d3d577a/,
+  "the finance overview must not hardcode one contract's cable tariff item ID");
+
+console.log("PASS generalized GPON and project contract engine guards (project-agnostic catalogue sync, unit-safe contract mapping, after-row price persistence, approval-gated idempotent billing, accessory evidence, central finance ledger).");
