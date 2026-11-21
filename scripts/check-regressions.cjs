@@ -232,7 +232,7 @@ assert.match(projectCloseout, /source_catalog_id/,
   "work and intervention positions must carry their catalog identity into closeout");
 assert.match(projectCloseout, /key:"intervention:"/,
   "closed intervention finance lines must be represented once in project closeout");
-assert.match(projectCloseout, /filter\(x=>x\.is_active===false\)/,
+assert.match(projectCloseout, /filter\(x=>x\.closed_at!==null&&x\.closed_at!==undefined\)/,
   "only completed interventions may contribute to project closeout");
 assert.match(projectCloseout, /!tasksWithExpenseReports\.has\(x\.priority_task_id\)/,
   "legacy and new intervention finance sources must not bill the same task twice");
