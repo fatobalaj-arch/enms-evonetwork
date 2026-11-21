@@ -800,6 +800,7 @@ async function renderProjectKolaudim(root,eur){
  root.innerHTML='<section class="card"><h3>Kolaudimi final i projektit</h3><p class="muted">Përmbledh pozicionet e aprovuara të projektit të zgjedhur, i krahason me kontratën e lidhur me projektin dhe përgatit Excel-in sipas modelit ekzistues.</p><div class="field"><label>Projekti</label><select id="kolaudProject">'+cache.projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("")+'</select></div><div id="kolaudResult" class="small muted">Duke lexuar punët e projektit…</div></section>';
  const projectSelect=$("kolaudProject"),out=$("kolaudResult");
  const load=async(projectIdOverride=null,backgroundOnly=false)=>{
+  if(backgroundOnly)return;
   if(!backgroundOnly)out.innerHTML='<p class="muted">Duke mbledhur raportet, sasitë dhe çmimet…</p>';
   const projectId=projectIdOverride||projectSelect.value,project=cache.projects.find(p=>p.id===projectId);
   if(!projectId||!project)return;
@@ -862,12 +863,16 @@ async function renderProjectKolaudim(root,eur){
    source.push(...installationGroups.values());
    const grouped=new Map();
    source.forEach(x=>{const key=x.qualificationPositionId?"qualification:"+x.qualificationPositionId:kolaudNormalize(x.name)+"|"+kolaudUnit(x.unit);const row=grouped.get(key)||{key,name:x.name,unit:x.unit,quantity:0,price:null,sources:[],sourceIds:[],catalogItemIds:[]};row.quantity+=x.quantity;if(x.catalogItemId&&!row.catalogItemIds.includes(x.catalogItemId))row.catalogItemIds.push(x.catalogItemId);if(x.price!==null&&Number.isFinite(x.price)){if(row.price===null)row.price=x.price;else if(Math.abs(row.price-x.price)>0.000001)row.price="CONFLICT"}row.sources.push(x.source);row.sourceIds.push(x.sourceId);grouped.set(key,row)});
-   const rows=[...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,"sq"));
+   const computedRows=[...grouped.values()].sort((a,b)=>a.name.localeCompare(b.name,"sq"));
+   const closeoutStateResult=await db.from("evo_project_closeout_state").select("source_revision,refreshed_revision,status,snapshot").eq("project_id",projectId).maybeSingle();
+   if(closeoutStateResult.error)throw closeoutStateResult.error;
+   const serverSnapshot=closeoutStateResult.data&&Number(closeoutStateResult.data.source_revision)===Number(closeoutStateResult.data.refreshed_revision)&&Array.isArray(closeoutStateResult.data.snapshot?.rows)?closeoutStateResult.data.snapshot.rows:null;
+   const rows=serverSnapshot?serverSnapshot.map(r=>({...r,sourceIds:r.source_ids||[],isExtra:!!r.is_extra,isIncluded:!!r.is_included,materialStatus:r.material_status||null})):computedRows;
    const exactMatch=row=>row.catalogItemIds.map(id=>catalogContractMap.get(id)).filter(Boolean).map(id=>contractItems.find(c=>c.id===id)).find(c=>c&&kolaudUnit(c.unit)===kolaudUnit(row.unit))
      ||contractItems.find(c=>kolaudNormalize(c.description)===kolaudNormalize(row.name)&&kolaudUnit(c.unit)===kolaudUnit(row.unit))
      ||contractItems.find(c=>kolaudNormalize(c.position_no)===kolaudNormalize(row.name)&&kolaudUnit(c.unit)===kolaudUnit(row.unit));
    const savedMappings=new Map((cm.data||[]).map(x=>[x.source_key,x]));
-   rows.forEach(r=>{const saved=savedMappings.get(r.key);r.match=saved?.contract_item_id||exactMatch(r)?.id||"";r.isExtra=!!saved?.is_extra});
+   if(!serverSnapshot)rows.forEach(r=>{const saved=savedMappings.get(r.key);r.match=saved?.contract_item_id||exactMatch(r)?.id||"";r.isExtra=!!saved?.is_extra});
    if(backgroundOnly){
     const unknown=rows.filter(r=>r.price===null||r.price==="CONFLICT").length,extras=rows.filter(r=>!r.match).length;
     const latest=await db.from("evo_project_closeout_state").select("source_revision").eq("project_id",projectId).maybeSingle();
@@ -894,10 +899,10 @@ async function renderProjectKolaudim(root,eur){
     const btn=$("kolaudExport");btn.disabled=true;
     try{
      const XLSX=await ensureEvoXlsx(),used=new Map();
-     rows.forEach(row=>{const c=contractItems.find(x=>x.id===row.match);const key=c?c.id:"extra:"+row.key;const prev=used.get(key)||{contract:c,description:c?.description||("POZICION PËR KUALIFIKIM – "+row.name),unit:c?.unit||row.unit,quantity:0,price:c?Number(c.unit_price):row.price,sources:[]};prev.quantity+=row.quantity;prev.sources.push(row);used.set(key,prev)});
+     rows.forEach(row=>{const c=row.isIncluded?null:contractItems.find(x=>x.id===row.match);const key=row.isIncluded?"included:"+row.key:c?c.id:"extra:"+row.key;const prev=used.get(key)||{contract:c,description:row.isIncluded?("E PËRFSHIRË NË POZICIONIN 32.0 – "+row.name):c?.description||("POZICION PËR KUALIFIKIM – "+row.name),unit:c?.unit||row.unit,quantity:0,price:row.isIncluded?null:c?Number(c.unit_price):row.price,sources:[]};prev.quantity+=row.quantity;prev.sources.push(row);used.set(key,prev)});
      const data=[["","Nr.","","Titulli","Njësia matëse","Sasia e vlerësuar","Çmimi (me TVSh)","Totali me TVSh","Sasia e realizuar","Totali me TVSh",""],["","Kolaudimi – "+(project?.name||"Projekti"),"","","","","","","","",""]];
      let n=1,total=0,unpricedRows=0;
-     [...used.values()].forEach(x=>{const price=Number.isFinite(x.price)?x.price:null,amount=price===null?null:x.quantity*price;if(price===null)unpricedRows++;else total+=amount;data.push(["",x.contract?.position_no||"SHTESË","",x.description,x.unit,x.contract?.estimated_quantity??"",price, x.contract&&price!==null?Number(x.contract.estimated_quantity||0)*price:"",x.quantity,amount??"PA ÇMIM",""])});
+     [...used.values()].forEach(x=>{const price=Number.isFinite(x.price)?x.price:null,amount=price===null?null:x.quantity*price;if(price===null&&!x.sources.every(r=>r.isIncluded))unpricedRows++;else if(amount!==null)total+=amount;data.push(["",x.contract?.position_no||"SHTESË","",x.description,x.unit,x.contract?.estimated_quantity??"",price, x.contract&&price!==null?Number(x.contract.estimated_quantity||0)*price:"",x.quantity,amount??"PA ÇMIM",""])});
      data.push(["","","","","","","TOTALI I REALIZUAR",total,"","", ""]);
      const ws=XLSX.utils.aoa_to_sheet(data);ws["!cols"]=[{wch:7},{wch:12},{wch:4},{wch:72},{wch:16},{wch:18},{wch:18},{wch:18},{wch:18},{wch:18},{wch:4}];
      ws["!merges"]=[{s:{r:0,c:3},e:{r:0,c:4}},{s:{r:1,c:1},e:{r:1,c:9}}];
@@ -911,14 +916,7 @@ async function renderProjectKolaudim(root,eur){
    else out.innerHTML='<div class="notice error">Nuk u përgatit kolaudimi: '+esc(e.message||e)+'</div>';
   }
  };
- const refreshBackground=async()=>{
-  const active=cache.projects.filter(p=>p.status==="active");
-  if(!active.length)return;
-  const states=await db.from("evo_project_closeout_state").select("project_id,source_revision,refreshed_revision,status").in("project_id",active.map(p=>p.id));
-  if(states.error)throw states.error;
-  const dirty=new Set((states.data||[]).filter(x=>Number(x.source_revision)>Number(x.refreshed_revision)||x.status==="pending"||x.status==="error").map(x=>x.project_id));
-  for(const p of active)if(dirty.has(p.id))await load(p.id,true);
- };
+ const refreshBackground=async()=>{};
  projectSelect.onchange=()=>load();await refreshBackground();await load();
  if(window.__evoCloseoutRefreshTimer)clearInterval(window.__evoCloseoutRefreshTimer);
  window.__evoCloseoutRefreshTimer=setInterval(()=>{if(document.visibilityState==="visible")refreshBackground().catch(e=>console.error("[EVO closeout background]",e))},60000);
