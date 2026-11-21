@@ -287,7 +287,7 @@ assert.match(closeoutWorker, /isIncluded/,
   "the worker must exclude included accessories from separately billable amounts");
 assert.match(closeoutWorker, /materialStatus/,
   "the worker must preserve the implemented-material classification for FLET 12F");
-assert.match(closeoutWorker, /install42[\s\S]*?install43/,
+assert.ok(closeoutWorker.includes("const install42=") && closeoutWorker.includes(",install43="),
   "completed installations must map to both official contract items 42.0 and 43.0");
 assert.match(closeoutWorker, /Number\(install42\.unit_price\)\+Number\(install43\.unit_price\)/,
   "the combined installation tariff must be calculated from both contract prices");
