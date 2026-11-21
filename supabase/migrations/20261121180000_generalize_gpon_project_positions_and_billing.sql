@@ -334,6 +334,16 @@ after insert or update of contract_item_id, project_id, unit, name
 on public.project_positions
 for each row execute function public.evo_sync_project_position_contract_price();
 
+-- Re-run the new resolver for every active project's existing unlinked positions.
+update public.project_positions pp
+set name = pp.name
+where pp.contract_item_id is null
+  and pp.is_active
+  and exists (
+    select 1 from public.projects p
+    where p.id = pp.project_id and p.status = 'active' and p.contract_id is not null
+  );
+
 -- Resolve GPON report lines using each report's project contract. Never price included accessories by piece.
 create or replace function public.evo_autolink_gpon_line_exact()
 returns trigger
