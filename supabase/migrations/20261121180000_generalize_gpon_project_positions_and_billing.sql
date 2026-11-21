@@ -133,39 +133,6 @@ after insert or update of project_id, item_name, category, unit
 on public.evo_gpon_expansion_records
 for each row execute function public.evo_sync_gpon_expansion_position();
 
--- Backfill the same catalogue relationship for every existing project, not a single named project.
-do $$
-declare
-  r record;
-begin
-  for r in
-    select distinct project_id, item_name, category, unit
-    from public.evo_gpon_expansion_records
-    where lower(trim(coalesce(unit,''))) not in ('status','punë','shtrënguese')
-      and item_name not ilike 'Statusi i segmentit%'
-      and item_name not ilike 'Verifikimi i punëve%'
-    order by project_id, item_name, unit
-  loop
-    perform public.evo_ensure_gpon_project_position(
-      r.project_id,
-      r.item_name,
-      case lower(trim(coalesce(r.category,'')))
-        when 'cable' then 'Kabllo'
-        when 'joint' then 'Xhunta'
-        when 'splice' then 'Spajsime'
-        when 'fdb' then 'FDB'
-        when 'ftb' then 'FTB'
-        when 'splitter' then 'Splitter'
-        when 'equipment' then 'Pajisje'
-        when 'infrastructure' then 'Punë infrastrukturore'
-        else coalesce(nullif(trim(r.category),''), 'Punë infrastrukturore')
-      end,
-      r.unit
-    );
-  end loop;
-end;
-$$;
-
 -- One shared contract resolver for project positions. Stable catalog mapping wins;
 -- otherwise only unique, unit-compatible tariff rules are applied.
 -- This BEFORE trigger only assigns the contract item. Price persistence runs AFTER the row exists.
@@ -333,6 +300,40 @@ create trigger trg_evo_sync_project_position_contract_price
 after insert or update of contract_item_id, project_id, unit, name
 on public.project_positions
 for each row execute function public.evo_sync_project_position_contract_price();
+
+
+-- Backfill the same catalogue relationship for every existing project, not a single named project.
+do $$
+declare
+  r record;
+begin
+  for r in
+    select distinct project_id, item_name, category, unit
+    from public.evo_gpon_expansion_records
+    where lower(trim(coalesce(unit,''))) not in ('status','punë','shtrënguese')
+      and item_name not ilike 'Statusi i segmentit%'
+      and item_name not ilike 'Verifikimi i punëve%'
+    order by project_id, item_name, unit
+  loop
+    perform public.evo_ensure_gpon_project_position(
+      r.project_id,
+      r.item_name,
+      case lower(trim(coalesce(r.category,'')))
+        when 'cable' then 'Kabllo'
+        when 'joint' then 'Xhunta'
+        when 'splice' then 'Spajsime'
+        when 'fdb' then 'FDB'
+        when 'ftb' then 'FTB'
+        when 'splitter' then 'Splitter'
+        when 'equipment' then 'Pajisje'
+        when 'infrastructure' then 'Punë infrastrukturore'
+        else coalesce(nullif(trim(r.category),''), 'Punë infrastrukturore')
+      end,
+      r.unit
+    );
+  end loop;
+end;
+$$;
 
 -- Re-run the new resolver for every active project's existing unlinked positions.
 update public.project_positions pp
