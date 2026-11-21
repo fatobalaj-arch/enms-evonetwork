@@ -259,7 +259,26 @@ assert.match(projectCloseoutUi, /const tasksWithExpenseReports=new Set\(projectE
   "only approved intervention expense reports may suppress legacy finance rows in closeout");
 assert.match(projectCloseoutUi, /projectInterventionFinanceIds/,
   "intervention finance lines must be scoped to the selected project");
-console.log("PASS project closeout guards (closed intervention finance included, pending intervention reports excluded, project scoping and no double count).");
+assert.match(projectCloseoutUi, /serverSnapshot/,
+  "the admin closeout screen must display the server-calculated snapshot when its source revision is current");
+assert.match(projectCloseoutUi, /if\(backgroundOnly\)return/,
+  "the browser must not compete with the scheduled server worker to calculate background closeouts");
+assert.match(projectCloseoutUi, /row\.isIncluded\?null:contractItems\.find/,
+  "included aerial accessories must not be merged into billable cable-meter quantities during Excel export");
+assert.match(projectCloseoutUi, /E PËRFSHIRË NË POZICIONIN 32\.0/,
+  "included accessories must remain visible as separate non-billable evidence rows");
+assert.match(projectCloseoutUi, /Material i implementuar në terren/,
+  "FLET 12F must be identified as implemented material in the project closeout");
+const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
+assert.match(closeoutWorker, /evo_validate_closeout_cron_token/,
+  "the scheduled closeout worker must reject calls without its private Vault-backed token");
+assert.match(closeoutWorker, /source_revision/,
+  "the worker must compare source revisions before saving a calculated snapshot");
+assert.match(closeoutWorker, /isIncluded/,
+  "the worker must exclude included accessories from separately billable amounts");
+assert.match(closeoutWorker, /materialStatus/,
+  "the worker must preserve the implemented-material classification for FLET 12F");
+console.log("PASS project closeout guards (server snapshot authority, private cron authentication, no duplicate billing, accessory evidence and implemented FLET 12F).");
 
 
 
