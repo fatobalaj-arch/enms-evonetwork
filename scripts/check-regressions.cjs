@@ -144,6 +144,15 @@ assert.match(gponReportsApi, /from\("projects"\)\.select\("id,name,status"\)\.eq
 assert.doesNotMatch(gponReportsApi, /ilike\("name","%Zgjerimi GPON%"\)/,
   "GPON reports must not depend on the obsolete display name that does not exist in production");
 
+assert.match(app, /function parseGponFreeTextReport\(raw\)/,
+  "workers must have the conservative free-text GPON report parser");
+assert.match(app, /id="gponFreeText"/,
+  "the GPON report form must expose a free-text entry field");
+assert.match(app, /parsed\.unparsed\.length/,
+  "unrecognized report fragments must be blocked for manual verification");
+assert.match(app, /Raporti origjinal:/,
+  "the original worker-submitted text must remain attached to the saved report");
+
 const workerManagementApi = read("api/workers/manage.js");
 assert.match(workerManagementApi, /userClient\.auth\.getUser\(token\)/,
   "worker account management must verify the current session");
