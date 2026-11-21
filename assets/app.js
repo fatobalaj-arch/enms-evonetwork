@@ -932,7 +932,7 @@ async function renderFinanceManagement(){
   interventionExpensePositions=expenseResult.positions||[];
  }catch(expenseLoadError){console.error("[EVO intervention finance reports]",expenseLoadError)}
  const finance=fr.data||[],payments=pr.data||[],expenses=er.data||[],payroll=wr.data||[],interventionFinance=ir.data||[],interventionItems=iir.data||[];
- const gponReports=gponReportsResult.data||[],gponItems=gponItemsResult.data||[],projectEntries=projectEntriesResult.data||[],installationBilling=(billingResult.data||[]).filter(x=>x.source_module==="installation");
+ const gponReports=gponReportsResult.data||[],gponItems=gponItemsResult.data||[],projectEntries=projectEntriesResult.data||[],billingEntries=billingResult.data||[],installationBilling=billingEntries.filter(x=>x.source_module==="installation"),gponBilling=billingEntries.filter(x=>x.source_module==="gpon");
  const pname=id=>cache.projects.find(p=>p.id===id)?.name||"Projekt";
  const workerName=id=>cache.profiles.find(p=>p.id===id)?.full_name||cache.profiles.find(p=>p.id===id)?.email||"Punëtor";
  const activeProjects=cache.projects.filter(p=>p.status==="active");
@@ -956,27 +956,24 @@ async function renderFinanceManagement(){
   if(projectPositionPricesResult.error)throw projectPositionPricesResult.error;
   const liveProjectPositions=projectPositionsResult.data||[];
   const liveProjectPositionPrices=new Map((projectPositionPricesResult.data||[]).map(x=>[x.project_position_id,Number(x.unit_price)]));
-  const accessoryContractResult=await db.from("evo_contract_items").select("item_code,unit,unit_price").eq("id","a40660b1-d9f6-461a-b1a1-9b201d3d577a").maybeSingle();
-  const accessoryContractItem=accessoryContractResult.data||null;
-  const accessoryContractRate=accessoryContractItem&&Number.isFinite(Number(accessoryContractItem.unit_price))?eur(accessoryContractItem.unit_price)+"/"+(accessoryContractItem.unit==="metër"?"m":esc(accessoryContractItem.unit))+" · poz. "+esc(accessoryContractItem.item_code):"Përfshihet në çmimin e kabllos ajrore";
+  const accessoryContractRate="Nuk llogaritet veçmas për copë; trajtohet sipas tarifës së kabllos në kontratën e projektit.";
   const approvedGponReports=gponReports.filter(r=>r.status==="approved");
   const approvedGponIds=new Set(approvedGponReports.map(r=>r.id));
   const approvedGponItems=gponItems.filter(x=>approvedGponIds.has(x.report_id));
   const linkedSourceIds=new Set([...approvedGponItems.map(x=>x.source_report_item_id),...projectEntries.map(x=>x.source_report_item_id)].filter(Boolean));
   const independentProjectEntries=projectEntries.filter(x=>!x.source_report_item_id);
-  const gponPrice=x=>{const p=x.approved_unit_price??x.unit_price;return p===null||p===undefined||p===""?null:Number(p)};
   // Kapse FLAT, fundore dhe pajisjet ankoruese janë evidencë e materialit të implementuar,
-  // jo pozicione të veçanta të faturueshme. Mos i paraqit si mungesë çmimi dhe mos i faturo dy herë:
-  // pozicioni 32.0 i kontratës përfshin pajisjet ankoruese në çmimin e kabllos ajrore.
-  const isGponImplementedAccessory=x=>/^(fundore|kapse flat|pajisje ankoruese adss|pajisje ankoruese për flet)$/i.test(String(x.position_name||"").trim());
+  // jo pozicione të veçanta të faturueshme.
+  const isGponImplementedAccessory=x=>/^(fundore|kapse flat|pajisje ankoruese adss|pajisje ankoruese për flet|hallka|shtrënguese kablloje|spirale)$/i.test(String(x.position_name||"").trim());
   const implementedGponAccessories=approvedGponItems.filter(isGponImplementedAccessory);
   const contractReviewGponItems=approvedGponItems.filter(x=>!isGponImplementedAccessory(x));
-  const pricedGponItems=contractReviewGponItems.filter(x=>!!x.contract_item_id&&gponPrice(x)!==null&&Number.isFinite(gponPrice(x)));
-  const unpricedGponItems=contractReviewGponItems.filter(x=>!x.contract_item_id||gponPrice(x)===null||!Number.isFinite(gponPrice(x)));
+  const gponBillingKeys=new Set(gponBilling.map(x=>String(x.source_record_id)+":"+String(x.source_line_key)));
+  const pricedGponItems=contractReviewGponItems.filter(x=>gponBillingKeys.has(String(x.report_id)+":"+String(x.id)));
+  const unpricedGponItems=contractReviewGponItems.filter(x=>!gponBillingKeys.has(String(x.report_id)+":"+String(x.id)));
   const gponReportById=new Map(approvedGponReports.map(r=>[r.id,r]));
   const unpricedGponRows=unpricedGponItems.map(x=>{const r=gponReportById.get(x.report_id);return '<tr><td>'+esc(r?.report_date||"")+'</td><td>'+esc(r?.location||"")+'</td><td>'+esc(x.position_name||"")+'</td><td>'+Number(x.approved_quantity??x.quantity??0).toLocaleString("sq-AL")+' '+esc(x.unit||"")+'</td><td><span class="badge warning">Kërkon lidhje me kontratën</span></td></tr>';}).join("");
   const implementedGponRows=implementedGponAccessories.map(x=>{const r=gponReportById.get(x.report_id);return '<tr><td>'+esc(r?.report_date||"")+'</td><td>'+esc(r?.location||"")+'</td><td>'+esc(x.position_name||"")+'</td><td>'+Number(x.approved_quantity??x.quantity??0).toLocaleString("sq-AL")+' '+esc(x.unit||"")+'</td><td><span class="badge">Material i implementuar · i përfshirë në kontratë</span></td><td><b>'+accessoryContractRate+'</b><div class="small muted">Nuk llogaritet çmim për copë</div></td></tr>';}).join("");
-  const gponTotal=pricedGponItems.reduce((sum,x)=>sum+Number(x.approved_quantity??x.quantity??0)*gponPrice(x),0);
+  const gponTotal=gponBilling.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
   const approved=cache.reports.filter(r=>r.status==="approved"&&!r.source_intervention_task_id);
   const approvedIds=new Set(approved.map(r=>r.id));
   const approvedItems=cache.items.filter(x=>approvedIds.has(x.report_id)&&!linkedSourceIds.has(x.id));
@@ -1008,8 +1005,8 @@ async function renderFinanceManagement(){
   const projectRows=cache.projects.map(p=>{
    const gpReports=approvedGponReports.filter(r=>r.project_id===p.id),gpIds=new Set(gpReports.map(r=>r.id));
    const gpItems=approvedGponItems.filter(x=>gpIds.has(x.report_id));
-   const gpAmount=gpItems.filter(x=>!!x.contract_item_id&&gponPrice(x)!==null&&Number.isFinite(gponPrice(x))).reduce((sum,x)=>sum+Number(x.approved_quantity??x.quantity??0)*gponPrice(x),0);
-   const gpUnknown=gpItems.filter(x=>!isGponImplementedAccessory(x)&&(!x.contract_item_id||gponPrice(x)===null||!Number.isFinite(gponPrice(x)))).length;
+   const gpAmount=gponBilling.filter(x=>x.project_id===p.id).reduce((sum,x)=>sum+Number(x.total_amount||0),0);
+   const gpUnknown=gpItems.filter(x=>!isGponImplementedAccessory(x)&&!gponBillingKeys.has(String(x.report_id)+":"+String(x.id))).length;
    const reps=approved.filter(r=>r.project_id===p.id),ids=new Set(reps.map(r=>r.id));
    const its=approvedItems.filter(x=>ids.has(x.report_id));
    const financialIts=its.filter(x=>!isMaterialEvidenceOnlyWorkItem(x));
