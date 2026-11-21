@@ -14,6 +14,7 @@ declare
   v_project_id uuid;
   v_contract_id uuid;
   v_item_id uuid;
+  v_price numeric;
   v_count integer;
 begin
   if tg_table_name = 'project_positions' then
@@ -46,8 +47,8 @@ begin
     where r.id = new.report_id;
 
     if v_contract_id is not null then
-      select count(*), (array_agg(ci.id order by ci.id))[1]
-        into v_count, v_item_id
+      select count(*), (array_agg(ci.id order by ci.id))[1], (array_agg(ci.unit_price order by ci.id))[1]
+        into v_count, v_item_id, v_price
       from public.evo_contract_items ci
       where ci.contract_id = v_contract_id
         and ci.item_code = '45.0'
@@ -55,6 +56,8 @@ begin
 
       if v_count = 1 then
         new.contract_item_id := v_item_id;
+        new.unit_price := v_price;
+        new.approved_unit_price := coalesce(new.approved_unit_price, v_price);
       else
         new.contract_item_id := null;
         new.unit_price := null;
