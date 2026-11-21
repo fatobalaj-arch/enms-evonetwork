@@ -254,5 +254,11 @@ assert.match(app, /const gpAmount=gponBilling\.filter\(x=>x\.project_id===p\.id\
   "per-project GPON realization must use the same central ledger");
 assert.doesNotMatch(app, /a40660b1-d9f6-461a-b1a1-9b201d3d577a/,
   "the finance overview must not hardcode one contract's cable tariff item ID");
+assert.match(app, /db\.from\("evo_gpon_expansion_records"\)\.select/,
+  "the finance overview must read GPON implementation evidence independently of approved billing");
+assert.match(app, /Evidenca e zgjerimit GPON – jo faturim/,
+  "the finance overview must label raw GPON expansion evidence as non-billable until approved reports exist");
+assert.match(app, /Shfaq të gjitha evidencat GPON/,
+  "the finance overview must expose the underlying project evidence rows for audit");
 
 console.log("PASS generalized GPON and project contract engine guards (project-agnostic catalogue sync, unit-safe contract mapping, after-row price persistence, approval-gated idempotent billing, accessory evidence, central finance ledger).");
