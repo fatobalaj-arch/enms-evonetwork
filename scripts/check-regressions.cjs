@@ -291,10 +291,8 @@ assert.match(closeoutWorker, /install42[\s\S]*?install43/,
   "completed installations must map to both official contract items 42.0 and 43.0");
 assert.match(closeoutWorker, /Number\(install42\.unit_price\)\+Number\(install43\.unit_price\)/,
   "the combined installation tariff must be calculated from both contract prices");
-assert.match(projectCloseoutUi, /row\.isComposite\?row\.price/,
-  "the closeout Excel export must use the combined installation price, not only item 42.0");
-assert.match(projectCloseoutUi, /positionNo:row\.isComposite/,
-  "the closeout Excel must identify the combined 42.0+43.0 installation line");
+assert.match(projectCloseoutUi, /if\(row\.isComposite\)\{[\s\S]*?\(row\.contractItemIds\|\|\[\]\)\.forEach\(id=>addQty\(id,row\.quantity\)\)/,
+  "each completed installation must contribute the same quantity to both contract positions 42.0 and 43.0 in the Excel model");
 console.log("PASS project closeout guards (server snapshot authority, private cron authentication, no duplicate billing, accessory evidence and implemented FLET 12F).");
 
 
