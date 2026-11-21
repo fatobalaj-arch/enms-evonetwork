@@ -179,6 +179,14 @@ assert.match(reportsApi, /lot4_ferizaj_catalog[\s\S]*?Punët ndërtimore dhe pro
   "report form options must use only the official construction/professional contract catalog");
 assert.match(reportsApi, /source_catalog_id[\s\S]*?officialCatalogIds/,
   "report form options must exclude legacy material positions not linked to the official catalog");
+assert.match(app, /catalog_scope:"official-contract-v1"/,
+  "worker offline report options must be tagged as official-catalog-only");
+assert.match(app, /saved\?\.catalog_scope==="official-contract-v1"/,
+  "offline report restore must reject legacy unscoped cached positions");
+assert.match(app, /Workers receive only the official contract catalogue through the authenticated reports API/,
+  "worker panel refresh must use the same official report catalog API as the report form");
+assert.doesNotMatch(app, /positions=allPositions\.filter\(p=>p\.is_active!==false&&p\.source_catalog_id\)/,
+  "worker panels must not expose every legacy position with a catalog reference");
 
 const workerManagementApi = read("api/workers/manage.js");
 assert.match(workerManagementApi, /userClient\.auth\.getUser\(token\)/,
