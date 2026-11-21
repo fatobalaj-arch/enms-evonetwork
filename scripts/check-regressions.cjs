@@ -180,6 +180,13 @@ assert.match(workerManagementApi, /update\(\{full_name:name\}\)[\s\S]*?select\("
   "worker name changes must return a verified updated profile");
 assert.match(workerManagementApi, /update\(\{is_active\}\)[\s\S]*?select\("id,full_name,role,is_active"\)/,
   "worker activation changes must return a verified updated profile");
+assert.match(workerManagementApi, /auth\.admin\.updateUserById\(id,\{ban_duration:is_active\?"none":"876000h"\}\)/,
+  "worker deactivation must revoke existing Auth access and reactivation must explicitly restore it");
+assert.match(workerManagementApi, /auth\.admin\.updateUserById\(id,\{ban_duration:"876000h"\}\)/,
+  "soft-deleting a worker must also block Auth access while preserving history");
+assert.match(workerManagementApi, /if\(authStatusError\)[\s\S]*?update\(\{is_active:previousActive\}\)/,
+  "worker status must roll back if Auth access cannot be synchronized");
+
 assert.match(workerManagementApi, /auth\.admin\.updateUserById\(id,\{password\}\)/,
   "administrator password reset must update the Auth identity, not only the profile");
 assert.match(app, /function formWorker\(\)[\s\S]*?fetch\("\/api\/workers\/manage"[\s\S]*?action:"create"/,
