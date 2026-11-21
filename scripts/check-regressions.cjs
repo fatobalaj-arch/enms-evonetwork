@@ -274,7 +274,7 @@ assert.match(projectCloseoutUi, /const items=\[\.\.\.contractItems\]/,
   "the final closeout Excel must include every current contract position");
 assert.match(projectCloseoutUi, /book_append_sheet\(wb,ev,"Evidenca"\)/,
   "non-billable and unresolved source items must be retained in a separate evidence worksheet");
-assert.match(projectCloseoutUi, /E PËRFSHIRË NË POZICIONIN 32\.0/,
+assert.match(projectCloseoutUi, /E përfshirë në pozicionin 32\.0/i,
   "included accessories must remain visible as separate non-billable evidence rows");
 assert.match(projectCloseoutUi, /Material i implementuar në terren/,
   "FLET 12F must be identified as implemented material in the project closeout");
