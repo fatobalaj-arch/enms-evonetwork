@@ -1,0 +1,2 @@
+[functions.evo-project-closeout-worker]
+verify_jwt = false
