@@ -81,6 +81,8 @@ const applyEvoTheme=name=>{const theme=["classic","midnight","light"].includes(n
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const admin=()=>profile?.role==="admin";
+// Read report metadata only through the role-scoped views. Base-table SELECT is intentionally revoked.
+const workReportsSource=()=>admin()?"evo_admin_work_reports":"evo_worker_work_reports";
 const msg=(s,type="success")=>'<div class="notice '+(type==="error"?"error":"success")+'">'+esc(s)+'</div>';
 function authMessage(s,err=false){$("authmsg").innerHTML=s?msg(s,err?"error":"success"):""}
 $("showSignup").onclick=()=>{$("loginform").classList.add("hidden");$("showSignup").classList.add("hidden");$("signupform").classList.remove("hidden")};
@@ -806,7 +808,7 @@ async function renderProjectKolaudim(root,eur){
   const projectIds=[projectId];
   try{
    const [wr,wi,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,cs,taskRows,interventionFinanceRows,interventionItemRows,expenseReportsResult,expenseItemsResult]=await Promise.all([
-    db.from("work_reports").select("*").in("project_id",projectIds).eq("status","approved").is("source_intervention_task_id",null),
+    db.from(workReportsSource()).select("*").in("project_id",projectIds).eq("status","approved").is("source_intervention_task_id",null),
     db.from("evo_admin_work_report_items").select("*"),
     db.from("evo_gpon_reports").select("*").in("project_id",projectIds).eq("status","approved"),
     db.from("evo_admin_gpon_report_items").select("*"),
@@ -1594,7 +1596,7 @@ async function render(){
 
 let gponExpansionRecords=[];
 async function renderProjectDailyReports(projectId,root){
- const {data:reports,error}=await db.from("work_reports").select("id,worker_id,project_id,report_date,description,status,review_note,created_at").eq("project_id",projectId).is("source_intervention_task_id",null).order("report_date",{ascending:false}).order("created_at",{ascending:false});
+ const {data:reports,error}=await db.from(workReportsSource()).select("id,worker_id,project_id,report_date,description,status,review_note,created_at").eq("project_id",projectId).is("source_intervention_task_id",null).order("report_date",{ascending:false}).order("created_at",{ascending:false});
  if(error)throw error;
  const list=reports||[],ids=list.map(x=>x.id);
  let items=[],positions=[];
@@ -1633,7 +1635,7 @@ async function renderProjectInterventions(projectId,root){
   const taskResult=await priorityApi({action:"list"});
   const tasks=(taskResult.tasks||[]).filter(x=>x.project_id===projectId).sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
   const closedTasks=tasks.filter(x=>!x.is_active),openTasks=tasks.filter(x=>x.is_active);
-  const {data:reportRows,error:reportError}=await db.from("work_reports").select("id,worker_id,source_intervention_task_id,status,report_date,description,calculated_total").eq("project_id",projectId).not("source_intervention_task_id","is",null);
+  const {data:reportRows,error:reportError}=await db.from(workReportsSource()).select("id,worker_id,source_intervention_task_id,status,report_date,description,calculated_total").eq("project_id",projectId).not("source_intervention_task_id","is",null);
   if(reportError)throw reportError;
   const reports=new Map((reportRows||[]).map(x=>[x.source_intervention_task_id,x]));
   const reportIds=(reportRows||[]).map(x=>x.id);
@@ -2219,7 +2221,7 @@ async function toggleProject(id,active){
 async function deleteProject(id){
  const project=cache.projects.find(p=>p.id===id);if(!project)return;
  if(!confirm("A dëshiron ta fshish projektin '"+(project.name||"")+"'?"))return;
- const {count,error:countError}=await db.from("work_reports").select("id",{count:"exact",head:true}).eq("project_id",id);
+ const {count,error:countError}=await db.from(workReportsSource()).select("id",{count:"exact",head:true}).eq("project_id",id);
  if(countError){alert("Nuk u verifikua historiku i projektit. Për siguri nuk u fshi.");return}
  if((count||0)>0){
   const archive=confirm("Ky projekt ka "+count+" raport(e) pune. Për të ruajtur historikun, projekti nuk mund të fshihet fizikisht. Dëshiron ta heqësh nga paneli? Projekti do të arkivohet dhe raportet historike do të mbeten të paprekura.");
