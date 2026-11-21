@@ -273,12 +273,13 @@ grant select (
   source_intervention_task_id
 ) on table public.work_reports to authenticated;
 
--- Restore report creation and workflow updates without exposing calculated_total.
--- Existing RLS policies remain authoritative for worker ownership and admin review.
+-- Workers may submit and edit only their pending report content.
+-- Review metadata is intentionally excluded: administrator review is performed
+-- by the authenticated server endpoint using the service-role client.
 grant insert (worker_id, project_id, team_id, report_date, description, status,
-  reviewed_by, reviewed_at, review_note, client_submission_id, source_intervention_task_id)
+  client_submission_id, source_intervention_task_id)
   on table public.work_reports to authenticated;
 grant update (worker_id, project_id, team_id, report_date, description, status,
-  reviewed_by, reviewed_at, review_note, client_submission_id, source_intervention_task_id)
+  client_submission_id, source_intervention_task_id)
   on table public.work_reports to authenticated;
 grant delete on table public.work_reports to authenticated;
