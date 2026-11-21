@@ -38,7 +38,7 @@ assert.match(interventionRegister, /filter\(t\s*=>\s*reports\.has\(t\.id\)\)/,
 assert.match(interventionRegister, /evo_intervention_finance/,
   "intervention-only finance ledger must supply the intervention totals");
 
-assert.match(interventionRegister, /admin\(\)?"evo_admin_work_report_items":"evo_worker_work_report_items"/,
+assert.match(interventionRegister, /admin\(\)\?"evo_admin_work_report_items":"evo_worker_work_report_items"/,
   "worker intervention archive must use the own-report price-free view");
 assert.match(app, /const sourceTable=table==="work_reports"\?workReportsSource\(\):table==="work_report_items"\?\(admin\(\)\?"evo_admin_work_report_items":"evo_worker_work_report_items"\):table/,
   "report cache must read role-scoped views instead of revoked base-table SELECT");
