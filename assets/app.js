@@ -807,6 +807,10 @@ async function renderProjectKolaudim(root,eur){
   // Kolaudimi punon vetëm me projektin e zgjedhur; nuk bashkon projekte sipas emrit.
   const projectIds=[projectId];
   try{
+   const [installationData,priorityData]=await Promise.all([
+    installationApi({action:"list"}),
+    priorityApi({action:"list"})
+   ]);
    const [wr,wi,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,cs,taskRows,interventionFinanceRows,interventionItemRows,expenseReportsResult,expenseItemsResult]=await Promise.all([
     db.from(workReportsSource()).select("*").in("project_id",projectIds).eq("status","approved").is("source_intervention_task_id",null),
     db.from("evo_admin_work_report_items").select("*"),
@@ -815,12 +819,12 @@ async function renderProjectKolaudim(root,eur){
     db.from("work_positions").select("id,name,unit,code,source_catalog_id,qualification_position_id"),
     db.from("evo_contract_items").select("*").order("item_code"),
     db.from("evo_installation_batches").select("*").in("project_id",projectIds),
-    db.from("evo_installations").select("*"),
+    Promise.resolve({data:installationData.orders||[],error:null}),
     db.from("project_work_entries").select("*").in("project_id",projectIds),
     db.from("project_positions").select("id,name,unit,code,qualification_position_id").in("project_id",projectIds),
     db.from("evo_project_closeout_mappings").select("*").eq("project_id",projectId),
     db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle(),
-    db.from("evo_priority_tasks").select("id,is_active").eq("project_id",projectId),
+    Promise.resolve({data:(priorityData.tasks||[]).filter(x=>x.project_id===projectId),error:null}),
     db.from("evo_intervention_finance").select("id,priority_task_id"),
     db.from("evo_intervention_finance_items").select("id,intervention_finance_id,position_id,quantity,unit,unit_price,line_total"),
     db.from("evo_intervention_expense_reports").select("id,priority_task_id,status,calculated_total"),
@@ -1805,8 +1809,8 @@ async function openProjectWork(projectId){
   }
   if(batches.length){
    const batchIds=batches.map(x=>x.id);
-   const {data:installRows,error:installError}=await db.from("evo_installations").select("id,batch_id,external_order_no,customer_name,address,area,status,claimed_by,completed_at").in("batch_id",batchIds).order("created_at",{ascending:false}).limit(1000);
-   if(installError)throw installError;
+   const installationData=await installationApi({action:"list"});
+   const installRows=(installationData.orders||[]).filter(x=>batchIds.includes(x.batch_id));
    const status={completed:"E kryer",done:"E kryer",pending:"Në pritje",in_progress:"Në proces",open:"E hapur",cancelled:"Anuluar"};
    root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Lotet dhe instalimet e lidhura me projektin</h3><p class="small muted">'+batches.length+' lote · '+(installRows||[]).length+' instalime.</p><div class="tablewrap"><table><thead><tr><th>Loti</th><th>Data</th><th>Burimi</th><th>Klienti</th><th>Adresa</th><th>Statusi</th></tr></thead><tbody>'+(installRows||[]).map(x=>{const b=batches.find(y=>y.id===x.batch_id);return '<tr><td>'+esc(b?.title||"—")+'</td><td>'+esc(b?.received_on||"—")+'</td><td>'+esc(b?.source||"—")+'</td><td>'+esc(x.customer_name||"—")+'</td><td>'+esc(x.address||x.area||"—")+'</td><td>'+esc(status[x.status]||x.status||"—")+'</td></tr>'}).join("")+'</tbody></table></div></section>');
   }
