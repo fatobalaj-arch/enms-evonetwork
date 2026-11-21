@@ -293,6 +293,12 @@ assert.match(workerPriceSecurity, /revoke select \(unit_price, approved_unit_pri
   "GPON item prices and contract links must be revoked from workers");
 assert.match(workerPriceSecurity, /revoke insert \(unit_price, approved_unit_price, contract_item_id\),\s*update \(unit_price, approved_unit_price, contract_item_id\)/i,
   "workers must not be able to insert or update GPON prices and contract links");
+assert.match(workerPriceSecurity, /grant insert \(report_id, position_id, quantity, unit, description\)[\s\S]*?on table public\.work_report_items to authenticated/i,
+  "workers must retain safe daily report item submission fields");
+assert.match(workerPriceSecurity, /grant insert \(worker_id, project_id, team_id, report_date, description, status[\s\S]*?on table public\.work_reports to authenticated/i,
+  "workers must retain safe daily report creation fields");
+assert.match(workerPriceSecurity, /grant update \(worker_id, project_id, team_id, report_date, description, status[\s\S]*?on table public\.work_reports to authenticated/i,
+  "workers/admins must retain safe report workflow update fields");
 assert.match(workerPriceSecurity, /revoke insert \(calculated_total\), update \(calculated_total\)/i,
   "workers must not be able to write daily report totals");
 assert.match(workerPriceSecurity, /revoke select \(approved_unit_price_snapshot, approved_total_snapshot\)[\s\S]*?from anon, authenticated, public/i,
