@@ -112,7 +112,7 @@ window.addEventListener("popstate",event=>{const target=event.state?.evoPage;if(
 async function rows(table,order="created_at"){
  const all=[],pageSize=500,maxPages=100;
  for(let pageIndex=0;pageIndex<maxPages;pageIndex++){
-  const sourceTable=table==="work_report_items"&&admin()?"evo_admin_work_report_items":table;
+  const sourceTable=table==="work_reports"?workReportsSource():table==="work_report_items"?(admin()?"evo_admin_work_report_items":"evo_worker_work_report_items"):table;
   const columns=table==="work_report_items"&&!admin()?"id,report_id,position_id,quantity,unit,description,created_at":"*";
   let query=db.from(sourceTable).select(columns);
   query=query.order(order||"created_at",{ascending:order?false:true});
@@ -1641,7 +1641,7 @@ async function renderProjectInterventions(projectId,root){
   const reportIds=(reportRows||[]).map(x=>x.id);
   let reportItems=[],financeRows=[];
   if(reportIds.length){
-   const itemView=admin()?"evo_admin_work_report_items":"work_report_items";
+   const itemView=admin()?"evo_admin_work_report_items":"evo_worker_work_report_items";
    const itemFields=admin()?"report_id,position_id,quantity,unit,description,unit_price,contract_item_id":"report_id,position_id,quantity,unit,description";
    const {data,error}=await db.from(itemView).select(itemFields).in("report_id",reportIds);
    if(error)throw error;
