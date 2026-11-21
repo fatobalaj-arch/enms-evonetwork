@@ -45,6 +45,14 @@ assert.match(app, /const sourceTable=table==="work_reports"\?workReportsSource\(
 const workerItemsMigration = read("supabase/migrations/20261121233000_harden_worker_report_items_view.sql");
 assert.match(workerItemsMigration, /security_invoker = true[\s\S]*?private\.evo_worker_list_work_report_items/,
   "worker item view must use invoker security and an explicitly scoped private reader");
+assert.doesNotMatch(app, /db\.from\("evo_installations"\)/,
+  "project detail and closeout must not bypass the secured installation API");
+assert.doesNotMatch(app, /db\.from\("evo_priority_tasks"\)/,
+  "project closeout must not bypass the secured intervention API");
+assert.match(app, /installationApi\(\{action:"list"\}\)/,
+  "project detail and closeout must load installations through the authorized API");
+assert.match(app, /priorityApi\(\{action:"list"\}\)/,
+  "project closeout must load intervention tasks through the authorized API");
 assert.match(interventionRegister, /admin\(\)\s*\?/,
   "financial amounts must remain admin-only in the intervention register");
 
