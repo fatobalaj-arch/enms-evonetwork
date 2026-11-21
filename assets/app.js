@@ -98,7 +98,7 @@ $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dat
 async function go(p,fromPop=false){
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja"};
+ const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja",health:"Kontrolli i EVO-s"};
  $("topTitle").textContent=names[p]||p;
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -110,8 +110,8 @@ window.addEventListener("popstate",event=>{const target=event.state?.evoPage;if(
 async function rows(table,order="created_at"){
  const all=[],pageSize=500,maxPages=100;
  for(let pageIndex=0;pageIndex<maxPages;pageIndex++){
-  const sourceTable=table==="work_report_items"&&admin()?"evo_admin_work_report_items":table;
-  const columns=table==="work_report_items"&&!admin()?"id,report_id,position_id,quantity,unit,description,created_at":"*";
+  const sourceTable=table==="work_report_items"&&admin()?"evo_admin_work_report_items":table==="work_reports"&&admin()?"evo_admin_work_reports":table;
+  const columns=table==="work_report_items"&&!admin()?"id,report_id,position_id,quantity,unit,description,created_at":table==="work_reports"&&!admin()?"id,worker_id,project_id,report_date,description,status,reviewed_by,reviewed_at,review_note,created_at,client_submission_id,source_intervention_task_id":"*";
   let query=db.from(sourceTable).select(columns);
   query=query.order(order||"created_at",{ascending:order?false:true});
   query=query.order(table==="work_position_prices"?"position_id":"id",{ascending:true});
@@ -806,7 +806,7 @@ async function renderProjectKolaudim(root,eur){
   const projectIds=[projectId];
   try{
    const [wr,wi,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,cs,taskRows,interventionFinanceRows,interventionItemRows,expenseReportsResult,expenseItemsResult]=await Promise.all([
-    db.from("work_reports").select("*").in("project_id",projectIds).eq("status","approved").is("source_intervention_task_id",null),
+    db.from("evo_admin_work_reports").select("*").in("project_id",projectIds).eq("status","approved").is("source_intervention_task_id",null),
     db.from("evo_admin_work_report_items").select("*"),
     db.from("evo_gpon_reports").select("*").in("project_id",projectIds).eq("status","approved"),
     db.from("evo_admin_gpon_report_items").select("*"),
@@ -814,7 +814,7 @@ async function renderProjectKolaudim(root,eur){
     db.from("evo_contract_items").select("*").order("item_code"),
     db.from("evo_installation_batches").select("*").in("project_id",projectIds),
     db.from("evo_installations").select("*"),
-    db.from("project_work_entries").select("*").in("project_id",projectIds),
+    db.from("evo_admin_project_work_entries").select("*").in("project_id",projectIds),
     db.from("project_positions").select("id,name,unit,code,qualification_position_id").in("project_id",projectIds),
     db.from("evo_project_closeout_mappings").select("*").eq("project_id",projectId),
     db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle(),
@@ -914,7 +914,7 @@ async function renderFinanceManagement(){
   db.from("evo_intervention_finance_items").select("*"),
   db.from("evo_gpon_reports").select("*"),
   db.from("evo_admin_gpon_report_items").select("*"),
-  db.from("project_work_entries").select("*"),
+  db.from("evo_admin_project_work_entries").select("*"),
   db.from("evo_billing_entries").select("id,source_module,project_id,source_record_id,source_line_key,item_code,description_snapshot,unit_snapshot,quantity,unit_price_snapshot,total_amount,billing_status,posted_at").eq("billing_status","posted")
  ]);
  const financeResults=financeSettled.map(x=>x.status==="fulfilled"?x.value:{data:[],error:x.reason});
@@ -1550,7 +1550,106 @@ async function render(){
  }else if(page==="finances"){
   if(!admin()){go("dashboard");return}
   await renderFinanceManagement();
+ }else if(page==="health"){
+  if(!admin()){go("dashboard");return}
+  await renderSystemHealth();
+ }
+}
 
+
+async function renderSystemHealth(){
+ if(!admin()){ $("view").innerHTML=msg("Vetëm administratori ka qasje.","error");return; }
+ const v=$("view");
+ v.innerHTML=shell("Kontrolli i EVO-s","Kontroll automatik i lidhjeve, faturimit, raporteve dhe gjendjes së të dhënave.",'<button type="button" id="healthRefreshBtn">↻ Kontrollo përsëri</button>')+'<div id="healthBody"><p class="muted">Duke kontrolluar modulet…</p></div>';
+ const refreshButton=$("healthRefreshBtn");
+ if(refreshButton)refreshButton.onclick=async()=>{refreshButton.disabled=true;try{await refresh()}finally{if($("healthRefreshBtn"))$("healthRefreshBtn").disabled=false}};
+ const root=$("healthBody");
+ try{
+  const [gponReportsResult,gponItemsResult,billingResult,projectEntriesResult,financeResult,interventionReportsResult]=await Promise.all([
+   db.from("evo_gpon_reports").select("id,project_id,report_date,location,status"),
+   db.from("evo_admin_gpon_report_items").select("id,report_id,position_name,quantity,approved_quantity,unit,unit_price,approved_unit_price,contract_item_id,source_report_item_id"),
+   db.from("evo_billing_entries").select("id,source_module,source_record_id,source_line_key,billing_status,total_amount,project_id"),
+   db.from("evo_admin_project_work_entries").select("id,project_id,quantity,approved_unit_price_snapshot,source_report_item_id"),
+   db.from("evo_project_finance").select("project_id,contract_gross,net_amount"),
+   interventionExpenseApi({action:"list"})
+  ]);
+  const failure=[gponReportsResult,gponItemsResult,billingResult,projectEntriesResult,financeResult].find(x=>x.error)|| (interventionReportsResult?.error?interventionReportsResult:null);
+  if(failure)throw failure.error;
+  const projects=cache.projects||[],reports=cache.reports||[],workItems=cache.items||[];
+  const gponReports=gponReportsResult.data||[],gponItems=gponItemsResult.data||[];
+  const billing=billingResult.data||[],projectEntries=projectEntriesResult.data||[],finance=financeResult.data||[],interventionReports=interventionReportsResult.reports||[];
+  const activeProjects=projects.filter(p=>p.status==="active");
+  const projectsWithoutContract=activeProjects.filter(p=>!p.contract_id);
+  const approvedReports=reports.filter(r=>r.status==="approved"&&!r.source_intervention_task_id);
+  const approvedReportIds=new Set(approvedReports.map(r=>r.id));
+  const approvedGponReports=gponReports.filter(r=>r.status==="approved");
+  const approvedGponIds=new Set(approvedGponReports.map(r=>r.id));
+  const approvedGponItems=gponItems.filter(x=>approvedGponIds.has(x.report_id));
+  const linkedSourceIds=new Set([...approvedGponItems.map(x=>x.source_report_item_id),...projectEntries.map(x=>x.source_report_item_id)].filter(Boolean));
+  const isMaterialEvidenceOnlyWorkItem=x=>{
+   const name=String((cache.historyPositions||cache.positions||[]).find(p=>p.id===x.position_id)?.name||x.description||"").trim();
+   return /^1x8,\s*sc\/upc$/i.test(name)||/^sc\/upc\s*-\s*sc\/apc,\s*\d+\s*m$/i.test(name);
+  };
+  const approvedWorkItems=workItems.filter(x=>approvedReportIds.has(x.report_id)&&!linkedSourceIds.has(x.id)&&!isMaterialEvidenceOnlyWorkItem(x));
+  const dailyMissing=approvedWorkItems.filter(x=>!x.contract_item_id||x.unit_price===null||x.unit_price===undefined||!Number.isFinite(Number(x.unit_price)));
+  const isGponAccessory=x=>/^(fundore|kapse flat|pajisje ankoruese adss|pajisje ankoruese për flet)$/i.test(String(x.position_name||"").trim());
+  const gponPrice=x=>{const p=x.approved_unit_price??x.unit_price;return p===null||p===undefined||p===""?null:Number(p)};
+  const gponReviewItems=approvedGponItems.filter(x=>!isGponAccessory(x));
+  const gponMissing=gponReviewItems.filter(x=>!x.contract_item_id||gponPrice(x)===null||!Number.isFinite(gponPrice(x)));
+  const independentProjectEntries=projectEntries.filter(x=>!x.source_report_item_id);
+  const projectEntryMissing=independentProjectEntries.filter(x=>x.approved_unit_price_snapshot===null||x.approved_unit_price_snapshot===undefined||!Number.isFinite(Number(x.approved_unit_price_snapshot)));
+  const dailyWorkTotal=approvedWorkItems.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0);
+  const gponWorkTotal=gponReviewItems.filter(x=>x.contract_item_id&&gponPrice(x)!==null&&Number.isFinite(gponPrice(x))).reduce((sum,x)=>sum+Number(x.approved_quantity??x.quantity??0)*gponPrice(x),0);
+  const projectWorkTotal=independentProjectEntries.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.approved_unit_price_snapshot||0),0);
+  const postedBilling=billing.filter(x=>x.billing_status==="posted");
+  const duplicateGroups=new Map();
+  postedBilling.forEach(x=>{const key=[x.source_module,x.source_record_id,x.source_line_key||""].join("|");duplicateGroups.set(key,[...(duplicateGroups.get(key)||[]),x])});
+  const duplicateBilling=[...duplicateGroups.values()].filter(group=>group.length>1);
+  const batchMap=new Map((cache.installationBatches||[]).map(x=>[x.id,x]));
+  const completedInstallations=(cache.installations||[]).filter(x=>x.status==="completed");
+  const postedByInstallation=new Map();
+  postedBilling.filter(x=>x.source_module==="installation").forEach(x=>postedByInstallation.set(x.source_record_id,(postedByInstallation.get(x.source_record_id)||0)+1));
+  const installationBillingProblems=completedInstallations.filter(x=>(postedByInstallation.get(x.id)||0)!==1);
+  const installationTotal=postedBilling.filter(x=>x.source_module==="installation").reduce((sum,x)=>sum+Number(x.total_amount||0),0);
+  const interventionTotal=interventionReports.filter(x=>x.status==="approved").reduce((sum,x)=>sum+Number(x.calculated_total||0),0);
+  const realizedTotal=dailyWorkTotal+gponWorkTotal+projectWorkTotal+installationTotal;
+  const tasks=(cache.priorityTasks||[]).filter(x=>x.is_active!==false);
+  const tasksWithoutProject=tasks.filter(x=>!x.project_id);
+  const pendingDaily=reports.filter(x=>["pending","submitted"].includes(x.status));
+  const pendingGpon=gponReports.filter(x=>["pending","submitted"].includes(x.status));
+  const incompleteFinance=projects.filter(p=>{const f=finance.find(x=>x.project_id===p.id);return !f||Number(f.contract_gross||0)<=0||Number(f.net_amount||0)<=0});
+  const issueCount=projectsWithoutContract.length+dailyMissing.length+gponMissing.length+projectEntryMissing.length+duplicateBilling.length+installationBillingProblems.length+tasksWithoutProject.length;
+  const euro=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"});
+  const projectName=id=>projects.find(p=>p.id===id)?.name||"Projekt pa emër";
+  const rows=[];
+  projectsWithoutContract.forEach(p=>rows.push('<tr><td>Projekt</td><td>'+esc(p.name)+'</td><td>Projekt aktiv pa kontratë të lidhur</td></tr>'));
+  dailyMissing.forEach(x=>{const r=approvedReports.find(y=>y.id===x.report_id),p=(cache.positions||[]).find(y=>y.id===x.position_id);rows.push('<tr><td>Raport ditor</td><td>'+esc(projectName(r?.project_id))+' · '+esc(p?.name||x.description||"Pozicion")+'</td><td>Pa çmim ose pa lidhje kontraktuale</td></tr>')});
+  gponMissing.forEach(x=>{const r=approvedGponReports.find(y=>y.id===x.report_id);rows.push('<tr><td>GPON</td><td>'+esc(projectName(r?.project_id))+' · '+esc(r?.location||"")+' · '+esc(x.position_name||"Pozicion")+'</td><td>Pa çmim ose pa lidhje kontraktuale</td></tr>')});
+  projectEntryMissing.forEach(x=>rows.push('<tr><td>Evidencë projekti</td><td>'+esc(projectName(x.project_id))+' · '+esc(x.id.slice(0,8))+'</td><td>Pa çmim të aprovuar</td></tr>'));
+  installationBillingProblems.forEach(x=>{const count=postedByInstallation.get(x.id)||0,batch=batchMap.get(x.batch_id);rows.push('<tr><td>Instalim</td><td>'+esc(batch?.title||x.customer_name||x.id.slice(0,8))+'</td><td>'+count+' faturime aktive; kërkohet saktësisht 1</td></tr>')});
+  duplicateBilling.forEach(group=>rows.push('<tr><td>Faturim</td><td>'+esc(group[0].source_module||"Burim")+' · '+esc(String(group[0].source_record_id||"").slice(0,8))+'</td><td>'+group.length+' rreshta aktivë me të njëjtin çelës</td></tr>'));
+  tasksWithoutProject.forEach(x=>rows.push('<tr><td>Intervenim</td><td>'+esc(x.title||"Detyrë pa emër")+'</td><td>Detyra aktive nuk është lidhur me projekt</td></tr>'));
+  const summary='<div class="grid">'+
+   stat("Realizimi i aprovuar",euro(realizedTotal),"Punë ditore, GPON dhe instalime; shpenzimet e intervenimeve raportohen veçmas")+
+   stat("Projekte aktive pa kontratë",String(projectsWithoutContract.length),projectsWithoutContract.length?"Kërkon lidhje":"Të gjitha të lidhura")+
+   stat("Raporte ditore në pritje",String(pendingDaily.length),"Në pritje të shqyrtimit")+
+   stat("Raporte GPON në pritje",String(pendingGpon.length),"Në pritje të shqyrtimit")+
+   stat("Pozicione pa çmim / lidhje",String(dailyMissing.length+gponMissing.length+projectEntryMissing.length),"Nuk futen në realizim")+
+   stat("Instalime me faturim jo unik",String(installationBillingProblems.length),"Duhet saktësisht 1 faturim aktiv")+
+   stat("Faturime të dyfishta",String(duplicateBilling.length),"Kontroll i regjistrit aktiv")+
+   stat("Detyra pa projekt",String(tasksWithoutProject.length),"Detyrat aktive")+
+   stat("Kushte financiare për plotësim",String(incompleteFinance.length),"Plotëso vetëm marrëveshjet e konfirmuara")+
+   '</div>';
+  root.innerHTML=summary+
+   '<section class="card"><h3>Rezultati i kontrollit</h3><p><b>'+(issueCount===0?"Nuk u gjetën mospërputhje në kontrollet automatike.":"U gjetën "+issueCount+" pika që kërkojnë verifikim.")+'</b></p><p class="small muted">Kontrolluar: '+esc(new Date().toLocaleString("sq-AL",{timeZone:"Europe/Belgrade"}))+'. Raportet në pritje dhe kushtet financiare të paplotësuara paraqiten veçmas; nuk trajtohen automatikisht si gabime.</p></section>'+
+   '<section class="card"><h3>Realizimi financiar i aprovuar</h3><div class="grid">'+stat("Punë ditore",euro(dailyWorkTotal),"Pozicione të faturueshme")+stat("GPON",euro(gponWorkTotal),"Pozicione kontraktuale të aprovuara")+stat("Instalime",euro(installationTotal),"Faturime aktive")+'</div><p class="small muted">Realizimi përfshin vetëm punët e aprovuara dhe faturimet aktive. Pozicionet pa çmim, materialet evidencë dhe shpenzimet nuk përfshihen si të ardhura.</p></section>'+
+   '<section class="card"><h3>Shpenzimet e intervenimeve</h3><p>Raporte të aprovuara: <b>'+String(interventionReports.filter(x=>x.status==="approved").length)+'</b></p><p>Shpenzime të aprovuara: <b>'+euro(interventionTotal)+'</b></p><p class="small muted">Shpenzimet mbahen të ndara nga realizimi i punëve dhe të ardhurat e projekteve.</p></section>'+
+   (rows.length?'<section class="card"><h3>Pikat që kërkojnë verifikim</h3><div class="tablewrap"><table><thead><tr><th>Moduli</th><th>Regjistrimi</th><th>Kontrolli</th></tr></thead><tbody>'+rows.join("")+'</tbody></table></div></section>':'<section class="card"><h3>Kontrollet e lidhjeve dhe faturimit</h3><p class="muted">Nuk u gjetën projekte pa kontratë, pozicione faturimi pa lidhje, instalime pa faturim unik, dublikata aktive ose detyra aktive pa projekt.</p></section>')+
+   '<section class="card"><h3>Pagesat e punëtorëve</h3><p>Pagesat llogariten për çdo punë të aprovuar sipas marrëveshjes individuale dhe pozicioneve të kryera. Tarifat individuale ende nuk janë konfiguruar; nuk llogariten shuma me hamendje dhe nuk përdoret paga mujore.</p></section>'+
+   '<section class="card"><h3>Kontrolle operative</h3><p>Backup mujor: <b>Orari është konfiguruar; ekzekutimi i fundit dhe rikthimi nuk janë verifikuar.</b></p><p>Siguria e fjalëkalimeve të komprometuara: <b>Joaktive në planin aktual të Supabase.</b></p><p class="small muted">Këto dy kontrolle kërkojnë verifikim në platformat përkatëse; paneli nuk pretendon se backup-i është testuar ose se opsioni i Auth është aktivizuar.</p></section>';
+ }catch(error){
+  console.error("[EVO system health]",error);
+  root.innerHTML=msg("Kontrolli automatik nuk u përfundua: "+(error?.message||String(error)),"error");
  }
 }
 
