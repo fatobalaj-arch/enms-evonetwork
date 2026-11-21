@@ -268,8 +268,12 @@ assert.match(projectCloseoutUi, /serverSnapshot/,
   "the admin closeout screen must display the server-calculated snapshot when its source revision is current");
 assert.match(projectCloseoutUi, /if\(backgroundOnly\)return/,
   "the browser must not compete with the scheduled server worker to calculate background closeouts");
-assert.match(projectCloseoutUi, /row\.isIncluded\|\|row\.isComposite\?null:contractItems\.find/,
-  "included aerial accessories must not be merged into billable cable-meter quantities during Excel export");
+assert.match(projectCloseoutUi, /if\(row\.isIncluded\)\{[\s\S]*?return;/,
+  "included aerial accessories must be diverted to evidence before any billable contract quantity is added");
+assert.match(projectCloseoutUi, /const items=\[\.\.\.contractItems\]/,
+  "the final closeout Excel must include every current contract position");
+assert.match(projectCloseoutUi, /book_append_sheet\(wb,ev,"Evidenca"\)/,
+  "non-billable and unresolved source items must be retained in a separate evidence worksheet");
 assert.match(projectCloseoutUi, /E PËRFSHIRË NË POZICIONIN 32\.0/,
   "included accessories must remain visible as separate non-billable evidence rows");
 assert.match(projectCloseoutUi, /Material i implementuar në terren/,
