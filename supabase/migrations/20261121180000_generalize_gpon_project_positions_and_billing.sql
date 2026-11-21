@@ -159,7 +159,7 @@ begin
   where p.id = new.project_id;
 
   if v_contract_id is null then
-    new.contract_item_id := null;
+    -- Keep historical contract links intact if a project is temporarily unassigned.
     return new;
   end if;
 
