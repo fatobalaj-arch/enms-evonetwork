@@ -175,6 +175,10 @@ assert.match(reportsApi, /auth\.getUser\(token\)/,
   "reports API must validate the Supabase JWT");
 assert.match(reportsApi, /profile\.is_active === false/,
   "reports API must reject inactive profiles");
+assert.match(reportsApi, /lot4_ferizaj_catalog[\s\S]*?Punët ndërtimore dhe profesionale/,
+  "report form options must use only the official construction/professional contract catalog");
+assert.match(reportsApi, /source_catalog_id[\s\S]*?officialCatalogIds/,
+  "report form options must exclude legacy material positions not linked to the official catalog");
 
 const workerManagementApi = read("api/workers/manage.js");
 assert.match(workerManagementApi, /userClient\.auth\.getUser\(token\)/,
