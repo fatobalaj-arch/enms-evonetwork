@@ -231,6 +231,10 @@ assert.match(gponBillingMigration, /source_module = 'gpon'/,
   "approved GPON work must enter the central billing ledger");
 assert.match(gponBillingMigration, /v_report_status <> 'approved'/,
   "GPON billing must be suppressed when a report is not approved");
+assert.match(gponBillingMigration, /after update of status or delete on public\.evo_gpon_reports/i,
+  "deleting a GPON report must void its ledger postings instead of leaving orphaned recognized revenue");
+assert.match(gponBillingMigration, /v_count > 1[\s\S]*?v_qualification_id := null/i,
+  "ambiguous duplicate global positions must not be attached arbitrarily");
 assert.match(gponBillingMigration, /set billing_status = 'void'/,
   "returning or deleting GPON work must reverse the ledger entry without deleting history");
 assert.match(gponBillingMigration, /on conflict \(source_module, source_record_id, source_line_key\)/i,
