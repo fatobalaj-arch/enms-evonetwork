@@ -1224,16 +1224,22 @@ function parseGponFreeTextReport(raw){
  const number=v=>Number(String(v).replace(",","."));
  for(const chunk of chunks){
   let m,item=null;
-  if((m=chunk.match(/(\d+(?:[.,]\d+)?)\s*(?:m|metra?|metër|meter)\s*(?:kabllo\s*)?(?:flet|flat)\s*(\d{1,3})\s*(?:fije|f)?/i))){
-   item={position_name:"Flet "+m[2]+"F",category:"Flet",unit:"m",quantity:number(m[1])};
-  }else if((m=chunk.match(/(\d+(?:[.,]\d+)?)\s*(?:fije\s*)?(?:spais|spajsim|spajlime|splice|splicing)\b/i))){
+  if((m=chunk.match(/(\d+(?:[.,]\d+)?)\s*(?:m|metra?|metër|meter)\s*(?:kabllo\s*)?(flet|flat|adss)\s*(\d{1,3})\s*(?:fije|f)?/i))){
+   const type=m[2].toLowerCase(),fiber=m[3],adss=type==="adss";
+   item={position_name:(adss?"ADSS ":"Flet ")+fiber+"F",category:adss?"Kabllo":"Flet",unit:"m",quantity:number(m[1])};
+  }else if((m=chunk.match(/\b(flet|flat|adss)\s*(\d{1,3})\s*(?:fije|f)?\s*(\d+(?:[.,]\d+)?)\s*(?:m|metra?|metër|meter)\b/i))){
+   const adss=m[1].toLowerCase()==="adss";
+   item={position_name:(adss?"ADSS ":"Flet ")+m[2]+"F",category:adss?"Kabllo":"Flet",unit:"m",quantity:number(m[3])};
+  }else if((m=chunk.match(/(\d+(?:[.,]\d+)?)\s*(?:fije\s*)?(?:spais|spajsim|spajlime|splice|splicing)\b/i))||(m=chunk.match(/(?:spais|spajsim|spajlime|splice|splicing)\s*(\d+(?:[.,]\d+)?)\s*(?:fije)?/i))){
    item={position_name:"Splaisime",category:"Spajsime",unit:"fije",quantity:number(m[1])};
+  }else if((m=chunk.match(/(\d+(?:[.,]\d+)?)\s*(?:copë|cope|cop)?\s*kapse\s*flat\b/i))||(m=chunk.match(/\bkapse\s*flat\s*(\d+(?:[.,]\d+)?)/i))){
+   item={position_name:"KAPSE FLAT",category:"Kapse",unit:"copë",quantity:number(m[1])};
   }else if((m=chunk.match(/(\d+(?:[.,]\d+)?)\s*(?:copë|cope|cop)?\s*fundore\b/i))){
    item={position_name:"FUNDORE",category:"Fundore",unit:"copë",quantity:number(m[1])};
   }else if((m=chunk.match(/(\d+(?:[.,]\d+)?)\s*(?:copë|cope|cop)?\s*(fdb|odb)\b/i))){
    item={position_name:m[2].toUpperCase(),category:m[2].toUpperCase(),unit:"copë",quantity:number(m[1])};
   }else if((m=chunk.match(/(\d+(?:[.,]\d+)?)\s*(?:copë|cope|cop)?\s*(?:xhunt|xhund|junt|joint)\s*(\d{1,3})?\s*(?:fije|f)?/i))){
-   item={position_name:"Xhunt"+(m[2]?" "+m[2]+"F":""),category:"Xhunta",unit:"copë",quantity:number(m[1])};
+   item={position_name:"Xhunt"+(m[2]?" "+m[2]+"F":""),category:"XHUNT",unit:"copë",quantity:number(m[1])};
   }
   if(!item||!Number.isFinite(item.quantity)||item.quantity<=0){unparsed.push(chunk);continue;}
   const key=item.position_name.toLocaleLowerCase("sq-AL")+"|"+item.unit.toLocaleLowerCase("sq-AL");
