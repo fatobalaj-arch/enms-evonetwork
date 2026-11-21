@@ -323,3 +323,5 @@ assert.match(gponApi, /map\(\(\{unit_price,approved_unit_price,contract_item_id,
   "worker GPON API responses must omit prices and contract links");
 
 console.log("PASS worker price privacy guards (GPON API, direct columns, project-work snapshots, daily totals, checked admin views).");
+
+// Verification branch synchronization marker for the integrated candidate.
