@@ -146,6 +146,12 @@ assert.doesNotMatch(gponReportsApi, /ilike\("name","%Zgjerimi GPON%"\)/,
 assert.match(gponReportsApi, /position_name:"XHUNT "\+fiber\+"F",category:"XHUNT"/,
   "free-text joint names must normalize to the existing XHUNT contract-mapped label");
 
+const gponAccessoryMigration = read("supabase/migrations/20261121000100_gpon_aerial_accessories_link_to_cable_contract.sql");
+assert.match(gponAccessoryMigration, /'FUNDORE','KAPSE FLAT','PAJISJE ANKORUESE ADSS','PAJISJE ANKORUESE PËR FLET'/,
+  "aerial accessories must be recognized as included contract item 32.0");
+assert.match(gponAccessoryMigration, /ci\.item_code='32\.0'/,
+  "aerial accessories must link to the official aerial-cable contract item");
+
 assert.match(app, /function parseGponFreeTextReport\(raw\)/,
   "workers must have the conservative free-text GPON report parser");
 assert.match(app, /id="gponFreeText"/,
