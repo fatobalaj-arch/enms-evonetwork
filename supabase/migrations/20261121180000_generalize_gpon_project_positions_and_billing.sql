@@ -59,6 +59,9 @@ begin
     insert into public.positions(name, category, unit)
     values (v_name, coalesce(v_category, 'Punë infrastrukturore'), v_unit)
     returning id into v_qualification_id;
+  elsif v_count > 1 then
+    -- Do not attach a project position to an ambiguous global catalogue duplicate.
+    v_qualification_id := null;
   end if;
 
   select count(*), (array_agg(pp.id order by pp.created_at, pp.id))[1]
@@ -602,6 +605,15 @@ security definer
 set search_path = ''
 as $$
 begin
+  if tg_op = 'DELETE' then
+    update public.evo_billing_entries
+       set billing_status = 'void', voided_at = coalesce(voided_at, now())
+     where source_module = 'gpon'
+       and source_record_id = old.id
+       and billing_status = 'posted';
+    return old;
+  end if;
+
   if new.status <> 'approved' then
     update public.evo_billing_entries
        set billing_status = 'void', voided_at = coalesce(voided_at, now())
@@ -629,7 +641,7 @@ for each row execute function public.evo_sync_gpon_billing_entry();
 
 drop trigger if exists zzz_evo_sync_gpon_report_billing_status on public.evo_gpon_reports;
 create trigger zzz_evo_sync_gpon_report_billing_status
-after update of status on public.evo_gpon_reports
+after update of status or delete on public.evo_gpon_reports
 for each row execute function public.evo_sync_gpon_report_billing_status();
 
 -- Correct old incorrect links: included accessories are evidence, not billable pieces.
