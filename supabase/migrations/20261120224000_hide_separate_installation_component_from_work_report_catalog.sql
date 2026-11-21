@@ -1,7 +1,7 @@
 begin;
 
 -- Position 43.0 is one component of the combined installation tariff 42.0 + 43.0.
--- New installations are billed only by the dedicated installation workflow at EUR 39.50.
+-- New installations are billed only by the dedicated installation workflow at EUR 39.90.
 -- Keep the original contract item for historical/reference purposes, but remove its
 -- standalone work-position option so workers cannot accidentally bill the component
 -- again through an ordinary daily work report.
