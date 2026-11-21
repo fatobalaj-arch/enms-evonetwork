@@ -16,7 +16,11 @@ declare
   v_item_id uuid;
   v_count integer;
 begin
-  v_name := lower(regexp_replace(trim(coalesce(new.name, new.position_name, '')), '[[:space:]]+', ' ', 'g'));
+  if tg_table_name = 'project_positions' then
+    v_name := lower(regexp_replace(trim(coalesce(new.name,'')), '[[:space:]]+', ' ', 'g'));
+  else
+    v_name := lower(regexp_replace(trim(coalesce(new.position_name,'')), '[[:space:]]+', ' ', 'g'));
+  end if;
   v_unit := public.evo_normalize_work_unit(coalesce(new.unit,''));
 
   -- These are evidence/qualification positions, not separately billable contract work.
