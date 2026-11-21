@@ -927,8 +927,8 @@ async function renderProjectKolaudim(root,eur){
      data.push([]);
      data.push([null,null,null,"Rekapitullimi – EVO"]);
      data.push([null,null,null,"Materiali",0]);
-     data.push([null,null,null,"Punët ndërtimore dhe profesionale",null,totalRealized]);
-     data.push([null,null,null,"Totali me TVSh",null,totalRealized]);
+     data.push([null,null,null,"Punët ndërtimore dhe profesionale",totalRealized]);
+     data.push([null,null,null,"Totali me TVSh",totalRealized]);
      const ws=XLSX.utils.aoa_to_sheet(data);
      ws["!cols"]=[{wch:3},{wch:12},{wch:3},{wch:76},{wch:16},{wch:18},{wch:18},{wch:18},{wch:18},{wch:18},{wch:3}];
      ws["!merges"]=[{s:{r:1,c:1},e:{r:1,c:9}},{s:{r:3,c:3},e:{r:3,c:4}}];
@@ -942,7 +942,7 @@ async function renderProjectKolaudim(root,eur){
      if(evidence.length){
       const evData=[["Nr.","Pozicioni","Njësia","Sasia","Klasifikimi","Burimi","ID burimore"]];
       evidence.forEach((x,i)=>evData.push([i+1,x.name,x.unit,x.quantity,x.status,[...new Set(x.sources||[])].join(", "),(x.sourceIds||[]).join(", ")]));
-      const ev=XLSX.utils.aoa_to_sheet(evData);ev["!cols"]=[{wch:7},{wch:48},{wch:14},{wch:14},{wch:64},{wch:36},{wch:48}];
+      ws["E75"]={t:"n",f:`J${totalRow}`,v:totalRealized};ws["E76"]={t:"n",f:"E74+E75",v:totalRealized};ws["E74"]={t:"n",v:0};\n      const ev=XLSX.utils.aoa_to_sheet(evData);ev["!cols"]=[{wch:7},{wch:48},{wch:14},{wch:14},{wch:64},{wch:36},{wch:48}];
       XLSX.utils.book_append_sheet(wb,ev,"Evidenca");
      }
      wb.Props={Title:"Kolaudimi final – "+(project?.name||"Projekti"),Subject:"Kolaudim sipas kontratës Punët ndërtimore dhe profesionale",Author:"EvoNetwork"};
