@@ -38,10 +38,13 @@ assert.match(interventionRegister, /filter\(t\s*=>\s*reports\.has\(t\.id\)\)/,
 assert.match(interventionRegister, /evo_intervention_finance/,
   "intervention-only finance ledger must supply the intervention totals");
 
-assert.match(interventionRegister, /admin\(\)\?"evo_admin_work_report_items":"work_report_items"/,
-  "worker intervention archive must use the own-report RLS table because no worker price view exists");
-assert.doesNotMatch(app, /evo_worker_work_report_items/,
-  "do not reference the nonexistent worker report-items view");
+assert.match(interventionRegister, /admin\(\)?"evo_admin_work_report_items":"evo_worker_work_report_items"/,
+  "worker intervention archive must use the own-report price-free view");
+assert.match(app, /const sourceTable=table==="work_reports"\?workReportsSource\(\):table==="work_report_items"\?\(admin\(\)\?"evo_admin_work_report_items":"evo_worker_work_report_items"\):table/,
+  "report cache must read role-scoped views instead of revoked base-table SELECT");
+const workerItemsMigration = read("supabase/migrations/20261121233000_harden_worker_report_items_view.sql");
+assert.match(workerItemsMigration, /security_invoker = true[\s\S]*?private\.evo_worker_list_work_report_items/,
+  "worker item view must use invoker security and an explicitly scoped private reader");
 assert.match(interventionRegister, /admin\(\)\s*\?/,
   "financial amounts must remain admin-only in the intervention register");
 
