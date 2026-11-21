@@ -803,12 +803,12 @@ async function renderProjectKolaudim(root,eur){
   if(!backgroundOnly)out.innerHTML='<p class="muted">Duke mbledhur raportet, sasitë dhe çmimet…</p>';
   const projectId=projectIdOverride||projectSelect.value,project=cache.projects.find(p=>p.id===projectId);
   if(!projectId||!project)return;
-  const revisionResult=backgroundOnly?await db.from("evo_project_closeout_state").select("source_revision").eq("project_id",projectId).maybeSingle():{data:null,error:null};
-  if(revisionResult.error)throw revisionResult.error;
-  const sourceRevision=Number(revisionResult.data?.source_revision||0);
   // Kolaudimi punon vetëm me projektin e zgjedhur; nuk bashkon projekte sipas emrit.
   const projectIds=[projectId];
   try{
+   const revisionResult=backgroundOnly?await db.from("evo_project_closeout_state").select("source_revision").eq("project_id",projectId).maybeSingle():{data:null,error:null};
+   if(revisionResult.error)throw revisionResult.error;
+   const sourceRevision=Number(revisionResult.data?.source_revision||0);
    const [wr,wi,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,cs,taskRows,interventionFinanceRows,interventionItemRows,expenseReportsResult,expenseItemsResult]=await Promise.all([
     db.from("evo_admin_work_reports").select("*").in("project_id",projectIds).eq("status","approved").is("source_intervention_task_id",null),
     db.from("evo_admin_work_report_items").select("*"),
