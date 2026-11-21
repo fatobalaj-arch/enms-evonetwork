@@ -898,17 +898,56 @@ async function renderProjectKolaudim(root,eur){
    $("kolaudExport").onclick=async()=>{
     const btn=$("kolaudExport");btn.disabled=true;
     try{
-     const XLSX=await ensureEvoXlsx(),used=new Map();
-     rows.forEach(row=>{const c=row.isIncluded||row.isComposite?null:contractItems.find(x=>x.id===row.match);const key=row.isIncluded?"included:"+row.key:row.isComposite?"composite:"+row.key:c?c.id:"extra:"+row.key;const prev=used.get(key)||{contract:c,positionNo:row.isComposite?(row.contractItemCodes||[]).join("+"):c?.position_no||"SHTESË",description:row.isIncluded?("E PËRFSHIRË NË POZICIONIN 32.0 – "+row.name):row.isComposite?row.name:c?.description||("POZICION PËR KUALIFIKIM – "+row.name),unit:c?.unit||row.unit,quantity:0,price:row.isIncluded?null:row.isComposite?row.price:c?Number(c.unit_price):row.price,sources:[]};prev.quantity+=row.quantity;prev.sources.push(row);used.set(key,prev)});
-     const data=[["","Nr.","","Titulli","Njësia matëse","Sasia e vlerësuar","Çmimi (me TVSh)","Totali me TVSh","Sasia e realizuar","Totali me TVSh",""],["","Kolaudimi – "+(project?.name||"Projekti"),"","","","","","","","",""]];
-     let n=1,total=0,unpricedRows=0;
-     [...used.values()].forEach(x=>{const price=Number.isFinite(x.price)?x.price:null,amount=price===null?null:x.quantity*price;if(price===null&&!x.sources.every(r=>r.isIncluded))unpricedRows++;else if(amount!==null)total+=amount;data.push(["",x.positionNo||x.contract?.position_no||"SHTESË","",x.description,x.unit,x.contract?.estimated_quantity??"",price, x.contract&&price!==null?Number(x.contract.estimated_quantity||0)*price:"",x.quantity,amount??"PA ÇMIM",""])});
-     data.push(["","","","","","","TOTALI I REALIZUAR",total,"","", ""]);
-     const ws=XLSX.utils.aoa_to_sheet(data);ws["!cols"]=[{wch:7},{wch:12},{wch:4},{wch:72},{wch:16},{wch:18},{wch:18},{wch:18},{wch:18},{wch:18},{wch:4}];
-     ws["!merges"]=[{s:{r:0,c:3},e:{r:0,c:4}},{s:{r:1,c:1},e:{r:1,c:9}}];
+     const XLSX=await ensureEvoXlsx(),realizedByContract=new Map(),evidence=[];
+     const addQty=(id,qty)=>{if(!id)return;realizedByContract.set(id,(realizedByContract.get(id)||0)+Number(qty||0))};
+     rows.forEach(row=>{
+      if(row.isIncluded){
+       evidence.push({name:row.name,unit:row.unit,quantity:row.quantity,status:"E përfshirë në pozicionin 32.0 – nuk faturohet veçmas",sources:row.sources,sourceIds:row.sourceIds});
+       return;
+      }
+      if(row.isComposite){
+       (row.contractItemIds||[]).forEach(id=>addQty(id,row.quantity));
+      }else if(row.match)addQty(row.match,row.quantity);
+      else evidence.push({name:row.name,unit:row.unit,quantity:row.quantity,status:"Kërkon kualifikim manual – nuk llogaritet në total",sources:row.sources,sourceIds:row.sourceIds});
+      if(row.materialStatus==="implemented")evidence.push({name:row.name,unit:row.unit,quantity:row.quantity,status:"Material i implementuar në terren; sasia përfshihet në pozicionin 32.0",sources:row.sources,sourceIds:row.sourceIds});
+      if(row.price==="CONFLICT")evidence.push({name:row.name,unit:row.unit,quantity:row.quantity,status:"Mospërputhje e çmimit burimor me kontratën – kërkon verifikim",sources:row.sources,sourceIds:row.sourceIds});
+     });
+     const items=[...contractItems].sort((a,b)=>String(a.item_code||"").localeCompare(String(b.item_code||""),"sq",{numeric:true}));
+     const data=[[],[null,"Kolaudimi final – "+(project?.name||"Projekti")],[],[null,null,null,"Punët ndërtimore dhe profesionale"],[null,"Nr.",null,"Titulli","Njësia matëse","Sasia e vlerësuar","Çmimi (me TVSh)","Totali me TVSh","Sasia e realizuar","Totali me TVSh",null]];
+     let totalEstimated=0,totalRealized=0,unpricedRows=0;
+     const firstDataRow=6;
+     items.forEach((item,index)=>{
+      const rowNo=firstDataRow+index,estimated=Number(item.estimated_quantity||0),price=Number(item.unit_price||0),realized=Number(realizedByContract.get(item.id)||0);
+      const estimatedTotal=estimated*price,realizedTotal=realized*price;
+      totalEstimated+=estimatedTotal;totalRealized+=realizedTotal;
+      data.push([null,item.item_code,null,item.description,item.unit,estimated,price,{f:`F${rowNo}*G${rowNo}`,v:estimatedTotal,t:"n"},realized,{f:`I${rowNo}*G${rowNo}`,v:realizedTotal,t:"n"},null]);
+     });
+     const totalRow=firstDataRow+items.length;
+     data.push([null,"Gjithsej",null,null,null,null,null,{f:`SUM(H${firstDataRow}:H${totalRow-1})`,v:totalEstimated,t:"n"},null,{f:`SUM(J${firstDataRow}:J${totalRow-1})`,v:totalRealized,t:"n"},null]);
+     data.push([]);
+     data.push([null,null,null,"Rekapitullimi – EVO"]);
+     data.push([null,null,null,"Materiali",0]);
+     data.push([null,null,null,"Punët ndërtimore dhe profesionale",null,totalRealized]);
+     data.push([null,null,null,"Totali me TVSh",null,totalRealized]);
+     const ws=XLSX.utils.aoa_to_sheet(data);
+     ws["!cols"]=[{wch:3},{wch:12},{wch:3},{wch:76},{wch:16},{wch:18},{wch:18},{wch:18},{wch:18},{wch:18},{wch:3}];
+     ws["!merges"]=[{s:{r:1,c:1},e:{r:1,c:9}},{s:{r:3,c:3},e:{r:3,c:4}}];
+     ws["!pageSetup"]={orientation:"landscape",paperSize:9,fitToWidth:1,fitToHeight:0};
+     for(let r=firstDataRow;r<totalRow;r++){
+      for(const col of ["F","I"])if(ws[col+r])ws[col+r].z="#,##0.00";
+      for(const col of ["G","H","J"])if(ws[col+r])ws[col+r].z='"€" #,##0.00';
+     }
+     for(const cell of [`H${totalRow}`,`J${totalRow}`])if(ws[cell])ws[cell].z='"€" #,##0.00';
      const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Kolaudimi");
+     if(evidence.length){
+      const evData=[["Nr.","Pozicioni","Njësia","Sasia","Klasifikimi","Burimi","ID burimore"]];
+      evidence.forEach((x,i)=>evData.push([i+1,x.name,x.unit,x.quantity,x.status,[...new Set(x.sources||[])].join(", "),(x.sourceIds||[]).join(", ")]));
+      const ev=XLSX.utils.aoa_to_sheet(evData);ev["!cols"]=[{wch:7},{wch:48},{wch:14},{wch:14},{wch:64},{wch:36},{wch:48}];
+      XLSX.utils.book_append_sheet(wb,ev,"Evidenca");
+     }
+     wb.Props={Title:"Kolaudimi final – "+(project?.name||"Projekti"),Subject:"Kolaudim sipas kontratës Punët ndërtimore dhe profesionale",Author:"EvoNetwork"};
      XLSX.writeFile(wb,"Kolaudimi_"+(project?.name||"Projekt").replace(/[^a-z0-9]+/gi,"_")+".xlsx");
-     alert("Excel-i u përgatit. "+unpricedRows+" pozicione mbeten pa çmim dhe nuk janë përfshirë në totalin financiar.");
+     alert("Excel-i u përgatit sipas modelit të kolaudimit, me të gjitha pozicionet e kontratës. "+evidence.filter(x=>!x.status.startsWith("E përfshirë")).length+" evidenca kërkojnë kontroll dhe nuk janë faturuar automatikisht.");
     }catch(e){alert("Excel-i nuk u përgatit: "+(e.message||e))}finally{btn.disabled=false}
    };
   }catch(e){
