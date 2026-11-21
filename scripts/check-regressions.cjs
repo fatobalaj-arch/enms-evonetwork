@@ -170,6 +170,24 @@ assert.match(workerManagementApi, /userClient\.auth\.getUser\(token\)/,
   "worker account management must verify the current session");
 assert.match(workerManagementApi, /profile\.role!=="admin"/,
   "worker account administration must remain restricted to an active administrator");
+assert.match(workerManagementApi, /auth\.admin\.createUser\(/,
+  "worker creation must create the Auth identity through the server-side admin API");
+assert.match(workerManagementApi, /admin\.from\("profiles"\)\.upsert\([\s\S]*?onConflict:"id"/,
+  "worker creation must synchronize the Auth identity with its profile by the same UUID");
+assert.match(workerManagementApi, /worker-create verification failed[\s\S]*?rollback_ok/,
+  "worker creation must verify the saved profile and roll back an incomplete Auth identity");
+assert.match(workerManagementApi, /update\(\{full_name:name\}\)[\s\S]*?select\("id,full_name,role,is_active"\)/,
+  "worker name changes must return a verified updated profile");
+assert.match(workerManagementApi, /update\(\{is_active\}\)[\s\S]*?select\("id,full_name,role,is_active"\)/,
+  "worker activation changes must return a verified updated profile");
+assert.match(workerManagementApi, /auth\.admin\.updateUserById\(id,\{password\}\)/,
+  "administrator password reset must update the Auth identity, not only the profile");
+assert.match(app, /function formWorker\(\)[\s\S]*?fetch\("\/api\/workers\/manage"[\s\S]*?action:"create"/,
+  "the worker creation form must call the authenticated server-side create action");
+assert.match(app, /async function editWorker\(id\)[\s\S]*?adminAction\(\{action:"update_worker"/,
+  "the worker edit control must call the authenticated server-side update action");
+assert.match(app, /async function resetWorkerPassword\(id\)[\s\S]*?action:"reset"/,
+  "the worker reset control must call the authenticated server-side password reset action");
 
 console.log("PASS API authorization regression guards (JWT, active profiles, role separation, intervention ownership, atomic completion).");
 
