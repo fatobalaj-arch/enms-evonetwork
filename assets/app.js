@@ -1680,6 +1680,30 @@ async function renderProjectInterventions(projectId,root){
   const archiveTable='<div class="tablewrap"><table><thead><tr><th>Data</th><th>Intervenimi</th><th>Punëtori</th><th>Pozicioni</th><th>Sasia</th>'+(admin()?'<th>Çmimi</th><th>Vlera</th>':"")+'</tr></thead><tbody>'+(archiveRows.join("")||'<tr><td colspan="'+(admin()?7:5)+'" class="muted">Nuk ka ende intervenime të përfunduara të arkivuara.</td></tr>')+'</tbody></table></div>';
   const missingArchive=closedTasks.filter(t=>!reports.has(t.id));
   root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Intervenimet e këtij projekti</h3><div class="row" style="gap:10px;flex-wrap:wrap"><span class="pill red">Të hapura: '+openTasks.length+'</span><span class="pill green">Të përfunduara: '+closedTasks.length+'</span></div>'+(cards||'<p class="muted">Nuk ka intervenime të regjistruara për këtë projekt.</p>')+(missingArchive.length?'<p class="small muted">Kujdes: '+missingArchive.length+' intervenim(e) të mbyllura ende nuk kanë raport të arkivuar; nuk përfshihen në total.</p>':"")+'</section>'+archiveHead+archiveTable+'</section>');
+
+  if(admin()){
+   const {data:imports,error:importError}=await db.from("evo_historical_work_imports").select("id,title,source_filename,import_status,notes,created_at").eq("project_id",projectId).order("created_at",{ascending:false});
+   if(importError)throw importError;
+   if((imports||[]).length){
+    const importIds=imports.map(x=>x.id);
+    const [{data:importLines,error:lineError},{data:importLedger,error:ledgerError}]=await Promise.all([
+     db.from("evo_historical_work_import_lines").select("import_id,line_no,client_location,work_code,description,quantity,unit,is_billable,worker_name,note,item_code,unit_price").in("import_id",importIds).order("line_no"),
+     db.from("evo_billing_entries").select("source_record_id,item_code,unit_snapshot,quantity,unit_price_snapshot,total_amount,billing_status").eq("source_module","historical_pdf_import").in("source_record_id",importIds).eq("billing_status","posted")
+    ]);
+    if(lineError)throw lineError;if(ledgerError)throw ledgerError;
+    const ledgerByImport=new Map();
+    (importLedger||[]).forEach(x=>{const k=x.source_record_id;const v=ledgerByImport.get(k)||{amount:0,lines:0};v.amount+=Number(x.total_amount||0);v.lines++;ledgerByImport.set(k,v)});
+    const historicCards=(imports||[]).map(imp=>{
+     const lines=(importLines||[]).filter(x=>x.import_id===imp.id);
+     const evidence=lines.filter(x=>!x.is_billable);
+     const billable=lines.filter(x=>x.is_billable);
+     const summary=ledgerByImport.get(imp.id)||{amount:0,lines:0};
+     const tableRows=lines.map(x=>'<tr><td>'+esc(x.line_no)+'</td><td>'+esc(x.client_location)+'</td><td>'+esc(x.work_code)+'</td><td>'+Number(x.quantity||0).toLocaleString("sq-AL",{maximumFractionDigits:3})+' '+esc(x.unit||"")+'</td><td>'+(x.is_billable?'<span class="pill green">Faturueshme</span>':'<span class="pill">Vetëm evidencë</span>')+'</td><td>'+(x.is_billable?Number(x.unit_price||0).toFixed(2)+' €':'—')+'</td><td>'+esc([x.worker_name,x.note].filter(Boolean).join(" · "))+'</td></tr>').join("");
+     return '<article class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3>'+esc(imp.title)+'</h3><p class="small muted">'+esc(imp.source_filename)+' · '+esc(imp.created_at||"")+'</p></div><span class="pill green">'+esc(imp.import_status)+'</span></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px"><div class="stat"><b>Detaje</b><div>'+lines.length+'</div></div><div class="stat"><b>Lokacione</b><div>'+new Set(lines.map(x=>x.line_no)).size+'</div></div><div class="stat"><b>Rreshta financiarë</b><div>'+summary.lines+'</div></div><div class="stat"><b>Vlera e regjistruar</b><div>'+summary.amount.toLocaleString("sq-AL",{style:"currency",currency:"EUR"})+'</div></div><div class="stat"><b>Fundore – evidencë</b><div>'+evidence.filter(x=>x.work_code==="Fundore").reduce((n,x)=>n+Number(x.quantity||0),0)+' copë</div></div></div><p class="small muted">'+esc(imp.notes||"")+'</p><details><summary>Shfaq të gjitha pozicionet ('+lines.length+')</summary><div class="tablewrap"><table><thead><tr><th>Nr.</th><th>Klienti / lokacioni</th><th>Puna</th><th>Sasia</th><th>Statusi</th><th>Çmimi</th><th>Shënime</th></tr></thead><tbody>'+tableRows+'</tbody></table></div></details></article>';
+    }).join("");
+    root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Importet historike të projektit</h3><p class="small muted">Dokumente të regjistruara nga administratori. Evidencat pa pagesë ruhen veçmas dhe nuk hyjnë në faturim.</p>'+historicCards+'</section>');
+   }
+  }
  }catch(error){
   root.insertAdjacentHTML("beforeend",'<section class="card">'+msg("Regjistri i intervenimeve nuk u ngarkua: "+(error?.message||String(error)),"error")+'</section>');
  }
