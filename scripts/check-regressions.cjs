@@ -60,21 +60,24 @@ assert.match(reconcile, /where fi\.intervention_finance_id=v_finance_id[\s\S]*?a
 console.log("PASS intervention archive regression guards (daily separation, source linkage, totals, admin-only pricing, idempotency, FDB tariff).");
 
 const projectCloseout = section(app, "async function renderProjectKolaudim(root,eur){", "async function renderFinanceManagement()");
+const serverCloseoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
 assert.match(projectCloseout, /const refreshBackground=async\(\)=>/,
-  "project closeouts must refresh in the background for all active projects");
-assert.match(projectCloseout, /cache\.projects\.filter\(p=>p\.status==="active"\)/,
-  "background closeout processing must include every active project independently");
-assert.match(projectCloseout, /source_revision[\s\S]*?refreshed_revision/,
+  "the admin closeout page must retain a lightweight refresh hook");
+assert.match(serverCloseoutWorker, /from\("projects"\)[\s\S]*?eq\("status","active"\)/,
+  "the server worker must independently process every active project");
+assert.match(serverCloseoutWorker, /source_revision[\s\S]*?refreshed_revision/,
   "background closeouts must track source and refreshed revisions");
-assert.match(projectCloseout, /status:\(unknown\|\|extras\)\?"review_needed":"ready"/,
+assert.match(serverCloseoutWorker, /status:\(unknown\|\|unmatched\)\?"review_needed":"ready"/,
   "a project closeout with unresolved prices or mappings must remain in review");
-assert.match(projectCloseout, /snapshot,refreshed_revision:sourceRevision/,
+assert.match(serverCloseoutWorker, /snapshot,refreshed_revision:rev/,
   "the calculated per-project snapshot must be persisted with its revision");
-assert.match(projectCloseout, /setInterval\(\(\)=>\{if\(document\.visibilityState==="visible"\)refreshBackground\(\)/,
-  "dirty project closeouts must be periodically refreshed while the admin view is open");
-assert.match(projectCloseout, /Number\(latest\.data\?\.source_revision\|\|0\)!==sourceRevision/,
+assert.match(serverCloseoutWorker, /Number\(last\?\.source_revision\|\|0\)!==rev/,
   "a stale calculation must not overwrite a newer source revision");
-console.log("PASS per-project closeout background processing guards (all active projects, revision safety, snapshots, review state, periodic refresh).");
+assert.match(projectCloseout, /serverSnapshot/,
+  "the admin closeout UI must consume the server-calculated snapshot");
+assert.doesNotMatch(projectCloseout, /await load\(p\.id,true\)/,
+  "the browser must not compete with the server scheduler to refresh all projects");
+console.log("PASS per-project server closeout guards (all active projects, revision safety, snapshots, review state and server-authoritative UI).");
 
 
 
