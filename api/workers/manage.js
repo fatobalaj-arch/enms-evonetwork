@@ -237,11 +237,22 @@ module.exports = async function handler(req, res) {
       if(!id) return res.status(400).json({error:"Punëtori nuk u identifikua."});
       const {data:target,error:targetError}=await admin.from("profiles").select("id,role").eq("id",id).maybeSingle();
       if(targetError||!target||target.role!=="worker") return res.status(404).json({error:"Punëtori nuk u gjet."});
+      const {data:targetState,error:stateError}=await admin.from("profiles").select("is_active").eq("id",id).maybeSingle();
+      if(stateError||!targetState) return res.status(404).json({error:"Gjendja e llogarisë nuk u verifikua."});
+      const previousActive=targetState.is_active!==false;
       const {data:updated,error}=await admin.from("profiles").update({is_active}).eq("id",id)
         .select("id,full_name,role,is_active").maybeSingle();
       if(error) return res.status(400).json({error:"Statusi nuk u ndryshua: "+error.message,diagnostic_code:error.code||"PROFILE_STATUS"});
       if(!updated) return res.status(409).json({error:"Statusi i punëtorit nuk u ndryshua. Rifresko listën."});
-      return res.status(200).json({ok:true,worker:updated});
+      // Also revoke existing Auth sessions when disabling an account, and
+      // remove the ban only after an explicit admin reactivation.
+      const {error:authStatusError}=await admin.auth.admin.updateUserById(id,{ban_duration:is_active?"none":"876000h"});
+      if(authStatusError){
+        await admin.from("profiles").update({is_active:previousActive}).eq("id",id);
+        console.error("[EVO worker auth status sync]",{code:authStatusError.code||"AUTH_STATUS",message:authStatusError.message,userId:id});
+        return res.status(502).json({error:"Statusi i profilit u kthye në gjendjen e mëparshme sepse Auth nuk konfirmoi bllokimin/riaktivizimin."});
+      }
+      return res.status(200).json({ok:true,worker:updated,auth_access:is_active?"restored":"revoked"});
     }
     if(body.action==="set_report_item_price") {
       const itemId=String(body.item_id||"");
@@ -284,7 +295,13 @@ module.exports = async function handler(req, res) {
         .select("id").maybeSingle();
       if(updateError) return res.status(500).json({error:"Llogaria nuk u çaktivizua: "+updateError.message});
       if(!updated) return res.status(409).json({error:"Statusi i llogarisë ndryshoi njëkohësisht. Rifresko listën."});
-      return res.status(200).json({ok:true,deactivated_user_id:id,history_preserved:true});
+      const {error:authBanError}=await admin.auth.admin.updateUserById(id,{ban_duration:"876000h"});
+      if(authBanError){
+        await admin.from("profiles").update({is_active:true}).eq("id",id);
+        console.error("[EVO worker deactivation Auth ban]",{code:authBanError.code||"AUTH_BAN",message:authBanError.message,userId:id});
+        return res.status(502).json({error:"Çaktivizimi u anulua sepse Supabase Auth nuk konfirmoi bllokimin e hyrjes."});
+      }
+      return res.status(200).json({ok:true,deactivated_user_id:id,history_preserved:true,auth_access:"revoked"});
     }
     if(body.action==="reset") {
       const id=String(body.user_id||""),password=String(body.password||"");
