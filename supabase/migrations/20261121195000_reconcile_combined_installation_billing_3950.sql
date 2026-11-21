@@ -1,5 +1,5 @@
 -- Re-assert the approved combined installation tariff after earlier legacy migrations.
--- One completed installation = one billing ledger row at EUR 39.50.
+-- One completed installation = one billing ledger row at EUR 39.90.
 -- Keep previous 42.0 / 43.0 rows as void audit history; never double-bill.
 begin;
 
@@ -19,7 +19,7 @@ begin
 
   update public.evo_contract_items
      set description = 'Instalim i plotë i klientit (bashkim i pozicioneve 42.0 + 43.0)',
-         unit_price = 39.50
+         unit_price = 39.90
    where contract_id = v_contract_id
      and item_code = '42.0'
      and unit = 'konsumator';
@@ -65,10 +65,10 @@ begin
    where contract_id = v_contract_id
      and item_code = '42.0'
      and unit = 'konsumator'
-     and unit_price = 39.50;
+     and unit_price = 39.90;
 
   if not found then
-    raise exception 'Faturimi nuk u krijua: pozicioni i kombinuar 42.0 me tarifë EUR 39.50 mungon në kontratën e projektit.';
+    raise exception 'Faturimi nuk u krijua: pozicioni i kombinuar 42.0 me tarifë EUR 39.90 mungon në kontratën e projektit.';
   end if;
 
   insert into public.evo_billing_entries
@@ -79,7 +79,7 @@ begin
     ('installation', new.id, '42.0+43.0', v_project_id, v_contract_id,
      v_combined_item.id, '42.0+43.0',
      'Instalim i plotë i klientit (bashkim i pozicioneve 42.0 + 43.0)',
-     'konsumator', 1, 39.50, 'posted', now(), null)
+     'konsumator', 1, 39.90, 'posted', now(), null)
   on conflict (source_module, source_record_id, source_line_key)
   do update set
     project_id = excluded.project_id,
@@ -89,7 +89,7 @@ begin
     description_snapshot = excluded.description_snapshot,
     unit_snapshot = excluded.unit_snapshot,
     quantity = 1,
-    unit_price_snapshot = 39.50,
+    unit_price_snapshot = 39.90,
     billing_status = 'posted',
     posted_at = now(),
     voided_at = null;
@@ -105,7 +105,7 @@ update public.evo_billing_entries
    and source_line_key in ('42.0','43.0')
    and billing_status = 'posted';
 
--- Idempotently create exactly one combined EUR 39.50 row for each completed installation.
+-- Idempotently create exactly one combined EUR 39.90 row for each completed installation.
 insert into public.evo_billing_entries
   (source_module, source_record_id, source_line_key, project_id, contract_id,
    contract_item_id, item_code, description_snapshot, unit_snapshot,
@@ -114,7 +114,7 @@ select
   'installation', i.id, '42.0+43.0', p.id, p.contract_id,
   ci.id, '42.0+43.0',
   'Instalim i plotë i klientit (bashkim i pozicioneve 42.0 + 43.0)',
-  'konsumator', 1, 39.50, 'posted', now(), null
+  'konsumator', 1, 39.90, 'posted', now(), null
 from public.evo_installations i
 join public.evo_installation_batches b on b.id = i.batch_id
 join public.projects p on p.id = b.project_id
@@ -122,7 +122,7 @@ join public.evo_contract_items ci
   on ci.contract_id = p.contract_id
  and ci.item_code = '42.0'
  and ci.unit = 'konsumator'
- and ci.unit_price = 39.50
+ and ci.unit_price = 39.90
 where i.status = 'completed'
 on conflict (source_module, source_record_id, source_line_key)
 do update set
@@ -133,7 +133,7 @@ do update set
   description_snapshot = excluded.description_snapshot,
   unit_snapshot = excluded.unit_snapshot,
   quantity = 1,
-  unit_price_snapshot = 39.50,
+  unit_price_snapshot = 39.90,
   billing_status = 'posted',
   posted_at = now(),
   voided_at = null;
