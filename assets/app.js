@@ -799,9 +799,13 @@ const kolaudUnit=s=>{const x=kolaudNormalize(s);return ({m:"metër",meter:"metë
 async function renderProjectKolaudim(root,eur){
  root.innerHTML='<section class="card"><h3>Kolaudimi final i projektit</h3><p class="muted">Përmbledh pozicionet e aprovuara të projektit të zgjedhur, i krahason me kontratën e lidhur me projektin dhe përgatit Excel-in sipas modelit ekzistues.</p><div class="field"><label>Projekti</label><select id="kolaudProject">'+cache.projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("")+'</select></div><div id="kolaudResult" class="small muted">Duke lexuar punët e projektit…</div></section>';
  const projectSelect=$("kolaudProject"),out=$("kolaudResult");
- const load=async()=>{
-  out.innerHTML='<p class="muted">Duke mbledhur raportet, sasitë dhe çmimet…</p>';
-  const projectId=projectSelect.value,project=cache.projects.find(p=>p.id===projectId);
+ const load=async(projectIdOverride=null,backgroundOnly=false)=>{
+  if(!backgroundOnly)out.innerHTML='<p class="muted">Duke mbledhur raportet, sasitë dhe çmimet…</p>';
+  const projectId=projectIdOverride||projectSelect.value,project=cache.projects.find(p=>p.id===projectId);
+  if(!projectId||!project)return;
+  const revisionResult=backgroundOnly?await db.from("evo_project_closeout_state").select("source_revision").eq("project_id",projectId).maybeSingle():{data:null,error:null};
+  if(revisionResult.error)throw revisionResult.error;
+  const sourceRevision=Number(revisionResult.data?.source_revision||0);
   // Kolaudimi punon vetëm me projektin e zgjedhur; nuk bashkon projekte sipas emrit.
   const projectIds=[projectId];
   try{
@@ -864,6 +868,16 @@ async function renderProjectKolaudim(root,eur){
      ||contractItems.find(c=>kolaudNormalize(c.position_no)===kolaudNormalize(row.name)&&kolaudUnit(c.unit)===kolaudUnit(row.unit));
    const savedMappings=new Map((cm.data||[]).map(x=>[x.source_key,x]));
    rows.forEach(r=>{const saved=savedMappings.get(r.key);r.match=saved?.contract_item_id||exactMatch(r)?.id||"";r.isExtra=!!saved?.is_extra});
+   if(backgroundOnly){
+    const unknown=rows.filter(r=>r.price===null||r.price==="CONFLICT").length,extras=rows.filter(r=>!r.match).length;
+    const latest=await db.from("evo_project_closeout_state").select("source_revision").eq("project_id",projectId).maybeSingle();
+    if(latest.error)throw latest.error;
+    if(Number(latest.data?.source_revision||0)!==sourceRevision)return;
+    const snapshot={project_id:projectId,project_name:project.name,contract_id:contractId,calculated_at:new Date().toISOString(),rows:rows.map(r=>({key:r.key,name:r.name,unit:r.unit,quantity:r.quantity,price:r.price,match:r.match||null,is_extra:!!r.isExtra,sources:[...new Set(r.sources)],source_ids:r.sourceIds})),summary:{positions:rows.length,approved_work_reports:reports.length,approved_gpon_reports:gponReports.length,completed_installations:completed.length,unpriced_or_conflicting:unknown,unmatched:extras}};
+    const {error:saveError}=await db.from("evo_project_closeout_state").update({contract_id:contractId,status:(unknown||extras)?"review_needed":"ready",snapshot,refreshed_revision:sourceRevision,refreshed_at:new Date().toISOString(),last_error:null,updated_at:new Date().toISOString()}).eq("project_id",projectId).eq("source_revision",sourceRevision);
+    if(saveError)throw saveError;
+    return;
+   }
    const opts='<option value="">— Pozicion për kualifikim / pa çmim në kontratë —</option>'+contractItems.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.item_code+' · '+c.description.slice(0,135)+' · '+c.unit+' · '+Number(c.unit_price).toFixed(4)+' €')+'</option>').join("");
    const unknown=rows.filter(r=>r.price===null||r.price==="CONFLICT").length,extras=rows.filter(r=>!r.match).length;
    out.innerHTML='<div class="grid">'+
@@ -892,9 +906,22 @@ async function renderProjectKolaudim(root,eur){
      alert("Excel-i u përgatit. "+unpricedRows+" pozicione mbeten pa çmim dhe nuk janë përfshirë në totalin financiar.");
     }catch(e){alert("Excel-i nuk u përgatit: "+(e.message||e))}finally{btn.disabled=false}
    };
-  }catch(e){out.innerHTML='<div class="notice error">Nuk u përgatit kolaudimi: '+esc(e.message||e)+'</div>'}
+  }catch(e){
+   if(backgroundOnly){await db.from("evo_project_closeout_state").update({status:"error",last_error:String(e.message||e).slice(0,1000),updated_at:new Date().toISOString()}).eq("project_id",projectId)}
+   else out.innerHTML='<div class="notice error">Nuk u përgatit kolaudimi: '+esc(e.message||e)+'</div>';
+  }
  };
- projectSelect.onchange=load;await load();
+ const refreshBackground=async()=>{
+  const active=cache.projects.filter(p=>p.status==="active");
+  if(!active.length)return;
+  const states=await db.from("evo_project_closeout_state").select("project_id,source_revision,refreshed_revision,status").in("project_id",active.map(p=>p.id));
+  if(states.error)throw states.error;
+  const dirty=new Set((states.data||[]).filter(x=>Number(x.source_revision)>Number(x.refreshed_revision)||x.status==="pending"||x.status==="error").map(x=>x.project_id));
+  for(const p of active)if(dirty.has(p.id))await load(p.id,true);
+ };
+ projectSelect.onchange=()=>load();await refreshBackground();await load();
+ if(window.__evoCloseoutRefreshTimer)clearInterval(window.__evoCloseoutRefreshTimer);
+ window.__evoCloseoutRefreshTimer=setInterval(()=>{if(document.visibilityState==="visible")refreshBackground().catch(e=>console.error("[EVO closeout background]",e))},60000);
 }
 
 async function renderFinanceManagement(){
