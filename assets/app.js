@@ -721,7 +721,7 @@ function renderPriorityTasks(){
   +'<div style="border:1px solid #f59e0b;border-radius:14px;padding:11px;background:rgba(245,158,11,.09)"><div style="color:#fbbf24;font-weight:700">Në proces</div><div style="font-size:25px;font-weight:800">'+progressCount+'</div></div>'
   +'<div style="border:1px solid #22c55e;border-radius:14px;padding:11px;background:rgba(34,197,94,.09)"><div style="color:#4ade80;font-weight:700">Të përfunduara</div><div style="font-size:25px;font-weight:800">'+completedCount+'</div></div>'
   +'</div><div class="small muted" style="margin:0 0 12px">Intervenimet ndahen sipas statusit. Të përfunduarat qëndrojnë gjithmonë në fund.</div>'
-  +'<div id="priorityRegisterRows" style="display:grid;gap:14px"></div></section>';
+  +'<div id="priorityRegisterRows" class="evo-intervention-register" style="display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0"></div></section>';
  const root=$("priorityRegisterRows");
  if(!visibleTasks.length){root.innerHTML='<div class="muted" style="padding:24px;text-align:center">Nuk ka intervenime të regjistruara.</div>';return;}
  const positionOptions='<option value="">Zgjidh pozicionin</option>'+(cache.positions||[]).filter(x=>x.is_active!==false).map(x=>'<option value="'+esc(x.id)+'">'+esc(adminMode?x.name:shortWorkerPositionName(x.name))+'</option>').join("");
@@ -736,10 +736,17 @@ function renderPriorityTasks(){
    const claimant=task.claimed_by?(cache.priorityWorkers||[]).find(p=>p.id===task.claimed_by):null;
    const claimantUpdate=task.claimed_by?updates.find(x=>x.worker_id===task.claimed_by):null;
    const closed=!task.is_active,person=claimant?.full_name||"—";
+   const statusLabel=update=>({new:"Në pritje",accepted:"E marrë përsipër",in_progress:"Në proces",completed:"E përfunduar"}[update.status]||update.status||"Përditësim");
+   const updateHistory=updates.length?'<div class="evo-intervention-history"><b>Historiku i intervenimit</b>'+updates.map(update=>{
+    const worker=(cache.priorityWorkers||[]).find(x=>x.id===update.worker_id);
+    const when=update.completed_at||update.started_at||update.accepted_at||update.updated_at;
+    return '<div class="evo-intervention-history-item"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+esc(worker?.full_name||"Punëtor")+'</b><span class="small muted">'+esc(statusLabel(update))+(when?' · '+esc(new Date(when).toLocaleString("sq-AL")):"")+'</span></div>'+(update.completion_comment?'<div style="white-space:pre-wrap;margin-top:5px">'+esc(update.completion_comment)+'</div>':"")+'</div>';
+   }).join("")+'</div>':"";
    const detailId="intervention-detail-"+task.id;
    const details='<div class="evo-intervention-detail" id="'+esc(detailId)+'" hidden style="padding:13px;border-top:1px solid var(--line);background:rgba(127,127,127,.045);display:none;gap:10px">'
     +'<div style="white-space:pre-wrap">'+esc(task.description||"Pa përshkrim shtesë.")+'</div>'
-    +(claimantUpdate?.completion_comment?'<div class="notice '+(closed?"success":"")+'"><b>Komenti / raporti:</b><div style="white-space:pre-wrap;margin-top:5px">'+esc(claimantUpdate.completion_comment)+'</div></div>':"")
+    +(task.resolution_note?'<div class="notice success"><b>Shënimi i mbylljes:</b><div style="white-space:pre-wrap;margin-top:5px">'+esc(task.resolution_note)+'</div></div>':"")
+    +updateHistory
     +(!adminMode&&!closed&&!task.claimed_by?'<button type="button" data-priority-claim="true" data-task-id="'+esc(task.id)+'">Merr përsipër</button>':"")
     +(!adminMode&&!closed&&task.claimed_by&&task.claimed_by!==profile.id?'<div class="notice">E mori përsipër: '+esc(person)+'</div>':"")
     +(!adminMode&&!closed&&task.claimed_by===profile.id?'<form data-intervention-close-form="true" data-task-id="'+esc(task.id)+'" style="display:grid;gap:9px;margin-top:4px"><b>Raporti i punës dhe financave</b><label>Komenti i punës<textarea name="comment" rows="2" maxlength="3000" required placeholder="Përshkruaj riparimin dhe punën e kryer..."></textarea></label><div data-intervention-items>'+interventionItemRow(positionOptions)+'</div><button type="button" data-intervention-add-item>+ Shto pozicion</button><p class="small muted">Zgjedh pozicionin dhe sasinë. EVO ruan raportin, llogarit vlerën sipas kontratës dhe e mbyll intervenimin në një veprim.</p><button class="primary" type="submit">Ruaj raportin dhe mbyll intervenimin</button></form>':"")
@@ -754,9 +761,9 @@ function renderPriorityTasks(){
     +(section.stage===2&&claimantUpdate?.completion_comment?'<div style="padding:10px;border:1px solid #22c55e;border-radius:11px;background:rgba(34,197,94,.08)"><b style="color:#4ade80">Koment i përfundimit:</b><div style="white-space:pre-wrap;margin-top:4px">'+esc(claimantUpdate.completion_comment)+'</div></div>':"")
     +'<div><button type="button" data-intervention-detail="'+esc(task.id)+'" aria-expanded="false" style="width:100%">Hap detajet ▾</button></div></div>'+details+'</article>';
   }).join("");
-  return '<section class="evo-intervention-section" style="border:1px solid '+section.color+';border-radius:17px;padding:10px;background:'+section.soft+'">'
-   +'<div style="display:flex;align-items:center;gap:10px;padding:4px 4px 12px;color:'+section.color+';font-weight:850"><span style="font-size:23px">'+section.icon+'</span><span>'+section.title+' ('+section.count+')</span></div>'
-   +'<div style="display:grid;gap:10px">'+cards+'</div></section>';
+  return '<section class="evo-intervention-section" data-intervention-stage="'+section.stage+'" style="border:1px solid '+section.color+';border-radius:17px;padding:10px;background:'+section.soft+';min-width:0;overflow:hidden">'
+   +'<div style="display:flex;align-items:center;gap:10px;padding:4px 4px 12px;color:'+section.color+';font-weight:850"><span style="font-size:23px">'+section.icon+'</span><span>'+section.title+'</span><span aria-label="'+section.count+' intervenime" style="margin-left:auto;min-width:32px;text-align:center;border-radius:999px;padding:4px 10px;background:'+section.color+'22;border:1px solid '+section.color+';font-weight:900">'+section.count+'</span></div>'
+   +'<div class="evo-intervention-card-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px;align-items:start">'+cards+'</div></section>';
  }).join("");
  bindPriorityTaskToggles(v);
  if(!v.dataset.interventionRegisterBound){
