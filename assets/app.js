@@ -1546,6 +1546,7 @@ function dashboardProjectsHtml(){
     '<div class="stat"><div class="statlabel">Pozicione pa çmim</div><div class="statvalue">'+unpriced+'</div></div>'+
    '</div>'+
    '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line,rgba(255,255,255,.12))"><div class="small muted">Vlera e pozicioneve të aprovuara me çmim</div><b style="font-size:18px">'+euro(value)+'</b></div>'+
+   '<div data-gpon-summary="'+esc(project.id)+'" class="small muted" style="margin-top:10px">Duke ngarkuar sasitë GPON…</div>'+
    '<button type="button" style="margin-top:12px;width:100%" onclick="openProjectFromDashboard(\''+esc(project.id)+'\')">Hap detajet dhe menaxho projektin</button>'+
    (unpriced?'<div class="small muted" style="margin-top:6px">Disa pozicione të aprovuara nuk kanë çmim historik dhe nuk përfshihen në vlerë.</div>':"")+
   '</article>';
@@ -1563,11 +1564,35 @@ function dashboardProjectsHtml(){
  '<p class="small muted" style="margin:12px 0 0">Kjo përmbledhje nuk është bilanci i kontratës. TVSH-ja, pagesat e pranuara, shpenzimet operative dhe pagat nuk përfshihen.</p></section>';
 }
 
+async function loadDashboardGponSummaries(){
+ const slots=[...document.querySelectorAll("[data-gpon-summary]")];
+ if(!slots.length)return;
+ const ids=slots.map(x=>x.getAttribute("data-gpon-summary")).filter(Boolean);
+ try{
+  const {data,error}=await db.from("evo_gpon_expansion_records").select("project_id,category,item_name,cable_type,quantity,unit,status").in("project_id",ids).limit(5000);
+  if(error)throw error;
+  const rows=data||[],categoryLabel={cable:"Kabllo",joint:"Xhunta",splice:"Spajsim",fdb:"FDB",ftb:"FDB",splitter:"Splitter",infrastructure:"Infrastrukturë",equipment:"Pajisje"},statusLabel={completed:"E kryer",pending:"Në pritje",verify:"Për verifikim"};
+  for(const slot of slots){
+   const projectRows=rows.filter(x=>x.project_id===slot.getAttribute("data-gpon-summary"));
+   if(!projectRows.length){slot.textContent="Nuk ka evidenca GPON të regjistruara.";continue;}
+   const groups=new Map();
+   for(const row of projectRows){
+    const key=[row.category,row.item_name,row.cable_type||"",row.unit||"",row.status||""].join("|");
+    const current=groups.get(key)||{category:row.category,name:row.item_name,cable:row.cable_type,unit:row.unit,status:row.status,quantity:0};
+    current.quantity+=Number(row.quantity||0);groups.set(key,current);
+   }
+   const body=[...groups.values()].sort((a,b)=>String(a.category).localeCompare(String(b.category))||String(a.name).localeCompare(String(b.name))).map(x=>'<tr><td>'+esc(categoryLabel[x.category]||x.category||"—")+'</td><td>'+esc(x.name||"—")+(x.cable?'<div class="small muted">'+esc(x.cable)+'</div>':"")+'</td><td>'+Number(x.quantity).toLocaleString("sq-AL",{maximumFractionDigits:3})+' '+esc(x.unit||"")+'</td><td>'+esc(statusLabel[x.status]||x.status||"—")+'</td></tr>').join("");
+   slot.innerHTML='<details><summary style="cursor:pointer;font-weight:700;color:var(--text)">Sasitë GPON: '+projectRows.length+' evidenca · shiko përmbledhjen</summary><div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>Kategoria</th><th>Pozicioni</th><th>Sasia</th><th>Statusi</th></tr></thead><tbody>'+body+'</tbody></table></div><div class="small muted">Sasitë grupohen vetëm për pozicione me të njëjtin emër, tip, njësi dhe status; statuset dhe njësitë nuk bashkohen.</div></details>';
+  }
+ }catch(error){for(const slot of slots)slot.textContent="Sasitë GPON nuk u ngarkuan: "+(error?.message||String(error));}
+}
+
 async function render(){
  if(!profile)return;const v=$("view");
  if(page==="dashboard"){
   v.innerHTML=shell("Paneli kryesor",admin()?"Përmbledhja qendrore e projekteve dhe intervenimeve.":"Intervenimet dhe gjendja e tyre.",admin()?'<button id="evoResetReportsBtn" class="danger" onclick="resetWorkReports()">Mbyll muajin & Reset punimet</button>':"")+
    dashboardProjectsHtml()+dashboardInterventionsHtml();
+  if(admin())loadDashboardGponSummaries();
   // No background dashboard refresh: data changes only when the user requests a refresh
   // or performs an action that explicitly reloads the relevant section.
   if(dashboardRefreshTimer){clearInterval(dashboardRefreshTimer);dashboardRefreshTimer=null;}
