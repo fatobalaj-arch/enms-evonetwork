@@ -672,7 +672,7 @@ function showInstallationForm(batchId=null){
  if(draft&&Array.isArray(draft.rows)&&draft.rows.length){const root=$("installRows");root.innerHTML="";for(const row of draft.rows){addInstallRow();const el=root.lastElementChild;for(const field of el.querySelectorAll("[name]"))if(Object.prototype.hasOwnProperty.call(row,field.name))field.value=row[field.name]}for(const field of $("if").querySelectorAll("[name]"))if(draft.meta&&Object.prototype.hasOwnProperty.call(draft.meta,field.name))field.value=draft.meta[field.name]}
  $("if").addEventListener("input",saveInstallationDraft);
  $("if").addEventListener("change",saveInstallationDraft);
- $("if").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,b=form.querySelector("button.primary");saveInstallationDraft();b.disabled=true;try{const fields=new Map([...form.querySelectorAll("[name]")].map(field=>[field.name,field.value]));const orders=[...form.querySelectorAll(".install-row")].map(row=>Object.fromEntries([...row.querySelectorAll("input,select,textarea")].filter(field=>field.name).map(field=>[field.name,field.value]))).filter(row=>row.customer_name?.trim());if(!orders.length)throw Error("Shto së paku një klient.");const check=await installationApi({action:"check_duplicates",orders});if(check.new_count===0){alert("Asnjë instalim i ri. Të gjitha "+check.duplicate_count+" rreshtat janë dublikata të instalimeve ekzistuese ose brenda kësaj liste. Drafti mbetet i ruajtur në këtë pajisje.");b.disabled=false;return;}if(!confirm("Kontrolli i dublikatave përfundoi.\\n\\nInstalime të reja: "+check.new_count+"\\nDublikata që nuk do të shtohen: "+check.duplicate_count+"\\n\\nTë vazhdohet me ruajtjen e instalimeve të reja?")){b.disabled=false;return;}let targetBatchId=String(fields.get("batch_id")||"").trim();if(!targetBatchId){const batch=await installationApi({action:"create_batch",project_id:fields.get("project_id"),title:fields.get("title"),source:fields.get("source"),received_on:fields.get("received_on")});targetBatchId=batch.batch.id;}const saved=await installationApi({action:"add_orders",batch_id:targetBatchId,orders});try{localStorage.removeItem(installationDraftKey)}catch(_){}alert("Kontrolli përfundoi.\\n\\nU shtuan: "+saved.inserted+" instalime të reja.\\nU anashkaluan: "+saved.skipped+" dublikata.\\n\\nAsnjë instalim ekzistues nuk u mbishkrua.");await refresh();go("installations")}catch(x){alert((x.message||"Gabim")+"\\n\\nTë dhënat mbeten të ruajtura si draft në këtë pajisje.");b.disabled=false}};
+ $("if").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,b=form.querySelector("button.primary");saveInstallationDraft();b.disabled=true;try{const fields=new Map([...form.querySelectorAll("[name]")].map(field=>[field.name,field.value]));const orders=[...form.querySelectorAll(".install-row")].map(row=>Object.fromEntries([...row.querySelectorAll("input,select,textarea")].filter(field=>field.name).map(field=>[field.name,field.value]))).filter(row=>row.customer_name?.trim());if(!orders.length)throw Error("Shto së paku një klient.");const check=await installationApi({action:"check_duplicates",orders});if(check.new_count===0){alert("Asnjë instalim i ri. Të gjitha "+check.duplicate_count+" rreshtat janë dublikata të instalimeve ekzistuese ose brenda kësaj liste. Drafti mbetet i ruajtur në këtë pajisje.");b.disabled=false;return;}if(!confirm("Kontrolli i dublikatave përfundoi.\n\nInstalime të reja: "+check.new_count+"\nDublikata që nuk do të shtohen: "+check.duplicate_count+"\n\nTë vazhdohet me ruajtjen e instalimeve të reja?")){b.disabled=false;return;}let targetBatchId=String(fields.get("batch_id")||"").trim();if(!targetBatchId){const batch=await installationApi({action:"create_batch",project_id:fields.get("project_id"),title:fields.get("title"),source:fields.get("source"),received_on:fields.get("received_on")});targetBatchId=batch.batch.id;}const saved=await installationApi({action:"add_orders",batch_id:targetBatchId,orders});try{localStorage.removeItem(installationDraftKey)}catch(_){}alert("Kontrolli përfundoi.\n\nU shtuan: "+saved.inserted+" instalime të reja.\nU anashkaluan: "+saved.skipped+" dublikata.\n\nAsnjë instalim ekzistues nuk u mbishkrua.");await refresh();go("installations")}catch(x){alert((x.message||"Gabim")+"\n\nTë dhënat mbeten të ruajtura si draft në këtë pajisje.");b.disabled=false}};
 }
 function addInstallRow(){const root=$("installRows");if(!root)return;const f=document.createElement("fieldset");f.className="install-row";f.style.cssText="border:1px solid var(--line);padding:10px;margin:10px 0;border-radius:10px";f.innerHTML='<legend>Porosi e re</legend><div class="formgrid"><div class="field"><label>Emri *</label><input name="customer_name" required></div><div class="field"><label>ID e porosisë</label><input name="external_order_no"></div><div class="field"><label>Lloji i shërbimit</label><input name="service_type" value="Internet + TV"></div><div class="field"><label>Zona / fshati</label><input name="area"></div><div class="field"><label>Adresa</label><input name="address"></div><div class="field"><label>Telefoni</label><input name="phone"></div><div class="field"><label>LC</label><input name="lc"></div><div class="field"><label>Username</label><input name="username"></div><div class="field"><label>Modemi</label><input name="modem_code"></div><div class="field"><label>OTT username</label><input name="ott_username"></div><div class="field"><label>Kodi OTT</label><input name="ott_code"></div></div><button type="button" onclick="this.closest(\'fieldset\').remove()">Hiq klientin</button>';root.appendChild(f)}
 async function publishInstallations(id){if(!confirm("Publiko listën për të gjithë punëtorët?"))return;try{const r=await installationApi({action:"publish",batch_id:id});alert("U publikuan "+r.published+" instalime.");await refresh();go("installations")}catch(e){alert(e.message)}}
@@ -1078,17 +1078,17 @@ async function renderFinanceManagement(){
    '<section class="card"><h3>Lista e çmimeve të kontratës</h3><p class="small muted">Çmimet importohen nga kontrata e zgjedhur. Raportet lidhen me kodin kontraktual dhe njësinë përkatëse.</p><div class="tablewrap"><table><thead><tr><th>Kodi</th><th>Poz.</th><th>Përshkrimi</th><th>Specifikimi</th><th>Njësia</th><th>Sasia</th><th>Çmimi / njësi</th></tr></thead><tbody>'+contractItems.map(x=>'<tr><td>'+esc(x.item_code)+'</td><td>'+esc(x.position_no||"—")+'</td><td>'+esc(x.description)+'</td><td>'+esc(x.specification||"—")+'</td><td>'+esc(x.unit)+'</td><td>'+Number(x.estimated_quantity||0).toLocaleString("sq-AL")+'</td><td>'+eur(x.unit_price)+'</td></tr>').join("")+'</tbody></table></div></section>';
   const importForm=$("evoContractImportForm"),importFile=$("evoContractFile"),preview=$("evoContractImportPreview"),submitImport=$("evoContractImportSubmit");
   let stagedContractItems=null;
-  const normHead=x=>String(x??"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  const normHead=x=>String(x??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
   const parseContractWorkbook=async file=>{
    if(!file)throw Error("Zgjedh skedarin e kontratës.");
    if(file.size>15*1024*1024)throw Error("Skedari duhet të jetë më i vogël se 15 MB.");
    const XLSX=await ensureEvoXlsx();let rows=[];
-   if(/\\.csv$/i.test(file.name)){const txt=await file.text();const wb=XLSX.read(txt,{type:"string"});rows=wb.SheetNames.flatMap(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:"",raw:false}));}
+   if(/\.csv$/i.test(file.name)){const txt=await file.text();const wb=XLSX.read(txt,{type:"string"});rows=wb.SheetNames.flatMap(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:"",raw:false}));}
    else {const wb=XLSX.read(await file.arrayBuffer(),{type:"array",raw:true});rows=wb.SheetNames.flatMap(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:"",raw:false}));}
    if(!rows.length)throw Error("Excel-i nuk përmban rreshta me të dhëna.");
    const aliases={item_code:["kodi","kodi pozicionit","item code","code","nr pozicionit","numri pozicionit"],position_no:["poz","pozicioni","position","position no","nr"],description:["pershkrimi","pershkrimi i pozicionit","description","emertimi","punet","pozicioni pershkrimi"],specification:["specifikimi","specification","pershkrim shtese"],unit:["njesia","njesia matese","unit","matja"],estimated_quantity:["sasia","sasia e parashikuar","quantity","estimated quantity"],unit_price:["cmimi","cmimi njesi","cmimi per njesi","unit price","price","tarifa"]};
    const mapped=rows.map(raw=>{const obj={};const keys=Object.keys(raw);for(const [field,names] of Object.entries(aliases)){const k=keys.find(key=>names.includes(normHead(key)));if(k!==undefined)obj[field]=String(raw[k]??"").trim();}
-    const num=x=>{if(x==null||x==="")return null;const n=Number(String(x).replace(/\\s/g,"").replace(",", "."));return Number.isFinite(n)?n:NaN};
+    const num=x=>{if(x==null||x==="")return null;const n=Number(String(x).replace(/\s/g,"").replace(",", "."));return Number.isFinite(n)?n:NaN};
     obj.estimated_quantity=num(obj.estimated_quantity);obj.unit_price=num(obj.unit_price);
     return obj;
    }).filter(x=>x.description||x.item_code||x.unit_price!=null);
@@ -1096,7 +1096,7 @@ async function renderFinanceManagement(){
    const errors=[];
    mapped.forEach((x,i)=>{if(!x.item_code)x.item_code=x.position_no||String(i+1);if(!x.description)errors.push("Rreshti "+(i+2)+": mungon përshkrimi.");if(!x.unit)errors.push("Rreshti "+(i+2)+": mungon njësia.");if(x.unit_price==null||!Number.isFinite(x.unit_price)||x.unit_price<0)errors.push("Rreshti "+(i+2)+": çmimi mungon ose është i pavlefshëm.");if(x.estimated_quantity!==null&&(!Number.isFinite(x.estimated_quantity)||x.estimated_quantity<0))errors.push("Rreshti "+(i+2)+": sasia është e pavlefshme.");});
    const codes=mapped.map(x=>x.item_code.toLowerCase());if(new Set(codes).size!==codes.length)errors.push("Ka kode pozicionesh të përsëritura. Rregullo Excel-in para importimit.");
-   if(errors.length)throw Error(errors.slice(0,12).join("\\n")+(errors.length>12?"\\n... dhe "+(errors.length-12)+" gabime të tjera.":""));
+   if(errors.length)throw Error(errors.slice(0,12).join("\n")+(errors.length>12?"\n... dhe "+(errors.length-12)+" gabime të tjera.":""));
    return mapped;
   };
   importFile.onchange=async()=>{stagedContractItems=null;preview.textContent="Duke lexuar Excel-in...";try{stagedContractItems=await parseContractWorkbook(importFile.files[0]);preview.innerHTML='<b>Parapamje e gatshme:</b> '+stagedContractItems.length+' pozicione u lexuan. Kontrollo kodet, përshkrimet, njësitë dhe çmimet në Excel para importimit. <div class="tablewrap"><table><thead><tr><th>Kodi</th><th>Përshkrimi</th><th>Njësia</th><th>Sasia</th><th>Çmimi</th></tr></thead><tbody>'+stagedContractItems.slice(0,12).map(x=>'<tr><td>'+esc(x.item_code)+'</td><td>'+esc(x.description)+'</td><td>'+esc(x.unit)+'</td><td>'+esc(x.estimated_quantity??"—")+'</td><td>'+eur(x.unit_price)+'</td></tr>').join("")+'</tbody></table></div>'+(stagedContractItems.length>12?'<p class="small muted">Shfaqen 12 nga '+stagedContractItems.length+' pozicione.</p>':"");}catch(e){preview.innerHTML='<span class="error">'+esc(e.message||e)+'</span>'}};
@@ -1304,7 +1304,7 @@ async function renderGponPage(){
    // Historical GPON rows may have no position_id. Resolve only a unique exact
    // name + unit match; never guess from partial names or a different unit.
    if(!position){
-    const normName=v=>String(v||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim().toLocaleLowerCase("sq-AL").replace(/\\s+/g," ");
+    const normName=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLocaleLowerCase("sq-AL").replace(/\s+/g," ");
     const matches=positions.filter(p=>sameUnit(p)&&normName(p.name)===normName(item.position_name));
     if(matches.length===1)position=matches[0];
    }
@@ -1370,7 +1370,7 @@ async function renderGponPage(){
     if(!["submitted","returned"].includes(report.status))continue;
     for(const item of report.evo_gpon_report_items||[]){
      const raw=String(item.position_name||"").trim();
-     if(/^(flet|flat)$/i.test(raw)||/^flet\\s*\\(lloji për verifikim\\)$/i.test(raw)||/^kabllo\\s+flat\\s*[–-]\\s*tipi i fijeve i paspecifikuar$/i.test(raw)){
+     if(/^(flet|flat)$/i.test(raw)||/^flet\s*\\(lloji për verifikim\\)$/i.test(raw)||/^kabllo\s+flat\s*[–-]\s*tipi i fijeve i paspecifikuar$/i.test(raw)){
       pendingClassification.push({report,item});
      }
     }
@@ -1807,19 +1807,19 @@ async function reviewProjectTextReport(id,status){
  try{
   const {data:report,error:re}=await db.from("evo_project_text_reports").select("*").eq("id",id).single();if(re)throw re;
   if(status==="approved"){
-   const norm=x=>String(x||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim();
+   const norm=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim();
    const {data:positions,error:pe}=await db.from("project_positions").select("id,name,category,unit,is_active").eq("project_id",report.project_id).eq("is_active",true);if(pe)throw pe;
    const {data:prices,error:pr}=await db.from("project_position_prices").select("project_position_id,unit_price").in("project_position_id",(positions||[]).map(p=>p.id));if(pr)throw pr;
    const priceMap=new Map((prices||[]).filter(p=>Number(p.unit_price)>0).map(p=>[p.project_position_id,Number(p.unit_price)]));
-   const pieces=String(report.description||"").split(/[,;\\n]+|\\s+dhe\\s+/i).map(x=>x.trim()).filter(Boolean),parsed=[];
+   const pieces=String(report.description||"").split(/[,;\n]+|\s+dhe\s+/i).map(x=>x.trim()).filter(Boolean),parsed=[];
    for(const part of pieces){
-    const m=part.match(/(\\d+(?:[.,]\\d+)?)\\s*(?:m(?:etra)?|metra|km|cope|copa|copë|cope|fije|f|njësi|njesi)\\b/i)||part.match(/(\\d+(?:[.,]\\d+)?)\\s+([a-zëç]+)/i);
+    const m=part.match(/(\\d+(?:[.,]\\d+)?)\s*(?:m(?:etra)?|metra|km|cope|copa|copë|cope|fije|f|njësi|njesi)\\b/i)||part.match(/(\\d+(?:[.,]\\d+)?)\s+([a-zëç]+)/i);
     if(!m)continue;
     let qty=Number(m[1].replace(",","."));if(!Number.isFinite(qty)||qty<=0)continue;
     const unitToken=(m[0].match(/(km|metra|m|cope|copa|copë|fije|f|njësi|njesi)\\b/i)||[])[1]||"";
     let unit=/^km$/i.test(unitToken)?"km":/^(m|metra)$/i.test(unitToken)?"m":/^(f|fije)$/i.test(unitToken)?"fije":"cope";if(unit==="km"){qty*=1000;unit="m";}
     const desc=part.replace(m[0]," ").trim(),d=norm(desc);
-    const fiber=(d.match(/\\b(2|4|8|12|24|48|72|96|144)\\s*(?:f|fije)\\b/)||[])[1]||null;
+    const fiber=(d.match(/\\b(2|4|8|12|24|48|72|96|144)\s*(?:f|fije)\\b/)||[])[1]||null;
     const terms=d.split(" ").filter(x=>x.length>2),candidates=(positions||[]).filter(p=>{
      const pn=norm(p.name),pc=norm(p.category),combined=pn+" "+pc,positionUnit=norm(p.unit);if(positionUnit!==norm(unit)&&!(positionUnit==="cope"&&unit==="cope"))return false;
      if(fiber&&!combined.includes(fiber+"f")&&!combined.includes(fiber+" f")&&!combined.includes(fiber+" fije"))return false;
@@ -1862,14 +1862,14 @@ async function reviewProjectTextReport(id,status){
     });
     let chosen=options.length===1?options[0]:null;
     if(options.length>1){
-     const choice=prompt("Raporti: "+item.source_text+"\\nZgjidh pozicionin e saktë (numrin):\\n"+options.slice(0,20).map((p,i)=>(i+1)+". "+p.name+" ["+p.unit+"]"+(priceMap.has(p.id)?" · "+priceMap.get(p.id)+" €":" · PA ÇMIM")).join("\\n"));
+     const choice=prompt("Raporti: "+item.source_text+"\nZgjidh pozicionin e saktë (numrin):\n"+options.slice(0,20).map((p,i)=>(i+1)+". "+p.name+" ["+p.unit+"]"+(priceMap.has(p.id)?" · "+priceMap.get(p.id)+" €":" · PA ÇMIM")).join("\n"));
      const n=Number(choice);if(Number.isInteger(n)&&n>=1&&n<=Math.min(20,options.length))chosen=options[n-1];
     }
     if(chosen){
      const cat=norm(chosen.category),price=priceMap.get(chosen.id)??null;
      let kind=/(material|kabllo|depo|pajisje|aksesore)/.test(cat)?"material":/(pune|ndertim|profesional|instalim|montim|spajsime)/.test(cat)?"work":"unknown";
      if(kind==="unknown"){
-      const answer=prompt("Pozicioni: "+chosen.name+"\\nShkruaj 1 për PUNË (llogaritet në të ardhura) ose 2 për MATERIAL (nuk llogaritet si e ardhur).");
+      const answer=prompt("Pozicioni: "+chosen.name+"\nShkruaj 1 për PUNË (llogaritet në të ardhura) ose 2 për MATERIAL (nuk llogaritet si e ardhur).");
       kind=answer==="1"?"work":answer==="2"?"material":"unknown";
      }
      await db.from("evo_project_text_report_items").update({matched_position_id:chosen.id,item_type:kind,match_status:"matched",approved_unit_price:price}).eq("id",item.id);
@@ -2442,7 +2442,7 @@ function formWorker(){
    const response=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify({action:"create",full_name:fullName,password})});
    let result={};try{result=await response.json()}catch(_){}
    if(!response.ok){
-    const diagnostic=result.diagnostic_code||result.diagnostic_message?("\\nKodi: "+(result.diagnostic_code||"—")+"\\nDetaji: "+(result.diagnostic_message||"—")):"";
+    const diagnostic=result.diagnostic_code||result.diagnostic_message?("\nKodi: "+(result.diagnostic_code||"—")+"\nDetaji: "+(result.diagnostic_message||"—")):"";
     throw new Error((result.error||"Llogaria nuk u krijua.")+diagnostic);
    }
    alert("Llogaria u krijua me sukses. Punëtori mund të hyjë me emrin dhe fjalëkalimin e vendosur.");
