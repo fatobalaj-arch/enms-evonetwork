@@ -1857,7 +1857,7 @@ async function openProjectWork(projectId){
  root.innerHTML='<div class="card"><p class="muted">Duke ngarkuar pozicionet…</p></div>';
  root.scrollIntoView({behavior:"smooth",block:"start"});
  try{
-  const entriesTable=admin()?"project_work_entries":"evo_worker_project_work_entries";const [a,b]=await Promise.all([db.from("project_positions").select("*").eq("project_id",projectId).order("sort_order"),db.from(entriesTable).select("*").eq("project_id",projectId).order("work_date",{ascending:false})]);if(a.error)throw a.error;if(b.error)throw b.error;
+  const entriesTable=admin()?"evo_admin_project_work_entries":"evo_worker_project_work_entries";const [a,b]=await Promise.all([db.from("project_positions").select("*").eq("project_id",projectId).order("sort_order"),db.from(entriesTable).select("*").eq("project_id",projectId).order("work_date",{ascending:false})]);if(a.error)throw a.error;if(b.error)throw b.error;
   const ps=a.data||[],es=b.data||[];let prices=[];if(admin()&&ps.length){const x=await db.from("project_position_prices").select("*").in("project_position_id",ps.map(p=>p.id));if(x.error)throw x.error;prices=x.data||[]}
   const pm=new Map(prices.map(x=>[x.project_position_id,x])),active=ps.filter(p=>p.is_active!==false),missingProjectPrices=active.filter(p=>!pm.has(p.id)),fmt=n=>Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:3});
   const categoryLabel=value=>({cable:"Kabllo",fdb:"FDB",equipment:"Pajisje",infrastructure:"Infrastrukturë",splice:"Spajsim",splitter:"Ndarës optik",joint:"Xhunt",material:"Material",construction:"Punë ndërtimore"}[String(value||"").toLowerCase()]||value||"—");
