@@ -2587,6 +2587,7 @@ async function startSession(s){
   if(data.is_active===false){authMessage("Kjo llogari është çaktivizuar. Kontakto administratorin.",true);await db.auth.signOut();return}
   if(!["admin","worker"].includes(data.role)){authMessage("Roli i llogarisë nuk është i vlefshëm.",true);await db.auth.signOut();return}
   profile=data;
+  $("app").dataset.role=data.role;
   try{localStorage.setItem("evo_cached_profile_v1:"+s.user.id,JSON.stringify({id:data.id,role:data.role,full_name:data.full_name,is_active:data.is_active}))}catch(_){}
   $("auth").classList.add("hidden");$("app").classList.remove("hidden");
   $("who").textContent=admin()?s.user.email:"";
