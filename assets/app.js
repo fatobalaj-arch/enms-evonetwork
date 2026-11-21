@@ -2283,7 +2283,7 @@ function filterReportPosition(input){
     else if(term.length>=5&&editDistance(term,word)===1)best=Math.max(best,5);
    }
    if(term==="kabllo"&&/kabllo|optike|ajrore/.test(text))best=Math.max(best,8);
-   const rangeMatch=term.match(/^\\d+$/)&&text.match(/(\\d+)\\s*[-–]\\s*(\\d+)\\s*fije/);
+   const rangeMatch=term.match(/^\\d+$/)&&text.match(/(\\d+)\\s+(\\d+)\\s*fije/);
    if(rangeMatch&&Number(term)>=Number(rangeMatch[1])&&Number(term)<=Number(rangeMatch[2]))best=Math.max(best,8);
    if(code.includes(term))best=Math.max(best,10);
    if(best){matched++;score+=best;}
