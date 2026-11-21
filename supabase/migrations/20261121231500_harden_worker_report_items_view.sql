@@ -6,7 +6,7 @@ returns table (
   id uuid,
   report_id uuid,
   position_id uuid,
-  quantity numeric(12,2),
+  quantity numeric,
   unit text,
   description text,
   created_at timestamptz
@@ -42,7 +42,7 @@ grant execute on function private.evo_worker_list_work_report_items() to authent
 create or replace view public.evo_worker_work_report_items
 with (security_barrier = true, security_invoker = true)
 as
-select *
+select id, report_id, position_id, quantity::numeric(12,2) as quantity, unit, description, created_at
 from private.evo_worker_list_work_report_items();
 
 revoke all on public.evo_worker_work_report_items from public, anon;
