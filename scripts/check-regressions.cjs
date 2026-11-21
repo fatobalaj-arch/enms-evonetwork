@@ -60,19 +60,19 @@ assert.match(reconcile, /where fi\.intervention_finance_id=v_finance_id[\s\S]*?a
 console.log("PASS intervention archive regression guards (daily separation, source linkage, totals, admin-only pricing, idempotency, FDB tariff).");
 
 const projectCloseout = section(app, "async function renderProjectKolaudim(root,eur){", "async function renderFinanceManagement()");
-assert.match(projectCloseoutUi, /const refreshBackground=async\(\)=>/,
+assert.match(projectCloseout, /const refreshBackground=async\(\)=>/,
   "project closeouts must refresh in the background for all active projects");
-assert.match(projectCloseoutUi, /cache\.projects\.filter\(p=>p\.status==="active"\)/,
+assert.match(projectCloseout, /cache\.projects\.filter\(p=>p\.status==="active"\)/,
   "background closeout processing must include every active project independently");
-assert.match(projectCloseoutUi, /source_revision[\s\S]*?refreshed_revision/,
+assert.match(projectCloseout, /source_revision[\s\S]*?refreshed_revision/,
   "background closeouts must track source and refreshed revisions");
-assert.match(projectCloseoutUi, /status:\(unknown\|\|extras\)\?"review_needed":"ready"/,
+assert.match(projectCloseout, /status:\(unknown\|\|extras\)\?"review_needed":"ready"/,
   "a project closeout with unresolved prices or mappings must remain in review");
-assert.match(projectCloseoutUi, /snapshot,refreshed_revision:sourceRevision/,
+assert.match(projectCloseout, /snapshot,refreshed_revision:sourceRevision/,
   "the calculated per-project snapshot must be persisted with its revision");
-assert.match(projectCloseoutUi, /setInterval\(\(\)=>\{if\(document\.visibilityState==="visible"\)refreshBackground\(\)/,
+assert.match(projectCloseout, /setInterval\(\(\)=>\{if\(document\.visibilityState==="visible"\)refreshBackground\(\)/,
   "dirty project closeouts must be periodically refreshed while the admin view is open");
-assert.match(projectCloseoutUi, /Number\(latest\.data\?\.source_revision\|\|0\)!==sourceRevision/,
+assert.match(projectCloseout, /Number\(latest\.data\?\.source_revision\|\|0\)!==sourceRevision/,
   "a stale calculation must not overwrite a newer source revision");
 console.log("PASS per-project closeout background processing guards (all active projects, revision safety, snapshots, review state, periodic refresh).");
 
