@@ -3,6 +3,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
+const vm = require("node:vm");
 
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
@@ -160,6 +161,24 @@ assert.match(app, /parsed\.unparsed\.length/,
   "unrecognized report fragments must be blocked for manual verification");
 assert.match(app, /Raporti origjinal:/,
   "the original worker-submitted text must remain attached to the saved report");
+
+const parserStart = app.indexOf("function parseGponFreeTextReport(raw){");
+const parserEnd = app.indexOf("\\nasync function gponApi(payload){", parserStart);
+assert.notEqual(parserStart, -1, "free-text parser source must exist");
+assert.notEqual(parserEnd, -1, "free-text parser source must have a stable end marker");
+const parseGponFreeTextReport = vm.runInNewContext(app.slice(parserStart, parserEnd) + "\\nparseGponFreeTextReport");
+const parsedGponExample = JSON.parse(JSON.stringify(parseGponFreeTextReport(
+  "Jan shtrir 1800m FLET 12 fije, 58 fundore, 5 fije spais, 1 xhunt 24 f, montu 5 FDB"
+)));
+assert.deepEqual(parsedGponExample.unparsed, [], "the real GPON example must parse without guessed fragments");
+assert.deepEqual(parsedGponExample.items.map(x => [x.position_name, x.quantity, x.unit]), [
+  ["Flet 12F", 1800, "m"], ["FUNDORE", 58, "copë"], ["Splaisime", 5, "fije"],
+  ["Xhunt 24F", 1, "copë"], ["FDB", 5, "copë"]
+], "the real GPON example must preserve each quantity and unit");
+const parsedGponAccessories = JSON.parse(JSON.stringify(parseGponFreeTextReport(
+  "ADSS 72F 3200m, 250 kapse flat, Spajsim 200 fije"
+)));
+assert.deepEqual(parsedGponAccessories.unparsed, [], "ADSS, KAPSE FLAT and reverse-order splicing quantities must parse");
 
 const workerManagementApi = read("api/workers/manage.js");
 assert.match(workerManagementApi, /userClient\.auth\.getUser\(token\)/,
