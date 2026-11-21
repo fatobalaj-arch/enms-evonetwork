@@ -60,19 +60,19 @@ assert.match(reconcile, /where fi\.intervention_finance_id=v_finance_id[\s\S]*?a
 console.log("PASS intervention archive regression guards (daily separation, source linkage, totals, admin-only pricing, idempotency, FDB tariff).");
 
 const projectCloseout = section(app, "async function renderProjectKolaudim(root,eur){", "async function renderFinanceManagement()");
-assert.match(projectCloseout, /const refreshBackground=async\(\)=>/,
+assert.match(projectCloseoutUi, /const refreshBackground=async\(\)=>/,
   "project closeouts must refresh in the background for all active projects");
-assert.match(projectCloseout, /cache\.projects\.filter\(p=>p\.status==="active"\)/,
+assert.match(projectCloseoutUi, /cache\.projects\.filter\(p=>p\.status==="active"\)/,
   "background closeout processing must include every active project independently");
-assert.match(projectCloseout, /source_revision[\s\S]*?refreshed_revision/,
+assert.match(projectCloseoutUi, /source_revision[\s\S]*?refreshed_revision/,
   "background closeouts must track source and refreshed revisions");
-assert.match(projectCloseout, /status:\(unknown\|\|extras\)\?"review_needed":"ready"/,
+assert.match(projectCloseoutUi, /status:\(unknown\|\|extras\)\?"review_needed":"ready"/,
   "a project closeout with unresolved prices or mappings must remain in review");
-assert.match(projectCloseout, /snapshot,refreshed_revision:sourceRevision/,
+assert.match(projectCloseoutUi, /snapshot,refreshed_revision:sourceRevision/,
   "the calculated per-project snapshot must be persisted with its revision");
-assert.match(projectCloseout, /setInterval\(\(\)=>\{if\(document\.visibilityState==="visible"\)refreshBackground\(\)/,
+assert.match(projectCloseoutUi, /setInterval\(\(\)=>\{if\(document\.visibilityState==="visible"\)refreshBackground\(\)/,
   "dirty project closeouts must be periodically refreshed while the admin view is open");
-assert.match(projectCloseout, /Number\(latest\.data\?\.source_revision\|\|0\)!==sourceRevision/,
+assert.match(projectCloseoutUi, /Number\(latest\.data\?\.source_revision\|\|0\)!==sourceRevision/,
   "a stale calculation must not overwrite a newer source revision");
 console.log("PASS per-project closeout background processing guards (all active projects, revision safety, snapshots, review state, periodic refresh).");
 
@@ -230,34 +230,34 @@ assert.match(installationCatalogGuard, /set is_active\s*=\s*false/i,
   "the standalone 43.0 option must be hidden from new work reports without deleting history");
 console.log("PASS combined installation catalog guard (43.0 remains historical contract data and cannot be billed as a separate new work-report line).");
 
-const projectCloseout = section(app, 'const projectSelect=$("kolaudProject")', "async function renderFinanceManagement");
-assert.match(projectCloseout, /source_intervention_task_id",\s*null/,
+const projectCloseoutUi = section(app, 'const projectSelect=$("kolaudProject")', "async function renderFinanceManagement");
+assert.match(projectCloseoutUi, /source_intervention_task_id",\s*null/,
   "intervention archive work reports must not be counted again as ordinary approved reports in closeout");
-assert.match(projectCloseout, /evo_intervention_finance_items/,
+assert.match(projectCloseoutUi, /evo_intervention_finance_items/,
   "project closeout must load priced intervention finance line items");
-assert.match(projectCloseout, /evo_intervention_expense_reports/,
+assert.match(projectCloseoutUi, /evo_intervention_expense_reports/,
   "project closeout must load approved intervention expense reports");
-assert.match(projectCloseout, /evo_intervention_expense_report_items/,
+assert.match(projectCloseoutUi, /evo_intervention_expense_report_items/,
   "project closeout must load approved intervention expense line items");
-assert.match(projectCloseout, /status==="approved"&&projectTaskIds.has/,
+assert.match(projectCloseoutUi, /status==="approved"&&projectTaskIds.has/,
   "only approved reports belonging to completed interventions in the selected project may enter closeout");
-assert.match(projectCloseout, /key:"intervention-expense:"/,
+assert.match(projectCloseoutUi, /key:"intervention-expense:"/,
   "approved new-module intervention expense lines must be represented in closeout");
-assert.match(projectCloseout, /evo_catalog_contract_mappings/,
+assert.match(projectCloseoutUi, /evo_catalog_contract_mappings/,
   "closeout must use official catalog-to-contract mappings before falling back to text matching");
-assert.match(projectCloseout, /catalogItemIds\.map\(id=>catalogContractMap\.get\(id\)\)/,
+assert.match(projectCloseoutUi, /catalogItemIds\.map\(id=>catalogContractMap\.get\(id\)\)/,
   "positions with an official catalog mapping must be matched automatically to their contract item");
-assert.match(projectCloseout, /source_catalog_id/,
+assert.match(projectCloseoutUi, /source_catalog_id/,
   "work and intervention positions must carry their catalog identity into closeout");
-assert.match(projectCloseout, /key:"intervention:"/,
+assert.match(projectCloseoutUi, /key:"intervention:"/,
   "closed intervention finance lines must be represented once in project closeout");
-assert.match(projectCloseout, /filter\(x=>x\.closed_at!==null&&x\.closed_at!==undefined\)/,
+assert.match(projectCloseoutUi, /filter\(x=>x\.closed_at!==null&&x\.closed_at!==undefined\)/,
   "only completed interventions may contribute to project closeout");
-assert.match(projectCloseout, /!tasksWithExpenseReports\.has\(x\.priority_task_id\)/,
+assert.match(projectCloseoutUi, /!tasksWithExpenseReports\.has\(x\.priority_task_id\)/,
   "legacy and new intervention finance sources must not bill the same task twice");
-assert.match(projectCloseout, /const tasksWithExpenseReports=new Set\(projectExpenseReports\.map\(x=>x\.priority_task_id\)\)/,
+assert.match(projectCloseoutUi, /const tasksWithExpenseReports=new Set\(projectExpenseReports\.map\(x=>x\.priority_task_id\)\)/,
   "only approved intervention expense reports may suppress legacy finance rows in closeout");
-assert.match(projectCloseout, /projectInterventionFinanceIds/,
+assert.match(projectCloseoutUi, /projectInterventionFinanceIds/,
   "intervention finance lines must be scoped to the selected project");
 console.log("PASS project closeout guards (closed intervention finance included, pending intervention reports excluded, project scoping and no double count).");
 
