@@ -143,6 +143,8 @@ assert.match(gponReportsApi, /from\("projects"\)\.select\("id,name,status"\)\.eq
   "GPON reports must resolve the canonical Rahovica project used by production data");
 assert.doesNotMatch(gponReportsApi, /ilike\("name","%Zgjerimi GPON%"\)/,
   "GPON reports must not depend on the obsolete display name that does not exist in production");
+assert.match(gponReportsApi, /position_name:"XHUNT "\+fiber\+"F",category:"XHUNT"/,
+  "free-text joint names must normalize to the existing XHUNT contract-mapped label");
 
 assert.match(app, /function parseGponFreeTextReport\(raw\)/,
   "workers must have the conservative free-text GPON report parser");
