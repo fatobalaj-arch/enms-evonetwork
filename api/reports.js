@@ -37,17 +37,30 @@ async function optionsHandler(req, res) {
       return res.status(403).json({ error: "Llogaria nuk është aktive ose nuk ka leje për raportim." });
     }
 
-    const [projectsResult, positionsResult] = await Promise.all([
+    const [projectsResult, officialCatalogResult] = await Promise.all([
       admin.from("projects").select("id,name,location,status").eq("status", "active").order("name", { ascending: true }),
-      admin.from("work_positions").select("id,name,code,unit,is_active").eq("is_active", true).order("name", { ascending: true })
+      admin.from("lot4_ferizaj_catalog").select("id").eq("category", "Punët ndërtimore dhe profesionale")
     ]);
     if (projectsResult.error) {
       console.error("[ENMS report options projects]", { code: projectsResult.error.code, message: projectsResult.error.message });
       return res.status(500).json({ error: "Projektet nuk mund të lexohen nga databaza.", diagnostic_code: projectsResult.error.code || "PROJECTS_READ_FAILED" });
     }
+    if (officialCatalogResult.error) {
+      console.error("[ENMS report options official catalog]", { code: officialCatalogResult.error.code, message: officialCatalogResult.error.message });
+      return res.status(500).json({ error: "Katalogu zyrtar i kontratës nuk mund të lexohet.", diagnostic_code: officialCatalogResult.error.code || "OFFICIAL_CATALOG_READ_FAILED" });
+    }
+
+    const officialCatalogIds = (officialCatalogResult.data || []).map(item => item.id);
+    const positionsResult = officialCatalogIds.length
+      ? await admin.from("work_positions")
+          .select("id,name,code,unit,is_active,source_catalog_id")
+          .eq("is_active", true)
+          .in("source_catalog_id", officialCatalogIds)
+          .order("name", { ascending: true })
+      : { data: [], error: null };
     if (positionsResult.error) {
       console.error("[ENMS report options positions]", { code: positionsResult.error.code, message: positionsResult.error.message });
-      return res.status(500).json({ error: "Pozicionet nuk mund të lexohen nga databaza.", diagnostic_code: positionsResult.error.code || "POSITIONS_READ_FAILED" });
+      return res.status(500).json({ error: "Pozicionet e katalogut zyrtar nuk mund të lexohen.", diagnostic_code: positionsResult.error.code || "POSITIONS_READ_FAILED" });
     }
 
     return res.status(200).json({
