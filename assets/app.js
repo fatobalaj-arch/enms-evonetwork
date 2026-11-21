@@ -1220,19 +1220,19 @@ function dashboardDetailHtml(){
 let dashboardRefreshTimer=null;
 
 function parseGponFreeTextReport(raw){
- const chunks=String(raw||"").split(/[,;\\n]+/).map(x=>x.trim()).filter(Boolean),items=[],unparsed=[];
+ const chunks=String(raw||"").split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean),items=[],unparsed=[];
  const number=v=>Number(String(v).replace(",","."));
  for(const chunk of chunks){
   let m,item=null;
-  if((m=chunk.match(/(\\d+(?:[.,]\\d+)?)\\s*(?:m|metra?|metër|meter)\\s*(?:kabllo\\s*)?(?:flet|flat)\\s*(\\d{1,3})\\s*(?:fije|f)?/i))){
+  if((m=chunk.match(/(\d+(?:[.,]\d+)?)\s*(?:m|metra?|metër|meter)\s*(?:kabllo\s*)?(?:flet|flat)\s*(\d{1,3})\s*(?:fije|f)?/i))){
    item={position_name:"Flet "+m[2]+"F",category:"Flet",unit:"m",quantity:number(m[1])};
-  }else if((m=chunk.match(/(\\d+(?:[.,]\\d+)?)\\s*(?:fije\\s*)?(?:spais|spajsim|spajlime|splice|splicing)\\b/i))){
+  }else if((m=chunk.match(/(\d+(?:[.,]\d+)?)\s*(?:fije\s*)?(?:spais|spajsim|spajlime|splice|splicing)\b/i))){
    item={position_name:"Splaisime",category:"Spajsime",unit:"fije",quantity:number(m[1])};
-  }else if((m=chunk.match(/(\\d+(?:[.,]\\d+)?)\\s*(?:copë|cope|cop)?\\s*fundore\\b/i))){
+  }else if((m=chunk.match(/(\d+(?:[.,]\d+)?)\s*(?:copë|cope|cop)?\s*fundore\b/i))){
    item={position_name:"FUNDORE",category:"Fundore",unit:"copë",quantity:number(m[1])};
-  }else if((m=chunk.match(/(\\d+(?:[.,]\\d+)?)\\s*(?:copë|cope|cop)?\\s*(fdb|odb)\\b/i))){
+  }else if((m=chunk.match(/(\d+(?:[.,]\d+)?)\s*(?:copë|cope|cop)?\s*(fdb|odb)\b/i))){
    item={position_name:m[2].toUpperCase(),category:m[2].toUpperCase(),unit:"copë",quantity:number(m[1])};
-  }else if((m=chunk.match(/(\\d+(?:[.,]\\d+)?)\\s*(?:copë|cope|cop)?\\s*(?:xhunt|xhund|junt|joint)\\s*(\\d{1,3})?\\s*(?:fije|f)?/i))){
+  }else if((m=chunk.match(/(\d+(?:[.,]\d+)?)\s*(?:copë|cope|cop)?\s*(?:xhunt|xhund|junt|joint)\s*(\d{1,3})?\s*(?:fije|f)?/i))){
    item={position_name:"Xhunt"+(m[2]?" "+m[2]+"F":""),category:"Xhunta",unit:"copë",quantity:number(m[1])};
   }
   if(!item||!Number.isFinite(item.quantity)||item.quantity<=0){unparsed.push(chunk);continue;}
@@ -1242,7 +1242,6 @@ function parseGponFreeTextReport(raw){
  }
  return {items,unparsed};
 }
-
 async function gponApi(payload){
  const {data,error}=await db.auth.getSession();
  if(error||!data?.session?.access_token)throw new Error("Sesioni ka skaduar. Hyr përsëri.");
