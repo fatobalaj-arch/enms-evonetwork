@@ -11,6 +11,7 @@ function canonicalGponItem(name,category,unit){
  if(/\badss\b/.test(raw)&&/ankor|mbajt/.test(raw))return {position_name:"PAJISJE ANKORUESE ADSS",category:"Pajisje ankoruese ADSS",unit:"copë"};
  if(/pajisje ankoruese per flet/.test(raw))return {position_name:"PAJISJE ANKORUESE PËR FLET",category:"Pajisje ankoruese për FLET",unit:"copë"};
  if(/\bfdb\b|\bf\s*\.?d\s*\.?b\b|\bftb\s*1x8\b|1x8.{0,30}sc\s*\/\s*upc|kuti\s+shperndares.{0,80}spliter\s+te\s+integruar|16\s*fije.*(?:kuti|shperndar|distribut)|(?:kuti|shperndar|distribut).*16\s*fije/.test(raw))return {position_name:"FDB",category:"FDB",unit:"copë"};
+ if(/\bxhunt\b|\bxhund\b|\bjunt\b|\bjoint\b/.test(raw)&&fiber)return {position_name:"XHUNT "+fiber+"F",category:"XHUNT",unit:"copë"};
  if(/\bsplitter\b|\bspliter\b/.test(raw))return {position_name:"SPLITER",category:"SPLITER",unit:"copë"};
  if(/gjetja.*pastrimi.*puset|pastrimi.*puset/.test(raw))return {position_name:"PASTRIMI I PUSETEVE",category:"Punë infrastrukturore",unit:"copë"};
  if(/\badss\b/.test(raw)&&fiber==="18")return {position_name:"ADSS (kapaciteti për verifikim)",category:"Kabllo",unit:unit||"m"};
