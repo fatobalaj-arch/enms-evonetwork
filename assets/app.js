@@ -2603,7 +2603,8 @@ async function editWorker(id){
  const name=prompt("Emri dhe mbiemri i punëtorit:",worker.full_name||"");
  if(name===null)return;
  if(name.trim().length<2){alert("Emri duhet të ketë së paku 2 karaktere.");return}
- await adminAction({action:"update_worker",user_id:id,full_name:name.trim()});
+ const ok=await adminAction({action:"update_worker",user_id:id,full_name:name.trim()});
+ if(ok)alert("Emri i punëtorit u ndryshua me sukses.");
 }
 async function resetWorkerPassword(id){
  const password=prompt("Shkruaj fjalëkalimin e ri (minimum 8 karaktere):");
@@ -2631,7 +2632,9 @@ async function adminAction(payload){
  await refresh();return true;
 }
 async function toggleWorker(id,active){
- await adminAction({action:"toggle_worker",user_id:id,is_active:active==="true"});
+ const nextActive=active===true||active==="true";
+ const ok=await adminAction({action:"toggle_worker",user_id:id,is_active:nextActive});
+ if(ok)alert(nextActive?"Llogaria e punëtorit u riaktivizua.":"Llogaria e punëtorit u çaktivizua.");
 }
 async function deleteWorker(id,name){
  if(!confirm("A dëshiron ta çaktivizosh llogarinë e punëtorit "+name+"? Ai nuk do të mund të hyjë më në aplikacion. Raportet, instalimet dhe historiku ruhen dhe llogaria mund të riaktivizohet."))return;
