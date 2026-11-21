@@ -163,10 +163,10 @@ assert.match(app, /Raporti origjinal:/,
   "the original worker-submitted text must remain attached to the saved report");
 
 const parserStart = app.indexOf("function parseGponFreeTextReport(raw){");
-const parserEnd = app.indexOf("\\nasync function gponApi(payload){", parserStart);
+const parserEnd = app.indexOf("\nasync function gponApi(payload){", parserStart);
 assert.notEqual(parserStart, -1, "free-text parser source must exist");
 assert.notEqual(parserEnd, -1, "free-text parser source must have a stable end marker");
-const parseGponFreeTextReport = vm.runInNewContext(app.slice(parserStart, parserEnd) + "\\nparseGponFreeTextReport");
+const parseGponFreeTextReport = vm.runInNewContext(app.slice(parserStart, parserEnd) + "\nparseGponFreeTextReport");
 const parsedGponExample = JSON.parse(JSON.stringify(parseGponFreeTextReport(
   "Jan shtrir 1800m FLET 12 fije, 58 fundore, 5 fije spais, 1 xhunt 24 f, montu 5 FDB"
 )));
