@@ -168,6 +168,7 @@ $$;
 
 -- One shared contract resolver for project positions. Stable catalog mapping wins;
 -- otherwise only unique, unit-compatible tariff rules are applied.
+-- This BEFORE trigger only assigns the contract item. Price persistence runs AFTER the row exists.
 create or replace function public.evo_match_contract_item_for_project_position()
 returns trigger
 language plpgsql
@@ -178,7 +179,6 @@ declare
   v_contract_id uuid;
   v_item_id uuid;
   v_price numeric;
-  v_vat_included boolean;
   v_name text;
   v_unit text;
   v_target_code text;
@@ -193,47 +193,34 @@ begin
     return new;
   end if;
 
-  select coalesce(c.vat_included, false) into v_vat_included
-  from public.evo_contracts c
-  where c.id = v_contract_id;
-
   v_name := lower(regexp_replace(trim(coalesce(new.name,'')), '[[:space:]]+', ' ', 'g'));
   v_unit := public.evo_normalize_work_unit(new.unit);
   v_item_id := null;
   v_price := null;
   v_target_code := null;
 
-  -- Preserve an explicitly selected item only if it belongs to this project's contract and unit.
   if new.contract_item_id is not null then
-    select count(*), (array_agg(ci.id))[1], (array_agg(ci.unit_price))[1]
-      into v_match_count, v_item_id, v_price
+    select count(*), (array_agg(ci.id))[1]
+      into v_match_count, v_item_id
     from public.evo_contract_items ci
     where ci.id = new.contract_item_id
       and ci.contract_id = v_contract_id
       and public.evo_normalize_work_unit(ci.unit) = v_unit;
-    if v_match_count <> 1 then
-      v_item_id := null;
-      v_price := null;
-    end if;
+    if v_match_count <> 1 then v_item_id := null; end if;
   end if;
 
-  -- Official catalogue-to-contract mapping is the preferred deterministic link.
   if v_item_id is null and new.source_catalog_id is not null then
-    select count(*), (array_agg(ci.id))[1], (array_agg(ci.unit_price))[1]
-      into v_match_count, v_item_id, v_price
+    select count(*), (array_agg(ci.id))[1]
+      into v_match_count, v_item_id
     from public.evo_catalog_contract_mappings m
     join public.evo_contract_items ci on ci.id = m.contract_item_id
     where m.catalog_item_id = new.source_catalog_id
       and m.contract_id = v_contract_id
       and ci.contract_id = v_contract_id
       and public.evo_normalize_work_unit(ci.unit) = v_unit;
-    if v_match_count <> 1 then
-      v_item_id := null;
-      v_price := null;
-    end if;
+    if v_match_count <> 1 then v_item_id := null; end if;
   end if;
 
-  -- Explicit aliases are used only where the physical unit and work type agree.
   if v_item_id is null and v_unit = 'm'
      and v_name !~ '^(fundore|kapse flat|pajisje ankoruese)'
      and v_name ~ '(adss|flet|flat)'
@@ -264,55 +251,88 @@ begin
   end if;
 
   if v_item_id is null and v_target_code is not null then
-    select count(*), (array_agg(ci.id))[1], (array_agg(ci.unit_price))[1]
-      into v_match_count, v_item_id, v_price
+    select count(*), (array_agg(ci.id))[1]
+      into v_match_count, v_item_id
     from public.evo_contract_items ci
     where ci.contract_id = v_contract_id
       and ci.item_code = v_target_code
       and public.evo_normalize_work_unit(ci.unit) = v_unit;
-    if v_match_count <> 1 then
-      v_item_id := null;
-      v_price := null;
-    end if;
+    if v_match_count <> 1 then v_item_id := null; end if;
   end if;
 
-  -- Exact descriptions are accepted only when they resolve to one tariff row.
   if v_item_id is null then
-    select count(*), (array_agg(ci.id))[1], (array_agg(ci.unit_price))[1]
-      into v_match_count, v_item_id, v_price
+    select count(*), (array_agg(ci.id))[1]
+      into v_match_count, v_item_id
     from public.evo_contract_items ci
     where ci.contract_id = v_contract_id
       and lower(regexp_replace(trim(ci.description), '[[:space:]]+', ' ', 'g')) = v_name
       and public.evo_normalize_work_unit(ci.unit) = v_unit;
-    if v_match_count <> 1 then
-      v_item_id := null;
-      v_price := null;
-    end if;
+    if v_match_count <> 1 then v_item_id := null; end if;
   end if;
 
-  -- Included accessories remain in the catalogue as implementation evidence, never per-piece billing.
   if v_name ~ '^(fundore|kapse flat|pajisje ankoruese adss|pajisje ankoruese për flet|hallka|shtrënguese kablloje|spirale)$' then
     v_item_id := null;
-    v_price := null;
   end if;
 
   new.contract_item_id := v_item_id;
+  return new;
+end;
+$$;
 
-  if v_item_id is not null then
-    insert into public.project_position_prices
-      (project_position_id, unit_price, price_basis, updated_at)
-    values
-      (new.id, v_price, case when v_vat_included then 'with_vat' else 'without_vat' end, now())
-    on conflict (project_position_id)
-    do update set
-      unit_price = excluded.unit_price,
-      price_basis = excluded.price_basis,
-      updated_at = now();
+create or replace function public.evo_sync_project_position_contract_price()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_contract_id uuid;
+  v_contract_unit text;
+  v_price numeric;
+  v_vat_included boolean;
+begin
+  select p.contract_id, coalesce(c.vat_included, false)
+    into v_contract_id, v_vat_included
+  from public.projects p
+  left join public.evo_contracts c on c.id = p.contract_id
+  where p.id = new.project_id;
+
+  if new.contract_item_id is not null and v_contract_id is not null then
+    select ci.unit, ci.unit_price
+      into v_contract_unit, v_price
+    from public.evo_contract_items ci
+    where ci.id = new.contract_item_id
+      and ci.contract_id = v_contract_id;
+
+    if found and public.evo_normalize_work_unit(v_contract_unit) = public.evo_normalize_work_unit(new.unit) then
+      insert into public.project_position_prices
+        (project_position_id, unit_price, price_basis, updated_at)
+      values
+        (new.id, v_price, case when v_vat_included then 'with_vat' else 'without_vat' end, now())
+      on conflict (project_position_id)
+      do update set
+        unit_price = excluded.unit_price,
+        price_basis = excluded.price_basis,
+        updated_at = now();
+      return new;
+    end if;
+  end if;
+
+  if (tg_op = 'UPDATE' and old.contract_item_id is not null and new.contract_item_id is null)
+     or lower(trim(coalesce(new.name,''))) ~ '^(fundore|kapse flat|pajisje ankoruese adss|pajisje ankoruese për flet|hallka|shtrënguese kablloje|spirale)$' then
+    delete from public.project_position_prices where project_position_id = new.id;
   end if;
 
   return new;
 end;
 $$;
+
+revoke all on function public.evo_sync_project_position_contract_price() from public, anon, authenticated;
+drop trigger if exists trg_evo_sync_project_position_contract_price on public.project_positions;
+create trigger trg_evo_sync_project_position_contract_price
+after insert or update of contract_item_id, project_id, unit, name
+on public.project_positions
+for each row execute function public.evo_sync_project_position_contract_price();
 
 -- Resolve GPON report lines using each report's project contract. Never price included accessories by piece.
 create or replace function public.evo_autolink_gpon_line_exact()
