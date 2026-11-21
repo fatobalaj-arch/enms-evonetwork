@@ -6,7 +6,7 @@ returns table (
   id uuid,
   report_id uuid,
   position_id uuid,
-  quantity numeric,
+  quantity numeric(12,2),
   unit text,
   description text,
   created_at timestamptz
