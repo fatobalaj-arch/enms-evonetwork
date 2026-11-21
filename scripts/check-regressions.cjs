@@ -214,3 +214,111 @@ assert.match(projectCloseout, /projectInterventionFinanceIds/,
   "intervention finance lines must be scoped to the selected project");
 console.log("PASS project closeout guards (closed intervention finance included, pending intervention reports excluded, project scoping and no double count).");
 
+
+
+// Integrated GPON free-text parser and Rahovica regression tests.
+const gponReportsApi = read("api/gpon/reports.js");
+assert.match(gponReportsApi, /from\("projects"\)\.select\("id,name,status"\)\.eq\("name","Rahovica"\)/,
+  "GPON reports must resolve the canonical Rahovica project used by production data");
+assert.doesNotMatch(gponReportsApi, /ilike\("name","%Zgjerimi GPON%"\)/,
+  "GPON reports must not depend on the obsolete display name that does not exist in production");
+assert.match(gponReportsApi, /position_name:"XHUNT "\+fiber\+"F",category:"XHUNT"/,
+  "free-text joint names must normalize to the existing XHUNT contract-mapped label");
+
+const gponAccessoryMigration = read("supabase/migrations/20261121000100_gpon_aerial_accessories_link_to_cable_contract.sql");
+assert.match(gponAccessoryMigration, /'FUNDORE','KAPSE FLAT','PAJISJE ANKORUESE ADSS','PAJISJE ANKORUESE PËR FLET'/,
+  "aerial accessories must be recognized as included contract item 32.0");
+assert.match(gponAccessoryMigration, /ci\.item_code='32\.0'/,
+  "aerial accessories must link to the official aerial-cable contract item");
+
+assert.match(app, /function parseGponFreeTextReport\(raw\)/,
+  "workers must have the conservative free-text GPON report parser");
+assert.match(app, /id="gponFreeText"/,
+  "the GPON report form must expose a free-text entry field");
+assert.match(app, /parsed\.unparsed\.length/,
+  "unrecognized report fragments must be blocked for manual verification");
+assert.match(app, /Raporti origjinal:/,
+  "the original worker-submitted text must remain attached to the saved report");
+
+const parserStart = app.indexOf("function parseGponFreeTextReport(raw){");
+const parserEnd = app.indexOf("\nasync function gponApi(payload){", parserStart);
+assert.notEqual(parserStart, -1, "free-text parser source must exist");
+assert.notEqual(parserEnd, -1, "free-text parser source must have a stable end marker");
+const parseGponFreeTextReport = vm.runInNewContext(app.slice(parserStart, parserEnd) + "\nparseGponFreeTextReport");
+const parsedGponExample = JSON.parse(JSON.stringify(parseGponFreeTextReport(
+  "Jan shtrir 1800m FLET 12 fije, 58 fundore, 5 fije spais, 1 xhunt 24 f, montu 5 FDB"
+)));
+assert.deepEqual(parsedGponExample.unparsed, [], "the real GPON example must parse without guessed fragments");
+assert.deepEqual(parsedGponExample.items.map(x => [x.position_name, x.quantity, x.unit]), [
+  ["Flet 12F", 1800, "m"], ["FUNDORE", 58, "copë"], ["Splaisime", 5, "fije"],
+  ["Xhunt 24F", 1, "copë"], ["FDB", 5, "copë"]
+], "the real GPON example must preserve each quantity and unit");
+const parsedGponAccessories = JSON.parse(JSON.stringify(parseGponFreeTextReport(
+  "ADSS 72F 3200m, 250 kapse flat, Spajsim 200 fije"
+)));
+assert.deepEqual(parsedGponAccessories.unparsed, [], "ADSS, KAPSE FLAT and reverse-order splicing quantities must parse");
+const parsedGponAnchors = JSON.parse(JSON.stringify(parseGponFreeTextReport(
+  "14 pajisje ankoruese ADSS, pajisje ankoruese per FLET 39"
+)));
+assert.deepEqual(parsedGponAnchors.unparsed, [], "both aerial anchoring accessory descriptions must parse");
+assert.deepEqual(parsedGponAnchors.items.map(x => [x.position_name, x.quantity, x.unit]), [
+  ["PAJISJE ANKORUESE ADSS", 14, "copë"], ["PAJISJE ANKORUESE PËR FLET", 39, "copë"]
+], "anchoring accessory quantities must retain their correct category and unit");
+
+
+
+// Integrated director-only health and worker financial privacy regression tests.
+assert.match(read("index.html"), /data-page="health"/, "director health panel must be reachable from admin navigation");
+const systemHealth = section(app, "async function renderSystemHealth(){", "async function renderProjectDailyReports");
+assert.match(systemHealth, /if\(!admin\(\)\)/,
+  "system health page must remain administrator-only");
+assert.match(systemHealth, /const realizedTotal=dailyWorkTotal\+gponWorkTotal\+projectWorkTotal\+installationTotal;/,
+  "realized revenue must include approved work and installation billings only");
+assert.doesNotMatch(systemHealth, /const realizedTotal=[^;]*interventionTotal/,
+  "intervention expenses must not be added to realized revenue");
+assert.match(systemHealth, /Shpenzimet e intervenimeve/,
+  "intervention expenses must be displayed separately from revenue");
+
+console.log("PASS EVO director audit and business-rule guards (no team/vehicle planning, per-work individual payments, admin-only health page, expense/revenue separation).");
+
+const workerPriceSecurity = read("supabase/migrations/20261120213200_restrict_worker_price_column_reads.sql");
+assert.match(workerPriceSecurity, /revoke all on table public\.work_report_items from anon, authenticated, public/i,
+  "workers must not have unrestricted direct daily report item SELECT");
+assert.match(workerPriceSecurity, /private\.evo_admin_list_work_report_items[\s\S]*?private\.is_admin\(\)/,
+  "daily report item prices must remain behind the checked admin function");
+assert.match(workerPriceSecurity, /revoke select on table public\.evo_gpon_report_items from anon, authenticated, public/i,
+  "workers must not have unrestricted direct GPON item SELECT");
+assert.match(workerPriceSecurity, /revoke select \(unit_price, approved_unit_price, contract_item_id\)[\s\S]*?from anon, authenticated, public/i,
+  "GPON item prices and contract links must be revoked from workers");
+assert.match(workerPriceSecurity, /revoke insert \(unit_price, approved_unit_price, contract_item_id\),\s*update \(unit_price, approved_unit_price, contract_item_id\)/i,
+  "workers must not be able to insert or update GPON prices and contract links");
+assert.match(workerPriceSecurity, /revoke insert \(calculated_total\), update \(calculated_total\)/i,
+  "workers must not be able to write daily report totals");
+assert.match(workerPriceSecurity, /revoke select \(approved_unit_price_snapshot, approved_total_snapshot\)[\s\S]*?from anon, authenticated, public/i,
+  "project-work financial snapshots must be revoked from workers");
+assert.match(workerPriceSecurity, /revoke select \(calculated_total\)[\s\S]*?from anon, authenticated, public/i,
+  "daily report totals must be revoked from workers");
+assert.match(workerPriceSecurity, /private\.evo_admin_list_gpon_report_items[\s\S]*?private\.is_admin\(\)/,
+  "GPON admin prices must be exposed only through a checked admin function");
+assert.match(workerPriceSecurity, /private\.evo_admin_list_project_work_entries[\s\S]*?private\.is_admin\(\)/,
+  "project-work prices must be exposed only through a checked admin function");
+assert.match(workerPriceSecurity, /private\.evo_admin_list_work_reports[\s\S]*?private\.is_admin\(\)/,
+  "daily report totals must be exposed only through a checked admin function");
+assert.match(app, /evo_admin_project_work_entries/,
+  "admin project-work screens must use the checked price view");
+assert.match(app, /evo_admin_work_reports/,
+  "admin daily-report screens must use the checked totals view");
+assert.doesNotMatch(app, /db\.from\("project_work_entries"\)\.select\("\*"\)/,
+  "admin UI must not read project-work financial snapshots directly from the base table");
+assert.doesNotMatch(app, /db\.from\("work_reports"\)\.select\("\*"\)/,
+  "admin UI must not read daily-report totals directly from the base table");
+assert.doesNotMatch(app, /db\.from\("project_work_entries"\)\.select\([^)]*(?:approved_unit_price_snapshot|approved_total_snapshot)/,
+  "admin UI must not read project-work prices directly from the base table");
+assert.doesNotMatch(app, /db\.from\("work_reports"\)\.select\([^)]*calculated_total/,
+  "admin UI must not read daily report totals directly from the base table");
+
+const gponApi = read("api/gpon/reports.js");
+assert.match(gponApi, /map\(\(\{unit_price,approved_unit_price,contract_item_id,\.\.\.item\}\)=>item\)/,
+  "worker GPON API responses must omit prices and contract links");
+
+console.log("PASS worker price privacy guards (GPON API, direct columns, project-work snapshots, daily totals, checked admin views).");
