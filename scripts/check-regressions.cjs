@@ -359,7 +359,7 @@ assert.match(dashboardGpon, /from\("evo_gpon_expansion_records"\)/,
   "project dashboard must load WhatsApp GPON expansion evidence from its authoritative register");
 assert.match(dashboardGpon, /\.in\("project_id",ids\)/,
   "GPON dashboard quantities must be scoped to the displayed projects");
-assert.match(dashboardGpon, /row\.unit\|\|""\),row\.status\|\|""/,
+assert.match(dashboardGpon, /row\.unit\|\|""\s*,\s*row\.status\|\|""/,
   "GPON quantities must remain separated by unit and completion status");
 assert.match(dashboardGpon, /data-gpon-summary/,
   "every project card must expose a dedicated GPON quantity summary slot");
