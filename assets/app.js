@@ -1975,21 +1975,34 @@ async function exportProjectCollation(projectId){
 }
 async function loadLot4Catalog(){
  const root=$("lot4CatalogBody");if(!root)return;
- root.innerHTML='<p class="muted">Duke ngarkuar katalogun LOT 4…</p>';
+ root.innerHTML='<p class="muted">Duke ngarkuar pozicionet e kontratës bazë…</p>';
  try{
-  const {data,error}=await db.from("lot4_ferizaj_catalog").select("code,name,category,unit,quantity,price_with_vat").eq("category","Punët ndërtimore dhe profesionale").order("code").limit(500);
-  if(error)throw error;
-  cache.lot4Catalog=data||[];
+  const [{data:catalog,error:catalogError},{data:settings,error:settingsError}]=await Promise.all([
+   db.from("lot4_ferizaj_catalog").select("id,code,name,category,unit,quantity").eq("category","Punët ndërtimore dhe profesionale").order("code").limit(500),
+   db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle()
+  ]);
+  if(catalogError)throw catalogError;if(settingsError)throw settingsError;
+  const contractId=settings?.default_contract_id;
+  if(!contractId)throw new Error("Nuk është caktuar kontrata bazë.");
+  const catalogIds=(catalog||[]).map(x=>x.id);
+  const {data:mappings,error:mappingError}=catalogIds.length?await db.from("evo_catalog_contract_mappings").select("catalog_item_id,contract_item_id").eq("contract_id",contractId).in("catalog_item_id",catalogIds):{data:[],error:null};
+  if(mappingError)throw mappingError;
+  const itemIds=[...new Set((mappings||[]).map(x=>x.contract_item_id).filter(Boolean))];
+  const {data:items,error:itemError}=itemIds.length?await db.from("evo_contract_items").select("id,unit_price").eq("contract_id",contractId).in("id",itemIds):{data:[],error:null};
+  if(itemError)throw itemError;
+  const priceByItem=new Map((items||[]).map(x=>[x.id,Number(x.unit_price)]));
+  const priceByCatalog=new Map((mappings||[]).map(x=>[x.catalog_item_id,priceByItem.has(x.contract_item_id)?priceByItem.get(x.contract_item_id):null]));
+  cache.lot4Catalog=(catalog||[]).map(x=>({...x,contract_price:priceByCatalog.get(x.id)??null}));
   const draw=(q="")=>{
    const query=String(q||"").trim().toLocaleLowerCase("sq");
    const list=cache.lot4Catalog.filter(x=>!query||[x.code,x.name,x.unit].join(" ").toLocaleLowerCase("sq").includes(query));
    root.querySelector("#lot4Count").textContent=list.length+" / "+cache.lot4Catalog.length+" pozicione";
-   root.querySelector("#lot4Rows").innerHTML=list.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.unit)+'</td><td style="text-align:right">'+Number(x.quantity).toLocaleString("sq-AL")+'</td><td style="text-align:right">'+Number(x.price_with_vat).toFixed(2)+' €</td></tr>').join("")||'<tr><td colspan="5">Nuk u gjet asnjë pozicion.</td></tr>';
+   root.querySelector("#lot4Rows").innerHTML=list.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.unit)+'</td><td style="text-align:right">'+Number(x.quantity).toLocaleString("sq-AL")+'</td><td style="text-align:right">'+(x.contract_price==null?'<span class="muted">Pa lidhje me kontratën</span>':Number(x.contract_price).toFixed(4)+' €')+'</td></tr>').join("")||'<tr><td colspan="5">Nuk u gjet asnjë pozicion.</td></tr>';
   };
-  root.innerHTML='<div class="field" style="max-width:480px;margin:12px 0"><label for="lot4Search">Kërko në katalogun LOT 4 – Ferizaj</label><input id="lot4Search" type="search" placeholder="Kodi, emri ose kategoria..." autocomplete="off"></div><div id="lot4Count" class="small muted"></div><div class="tablewrap"><table><thead><tr><th>Kodi</th><th>Përshkrimi</th><th>Njësia</th><th>Sasia</th><th>Çmimi me TVSH</th></tr></thead><tbody id="lot4Rows"></tbody></table></div>';
+  root.innerHTML='<div class="field" style="max-width:480px;margin:12px 0"><label for="lot4Search">Kërko në pozicionet e kontratës bazë</label><input id="lot4Search" type="search" placeholder="Kodi, emri ose kategoria..." autocomplete="off"></div><div id="lot4Count" class="small muted"></div><div class="tablewrap"><table><thead><tr><th>Kodi</th><th>Përshkrimi</th><th>Njësia</th><th>Sasia</th><th>Çmimi i kontratës bazë</th></tr></thead><tbody id="lot4Rows"></tbody></table></div>';
   root.querySelector("#lot4Search").addEventListener("input",e=>draw(e.target.value));
   draw();
- }catch(error){root.innerHTML='<div class="notice error">Katalogu LOT 4 nuk u ngarkua: '+esc(error.message||error)+'</div>';}
+ }catch(error){root.innerHTML='<div class="notice error">Pozicionet e kontratës bazë nuk u ngarkuan: '+esc(error.message||error)+'</div>';}
 }
 function filterPositions(value){
  const query=String(value||"").trim().toLocaleLowerCase("sq");
