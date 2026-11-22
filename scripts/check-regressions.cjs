@@ -199,3 +199,20 @@ assert.match(closeoutWorker, /is_non_billable_evidence/,
 
 console.log("PASS project closeout regression guards (historical imports, installation snapshots, unit-safe grouping, accessories and non-billable patch cables).");
 
+const closeoutMigration = read("supabase/migrations/20261122200000_project_closeout_historical_billing_sync.sql");
+assert.match(closeoutMigration, /evo_closeout_billing_entries_dirty/,
+  "billing entry changes must mark the project closeout snapshot dirty");
+assert.match(closeoutMigration, /evo_closeout_historical_imports_dirty/,
+  "historical import changes must mark the project closeout snapshot dirty");
+assert.match(closeoutMigration, /evo_closeout_historical_import_lines_dirty/,
+  "historical import line changes must mark the project closeout snapshot dirty");
+assert.match(closeoutMigration, /r.status IN ('pending','review_required')/,
+  "projects cannot close while an intervention expense report needs review");
+assert.match(closeoutMigration, /s.status = 'ready'[\s\S]*?s.refreshed_revision = s.source_revision/,
+  "projects cannot close until their current closeout snapshot is ready");
+assert.match(closeoutMigration, /REVOKE ALL ON FUNCTION public.evo_closeout_mark_billing_entry() FROM PUBLIC, anon, authenticated/i,
+  "closeout trigger functions must not be executable by anon or authenticated users");
+
+console.log("PASS closeout migration regression guards (source invalidation, review blockers, readiness gate, restricted trigger functions).");
+
+
