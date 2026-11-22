@@ -186,6 +186,18 @@ async function submitHandler(req, res) {
     if (!project.contract_id) {
       return res.status(409).json({ error: "Projekti nuk është i lidhur me kontratë aktive. Administratori duhet ta lidhë para raportimit." });
     }
+    const { data: linkedContract, error: linkedContractError } = await admin
+      .from("evo_contracts")
+      .select("id,status")
+      .eq("id", project.contract_id)
+      .maybeSingle();
+    if (linkedContractError) {
+      console.error("[ENMS report active contract lookup]", { code: linkedContractError.code, message: linkedContractError.message });
+      return res.status(500).json({ error: "Kontrata e projektit nuk mund të verifikohet.", diagnostic_code: linkedContractError.code || "CONTRACT_LOOKUP_FAILED" });
+    }
+    if (!linkedContract || linkedContract.status !== "active") {
+      return res.status(409).json({ error: "Projekti nuk është i lidhur me një kontratë aktive. Raporti nuk u ruajt." });
+    }
     const sourceCatalogIds = [...new Set(positions.map(position => String(position.source_catalog_id || "")).filter(Boolean))];
     if (sourceCatalogIds.length !== positions.length) {
       return res.status(409).json({ error: "Një ose më shumë pozicione nuk janë të lidhura me katalogun zyrtar të kontratës." });
