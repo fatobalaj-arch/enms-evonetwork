@@ -1657,7 +1657,8 @@ async function render(){
   if(rahovica)await openProjectWork(rahovica.id);
  }else if(page==="projects"){
   v.innerHTML=shell("Projektet","Të gjitha projektet menaxhohen në të njëjtën listë. GPON, instalimet dhe intervenimet janë kategori pune brenda projektit.",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
-   (admin()?'<div id="projectform"></div>':"")+'<div class="card tablewrap">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
+   (admin()?'<div id="defaultContractSettings"></div><div id="projectform"></div>':"")+'<div class="card tablewrap">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
+  if(admin())loadDefaultContractSettings();
  }else if(page==="positions"){
   v.innerHTML=shell("Katalogu i pozicioneve","Katalog qendror me kode, njësi dhe çmime të menaxhuara në sistem.",admin()?'<button class="primary" onclick="formPosition()">+ Shto pozicion</button>':"")+
    (admin()?'<div id="positionform"></div>':"")+'<div class="card"><div class="field" style="max-width:480px;margin-bottom:14px"><label for="positionSearch">Kërko pozicionin</label><input id="positionSearch" type="search" placeholder="Shkruaj shkronjën e parë ose emrin..." oninput="filterPositions(this.value)" autocomplete="off"></div><div class="tablewrap position-catalog-wrap">'+positionTable()+'</div></div>';
@@ -2048,7 +2049,42 @@ async function exportProjectCollation(projectId){
    XLSX.writeFile(wb,"Kolaudimi_"+String(p.name||"Projekt").replace(/[^a-z0-9-_]+/gi,"_")+".xlsx");
   }catch(x){alert("Eksporti Excel dështoi: "+x.message)}
  }
- function projectTable(){
+ async function loadDefaultContractSettings(){
+ const root=$("defaultContractSettings");if(!root||!admin())return;
+ root.innerHTML='<div class="card"><p class="muted">Duke lexuar kontratën aktive…</p></div>';
+ try{
+  const [{data:settings,error:settingsError},{data:contracts,error:contractsError}]=await Promise.all([
+   db.from("evo_contract_settings").select("default_contract_id,updated_at").eq("singleton",true).maybeSingle(),
+   db.from("evo_contracts").select("id,title,contract_code,status,category").eq("status","active").eq("category","Punët ndërtimore dhe profesionale").order("created_at",{ascending:false})
+  ]);
+  if(settingsError)throw settingsError;if(contractsError)throw contractsError;
+  const active=contracts||[];
+  const current=active.find(x=>x.id===settings?.default_contract_id);
+  if(!settings?.default_contract_id||!current)throw new Error("Nuk u gjet kontrata aktive e parazgjedhur. Kontrollo konfigurimin e kontratës.");
+  root.innerHTML='<div class="card" style="border-color:rgba(226,28,43,.55)"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="margin:0 0 6px">Kontrata automatike për projektet e reja</h3><div class="small muted">Çdo projekt i ri e merr këtë kontratë automatikisht. Projektet ekzistuese e ruajnë kontratën me të cilën janë krijuar.</div></div><span class="pill green">Aktive</span></div><form id="defaultContractForm" class="row" style="margin-top:14px;align-items:flex-end"><div class="field" style="flex:1;min-width:240px"><label for="defaultContractSelect">Kontrata e parazgjedhur</label><select id="defaultContractSelect" required>'+active.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===settings.default_contract_id?'selected':'')+'>'+esc(x.title||x.contract_code||"Kontratë pa emër")+(x.contract_code?' · '+esc(x.contract_code):'')+'</option>').join("")+'</select></div><button class="primary" type="submit">Ruaj kontratën për projektet e reja</button></form><div class="small muted" style="margin-top:8px">Aktualisht: <b>'+esc(current.title)+'</b> · '+esc(current.contract_code||"Pa kod")+'</div></div>';
+  const form=$("defaultContractForm");
+  form?.addEventListener("submit",async e=>{
+   e.preventDefault();
+   const select=$("defaultContractSelect"),button=form.querySelector('button[type="submit"]');
+   if(!select||!button||select.value===settings.default_contract_id)return;
+   if(!confirm("Kontrata e zgjedhur do të përdoret për projektet që krijohen nga ky moment. Projektet ekzistuese dhe historiku i tyre financiar nuk ndryshojnë. A vazhdojmë?"))return;
+   button.disabled=true;button.textContent="Duke ruajtur…";
+   try{
+    const {data,error}=await db.rpc("evo_set_default_contract",{p_contract_id:select.value,p_note:"Ndryshuar nga paneli i projekteve në EVO"});
+    if(error)throw error;
+    if(!data?.success)throw new Error("Ndryshimi i kontratës nuk u konfirmua.");
+    alert("Kontrata automatike u ndryshua. Projektet e reja do ta marrin kontratën e re; projektet ekzistuese mbeten të pandryshuara.");
+    await refresh();go("projects");
+   }catch(error){
+    alert("Kontrata nuk u ndryshua: "+(error?.message||"Gabim i panjohur."));
+    button.disabled=false;button.textContent="Ruaj kontratën për projektet e reja";
+   }
+  });
+ }catch(error){
+  root.innerHTML='<div class="card"><div class="notice error">Kontrata automatike nuk u ngarkua: '+esc(error?.message||error)+'</div></div>';
+ }
+}
+function projectTable(){
  if(!cache.projects.length)return empty("Nuk ka projekte të regjistruara.");
  const sorted=[...cache.projects].filter(x=>x.status!=="archived").sort((a,b)=>Number(a.project_number||999999)-Number(b.project_number||999999));
  const active=sorted.filter(x=>x.status==="active"),inactive=sorted.filter(x=>x.status!=="active");
