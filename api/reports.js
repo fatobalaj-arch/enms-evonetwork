@@ -239,7 +239,7 @@ async function submitHandler(req, res) {
     }
     const contractItemById = new Map((contractItems || []).map(item => [item.id, item]));
     const contractPriceByPosition = new Map();
-    const normalizeUnit = value => String(value || "").trim().toLocaleLowerCase("sq-AL").replace(/\\s+/g, " ");
+    const normalizeUnit = value => String(value || "").trim().toLocaleLowerCase("sq-AL").replace(/\s+/g, " ");
     for (const item of cleanItems) {
       const contractItem = contractItemById.get(contractItemByPosition.get(item.position_id));
       if (!contractItem || contractItem.unit_price === null || !Number.isFinite(Number(contractItem.unit_price)) || Number(contractItem.unit_price) < 0) {
