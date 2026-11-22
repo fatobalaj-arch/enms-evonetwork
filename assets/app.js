@@ -1670,7 +1670,7 @@ async function render(){
   $("workerRegisterBtn").addEventListener("click",()=>formWorker());
   $("workerRefreshBtn").addEventListener("click",async()=>{await refresh();go("workers")});
  }else if(page==="reports"){
-  v.innerHTML=shell("Raportet e punës",admin()?"Historiku i raporteve sipas datës, punëtorit ose projektit. Çmimet e reja llogariten nga kontrata bazë.":"Regjistro realizimet ditore. Pas dërgimit, raporti kalon te administratori."),admin()?'<div class="row"><button class="primary" onclick="formReport()">+ Raport i ri</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':'<button class="primary" onclick="formReport()">+ Raport i ri</button>')+
+  v.innerHTML=shell("Raportet e punës",admin()?"Historiku i raporteve sipas datës, punëtorit ose projektit. Çmimet e reja llogariten nga kontrata bazë.":"Regjistro realizimet ditore. Pas dërgimit, raporti kalon te administratori.",admin()?'<div class="row"><button class="primary" onclick="formReport()">+ Raport i ri</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':'<button class="primary" onclick="formReport()">+ Raport i ri</button>')+
    '<div id="reportform"></div>'+(admin()?reportArchiveHtml():'<div class="card"><h3>Raportet e dërguara</h3><p class="muted">Raportet e konfirmuara dërgohen te administratori. Për historikun dhe miratimin, kontakto administratorin.</p></div>');
   if(admin())renderReportArchive();else formReport();
  }else if(page==="finances"){
