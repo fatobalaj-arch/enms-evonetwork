@@ -96,6 +96,7 @@ $("themeToggle").onclick=()=>{const panel=$("themeChoices"),opening=panel.classL
 document.querySelectorAll("[data-theme-choice]").forEach(b=>b.addEventListener("click",()=>applyEvoTheme(b.dataset.themeChoice)));
 $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dataset.page)};
 async function go(p,fromPop=false){
+ if(p==="dashboard")p="priorities";
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja"};
@@ -724,10 +725,11 @@ async function releaseInstall(id){if(!admin())return;if(!confirm("Liroje këtë 
 function renderPriorityTasks(){
  const v=$("view"),adminMode=admin();
  const taskStage=task=>!task.is_active?2:(task.claimed_by?1:0);
- const visibleTasks=[...(cache.priorityTasks||[])].sort((a,b)=>taskStage(a)-taskStage(b)||String(b.due_date||"").localeCompare(String(a.due_date||"")));
- const pendingCount=visibleTasks.filter(x=>taskStage(x)===0).length;
- const progressCount=visibleTasks.filter(x=>taskStage(x)===1).length;
- const completedCount=visibleTasks.filter(x=>taskStage(x)===2).length;
+ const allVisibleTasks=[...(cache.priorityTasks||[])].sort((a,b)=>taskStage(a)-taskStage(b)||String(b.due_date||"").localeCompare(String(a.due_date||"")));
+ const visibleTasks=allVisibleTasks.slice(0,10);
+ const pendingCount=allVisibleTasks.filter(x=>taskStage(x)===0).length;
+ const progressCount=allVisibleTasks.filter(x=>taskStage(x)===1).length;
+ const completedCount=allVisibleTasks.filter(x=>taskStage(x)===2).length;
  const action=adminMode?'<button class="primary" type="button" onclick="showPriorityTaskForm()">+ Cakto intervenim</button>':"";
  v.innerHTML=shell("Intervenimet",adminMode?"Regjistri teknik i intervenimeve dhe riparimeve.":"Regjistri i intervenimeve. Shto koment dhe raporto punën e kryer.",action)
   +(adminMode?'<div id="priorityTaskForm"></div>':"")
@@ -737,7 +739,7 @@ function renderPriorityTasks(){
   +'<div style="border:1px solid #ef4444;border-radius:14px;padding:11px;background:rgba(239,68,68,.09)"><div style="color:#f87171;font-weight:700">Në pritje</div><div style="font-size:25px;font-weight:800">'+pendingCount+'</div></div>'
   +'<div style="border:1px solid #f59e0b;border-radius:14px;padding:11px;background:rgba(245,158,11,.09)"><div style="color:#fbbf24;font-weight:700">Në proces</div><div style="font-size:25px;font-weight:800">'+progressCount+'</div></div>'
   +'<div style="border:1px solid #22c55e;border-radius:14px;padding:11px;background:rgba(34,197,94,.09)"><div style="color:#4ade80;font-weight:700">Të përfunduara</div><div style="font-size:25px;font-weight:800">'+completedCount+'</div></div>'
-  +'</div><div class="small muted" style="margin:0 0 12px">Intervenimet ndahen sipas statusit. Të përfunduarat qëndrojnë gjithmonë në fund.</div>'
+  +'</div><div class="small muted" style="margin:0 0 12px">Intervenimet ndahen sipas statusit. Të përfunduarat qëndrojnë gjithmonë në fund.'+(allVisibleTasks.length>10?' Shfaqen 10 nga '+allVisibleTasks.length+' intervenime.':'')+'</div>'
   +'<div id="priorityRegisterRows" class="evo-intervention-register" style="display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0"></div></section>';
  const root=$("priorityRegisterRows");
  if(!visibleTasks.length){root.innerHTML='<div class="muted" style="padding:24px;text-align:center">Nuk ka intervenime të regjistruara.</div>';return;}
@@ -2706,7 +2708,7 @@ async function enablePushNotifications(){
   alert("Njoftimet u aktivizuan. Rikujtimi ditor dërgohet në ora 18:00.");
  }catch(error){alert(error?.message||"Nuk u aktivizuan njoftimet.");if(button){button.disabled=false;button.textContent="🔔 Aktivizo njoftimet"}}
 }
-function evoLandingPage(){const requested=new URLSearchParams(window.location.search).get("page");const allowed=["dashboard","reports","priorities","installations","projects","positions","workers","finances","materials"];return allowed.includes(requested)?requested:"dashboard"}
+function evoLandingPage(){const requested=new URLSearchParams(window.location.search).get("page");const allowed=["reports","priorities","installations","projects","positions","workers","finances","materials"];return allowed.includes(requested)?requested:"priorities"}
 async function startSession(s){
  session=s;
  if(!s){profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
@@ -2870,3 +2872,17 @@ async function renderMaterialManagement(){
  Object.defineProperties(window,{page:{configurable:true,get:()=>page,set:value=>{page=value}},reportArchiveFrom:{configurable:true,get:()=>reportArchiveFrom,set:value=>{reportArchiveFrom=value}},reportArchiveTo:{configurable:true,get:()=>reportArchiveTo,set:value=>{reportArchiveTo=value}},reportArchiveWorker:{configurable:true,get:()=>reportArchiveWorker,set:value=>{reportArchiveWorker=value}},reportArchiveQuery:{configurable:true,get:()=>reportArchiveQuery,set:value=>{reportArchiveQuery=value}}});
 
 }
+
+/* EVO intervention-first landing and compact ten-card register */
+#app .evo-intervention-board{max-height:calc(100dvh - 235px);min-height:0;overflow:auto;overscroll-behavior:contain}
+#app .evo-intervention-register{gap:10px!important}
+#app .evo-intervention-section{display:contents}
+#app .evo-intervention-section>[style*="display:flex"]{grid-column:1/-1;padding:3px 5px 2px!important}
+#app .evo-intervention-card-list{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important}
+#app .evo-intervention-card{min-width:0}
+#app .evo-intervention-card>div:first-child{padding:10px!important;gap:7px!important}
+#app .evo-intervention-card>div:first-child>div:first-child>div:first-child{font-size:14px!important;line-height:1.25!important}
+#app .evo-intervention-card .pill{font-size:10px;padding:3px 7px}
+#app .evo-intervention-card [data-intervention-detail]{padding:8px!important;min-height:34px!important;font-size:12px}
+@media(max-width:1100px){#app .evo-intervention-card-list{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:650px){#app .evo-intervention-board{max-height:calc(100dvh - 220px);padding:10px!important}#app .evo-intervention-card-list{grid-template-columns:minmax(0,1fr)!important}#app .evo-intervention-section>[style*="display:flex"]{padding:5px 3px 0!important}}
