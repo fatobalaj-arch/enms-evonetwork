@@ -149,7 +149,7 @@ async function submitHandler(req, res) {
     }
 
     const { data: project, error: projectError } = await admin
-      .from("projects").select("id,name,status").eq("id", projectId).maybeSingle();
+      .from("projects").select("id,name,status,contract_id").eq("id", projectId).maybeSingle();
     if (projectError) {
       console.error("[ENMS report project lookup]", { code: projectError.code, message: projectError.message, details: projectError.details, hint: projectError.hint });
       return res.status(500).json({ error: "Nuk u verifikua projekti në databazë: " + projectError.message, diagnostic_code: projectError.code || "UNKNOWN" });
@@ -170,7 +170,7 @@ async function submitHandler(req, res) {
 
     const positionIds = [...new Set(cleanItems.map(item => item.position_id))];
     const { data: positions, error: positionsError } = await admin
-      .from("work_positions").select("id,is_active,unit").in("id", positionIds);
+      .from("work_positions").select("id,is_active,unit,source_catalog_id").in("id", positionIds);
     if (positionsError || !positions || positions.length !== positionIds.length ||
         positions.some(position => position.is_active === false || !String(position.unit || "").trim())) {
       return res.status(400).json({ error: "Një ose më shumë pozicione nuk ekzistojnë, janë joaktive ose nuk kanë njësi të përcaktuar në katalog." });
@@ -180,15 +180,64 @@ async function submitHandler(req, res) {
       if (!item.unit) item.unit = unitByPosition.get(item.position_id);
     }
 
-    const { data: positionPrices, error: pricesError } = await admin
-      .from("work_position_prices")
-      .select("position_id,price")
-      .in("position_id", positionIds);
-    if (pricesError) {
-      console.error("[ENMS report prices lookup]", { code: pricesError.code, message: pricesError.message, details: pricesError.details, hint: pricesError.hint });
-      return res.status(500).json({ error: "Çmimet e pozicioneve nuk mund të lexohen; raporti nuk u ruajt.", diagnostic_code: pricesError.code || "PRICE_LOOKUP_FAILED" });
+    // Resolve every new work-report line against the contract attached to its project.
+    // The historical work_position_prices table is intentionally not used here:
+    // approved work must carry an immutable contract-item link and price snapshot.
+    if (!project.contract_id) {
+      return res.status(409).json({ error: "Projekti nuk është i lidhur me kontratë aktive. Administratori duhet ta lidhë para raportimit." });
     }
-    const priceByPosition = new Map((positionPrices || []).map(row => [row.position_id, Number(row.price)]));
+    const sourceCatalogIds = [...new Set(positions.map(position => String(position.source_catalog_id || "")).filter(Boolean))];
+    if (sourceCatalogIds.length !== positions.length) {
+      return res.status(409).json({ error: "Një ose më shumë pozicione nuk janë të lidhura me katalogun zyrtar të kontratës." });
+    }
+    const { data: mappings, error: mappingsError } = await admin
+      .from("evo_catalog_contract_mappings")
+      .select("catalog_item_id,contract_item_id")
+      .eq("contract_id", project.contract_id)
+      .in("catalog_item_id", sourceCatalogIds);
+    if (mappingsError) {
+      console.error("[ENMS report contract mappings]", { code: mappingsError.code, message: mappingsError.message });
+      return res.status(500).json({ error: "Lidhjet me çmimoren e kontratës nuk mund të lexohen.", diagnostic_code: mappingsError.code || "CONTRACT_MAPPING_LOOKUP_FAILED" });
+    }
+    const mappingByCatalog = new Map();
+    const duplicateCatalogMappings = new Set();
+    for (const mapping of mappings || []) {
+      if (mappingByCatalog.has(mapping.catalog_item_id)) duplicateCatalogMappings.add(mapping.catalog_item_id);
+      mappingByCatalog.set(mapping.catalog_item_id, mapping.contract_item_id);
+    }
+    const contractItemByPosition = new Map();
+    const contractItemIds = [];
+    for (const position of positions) {
+      const catalogId = String(position.source_catalog_id || "");
+      const contractItemId = mappingByCatalog.get(catalogId);
+      if (!contractItemId || duplicateCatalogMappings.has(catalogId)) {
+        return res.status(409).json({ error: "Pozicioni '" + position.name + "' nuk ka një lidhje unike me kontratën aktive. Raporti nuk u ruajt; kërkohet kontroll nga administratori." });
+      }
+      contractItemByPosition.set(position.id, contractItemId);
+      contractItemIds.push(contractItemId);
+    }
+    const { data: contractItems, error: contractItemsError } = await admin
+      .from("evo_contract_items")
+      .select("id,unit,unit_price")
+      .eq("contract_id", project.contract_id)
+      .in("id", [...new Set(contractItemIds)]);
+    if (contractItemsError) {
+      console.error("[ENMS report contract items]", { code: contractItemsError.code, message: contractItemsError.message });
+      return res.status(500).json({ error: "Çmimet e kontratës nuk mund të lexohen.", diagnostic_code: contractItemsError.code || "CONTRACT_PRICE_LOOKUP_FAILED" });
+    }
+    const contractItemById = new Map((contractItems || []).map(item => [item.id, item]));
+    const contractPriceByPosition = new Map();
+    const normalizeUnit = value => String(value || "").trim().toLocaleLowerCase("sq-AL").replace(/\\s+/g, " ");
+    for (const item of cleanItems) {
+      const contractItem = contractItemById.get(contractItemByPosition.get(item.position_id));
+      if (!contractItem || contractItem.unit_price === null || !Number.isFinite(Number(contractItem.unit_price)) || Number(contractItem.unit_price) < 0) {
+        return res.status(409).json({ error: "Pozicioni nuk ka çmim të vlefshëm në kontratën aktive. Raporti nuk u ruajt." });
+      }
+      if (normalizeUnit(item.unit) !== normalizeUnit(contractItem.unit)) {
+        return res.status(409).json({ error: "Njësia e pozicionit nuk përputhet me kontratën aktive. Kontrollo katalogun para raportimit." });
+      }
+      contractPriceByPosition.set(item.position_id, Number(contractItem.unit_price));
+    }
 
     const { data: report, error: reportError } = await admin
       .from("work_reports")
@@ -198,7 +247,8 @@ async function submitHandler(req, res) {
         report_date: reportDate,
         description,
         status: "pending",
-        client_submission_id: clientSubmissionId
+        client_submission_id: clientSubmissionId,
+        calculated_total: cleanItems.reduce((sum, item) => sum + item.quantity * contractPriceByPosition.get(item.position_id), 0)
       })
       .select("id").single();
     if (reportError && reportError.code === "23505") {
@@ -214,7 +264,8 @@ async function submitHandler(req, res) {
     const rows = cleanItems.map(item => ({
       ...item,
       report_id: report.id,
-      unit_price: priceByPosition.has(item.position_id) ? priceByPosition.get(item.position_id) : null
+      contract_item_id: contractItemByPosition.get(item.position_id),
+      unit_price: contractPriceByPosition.get(item.position_id)
     }));
     const { error: itemsError } = await admin.from("work_report_items").insert(rows);
     if (itemsError) {
