@@ -918,7 +918,7 @@ async function renderProjectKolaudim(root,eur){
    if(installationBillingResult.error)throw installationBillingResult.error;
    const billedInstallationIds=new Set((installationBillingResult.data||[]).map(x=>x.source_record_id));
    for(const x of installationBillingResult.data||[]){
-    source.push({key:"installation:"+x.source_record_id,source:"Instalimet e përfunduara",name:x.description_snapshot||"Instalim i plotë i klientit (42.0 + 43.0)",unit:x.unit_snapshot||"konsumator",contractItemId:x.contract_item_id||null,contractItemCode:x.item_code||"42.0+43.0",contractItemCodes:["42.0","43.0"],isComposite:true,quantity:Number(x.quantity||0),price:x.unit_price_snapshot==null?null:Number(x.unit_price_snapshot),sourceId:x.source_record_id});
+    source.push({key:"installation:"+x.source_record_id+":"+x.item_code,source:"Instalimet e përfunduara",name:x.description_snapshot||("Pozicioni kontraktual "+x.item_code),unit:x.unit_snapshot||"konsumator",contractItemId:x.contract_item_id||null,contractItemCode:x.item_code||null,contractItemCodes:x.item_code?[x.item_code]:[],quantity:Number(x.quantity||0),price:x.unit_price_snapshot==null?null:Number(x.unit_price_snapshot),sourceId:x.source_record_id});
    }
    for(const x of completed.filter(x=>!billedInstallationIds.has(x.id))){
     source.push({key:"installation-unbilled:"+x.id,source:"Instalimet e përfunduara",name:"Instalim i përfunduar – faturim i paregjistruar",unit:"konsumator",quantity:1,price:null,sourceId:x.id});
