@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 128" role="img" aria-labelledby="title desc">
+<title id="title">EVO Signature — EvoNetwork</title>
+<desc id="desc">Emblemë moderne me shkronjën E metalike dhe emrin EvoNetwork.</desc>
+<defs>
+  <linearGradient id="shield" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#343941"/>
+    <stop offset=".48" stop-color="#090b10"/>
+    <stop offset="1" stop-color="#7d101b"/>
+  </linearGradient>
+  <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff"/>
+    <stop offset=".34" stop-color="#c9cdd3"/>
+    <stop offset=".68" stop-color="#737b86"/>
+    <stop offset="1" stop-color="#f4f5f6"/>
+  </linearGradient>
+  <linearGradient id="red" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ff4654"/>
+    <stop offset="1" stop-color="#a40719"/>
+  </linearGradient>
+  <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="3" />
+  </filter>
+</defs>
+<!-- compact shield monogram -->
+<path d="M12 17 64 5 116 17 112 78 64 119 16 78Z" fill="#e21c2b" opacity=".28" filter="url(#shadow)"/>
+<path d="M12 14 64 3 116 14 112 76 64 119 16 76Z" fill="url(#shield)" stroke="url(#silver)" stroke-width="3"/>
+<path d="M22 22 64 13 106 22 103 70 64 105 25 70Z" fill="none" stroke="url(#red)" stroke-width="2"/>
+<path d="M83 31H43L35 45H76L68 57H35L28 72H69" fill="none" stroke="url(#silver)" stroke-width="11" stroke-linecap="square" stroke-linejoin="bevel"/>
+<path d="M83 31 72 44" fill="none" stroke="url(#red)" stroke-width="5"/>
+<path d="M28 83 92 83" stroke="url(#red)" stroke-width="3" opacity=".9"/>
+<!-- wordmark -->
+<text x="142" y="62" font-family="Arial, Helvetica, sans-serif" font-size="48" font-weight="800" letter-spacing="-2" fill="url(#silver)">EVO</text>
+<text x="252" y="62" font-family="Arial, Helvetica, sans-serif" font-size="48" font-weight="800" letter-spacing="-2" fill="#e52a3a">NETWORK</text>
+<path d="M144 78H516" stroke="#aeb4bd" stroke-width="1.5" opacity=".65"/>
+<text x="146" y="103" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" letter-spacing="8" fill="#c5c9d0">EVO NETWORK</text>
+</svg>
