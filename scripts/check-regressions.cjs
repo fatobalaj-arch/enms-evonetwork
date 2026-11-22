@@ -91,8 +91,29 @@ assert.match(dashboardRender, /else if\(page==="finances"\)\{\s*if\(!admin\(\)\)
   "workers opening the finance route directly must be redirected to the dashboard");
 
 const financeManagement = section(app, "async function renderFinanceManagement(){", "async function ");
+const kolaudim = section(app, "async function renderProjectKolaudim(root,eur){", "async function renderFinanceManagement(){");
+assert.match(kolaudim, /evo_historical_work_import_lines/,
+  "final project closeout must include posted historical PDF import lines");
+assert.match(kolaudim, /source_module","installation"/,
+  "final project closeout must use the posted installation billing snapshot");
+assert.match(kolaudim, /contractItemId\+"\|"+unitKey/,
+  "closeout grouping must preserve unit boundaries for contract-linked positions");
+assert.match(kolaudim, /isNonBillableEvidence/,
+  "patch cables must remain visible as non-billable evidence, not financial extras");
+assert.match(kolaudim, /included_in_cable_laying|Përfshirë në pozicionin 32\.0/,
+  "kapse/fundore accessories must remain separate evidence included in cable position 32.0");
+assert.match(kolaudim, /row\.price==="CONFLICT"/,
+  "conflicting price snapshots must not be silently replaced with current contract prices");
 assert.match(financeManagement, /^async function renderFinanceManagement\(\)\{\s*if\(!admin\(\)\)/,
   "finance management must retain its independent administrator-only guard");
+assert.match(financeManagement, /source_module==="historical_pdf_import"/,
+  "posted historical PDF billing lines must be loaded from the central billing ledger");
+assert.match(financeManagement, /historicalImportTotal[\s\S]*?workTotal[\s\S]*?historicalImportTotal/,
+  "historical PDF billing must contribute to recognized work realization");
+assert.match(financeManagement, /historicalAmount[\s\S]*?\+historicalAmount\+installationAmount/,
+  "historical PDF billing must be included in the per-project recognized amount");
+assert.match(financeManagement, /Importe historike \(PDF\)/,
+  "the director finance overview must show historical PDF imports separately");
 
 const dashboardInterventions = section(app, "function dashboardInterventionsHtml(){", "function priorityExpenseFormHtml");
 assert.match(dashboardInterventions, /data-priority-claim/,
@@ -159,3 +180,39 @@ assert.match(workerManagementApi, /profile\.role!=="admin"/,
   "worker account administration must remain restricted to an active administrator");
 
 console.log("PASS API authorization regression guards (JWT, active profiles, role separation, intervention ownership, atomic completion).");
+
+const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
+assert.match(closeoutWorker, /evo_historical_work_imports[\s\S]*?evo_historical_work_import_lines/,
+  "automatic project closeout must include posted historical PDF import lines");
+assert.match(closeoutWorker, /evo_billing_entries[\s\S]*?source_module.*installation[\s\S]*?billing_status.*posted/,
+  "automatic project closeout must use posted installation billing snapshots");
+assert.match(closeoutWorker, /const unitKey=unit\(x\.unit\),key=x\.contractItemId\?[\s\S]*?\|\"\+unitKey/,
+  "closeout grouping must preserve unit boundaries when contract positions are shared");
+assert.doesNotMatch(closeoutWorker, /Number\(install42\.unit_price\)\+Number\(install43\.unit_price\)/,
+  "installation closeout must not recompute the old two-position €58.40 amount");
+assert.match(closeoutWorker, /isNonBillableEvidence/,
+  "patch cables must remain visible as non-billable evidence, not financial extras");
+assert.match(closeoutWorker, /included_in_cable_laying/,
+  "kapse/fundore and anchoring accessories must remain included in cable position 32.0");
+assert.match(closeoutWorker, /is_non_billable_evidence/,
+  "closeout snapshots must preserve the non-billable evidence classification");
+
+console.log("PASS project closeout regression guards (historical imports, installation snapshots, unit-safe grouping, accessories and non-billable patch cables).");
+
+const closeoutMigration = read("supabase/migrations/20261122200000_project_closeout_historical_billing_sync.sql");
+assert.match(closeoutMigration, /evo_closeout_billing_entries_dirty/,
+  "billing entry changes must mark the project closeout snapshot dirty");
+assert.match(closeoutMigration, /evo_closeout_historical_imports_dirty/,
+  "historical import changes must mark the project closeout snapshot dirty");
+assert.match(closeoutMigration, /evo_closeout_historical_import_lines_dirty/,
+  "historical import line changes must mark the project closeout snapshot dirty");
+assert.match(closeoutMigration, /r.status IN ('pending','review_required')/,
+  "projects cannot close while an intervention expense report needs review");
+assert.match(closeoutMigration, /s.status = 'ready'[\s\S]*?s.refreshed_revision = s.source_revision/,
+  "projects cannot close until their current closeout snapshot is ready");
+assert.match(closeoutMigration, /REVOKE ALL ON FUNCTION public.evo_closeout_mark_billing_entry() FROM PUBLIC, anon, authenticated/i,
+  "closeout trigger functions must not be executable by anon or authenticated users");
+
+console.log("PASS closeout migration regression guards (source invalidation, review blockers, readiness gate, restricted trigger functions).");
+
+
