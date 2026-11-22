@@ -232,3 +232,7 @@ assert.doesNotMatch(defaultContractMigration, /update public\.projects/i,
 assert.match(defaultContractMigration, /applies_to','new_projects_only'/,
   "the contract-default RPC must explicitly report that it applies only to future projects");
 console.log("PASS global contract-default regression guards (new-project auto-link, admin selector, immutable existing project contracts).");
+const reportsRoute = section(app, 'else if(page==="reports"){', 'else if(page==="finances"){');
+assert.match(reportsRoute, /shell\("Raportet e punës",[\s\S]*?administratori\.",admin\(\)\?/ ,
+  "the reports page must pass its action controls as the third shell argument without breaking JavaScript syntax");
+console.log("PASS reports-page syntax regression guard (shell description and admin/worker actions remain in one valid call).");
