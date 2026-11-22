@@ -1540,11 +1540,91 @@ function dashboardProjectsHtml(){
  '<p class="small muted" style="margin:12px 0 0">Kjo përmbledhje nuk është bilanci i kontratës. TVSH-ja, pagesat e pranuara, shpenzimet operative dhe pagat nuk përfshihen.</p></section>';
 }
 
+
+function renderEvoCommandCenter(){
+ if(!admin())return "";
+ const today=new Date().toLocaleDateString("en-CA");
+ const projects=cache.projects||[],reports=cache.reports||[],workers=(cache.profiles||[]).filter(x=>x.role==="worker"&&x.is_active!==false);
+ const tasks=cache.priorityTasks||[],items=cache.items||[];
+ const activeProjects=projects.filter(x=>x.status==="active");
+ const todayReports=reports.filter(x=>String(x.report_date||x.created_at||"").slice(0,10)===today);
+ const pendingReports=reports.filter(x=>["pending","submitted"].includes(String(x.status||"").toLowerCase()));
+ const approvedReports=reports.filter(x=>x.status==="approved");
+ const activeTasks=tasks.filter(x=>x.is_active!==false);
+ const openTasks=activeTasks.filter(x=>!x.claimed_by);
+ const approvedIds=new Set(approvedReports.map(x=>x.id));
+ const approvedValue=items.reduce((sum,x)=>sum+(approvedIds.has(x.report_id)&&Number.isFinite(Number(x.quantity))&&x.unit_price!=null&&Number.isFinite(Number(x.unit_price))?Number(x.quantity)*Number(x.unit_price):0),0);
+ const euro=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"});
+ const workerNoReport=workers.filter(w=>!todayReports.some(r=>r.worker_id===w.id));
+ const recentCutoff=new Date();recentCutoff.setDate(recentCutoff.getDate()-7);
+ const quietProjects=activeProjects.filter(p=>!reports.some(r=>r.project_id===p.id&&new Date(r.report_date||r.created_at)>=recentCutoff));
+ const duplicateCandidates=[];
+ const seen=new Map();
+ for(const r of reports){
+  const key=[r.worker_id,r.project_id,String(r.report_date||"").slice(0,10),String(r.description||"").trim().toLocaleLowerCase("sq-AL")].join("|");
+  if(r.description&&seen.has(key))duplicateCandidates.push({report:r,other:seen.get(key)});
+  else seen.set(key,r);
+ }
+ const alertCount=pendingReports.length+workerNoReport.length+quietProjects.length+openTasks.length+duplicateCandidates.length;
+ const alertLine=(label,count,desc)=>'<div class="evo-command-alert"><div><b>'+esc(label)+'</b><div class="small muted">'+esc(desc)+'</div></div><strong>'+count+'</strong></div>';
+ return '<section class="evo-command-center card" aria-labelledby="evoCommandTitle">'+
+  '<div class="evo-command-head"><div><span class="evo-command-kicker">EVO 2036 · ADMINISTRATOR</span><h2 id="evoCommandTitle">EVO COMMAND CENTER</h2><p class="muted">Pasqyra e operimit dhe vendimmarrjes — vetëm lexim dhe analizë.</p></div><span class="evo-command-status">'+alertCount+' sinjale për kontroll</span></div>'+
+  '<div class="evo-command-grid">'+
+   '<article class="evo-command-metric"><span>Projekte aktive</span><b>'+activeProjects.length+'</b><small>Gjendja aktuale</small></article>'+
+   '<article class="evo-command-metric"><span>Raporte sot</span><b>'+todayReports.length+'</b><small>'+today+'</small></article>'+
+   '<article class="evo-command-metric"><span>Intervenime të hapura</span><b>'+activeTasks.length+'</b><small>'+openTasks.length+' pa përgjegjës</small></article>'+
+   '<article class="evo-command-metric"><span>Vlera e aprovuar</span><b>'+euro(approvedValue)+'</b><small>Vetëm çmimet historike të ruajtura</small></article>'+
+  '</div>'+
+  '<div class="evo-command-columns">'+
+   '<section class="evo-command-panel"><h3><span>◈</span> EVO INTELLIGENCE</h3>'+
+    alertLine("Raporte në pritje",pendingReports.length,"Kërkojnë shqyrtim nga administratori")+
+    alertLine("Punëtorë pa raport sot",workerNoReport.length,"Kontrollo para se të nxjerrësh përfundim")+
+    alertLine("Projekte pa aktivitet 7 ditë",quietProjects.length,"Projekt aktiv pa raport të regjistruar në 7 ditët e fundit")+
+    alertLine("Kandidatë për dublikim",duplicateCandidates.length,"Përputhje punëtor / projekt / datë / përshkrim; kërkojnë verifikim")+
+   '</section>'+
+   '<section class="evo-command-panel"><h3><span>▤</span> KONTROLLI FINANCIAR</h3>'+
+    '<div class="evo-command-finance"><span>Raporte të aprovuara</span><b>'+approvedReports.length+'</b></div>'+
+    '<div class="evo-command-finance"><span>Vlera e punëve të aprovuara</span><b>'+euro(approvedValue)+'</b></div>'+
+    '<p class="small muted">Kjo nuk është bilanc bankar, fitim apo vlerë e plotë e kontratës. Nuk përfshin shpenzimet operative, pagat, TVSH-në apo pagesat e pranuara.</p>'+
+    '<button type="button" class="evo-command-link" data-evo-command-go="finances">Hap raportin financiar →</button>'+
+   '</section>'+
+  '</div>'+
+  '<section class="evo-command-panel evo-command-daily"><h3><span>◷</span> PËRMBLEDHJA DITORE</h3><p>Sot janë regjistruar <b>'+todayReports.length+'</b> raporte. <b>'+pendingReports.length+'</b> presin shqyrtim. Ka <b>'+activeTasks.length+'</b> intervenime aktive dhe <b>'+quietProjects.length+'</b> projekte aktive pa raport në 7 ditët e fundit.</p>'+
+   '<div class="small muted">Përmbledhja ndërtohet nga të dhënat e ngarkuara në EVO; nuk dërgon njoftime dhe nuk ndryshon regjistrimet.</div>'+
+  '</section>'+
+  '<section class="evo-command-ask"><div><h3>Pyete EVO-n</h3><p class="small muted">Pyetje të shpejta mbi të dhënat e dukshme në këtë panel.</p></div><div class="evo-command-ask-row"><input id="evoCommandQuestion" type="search" maxlength="180" placeholder="P.sh. Sa raporte janë në pritje?"><button type="button" id="evoCommandAskBtn">Pyet</button></div><div id="evoCommandAnswer" class="evo-command-answer" aria-live="polite">EVO analizon vetëm të dhënat e ngarkuara. Nuk kryen veprime dhe nuk ndryshon të dhëna.</div></section>'+
+ '</section>';
+}
+function bindEvoCommandCenter(){
+ const input=$("evoCommandQuestion"),button=$("evoCommandAskBtn"),answer=$("evoCommandAnswer");
+ if(!input||!button||!answer)return;
+ const ask=()=>{
+  const q=String(input.value||"").trim().toLocaleLowerCase("sq-AL");
+  if(!q){answer.textContent="Shkruaj një pyetje për projektet, raportet, intervenimet ose vlerën e punëve të aprovuara.";return;}
+  const projects=cache.projects||[],reports=cache.reports||[],tasks=cache.priorityTasks||[],items=cache.items||[];
+  const today=new Date().toLocaleDateString("en-CA");
+  const approved=reports.filter(r=>r.status==="approved"),pending=reports.filter(r=>["pending","submitted"].includes(String(r.status||"").toLowerCase()));
+  const approvedIds=new Set(approved.map(r=>r.id));
+  const value=items.reduce((sum,x)=>sum+(approvedIds.has(x.report_id)&&x.unit_price!=null&&Number.isFinite(Number(x.quantity))&&Number.isFinite(Number(x.unit_price))?Number(x.quantity)*Number(x.unit_price):0),0);
+  const eur=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"});
+  if(/interven|defekt|hapur/.test(q))answer.textContent="EVO sheh "+tasks.filter(x=>x.is_active!==false).length+" intervenime aktive; "+tasks.filter(x=>x.is_active!==false&&!x.claimed_by).length+" ende pa përgjegjës.";
+  else if(/pritje|pa apro|verifik/.test(q))answer.textContent="Janë "+pending.length+" raporte në pritje të shqyrtimit.";
+  else if(/sot|ditor|raport/.test(q))answer.textContent="Sot ("+today+") janë regjistruar "+reports.filter(r=>String(r.report_date||r.created_at||"").slice(0,10)===today).length+" raporte.";
+  else if(/projekt/.test(q))answer.textContent="Ka "+projects.filter(p=>p.status==="active").length+" projekte aktive nga "+projects.length+" gjithsej.";
+  else if(/financ|vlere|vlerë|euro|para|shume|shumë/.test(q))answer.textContent="Vlera e llogaritur nga raportet e aprovuara është "+eur(value)+". Kjo nuk është bilanc bankar dhe nuk përfshin shpenzime, paga, TVSH apo pagesa të pranuara.";
+  else answer.textContent="Mund të pyesësh për projektet aktive, raportet e sotme, raportet në pritje, intervenimet aktive ose vlerën e raporteve të aprovuara. EVO këtu jep analizë vetëm-lexim.";
+ };
+ button.addEventListener("click",ask);
+ input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();ask()}});
+ document.querySelectorAll("[data-evo-command-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.evoCommandGo)));
+}
+
 async function render(){
  if(!profile)return;const v=$("view");
  if(page==="dashboard"){
   v.innerHTML=shell("Paneli kryesor",admin()?"Përmbledhja qendrore e projekteve dhe intervenimeve.":"Intervenimet dhe gjendja e tyre.",admin()?'<button id="evoResetReportsBtn" class="danger" onclick="resetWorkReports()">Mbyll muajin & Reset punimet</button>':"")+
-   dashboardProjectsHtml()+dashboardInterventionsHtml();
+   renderEvoCommandCenter()+dashboardProjectsHtml()+dashboardInterventionsHtml();
+  bindEvoCommandCenter();
   // No background dashboard refresh: data changes only when the user requests a refresh
   // or performs an action that explicitly reloads the relevant section.
   if(dashboardRefreshTimer){clearInterval(dashboardRefreshTimer);dashboardRefreshTimer=null;}
