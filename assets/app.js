@@ -1051,9 +1051,9 @@ async function renderFinanceManagement(){
   const paidTotal=payments.reduce((sum,x)=>sum+Number(x.amount||0),0);
   const completedInstallations=cache.installations.filter(x=>x.status==="completed");
   const installationProjectRows=[...new Set(completedInstallations.map(x=>x.batch_id))].map(batchId=>{const batch=cache.installationBatches.find(b=>b.id===batchId);const project=cache.projects.find(p=>p.id===batch?.project_id);const count=completedInstallations.filter(x=>x.batch_id===batchId).length;return '<tr><td>'+esc(project?.name||batch?.title||"Projekt pa emër")+'</td><td>'+count+'</td></tr>';}).join("");
-  const linked=contract?cache.projects.filter(p=>p.contract_id===contract.id):[];
+  const linked=contract?cache.projects.filter(p=>p.contract_id===contract.id&&p.status!=="archived"):[];
   const interventionTaskProject=new Map([...(cache.priorityTasks||[]),...(interventionExpenseTasks||[])].map(t=>[t.id,t.project_id||null]));
-  const projectRows=cache.projects.map(p=>{
+  const projectRows=cache.projects.filter(p=>p.status!=="archived").map(p=>{
    const gpReports=approvedGponReports.filter(r=>r.project_id===p.id),gpIds=new Set(gpReports.map(r=>r.id));
    const gpItems=approvedGponItems.filter(x=>gpIds.has(x.report_id));
    const gpAmount=gpItems.filter(x=>!!x.contract_item_id&&gponPrice(x)!==null&&Number.isFinite(gponPrice(x))).reduce((sum,x)=>sum+Number(x.approved_quantity??x.quantity??0)*gponPrice(x),0);
@@ -1104,7 +1104,7 @@ async function renderFinanceManagement(){
   const contract=contracts.find(x=>x.id===defaultContractId)||contracts.find(x=>x.status==="active")||null;
   if(!contract){root.innerHTML=financeWarning+msg("Nuk ka kontratë aktive. Regjistro kontratën e parë për ta lidhur me projektet.","error");return}
   const contractItems=(itemsResult.data||[]).filter(x=>x.contract_id===contract.id);
-  const linked=cache.projects.filter(p=>p.contract_id===contract.id);
+  const linked=cache.projects.filter(p=>p.contract_id===contract.id&&p.status!=="archived");
   const estimated=contractItems.reduce((sum,x)=>sum+Number(x.estimated_quantity||0)*Number(x.unit_price||0),0);
   const contractOptions=contracts.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===defaultContractId?'selected':'')+' '+(c.status!=="active"?'disabled':'')+'>'+esc(c.client_name+' · '+c.title+' ('+c.contract_code+')'+(c.status!=="active"?' · Joaktive':''))+'</option>').join("");
   root.innerHTML=financeWarning+'<section class="card"><h3>Kontrata qendrore e EVO-s</h3><p class="muted">Kontrata e zgjedhur këtu bëhet burimi automatik i çmimeve për çdo projekt aktiv dhe çdo projekt të ri. Ndërrimi i kontratës ruhet në historik.</p><div class="field"><label>Kontrata aktive për të gjitha projektet</label><select id="evoDefaultContract">'+contractOptions+'</select></div><div class="field"><label>Shënim për ndryshimin (opsional)</label><input id="evoContractChangeNote" maxlength="500" placeholder="p.sh. Kalim nga Telekomi në IPKO"></div><button type="button" class="primary" id="evoApplyDefaultContract">Vendos kontratën për të gjitha projektet aktive</button><p class="small muted">Projektet e mbyllura dhe raportet historike nuk ndryshohen nga ky veprim.</p></section>'+
