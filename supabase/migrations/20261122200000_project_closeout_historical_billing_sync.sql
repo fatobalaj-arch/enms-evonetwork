@@ -104,6 +104,14 @@ CREATE TRIGGER evo_closeout_historical_import_lines_dirty
 AFTER INSERT OR UPDATE OR DELETE ON public.evo_historical_work_import_lines
 FOR EACH ROW EXECUTE FUNCTION public.evo_closeout_mark_historical_import_line();
 
+REVOKE ALL ON FUNCTION public.evo_closeout_mark_billing_entry() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.evo_closeout_mark_historical_import() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.evo_closeout_mark_historical_import_line() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.evo_closeout_mark_billing_entry() TO service_role;
+GRANT EXECUTE ON FUNCTION public.evo_closeout_mark_historical_import() TO service_role;
+GRANT EXECUTE ON FUNCTION public.evo_closeout_mark_historical_import_line() TO service_role;
+
+
 -- A project cannot be closed while an intervention expense report still needs review.
 -- Nor can it be closed while its derived closeout snapshot is stale or has unresolved positions.
 CREATE OR REPLACE FUNCTION public.evo_project_closeout_guard()
