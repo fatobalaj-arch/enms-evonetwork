@@ -504,7 +504,7 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;back
 #app[data-role="worker"] .content{max-width:1120px}
 #app[data-role="worker"] .pagehead{padding-bottom:15px}
 #app[data-role="worker"] .card{border-color:rgba(226,28,43,.42)}
-#app .evo-intervention-board{border-color:rgba(226,28,43,.65);box-shadow:0 14px 36px rgba(0,0,0,.28)}
+#app .evo-intervention-board{border-color:rgba(226,28,43,.65);box-shadow:0 14px 36px rgba(0,0,0,.28);max-height:calc(100dvh - 235px);min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
 #app .evo-intervention-board button{min-height:40px}
 @media(max-width:850px){
  #app>.top{min-height:66px;height:auto;padding:9px 12px;gap:8px;flex-wrap:wrap}
