@@ -648,30 +648,35 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;back
 #app .evo-header #enablePushBtn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:9px 14px!important;border:1px solid #1884bd;border-radius:14px;background:linear-gradient(145deg,#073b65,#071c3b);color:#fff;font-size:14px;font-weight:800;white-space:nowrap}
 #app>.main{padding-top:238px!important}
 @media(max-width:850px){
- #app>.main>.evo-header{left:0!important;right:0!important;width:100%!important;height:267px!important;min-height:267px!important}
- #app .evo-header-eagle-wrap{top:0;width:154px;height:125px}
- #app .evo-header-main{padding:0 14px 12px;gap:10px}
- #app .evo-header-row-main{min-height:82px;align-items:flex-end;padding-bottom:4px}
- #app .evo-header-brandline{gap:10px}
- #app .evo-header-brandline .mobilemenu{display:inline-flex;align-items:center;justify-content:center;flex:0 0 68px;width:68px;height:68px;border-radius:13px;background:rgba(5,30,55,.92);border:1.5px solid #1689c8;color:#fff;font-size:25px}
- #app .evo-header-brandline .evo-signature-brand{width:clamp(205px,48vw,310px);max-width:calc(100vw - 120px);max-height:58px}
- #app .evo-header #topTitle{font-size:clamp(12px,2.6vw,16px);max-width:28vw;white-space:normal;text-align:right;line-height:1.25}
- #app .evo-header-row-meta{min-height:48px;gap:8px}
- #app .evo-header-user{gap:8px;flex:1 1 auto;min-width:0}
- #app .evo-header #rolepill{font-size:10px;padding:6px 8px;white-space:nowrap}
- #app .evo-header #topUser{font-size:12px;max-width:20vw}
+ /* Compact mobile composition: eagle above, brand/title on one row,
+    role/notifications on the second row, matching the approved screenshot. */
+ #app>.main>.evo-header{left:0!important;right:0!important;width:100%!important;height:140px!important;min-height:140px!important}
+ #app .evo-header-eagle-wrap{top:-2px;width:108px;height:82px}
+ #app .evo-header-main{padding:0 12px 7px;gap:3px}
+ #app .evo-header-row-main{min-height:54px;align-items:flex-end;padding-bottom:1px;gap:6px}
+ #app .evo-header-brandline{gap:8px;flex:1 1 auto;min-width:0}
+ #app .evo-header-brandline .mobilemenu{display:inline-flex;align-items:center;justify-content:center;flex:0 0 48px;width:48px;height:48px;border-radius:12px;background:rgba(5,30,55,.92);border:1.5px solid #1689c8;color:#fff;font-size:22px}
+ #app .evo-header-brandline .evo-signature-brand{width:clamp(132px,38vw,205px);max-width:calc(100vw - 165px);max-height:42px}
+ #app .evo-header #topTitle{font-size:clamp(11px,2.8vw,14px);max-width:25vw;white-space:normal;text-align:right;line-height:1.15;flex:0 0 auto}
+ #app .evo-header-row-meta{min-height:38px;gap:6px}
+ #app .evo-header-user{gap:7px;flex:1 1 auto;min-width:0}
+ #app .evo-header #rolepill{font-size:9px;padding:5px 7px;white-space:nowrap}
+ #app .evo-header #topUser{font-size:11px;max-width:19vw}
  #app .evo-header .evo-top-signature{display:none}
- #app .evo-header #enablePushBtn{min-height:44px;padding:8px 10px!important;font-size:12px;max-width:48vw}
- #app>.main{padding-top:279px!important}
+ #app .evo-header #enablePushBtn{min-height:36px;padding:6px 9px!important;font-size:11px;max-width:47vw;border-radius:12px}
+ #app>.main{padding-top:151px!important}
 }
 @media(max-width:390px){
- #app .evo-header-main{padding-left:9px;padding-right:9px}
- #app .evo-header-brandline .mobilemenu{flex-basis:56px;width:56px;height:60px}
- #app .evo-header-brandline .evo-signature-brand{width:clamp(170px,45vw,220px);max-width:calc(100vw - 100px)}
- #app .evo-header #topTitle{font-size:11px;max-width:26vw}
- #app .evo-header #rolepill{font-size:9px;padding:5px 6px}
- #app .evo-header #topUser{font-size:11px;max-width:17vw}
- #app .evo-header #enablePushBtn{font-size:11px;padding:7px 8px!important}
+ #app>.main>.evo-header{height:136px!important;min-height:136px!important}
+ #app .evo-header-main{padding-left:9px;padding-right:9px;gap:2px}
+ #app .evo-header-eagle-wrap{width:100px;height:77px}
+ #app .evo-header-brandline .mobilemenu{flex-basis:44px;width:44px;height:46px}
+ #app .evo-header-brandline .evo-signature-brand{width:clamp(122px,36vw,170px);max-width:calc(100vw - 150px);max-height:38px}
+ #app .evo-header #topTitle{font-size:10px;max-width:24vw}
+ #app .evo-header #rolepill{font-size:8px;padding:4px 5px}
+ #app .evo-header #topUser{font-size:10px;max-width:17vw}
+ #app .evo-header #enablePushBtn{font-size:10px;padding:5px 7px!important;min-height:34px}
+ #app>.main{padding-top:147px!important}
 }
 </style></head><body>
 <div id="auth" class="auth"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><h1>Hyr në EVO</h1><p class="muted">Menaxhimi i projekteve dhe raporteve të punës.</p><div id="authmsg" role="status" aria-live="polite"></div><form id="loginform" autocomplete="on"><div class="field"><label for="email">Emaili ose emri dhe mbiemri</label><input id="email" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="p.sh. fatobalaj@gmail.com"></div><div class="field"><label for="password">Fjalëkalimi</label><input id="password" name="password" type="password" required autocomplete="current-password"></div><button id="loginSubmit" class="primary login-submit" type="submit" style="width:100%">Hyr në sistem <span aria-hidden="true">→</span></button></form><p class="loginhint">Hyr me emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p><button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button><form id="signupform" class="hidden"><div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div><div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div><button class="primary" style="width:100%">Krijo llogarinë</button><button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button></form></div></div>
