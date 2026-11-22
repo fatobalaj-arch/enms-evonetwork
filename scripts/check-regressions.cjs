@@ -91,6 +91,19 @@ assert.match(dashboardRender, /else if\(page==="finances"\)\{\s*if\(!admin\(\)\)
   "workers opening the finance route directly must be redirected to the dashboard");
 
 const financeManagement = section(app, "async function renderFinanceManagement(){", "async function ");
+const kolaudim = section(app, "async function renderProjectKolaudim(root,eur){", "async function renderFinanceManagement(){");
+assert.match(kolaudim, /evo_historical_work_import_lines/,
+  "final project closeout must include posted historical PDF import lines");
+assert.match(kolaudim, /source_module","installation"/,
+  "final project closeout must use the posted installation billing snapshot");
+assert.match(kolaudim, /contractItemId\+"\|"+unitKey/,
+  "closeout grouping must preserve unit boundaries for contract-linked positions");
+assert.match(kolaudim, /isNonBillableEvidence/,
+  "patch cables must remain visible as non-billable evidence, not financial extras");
+assert.match(kolaudim, /included_in_cable_laying|Përfshirë në pozicionin 32\.0/,
+  "kapse/fundore accessories must remain separate evidence included in cable position 32.0");
+assert.match(kolaudim, /row\.price==="CONFLICT"/,
+  "conflicting price snapshots must not be silently replaced with current contract prices");
 assert.match(financeManagement, /^async function renderFinanceManagement\(\)\{\s*if\(!admin\(\)\)/,
   "finance management must retain its independent administrator-only guard");
 assert.match(financeManagement, /source_module==="historical_pdf_import"/,
