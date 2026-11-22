@@ -41,12 +41,12 @@ module.exports = async function handler(req, res) {
     if (action === "list") {
       if (profile.role !== "admin") return res.status(403).json({ error: "Vetëm drejtori mund t’i shohë raportet financiare." });
       const { data: reports, error: reportsError } = await db.from("evo_intervention_expense_reports")
-        .select("id,priority_task_id,worker_id,status,submitted_at,reviewed_at,review_note,calculated_total")
+        .select("id,priority_task_id,worker_id,status,submitted_at,reviewed_at,review_note,calculated_total,contract_id")
         .order("submitted_at", { ascending: false });
       if (reportsError) throw reportsError;
       const ids = (reports || []).map(x => x.id);
       const [{ data: items, error: itemsError }, { data: tasks, error: tasksError }, { data: workers, error: workersError }] = await Promise.all([
-        ids.length ? db.from("evo_intervention_expense_report_items").select("id,report_id,position_id,quantity,unit,description,unit_price_snapshot,line_total").in("report_id", ids) : Promise.resolve({ data: [], error: null }),
+        ids.length ? db.from("evo_intervention_expense_report_items").select("id,report_id,position_id,quantity,unit,description,contract_item_id,contract_item_code_snapshot,contract_description_snapshot,unit_price_snapshot,line_total").in("report_id", ids) : Promise.resolve({ data: [], error: null }),
         db.from("evo_priority_tasks").select("id,title,client_name,description,location,project_id,closed_at,created_at,resolution_note").in("id", [...new Set((reports || []).map(x => x.priority_task_id))]),
         db.from("profiles").select("id,full_name").in("id", [...new Set((reports || []).map(x => x.worker_id))])
       ]);
