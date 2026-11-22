@@ -5,7 +5,7 @@
 - Endpoint-et kryesore verifikojnë JWT-në me Supabase Auth dhe kontrollojnë profilin/rolin përpara veprimeve me privilegj.
 - Çelësi service-role përdoret vetëm në funksionet server-side; mos e vendos në HTML, JavaScript të browser-it, logje ose dokumentacion.
 - Tabelat e instalimeve kanë RLS aktive dhe privilegjet e drejtpërdrejta të roleve anon/authenticated janë revokuar në migrimet përkatëse.
-- Pretendimi i instalimit dhe i detyrave prioritare përdor funksione atomike në databazë për të shmangur marrjen e së njëjtës porosi nga dy punëtorë.
+- Pretendimi i instalimit dhe marrja përsipër e intervenimit përdorin funksione atomike në databazë për të shmangur caktimin e dyfishtë.
 - Service worker nuk ndërhyn në kërkesat `/api/*`; navigimi ka fallback offline të kufizuar.
 - Përgjigjet e API-së vendosin `Cache-Control: no-store` në endpoint-et që trajtojnë të dhëna private.
 
