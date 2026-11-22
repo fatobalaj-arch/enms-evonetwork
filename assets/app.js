@@ -15,7 +15,7 @@ const bootEvoApp=()=>{
  // Version checks are not polled by the app; updates are picked up on a normal
  // user-initiated app load, without background refresh timers.
  if("serviceWorker" in navigator){
-  navigator.serviceWorker.register("/public-sw.js",{scope:"/",updateViaCache:"none"})
+  navigator.serviceWorker.register("/public-sw.js?v=15",{scope:"/",updateViaCache:"none"})
    .catch(error=>console.warn("[EVO SW] Regjistrimi dështoi; aplikacioni vazhdon normalisht.",error));
  }
 
