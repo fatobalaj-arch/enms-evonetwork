@@ -15,7 +15,7 @@ Ky dokument përshkruan strukturën reale të depos. Rrugët e API-së janë të
 ├── api/
 │   ├── workers/               # Hyrja dhe menaxhimi i llogarive
 │   ├── installations.js       # Porositë, publikimi, pretendimi dhe historiku
-│   ├── priority-tasks.js      # Detyrat prioritare
+│   ├── priority-tasks.js      # Rrjedha teknike e intervenimeve (emri i endpoint-it ruhet për përputhshmëri)
 │   ├── director-notices.js    # Njoftimet e drejtorit
 │   ├── reports/               # Opsionet dhe dorëzimi i raporteve
 │   └── push/                  # Abonimi dhe rikujtimet push
