@@ -170,7 +170,7 @@ async function submitHandler(req, res) {
 
     const positionIds = [...new Set(cleanItems.map(item => item.position_id))];
     const { data: positions, error: positionsError } = await admin
-      .from("work_positions").select("id,is_active,unit,source_catalog_id").in("id", positionIds);
+      .from("work_positions").select("id,name,is_active,unit,source_catalog_id").in("id", positionIds);
     if (positionsError || !positions || positions.length !== positionIds.length ||
         positions.some(position => position.is_active === false || !String(position.unit || "").trim())) {
       return res.status(400).json({ error: "Një ose më shumë pozicione nuk ekzistojnë, janë joaktive ose nuk kanë njësi të përcaktuar në katalog." });
