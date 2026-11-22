@@ -169,15 +169,32 @@ async function refresh(){
    const {data:authSession}=await db.auth.getSession();
    if(!authSession?.session?.access_token)throw new Error("Sesioni i administratorit skadoi. Hyr përsëri.");
    const headers={"Content-Type":"application/json","Authorization":"Bearer "+authSession.session.access_token};
-   const [prices,workerResponse]=await Promise.all([
-    rows("work_position_prices",null),
+   const [contractSettingsResult,workerResponse]=await Promise.all([
+    db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle(),
     fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers,body:JSON.stringify({action:"list_workers"})})
    ]);
+   if(contractSettingsResult.error)throw contractSettingsResult.error;
    let workerResult={};try{workerResult=await workerResponse.json()}catch(_){}
    if(!workerResponse.ok)throw new Error(workerResult.error||"Lista e punëtorëve nuk u lexua.");
    cache.profiles=[profile,...(workerResult.workers||[]).map(p=>({...p,role:"worker"}))];
    cache.workerDiagnostic={worker_count:workerResult.worker_count??(workerResult.workers||[]).length,profile_count:workerResult.profile_count??null,source:workerResult.source||null};
-   cache.prices=prices;
+   // Prices shown in EVO's active position catalog come only from the default contract.
+   // The legacy work_position_prices table is intentionally not read or used.
+   const defaultContractId=contractSettingsResult.data?.default_contract_id||null;
+   const sourceCatalogIds=[...new Set(positions.map(p=>p.source_catalog_id).filter(Boolean))];
+   const contractPriceByCatalog=new Map();
+   if(defaultContractId&&sourceCatalogIds.length){
+    const {data:mappings,error:mappingError}=await db.from("evo_catalog_contract_mappings").select("catalog_item_id,contract_item_id").eq("contract_id",defaultContractId).in("catalog_item_id",sourceCatalogIds);
+    if(mappingError)throw mappingError;
+    const contractItemIds=[...new Set((mappings||[]).map(m=>m.contract_item_id).filter(Boolean))];
+    if(contractItemIds.length){
+     const {data:contractItems,error:contractItemsError}=await db.from("evo_contract_items").select("id,unit_price").eq("contract_id",defaultContractId).in("id",contractItemIds);
+     if(contractItemsError)throw contractItemsError;
+     const pricesById=new Map((contractItems||[]).map(item=>[item.id,Number(item.unit_price)]));
+     for(const mapping of mappings||[])contractPriceByCatalog.set(mapping.catalog_item_id,pricesById.has(mapping.contract_item_id)?pricesById.get(mapping.contract_item_id):null);
+    }
+   }
+   cache.prices=positions.map(position=>({position_id:position.id,price:contractPriceByCatalog.get(position.source_catalog_id)??null}));
   }else{
    cache.profiles=profile?[profile]:[];cache.prices=[];
   }
