@@ -11,12 +11,16 @@ window.evoLoginNow=()=>{
  form.requestSubmit();
 };
 const bootEvoApp=()=>{
- // Register the service worker for offline support and push notifications.
- // Version checks are not polled by the app; updates are picked up on a normal
- // user-initiated app load, without background refresh timers.
+ // Preview recovery: bypass and remove stale service workers/caches while
+ // diagnosing the blank-screen issue. This branch is Preview-only.
  if("serviceWorker" in navigator){
-  navigator.serviceWorker.register("/public-sw.js?v=15",{scope:"/",updateViaCache:"none"})
-   .catch(error=>console.warn("[EVO SW] Regjistrimi dështoi; aplikacioni vazhdon normalisht.",error));
+  navigator.serviceWorker.getRegistrations().then(registrations=>
+   Promise.all(registrations.map(registration=>registration.unregister()))
+  ).catch(error=>console.warn("[EVO SW] Çregjistrimi i përkohshëm dështoi.",error));
+  if("caches" in window){
+   caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith("evo-shell-")).map(key=>caches.delete(key))))
+    .catch(error=>console.warn("[EVO SW] Pastrimi i cache dështoi.",error));
+  }
  }
 
  // Keep the login screen visible while the authentication library loads.
