@@ -93,6 +93,14 @@ assert.match(dashboardRender, /else if\(page==="finances"\)\{\s*if\(!admin\(\)\)
 const financeManagement = section(app, "async function renderFinanceManagement(){", "async function ");
 assert.match(financeManagement, /^async function renderFinanceManagement\(\)\{\s*if\(!admin\(\)\)/,
   "finance management must retain its independent administrator-only guard");
+assert.match(financeManagement, /source_module==="historical_pdf_import"/,
+  "posted historical PDF billing lines must be loaded from the central billing ledger");
+assert.match(financeManagement, /historicalImportTotal[\s\S]*?workTotal[\s\S]*?historicalImportTotal/,
+  "historical PDF billing must contribute to recognized work realization");
+assert.match(financeManagement, /historicalAmount[\s\S]*?\+historicalAmount\+installationAmount/,
+  "historical PDF billing must be included in the per-project recognized amount");
+assert.match(financeManagement, /Importe historike \(PDF\)/,
+  "the director finance overview must show historical PDF imports separately");
 
 const dashboardInterventions = section(app, "function dashboardInterventionsHtml(){", "function priorityExpenseFormHtml");
 assert.match(dashboardInterventions, /data-priority-claim/,
