@@ -952,10 +952,9 @@ async function renderProjectKolaudim(root,eur){
     const resolved=contractItems.find(c=>c.id===saved?.contract_item_id)||exact;
     r.match=saved?.is_extra?"":(saved?.contract_item_id||exact?.id||"");
     r.isExtra=!!saved?.is_extra;
-    r.contractItemCode=r.contractItemCode||(r.isComposite&&mappedItems.length>1?mappedItems.map(c=>c.item_code).join("+"):resolved?.item_code||null);
-    r.contractItemCodes=r.contractItemCodes.length?r.contractItemCodes:mappedItems.map(c=>c.item_code);
-    if(r.isComposite&&mappedItems.length>1){const compositePrice=mappedItems.reduce((sum,c)=>sum+Number(c.unit_price||0),0);if(r.price===null)r.price=compositePrice;else if(r.price!=="CONFLICT"&&Math.abs(Number(r.price)-compositePrice)>0.000001)r.price="CONFLICT";}
-    else if(resolved?.unit_price!=null&&r.price!==null&&r.price!=="CONFLICT"&&Math.abs(Number(r.price)-Number(resolved.unit_price))>0.000001)r.price="CONFLICT";
+    r.contractItemCode=r.contractItemCode||resolved?.item_code||null;
+    r.contractItemCodes=r.contractItemCodes.length?r.contractItemCodes:(resolved?.item_code?[resolved.item_code]:[]);
+    if(resolved?.unit_price!=null&&r.price!==null&&r.price!=="CONFLICT"&&Math.abs(Number(r.price)-Number(resolved.unit_price))>0.000001)r.price="CONFLICT";
     const normalizedName=kolaudNormalize(r.name);
     const accessoryNames=new Set(["fundore","kapse flat","pajisje ankoruese adss","pajisje ankoruese per flet"]);
     if(accessoryNames.has(normalizedName)){
@@ -977,7 +976,7 @@ async function renderProjectKolaudim(root,eur){
     stat("Instalime të përfunduara",String(completed.length),"Të lidhura me projektin")+
     stat("Pa çmim / çmime në konflikt",String(unknown),"Kërkojnë kontroll")+
     stat("Pa lidhje automatike",String(extras),"Duhet zgjedhur pozicioni ose shtesë")+
-    '</div><div class="notice">Çmimet e realizimit merren nga snapshot-et e miratuara dhe nga libri i faturimit. Instalimi i plotë llogaritet vetëm një herë me tarifën e faturuar 42.0 + 43.0. Patchkabllot ruhen si evidencë, por nuk faturohen; kapset, fundoret dhe pajisjet ankoruese paraqiten veçmas si të përfshira në pozicionin 32.0.</div>'+
+    '</div><div class="notice">Çmimet e realizimit merren nga snapshot-et e miratuara dhe nga libri i faturimit. Pozicionet kontraktuale paraqiten veçmas sipas kodeve dhe çmimeve përkatëse. Patchkabllot ruhen si evidencë, por nuk faturohen; kapset, fundoret dhe pajisjet ankoruese paraqiten veçmas si të përfshira në pozicionin përkatës të kontratës.</div>'+
     '<section class="card"><h3>Pozicionet e realizuara – kontrolli para kolaudimit</h3><div class="tablewrap"><table><thead><tr><th>Pozicioni i realizuar</th><th>Njësia</th><th>Sasia</th><th>Burimi</th><th>Çmimi i ruajtur</th><th>Pozicioni i kontratës</th></tr></thead><tbody>'+billableRows.map((r,i)=>'<tr><td><b>'+esc(r.name)+'</b></td><td>'+esc(r.unit)+'</td><td>'+r.quantity.toLocaleString("sq-AL")+'</td><td>'+esc([...new Set(r.sources)].join(", "))+'</td><td>'+(r.price==="CONFLICT"?"KONFLIKT":r.price===null?"Pa çmim":eur(r.price))+'</td><td><select data-kolaud-match="'+i+'" style="min-width:220px">'+opts+'</select></td></tr>').join("")+'</tbody></table></div><p class="small muted">Përshkrimet që nuk përputhen automatikisht nuk lidhen me hamendje. Zgjidh pozicionin përkatës të kontratës ose lëri si pozicione shtesë për verifikim.</p><button class="primary" type="button" id="kolaudExport">Përgatit Excel-in zyrtar</button></section>'+
     (operationalRows.length?'<section class="card"><h3>Evidenca operative – pa faturim shtesë</h3><div class="tablewrap"><table><thead><tr><th>Pozicioni</th><th>Njësia</th><th>Sasia</th><th>Klasifikimi</th></tr></thead><tbody>'+operationalRows.map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+esc(r.unit)+'</td><td>'+r.quantity.toLocaleString("sq-AL")+'</td><td>'+(r.isIncluded?"Përfshirë në pozicionin 32.0":"Jo e faturueshme – patch cable")+'</td></tr>').join("")+'</tbody></table></div></section>':'');
    out.querySelectorAll("[data-kolaud-match]").forEach(sel=>{
@@ -1025,6 +1024,7 @@ async function renderProjectKolaudim(root,eur){
  };
  projectSelect.onchange=load;await load();
 }
+window.openEvoContractSettings=()=>{financeSection="contracts";go("finances")};
 async function renderFinanceManagement(){
  if(!admin()){$("view").innerHTML=msg("Vetëm administratori ka qasje.","error");return}
  const v=$("view"),eur=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"}),today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"}),month=today.slice(0,7);
@@ -2752,6 +2752,7 @@ async function startSession(s){
   $("topUser").textContent=data.full_name||(admin()?s.user.email:"");
   $("rolepill").textContent=data.role==="admin"?"ADMINISTRATOR":"PUNËTOR";
   $("enablePushBtn").classList.remove("hidden");
+  $("evoContractShortcut")?.classList.toggle("hidden",!admin());
   $("adminnav").classList.toggle("hidden",!admin());$("positionsNav").classList.toggle("hidden",!admin());
   go(evoLandingPage());
   refresh().catch(error=>console.error("[EVO session refresh]",error));
