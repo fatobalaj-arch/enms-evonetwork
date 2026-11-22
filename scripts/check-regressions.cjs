@@ -9,6 +9,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const app = read("assets/app.js");
 const migration = read("supabase/migrations/20261120121504_intervention_archive_and_fdb_piece_tariff.sql");
 const reconcile = read("supabase/migrations/20261120121558_reconcile_historical_fdb_intervention_position.sql");
+const fdbApproval = read("supabase/migrations/20261122195000_allow_intervention_fdb_legacy_tariff_approval.sql");
 
 function section(source, start, end) {
   const a = source.indexOf(start);
@@ -42,6 +43,15 @@ assert.match(migration, /source_intervention_task_id is not null/,
   "legacy FDB exception must be limited to intervention archive rows");
 assert.match(reconcile, /where fi\.intervention_finance_id=v_finance_id[\s\S]*?and fi\.position_id=v_contract_position_id/,
   "historical FDB reconciliation must verify the official contract-priced position before moving the line");
+
+assert.match(fdbApproval, /source_intervention_task_id is not null/i,
+  "the legacy FDB approval exception must be restricted to intervention-linked reports");
+assert.match(fdbApproval, /lower\(btrim\(wp\.name\)\)='fdb'/i,
+  "the legacy FDB approval exception must be restricted to the FDB position");
+assert.match(fdbApproval, /i\.unit_price=2\.10::numeric/i,
+  "the legacy FDB approval exception must retain only the confirmed €2.10 unit tariff");
+assert.match(fdbApproval, /i\.contract_item_id is null/i,
+  "the legacy FDB approval exception must not bypass a contract mapping for mapped positions");
 
 console.log("PASS intervention archive regression guards (daily separation, source linkage, totals, admin-only pricing, idempotency, FDB tariff).");
 
