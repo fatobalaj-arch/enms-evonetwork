@@ -1065,7 +1065,7 @@ async function renderFinanceManagement(){
   interventionExpensePositions=expenseResult.positions||[];
  }catch(expenseLoadError){console.error("[EVO intervention finance reports]",expenseLoadError)}
  const finance=fr.data||[],payments=pr.data||[],expenses=er.data||[],payroll=wr.data||[],interventionFinance=ir.data||[],interventionItems=iir.data||[];
- const gponReports=gponReportsResult.data||[],gponItems=gponItemsResult.data||[],projectEntries=projectEntriesResult.data||[],installationBilling=(billingResult.data||[]).filter(x=>x.source_module==="installation");
+ const gponReports=gponReportsResult.data||[],gponItems=gponItemsResult.data||[],projectEntries=projectEntriesResult.data||[],workReportBilling=(billingResult.data||[]).filter(x=>x.source_module==="work_report"),installationBilling=(billingResult.data||[]).filter(x=>x.source_module==="installation");
  const pname=id=>cache.projects.find(p=>p.id===id)?.name||"Projekt";
  const workerName=id=>cache.profiles.find(p=>p.id===id)?.full_name||cache.profiles.find(p=>p.id===id)?.email||"Punëtor";
  const activeProjects=cache.projects.filter(p=>p.status==="active");
@@ -1115,7 +1115,8 @@ async function renderFinanceManagement(){
   const approvedItems=cache.items.filter(x=>approvedIds.has(x.report_id)&&!linkedSourceIds.has(x.id));
   const isMaterialEvidenceOnlyWorkItem=x=>{const name=String(cache.positions.find(p=>p.id===x.position_id)?.name||x.description||"").trim();return /^1x8,\s*sc\/upc$/i.test(name)||/^sc\/upc\s*-\s*sc\/apc,\s*\d+\s*m$/i.test(name)};
   const financeApprovedItems=approvedItems.filter(x=>!isMaterialEvidenceOnlyWorkItem(x));
-  const priced=financeApprovedItems.filter(x=>!!x.contract_item_id&&x.unit_price!==null&&Number.isFinite(Number(x.unit_price)));
+  const billedWorkLineIds=new Set(workReportBilling.map(x=>x.source_line_key));
+  const priced=workReportBilling;
   const unlinkedPricedWorkItems=financeApprovedItems.filter(x=>!x.contract_item_id&&x.unit_price!==null&&Number.isFinite(Number(x.unit_price)));
   const unlinkedPricedWorkRows=unlinkedPricedWorkItems.map(x=>{const r=approved.find(y=>y.id===x.report_id),p=cache.projects.find(y=>y.id===r?.project_id),pos=cache.positions.find(y=>y.id===x.position_id);return '<tr><td>'+esc(r?.report_date||"")+'</td><td>'+esc(p?.name||"")+'</td><td>'+esc(pos?.name||x.description||"Pozicion pa emër")+'</td><td>'+Number(x.quantity||0).toLocaleString("sq-AL")+' '+esc(x.unit||"")+'</td><td>'+eur(x.unit_price)+'</td><td><span class="badge warning">Pa lidhje kontraktuale</span></td></tr>'}).join("");
   const pricedProjectEntries=independentProjectEntries.filter(x=>x.approved_unit_price_snapshot!==null&&x.approved_unit_price_snapshot!==undefined);
@@ -1124,7 +1125,7 @@ async function renderFinanceManagement(){
   const projectEntryTotal=pricedProjectEntries.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.approved_unit_price_snapshot||0),0);
   const historicalImportBilling=(billingResult.data||[]).filter(x=>x.source_module==="historical_pdf_import");
   const historicalImportTotal=historicalImportBilling.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
-  const workTotal=priced.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0)+gponTotal+projectEntryTotal+historicalImportTotal;
+  const workTotal=workReportBilling.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price_snapshot||0),0)+gponTotal+projectEntryTotal+historicalImportTotal;
   const installationTotal=installationBilling.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
   const expenseTaskIds=new Set(interventionExpenseReports.map(x=>x.priority_task_id));
   const legacyInterventionFinance=interventionFinance.filter(x=>!expenseTaskIds.has(x.priority_task_id));
@@ -1148,9 +1149,9 @@ async function renderFinanceManagement(){
    const reps=approved.filter(r=>r.project_id===p.id),ids=new Set(reps.map(r=>r.id));
    const its=approvedItems.filter(x=>ids.has(x.report_id));
    const financialIts=its.filter(x=>!isMaterialEvidenceOnlyWorkItem(x));
-   const known=financialIts.filter(x=>!!x.contract_item_id&&x.unit_price!==null&&Number.isFinite(Number(x.unit_price)));
+   const projectWorkBilling=workReportBilling.filter(x=>x.project_id===p.id);
    const ledger=independentProjectEntries.filter(x=>x.project_id===p.id),ledgerAmount=ledger.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.approved_unit_price_snapshot||0),0);
-   const unknown=financialIts.length-known.length+gpUnknown+ledger.filter(x=>x.approved_unit_price_snapshot===null||x.approved_unit_price_snapshot===undefined).length;
+   const unknown=financialIts.filter(x=>!billedWorkLineIds.has(x.id)).length+gpUnknown+ledger.filter(x=>x.approved_unit_price_snapshot===null||x.approved_unit_price_snapshot===undefined).length;
    const historicalRows=historicalImportBilling.filter(x=>x.project_id===p.id);
    const historicalAmount=historicalRows.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
    const installationRows=installationBilling.filter(x=>x.project_id===p.id);
@@ -1161,7 +1162,8 @@ async function renderFinanceManagement(){
    const projectExpenseItems=approvedInterventionExpenseItems.filter(x=>projectExpenseReportIds.has(x.report_id));
    const projectInterventionAmount=projectInterventions.reduce((sum,x)=>sum+Number(x.total_amount||0),0)+projectExpenseReports.reduce((sum,x)=>sum+Number(x.calculated_total||0),0);
    const projectInterventionUnknown=projectExpenseItems.filter(x=>x.unit_price_snapshot===null||x.unit_price_snapshot===undefined||!Number.isFinite(Number(x.unit_price_snapshot))).length;
-   const amount=known.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0)+gpAmount+ledgerAmount+historicalAmount+installationAmount+projectInterventionAmount;
+   const workBillingAmount=projectWorkBilling.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price_snapshot||0),0);
+   const amount=workBillingAmount+gpAmount+ledgerAmount+historicalAmount+installationAmount+projectInterventionAmount;
    const activeProjectPositions=liveProjectPositions.filter(x=>x.project_id===p.id&&x.is_active!==false);
    const pricedPlan=activeProjectPositions.filter(x=>x.contract_item_id&&liveProjectPositionPrices.has(x.contract_item_id));
    const plannedPositionValue=pricedPlan.reduce((sum,x)=>sum+Number(x.planned_quantity||0)*liveProjectPositionPrices.get(x.contract_item_id),0);
