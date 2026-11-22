@@ -2873,17 +2873,3 @@ async function renderMaterialManagement(){
  Object.defineProperties(window,{page:{configurable:true,get:()=>page,set:value=>{page=value}},reportArchiveFrom:{configurable:true,get:()=>reportArchiveFrom,set:value=>{reportArchiveFrom=value}},reportArchiveTo:{configurable:true,get:()=>reportArchiveTo,set:value=>{reportArchiveTo=value}},reportArchiveWorker:{configurable:true,get:()=>reportArchiveWorker,set:value=>{reportArchiveWorker=value}},reportArchiveQuery:{configurable:true,get:()=>reportArchiveQuery,set:value=>{reportArchiveQuery=value}}});
 
 }
-
-/* EVO intervention-first landing and compact ten-card register */
-#app .evo-intervention-board{max-height:calc(100dvh - 235px);min-height:0;overflow:auto;overscroll-behavior:contain}
-#app .evo-intervention-register{gap:10px!important}
-#app .evo-intervention-section{display:contents}
-#app .evo-intervention-section>[style*="display:flex"]{grid-column:1/-1;padding:3px 5px 2px!important}
-#app .evo-intervention-card-list{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important}
-#app .evo-intervention-card{min-width:0}
-#app .evo-intervention-card>div:first-child{padding:10px!important;gap:7px!important}
-#app .evo-intervention-card>div:first-child>div:first-child>div:first-child{font-size:14px!important;line-height:1.25!important}
-#app .evo-intervention-card .pill{font-size:10px;padding:3px 7px}
-#app .evo-intervention-card [data-intervention-detail]{padding:8px!important;min-height:34px!important;font-size:12px}
-@media(max-width:1100px){#app .evo-intervention-card-list{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
-@media(max-width:650px){#app .evo-intervention-board{max-height:calc(100dvh - 220px);padding:10px!important}#app .evo-intervention-card-list{grid-template-columns:minmax(0,1fr)!important}#app .evo-intervention-section>[style*="display:flex"]{padding:5px 3px 0!important}}
