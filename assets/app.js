@@ -996,14 +996,14 @@ async function renderFinanceManagement(){
   const contract=contractResult.data;
   // Project-position finance is a live derived summary: every admin add/edit/deactivate
   // is reflected on the next finance refresh without rewriting approved contract terms.
-  const [projectPositionsResult,projectPositionPricesResult]=await Promise.all([
-   db.from("project_positions").select("id,project_id,planned_quantity,is_active"),
-   db.from("project_position_prices").select("project_position_id,unit_price")
+  const [projectPositionsResult,contractPlanItemsResult]=await Promise.all([
+   db.from("project_positions").select("id,project_id,planned_quantity,is_active,contract_item_id"),
+   contract?db.from("evo_contract_items").select("id,unit_price").eq("contract_id",contract.id):Promise.resolve({data:[],error:null})
   ]);
   if(projectPositionsResult.error)throw projectPositionsResult.error;
-  if(projectPositionPricesResult.error)throw projectPositionPricesResult.error;
+  if(contractPlanItemsResult.error)throw contractPlanItemsResult.error;
   const liveProjectPositions=projectPositionsResult.data||[];
-  const liveProjectPositionPrices=new Map((projectPositionPricesResult.data||[]).map(x=>[x.project_position_id,Number(x.unit_price)]));
+  const liveProjectPositionPrices=new Map((contractPlanItemsResult.data||[]).map(x=>[x.id,Number(x.unit_price)]));
   const accessoryContractResult=await db.from("evo_contract_items").select("item_code,unit,unit_price").eq("id","a40660b1-d9f6-461a-b1a1-9b201d3d577a").maybeSingle();
   const accessoryContractItem=accessoryContractResult.data||null;
   const accessoryContractRate=accessoryContractItem&&Number.isFinite(Number(accessoryContractItem.unit_price))?eur(accessoryContractItem.unit_price)+"/"+(accessoryContractItem.unit==="metër"?"m":esc(accessoryContractItem.unit))+" · poz. "+esc(accessoryContractItem.item_code):"Përfshihet në çmimin e kabllos ajrore";
@@ -1074,8 +1074,8 @@ async function renderFinanceManagement(){
    const projectInterventionUnknown=projectExpenseItems.filter(x=>x.unit_price_snapshot===null||x.unit_price_snapshot===undefined||!Number.isFinite(Number(x.unit_price_snapshot))).length;
    const amount=known.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price||0),0)+gpAmount+ledgerAmount+installationAmount+projectInterventionAmount;
    const activeProjectPositions=liveProjectPositions.filter(x=>x.project_id===p.id&&x.is_active!==false);
-   const pricedPlan=activeProjectPositions.filter(x=>liveProjectPositionPrices.has(x.id));
-   const plannedPositionValue=pricedPlan.reduce((sum,x)=>sum+Number(x.planned_quantity||0)*liveProjectPositionPrices.get(x.id),0);
+   const pricedPlan=activeProjectPositions.filter(x=>x.contract_item_id&&liveProjectPositionPrices.has(x.contract_item_id));
+   const plannedPositionValue=pricedPlan.reduce((sum,x)=>sum+Number(x.planned_quantity||0)*liveProjectPositionPrices.get(x.contract_item_id),0);
    const unpricedPlan=activeProjectPositions.length-pricedPlan.length;
    return '<tr><td>'+esc(p.name)+'</td><td>'+ (reps.length+projectInterventions.length+projectExpenseReports.length) +'</td><td>'+ (its.length+projectExpenseItems.length) +'</td><td>'+ (unknown+projectInterventionUnknown) +'</td><td>'+eur(plannedPositionValue)+'</td><td>'+unpricedPlan+'</td><td>'+eur(installationAmount)+'</td><td>'+eur(projectInterventionAmount)+'</td><td>'+eur(amount)+'</td></tr>';
   }).join("");
