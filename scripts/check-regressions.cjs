@@ -180,3 +180,22 @@ assert.match(workerManagementApi, /profile\.role!=="admin"/,
   "worker account administration must remain restricted to an active administrator");
 
 console.log("PASS API authorization regression guards (JWT, active profiles, role separation, intervention ownership, atomic completion).");
+
+const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
+assert.match(closeoutWorker, /evo_historical_work_imports[\s\S]*?evo_historical_work_import_lines/,
+  "automatic project closeout must include posted historical PDF import lines");
+assert.match(closeoutWorker, /evo_billing_entries[\s\S]*?source_module.*installation[\s\S]*?billing_status.*posted/,
+  "automatic project closeout must use posted installation billing snapshots");
+assert.match(closeoutWorker, /const unitKey=unit\(x\.unit\),key=x\.contractItemId\?[\s\S]*?\|\"\+unitKey/,
+  "closeout grouping must preserve unit boundaries when contract positions are shared");
+assert.doesNotMatch(closeoutWorker, /Number\(install42\.unit_price\)\+Number\(install43\.unit_price\)/,
+  "installation closeout must not recompute the old two-position €58.40 amount");
+assert.match(closeoutWorker, /isNonBillableEvidence/,
+  "patch cables must remain visible as non-billable evidence, not financial extras");
+assert.match(closeoutWorker, /included_in_cable_laying/,
+  "kapse/fundore and anchoring accessories must remain included in cable position 32.0");
+assert.match(closeoutWorker, /is_non_billable_evidence/,
+  "closeout snapshots must preserve the non-billable evidence classification");
+
+console.log("PASS project closeout regression guards (historical imports, installation snapshots, unit-safe grouping, accessories and non-billable patch cables).");
+
