@@ -82,6 +82,10 @@ assert.match(refresh, /priorityApi\(\{action:"list"\}\)/,
   "dashboard refresh must fetch the intervention list");
 assert.match(refresh, /cache\.priorityTasks=pd\.tasks\|\|\[\]/,
   "fetched interventions must populate the dashboard cache before render");
+assert.doesNotMatch(app, /Detyrë e re prioritare|Cakto detyrë prioritare/,
+  "the separate priority-task feature and shortcut must not appear in the EVO UI");
+assert.match(app, /<h3>Intervenim i ri<\/h3>/,
+  "the intervention creation workflow must remain available under intervention terminology");
 
 assert.match(dashboardRender, /else if\(page==="finances"\)\{\s*if\(!admin\(\)\)\{go\("dashboard"\);return\}/,
   "workers opening the finance route directly must be redirected to the dashboard");
