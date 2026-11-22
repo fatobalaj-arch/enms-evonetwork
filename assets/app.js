@@ -1300,13 +1300,8 @@ async function renderGponPage(){
  if(gponManualRefresh)gponManualRefresh.onclick=async()=>{gponManualRefresh.disabled=true;gponManualRefresh.textContent="Duke rifreskuar…";try{await renderGponPage();}finally{const current=$("gponManualRefresh");if(current){current.disabled=false;current.textContent="↻ Rifresko";}}};
  try{
   const data=await gponApi({action:"list"}),reports=data.reports||[],positions=data.positions||[];
-  let projectPriceRows=[];
-  if(admin()&&positions.length){
-   const priceResult=await db.from("project_position_prices").select("*").in("project_position_id",positions.map(p=>p.id));
-   if(priceResult.error)throw priceResult.error;
-   projectPriceRows=priceResult.data||[];
-  }
-  const gponPriceMap=new Map(projectPriceRows.map(p=>[p.project_position_id,Number(p.unit_price)]));
+  // GPON approved price snapshots remain immutable; never fall back to legacy project prices.
+  const gponPriceMap=new Map();
   const gponItemPrice=item=>{
    const saved=item.approved_unit_price??item.unit_price;
    if(saved!==null&&saved!==undefined&&saved!=="")return Number(saved);
@@ -1818,9 +1813,11 @@ async function reviewProjectTextReport(id,status){
   const {data:report,error:re}=await db.from("evo_project_text_reports").select("*").eq("id",id).single();if(re)throw re;
   if(status==="approved"){
    const norm=x=>String(x||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim();
-   const {data:positions,error:pe}=await db.from("project_positions").select("id,name,category,unit,is_active").eq("project_id",report.project_id).eq("is_active",true);if(pe)throw pe;
-   const {data:prices,error:pr}=await db.from("project_position_prices").select("project_position_id,unit_price").in("project_position_id",(positions||[]).map(p=>p.id));if(pr)throw pr;
-   const priceMap=new Map((prices||[]).filter(p=>Number(p.unit_price)>0).map(p=>[p.project_position_id,Number(p.unit_price)]));
+   const {data:positions,error:pe}=await db.from("project_positions").select("id,name,category,unit,is_active,contract_item_id").eq("project_id",report.project_id).eq("is_active",true);if(pe)throw pe;
+   const projectContractId=cache.projects.find(p=>p.id===report.project_id)?.contract_id;
+   const {data:contractItems,error:contractPriceError}=projectContractId?await db.from("evo_contract_items").select("id,unit_price").eq("contract_id",projectContractId):{data:[],error:null};if(contractPriceError)throw contractPriceError;
+   const contractPriceById=new Map((contractItems||[]).map(item=>[item.id,Number(item.unit_price)]));
+   const priceMap=new Map((positions||[]).filter(p=>p.contract_item_id&&contractPriceById.has(p.contract_item_id)).map(p=>[p.id,contractPriceById.get(p.contract_item_id)]));
    const pieces=String(report.description||"").split(/[,;\\n]+|\\s+dhe\\s+/i).map(x=>x.trim()).filter(Boolean),parsed=[];
    for(const part of pieces){
     const m=part.match(/(\\d+(?:[.,]\\d+)?)\\s*(?:m(?:etra)?|metra|km|cope|copa|copë|cope|fije|f|njësi|njesi)\\b/i)||part.match(/(\\d+(?:[.,]\\d+)?)\\s+([a-zëç]+)/i);
@@ -1927,13 +1924,11 @@ async function renderProjectTextReports(projectId,root){
 async function editProjectPosition(id){
  if(!admin())return;
  const {data,error}=await db.from('project_positions').select('*').eq('id',id).single();if(error){alert(error.message);return}
- const {data:oldPrice,error:priceReadError}=await db.from('project_position_prices').select('*').eq('project_position_id',id).maybeSingle();if(priceReadError){alert(priceReadError.message);return}
- const n=prompt('Përshkrimi',data.name);if(n===null)return;const q=prompt('Sasia e planifikuar',data.planned_quantity??'');if(q===null)return;const v=prompt('Çmimi për njësi (€) – lëre bosh nëse tarifa nuk është miratuar',oldPrice?.unit_price??'');if(v===null)return;
- const name=n.trim(),qty=q.trim()===''?null:Number(q),priceText=v.trim(),price=priceText===''?null:Number(priceText);
- if(name.length<2||(qty!==null&&(!Number.isFinite(qty)||qty<0))||(price!==null&&(!Number.isFinite(price)||price<=0))){alert('Të dhënat nuk janë të vlefshme. Sasia nuk mund të jetë negative dhe çmimi duhet të jetë më i madh se zero.');return}
- const pe=price===null?await db.from('project_position_prices').delete().eq('project_position_id',id):await db.from('project_position_prices').upsert({project_position_id:id,unit_price:price,updated_by:session.user.id});if(pe.error){alert(pe.error.message);return}
+ const n=prompt('Përshkrimi',data.name);if(n===null)return;const q=prompt('Sasia e planifikuar',data.planned_quantity??'');if(q===null)return;
+ const name=n.trim(),qty=q.trim()===''?null:Number(q);
+ if(name.length<2||(qty!==null&&(!Number.isFinite(qty)||qty<0))){alert('Të dhënat nuk janë të vlefshme. Sasia nuk mund të jetë negative. Çmimi merret vetëm nga kontrata bazë.');return}
  const {error:ue}=await db.from('project_positions').update({name,planned_quantity:qty}).eq('id',id);
- if(ue){if(oldPrice)await db.from('project_position_prices').upsert({project_position_id:id,unit_price:oldPrice.unit_price,price_basis:oldPrice.price_basis,updated_by:oldPrice.updated_by});else await db.from('project_position_prices').delete().eq('project_position_id',id);alert(ue.message);return}
+ if(ue){alert(ue.message);return}
  await openProjectWork(data.project_id)
 }
 async function deactivateProjectPosition(id){if(!admin()||!confirm("Hiqe nga pozicionet aktive? Historiku ruhet."))return;const {data,error}=await db.from("project_positions").update({is_active:false}).eq("id",id).select("project_id").single();if(error){alert(error.message);return}await openProjectWork(data.project_id)}
@@ -1946,9 +1941,10 @@ async function exportProjectCollation(projectId){
    const [a,b]=await Promise.all([db.from("project_positions").select("*").eq("project_id",projectId).order("sort_order"),db.from("project_work_entries").select("*").eq("project_id",projectId).order("work_date")]);
    if(a.error)throw a.error;if(b.error)throw b.error;
    const ps=a.data||[],es=b.data||[];
-   const q=ps.length?await db.from("project_position_prices").select("*").in("project_position_id",ps.map(x=>x.id)):{data:[],error:null};
-   if(q.error)throw q.error;
-   const pm=new Map((q.data||[]).map(x=>[x.project_position_id,Number(x.unit_price)]));
+   const contractItems=p.contract_id?await db.from("evo_contract_items").select("id,unit_price").eq("contract_id",p.contract_id):{data:[],error:null};
+   if(contractItems.error)throw contractItems.error;
+   const contractPriceById=new Map((contractItems.data||[]).map(x=>[x.id,Number(x.unit_price)]));
+   const pm=new Map(ps.filter(x=>x.contract_item_id&&contractPriceById.has(x.contract_item_id)).map(x=>[x.id,contractPriceById.get(x.contract_item_id)]));
    const totals=new Map();es.forEach(e=>totals.set(e.project_position_id,(totals.get(e.project_position_id)||0)+Number(e.quantity)));const missingPricePositions=ps.filter(x=>x.is_active!==false&&!pm.has(x.id)).length;
    const XLSX=await installImportScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js","XLSX");
    const wb=XLSX.utils.book_new();
