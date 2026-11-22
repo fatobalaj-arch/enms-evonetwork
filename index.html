@@ -531,6 +531,53 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;back
  #app #topTitle{flex:1 1 100%;padding-left:42px}
 }
 
+
+/* EVO 05 — refined mobile-first brand header; presentation only, no workflow changes. */
+.top{background:linear-gradient(112deg,rgba(10,10,13,.98) 0%,rgba(38,5,10,.98) 52%,rgba(8,8,11,.98) 100%);border-bottom:1px solid rgba(239,34,52,.72);box-shadow:0 8px 26px rgba(0,0,0,.24);backdrop-filter:blur(16px)}
+.top-brand b::after{content:" 05";color:#ff3346;font-weight:900;letter-spacing:-.04em;text-shadow:0 0 14px rgba(255,35,55,.24)}
+.top-brand .logo{background:linear-gradient(145deg,#26262b,#09090c);border:1px solid rgba(255,255,255,.24);box-shadow:0 4px 14px rgba(0,0,0,.34)}
+.top-brand .brand-mark{filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+.top #topTitle{color:#fff;font-weight:800;letter-spacing:-.025em}
+.top #rolepill{background:rgba(226,28,43,.16);border:1px solid rgba(255,75,91,.34);color:#fff}
+.top #topUser{color:#f4f4f6}
+.top #enablePushBtn{background:rgba(15,16,20,.88);border:1px solid rgba(255,255,255,.18);border-radius:999px}
+.mobilemenu{background:linear-gradient(145deg,#1a1b20,#08090c);border:1px solid rgba(255,58,75,.7);box-shadow:0 3px 12px rgba(0,0,0,.24)}
+@media(max-width:850px){
+ .top{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:9px;padding:10px 14px 12px;min-height:112px;border-bottom:2px solid #e21c2b;background:linear-gradient(115deg,#10090c 0%,#360910 48%,#08090d 100%)}
+ .top>.row:first-child{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;flex:1 1 auto}
+ .top>.row:last-child{display:flex;align-items:center;justify-content:flex-start;gap:9px;width:100%;flex:1 1 auto}
+ .top .mobilemenu{order:0;flex:0 0 42px;width:42px;height:42px;border-radius:13px}
+ .top-brand{order:3;margin-left:auto;display:flex;align-items:center;gap:8px;padding:0;flex:0 0 auto}
+ .top-brand .logo{width:43px;height:43px;border-radius:12px}
+ .top-brand b{font-size:clamp(14px,4vw,17px);font-weight:900;letter-spacing:-.045em}
+ .top-brand b::after{font-size:1.12em}
+ .top-brand small{display:block;font-size:7px;letter-spacing:2.8px;color:#c5c5ca;margin-top:2px}
+ .top #topTitle{order:2;margin:0 0 0 2px;max-width:44vw;font-size:clamp(13px,3.7vw,16px);line-height:1.18;text-align:left}
+ .top #topUser{display:inline!important;font-size:13px;font-weight:750;color:#fff;max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .top #rolepill{display:inline-block!important;font-size:10px;padding:6px 10px;border-radius:999px}
+ .top .evo-top-signature{display:none}
+ .top #enablePushBtn{margin-left:auto;font-size:11px!important;padding:8px 11px!important;white-space:nowrap;border-radius:999px}
+}
+@media(max-width:520px){
+ .top{min-height:110px;padding:9px 12px 11px;gap:8px}
+ .top>.row:first-child{gap:7px}
+ .top-brand{gap:7px}
+ .top-brand .logo{width:40px;height:40px}
+ .top-brand b{font-size:14px}
+ .top-brand small{font-size:6px;letter-spacing:2.4px}
+ .top #topTitle{font-size:13px;max-width:39vw}
+ .top>.row:last-child{gap:7px}
+ .top #topUser{font-size:12px;max-width:34vw}
+ .top #enablePushBtn{font-size:10px!important;padding:8px 9px!important}
+}
+@media(max-width:360px){
+ .top{padding-left:9px;padding-right:9px}
+ .top-brand .logo{width:36px;height:36px}
+ .top-brand b{font-size:12px}
+ .top #topTitle{max-width:35vw;font-size:12px}
+ .top #enablePushBtn{font-size:9px!important}
+}
+
 </style></head><body>
 <div id="auth" class="auth"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><h1>Hyr në EVO</h1><p class="muted">Menaxhimi i projekteve dhe raporteve të punës.</p><div id="authmsg" role="status" aria-live="polite"></div><form id="loginform" autocomplete="on"><div class="field"><label for="email">Emaili ose emri dhe mbiemri</label><input id="email" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="p.sh. fatobalaj@gmail.com"></div><div class="field"><label for="password">Fjalëkalimi</label><input id="password" name="password" type="password" required autocomplete="current-password"></div><button id="loginSubmit" class="primary login-submit" type="submit" style="width:100%">Hyr në sistem <span aria-hidden="true">→</span></button></form><p class="loginhint">Hyr me emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p><button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button><form id="signupform" class="hidden"><div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div><div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div><button class="primary" style="width:100%">Krijo llogarinë</button><button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button></form></div></div>
 <div id="app" class="app hidden"><aside id="sidebar" class="side"><div class="brand"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><div class="navlabel">PUNA</div><nav class="nav" id="nav"><button data-page="dashboard" class="active"><i class="navicon">▦</i><span>Paneli kryesor</span></button><button data-page="reports"><i class="navicon">▤</i><span>Raporti ditor</span></button><button data-page="priorities"><i class="navicon">!</i><span>Projektet – Intervenimet</span></button><button data-page="installations"><i class="navicon">⌂</i><span>Instalimet</span></button><button data-page="projects"><i class="navicon">⌂</i><span>Projektet</span></button><button id="positionsNav" data-page="positions"><i class="navicon">▣</i><span>Katalogu i pozicioneve</span></button><div id="adminnav"><div class="navlabel">ADMINISTRIMI</div><button data-page="workers"><i class="navicon">♙</i><span>Punëtorët</span></button><button data-page="finances"><i class="navicon">€</i><span>Raportet Financiare</span></button><button data-page="materials"><i class="navicon">▤</i><span>Materialet / Depoja</span></button></div></nav><section class="theme-switcher"><div class="navlabel">PERSONALIZIMI</div><button type="button" id="themeToggle" class="theme-toggle" aria-expanded="false"><span class="theme-toggle-icon">◐</span><span>Ndrysho themes</span><span class="theme-chevron">⌄</span></button><div id="themeChoices" class="theme-choices hidden"><button type="button" class="theme-option" data-theme-choice="midnight"><span class="theme-swatch midnight-swatch"></span><span><b>EVO Fiber</b><small>Blu e thellë · cyan · e kuqe</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="light"><span class="theme-swatch light-swatch"></span><span><b>EVO Light</b><small>Variantë e ndritshme me ngjyrat EVO</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="classic"><span class="theme-swatch classic-swatch"></span><span><b>EVO Classic</b><small>E kuqe dhe e zezë</small></span><span class="theme-check"></span></button></div></section><div class="sidefoot"><div id="who" class="small muted"></div><button type="button" id="changePasswordNav" style="width:100%;margin-top:12px" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button><button id="logout" style="width:100%;margin-top:8px">Dil nga llogaria</button></div></aside><main class="main"><header class="top"><div class="row"><button class="mobilemenu" id="menuBtn">☰</button><div class="brand top-brand"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><b id="topTitle">Paneli kryesor</b></div><div class="row"><span id="rolepill" class="pill"></span><span id="topUser" class="small muted"></span><span class="evo-top-signature">by: fatos balaj</span><button id="enablePushBtn" type="button" class="hidden" style="padding:8px 10px" onclick="enablePushNotifications()">🔔 Aktivizo njoftimet</button></div></header><section class="content" id="view"></section></main></div>
