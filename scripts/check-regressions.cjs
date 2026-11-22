@@ -217,4 +217,18 @@ assert.match(closeoutMigration, /REVOKE ALL ON FUNCTION public.evo_closeout_mark
 
 console.log("PASS closeout migration regression guards (source invalidation, review blockers, readiness gate, restricted trigger functions).");
 
-
+const defaultContractMigration = read("supabase/migrations/20261122192845_evo_contract_default_future_projects_only_20261122.sql");
+const defaultContractSetup = read("supabase/migrations/20261118203000_evo_global_default_contract.sql");
+assert.match(defaultContractSetup, /before insert on public\.projects[\s\S]*?evo_apply_default_contract_to_project/,
+  "new projects must automatically inherit the configured global default contract");
+assert.match(app, /async function loadDefaultContractSettings\(\)/,
+  "administrators must have a visible EVO control for the default contract");
+assert.match(app, /db\.rpc\("evo_set_default_contract"/,
+  "the EVO contract selector must persist the selected default through the protected RPC");
+assert.match(app, /Projektet ekzistuese e ruajnë kontratën me të cilën janë krijuar/,
+  "the project UI must explain that existing projects keep their assigned contract");
+assert.doesNotMatch(defaultContractMigration, /update public\.projects/i,
+  "changing the global default must not rewrite existing project contracts");
+assert.match(defaultContractMigration, /applies_to','new_projects_only'/,
+  "the contract-default RPC must explicitly report that it applies only to future projects");
+console.log("PASS global contract-default regression guards (new-project auto-link, admin selector, immutable existing project contracts).");
