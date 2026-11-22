@@ -55,21 +55,31 @@ assert.match(fdbApproval, /i\.contract_item_id is null/i,
 
 console.log("PASS intervention archive regression guards (daily separation, source linkage, totals, admin-only pricing, idempotency, FDB tariff).");
 
-const installationBilling = read("supabase/migrations/20261120124000_combine_installation_positions_42_43_tariff_3950.sql");
-assert.match(installationBilling, /unit_price\s*=\s*39\.50/i,
-  "combined installation contract position must be priced at €39.50");
-assert.match(installationBilling, /'42\.0\+43\.0'/,
-  "billing must emit one combined 42.0 + 43.0 line per installation");
-assert.match(installationBilling, /quantity,\s*unit_price_snapshot[\s\S]*?1,\s*39\.50/i,
-  "one completed installation must be billed once at €39.50");
-assert.ok(installationBilling.includes("source_line_key in ('42.0','43.0')"),
-  "both previous contract line keys must be recognized for historical voiding");
-assert.ok(installationBilling.includes("set billing_status = 'void'"),
-  "old two-line installation postings must be voided and retained for audit");
+const installationBilling = read("supabase/migrations/20261122203000_restore_two_line_installation_billing.sql");
+assert.match(installationBilling, /item_code = '42\.0'[\s\S]*?unit = 'konsumator'/,
+  "completed installations must resolve position 42.0 from the project's assigned contract");
+assert.match(installationBilling, /item_code = '43\.0'[\s\S]*?unit = 'konsumator'/,
+  "completed installations must resolve position 43.0 from the project's assigned contract");
+assert.match(installationBilling, /'42\.0', v_project_id, v_contract_id[\s\S]*?v_item42\.unit_price/,
+  "one completed installation must post the contract-native position 42.0 at its own contract price");
+assert.match(installationBilling, /'43\.0', v_project_id, v_contract_id[\s\S]*?v_item43\.unit_price/,
+  "one completed installation must post the contract-native position 43.0 at its own contract price");
+assert.match(installationBilling, /source_line_key[\s\S]*?do update set[\s\S]*?unit_price_snapshot = excluded\.unit_price_snapshot/,
+  "re-completion must restore each voided line idempotently using its own contract price");
+assert.match(installationBilling, /old\.status = 'completed' and new\.status <> 'completed'[\s\S]*?billing_status = 'void'/,
+  "reopening an installation must void both posted contract lines without deleting history");
+assert.match(installationBilling, /after insert or update of status on public\.evo_installations/,
+  "installation completion must trigger automatic two-position billing");
 assert.match(installationBilling, /where i\.status = 'completed'[\s\S]*?on conflict \(source_module, source_record_id, source_line_key\)/,
-  "completed installations must be backfilled idempotently as one combined line");
+  "already-completed installations must be restored idempotently with both separate contract lines");
+assert.doesNotMatch(installationBilling, /39\.50|42\.0\+43\.0|Instalim i plotë i klientit/,
+  "the retired combined €39.50 tariff must not be reintroduced");
+assert.match(app, /contractItemCodes:x\.item_code\?\[x\.item_code\]:\[\]/,
+  "project closeout must retain each installation contract position as its own line");
+assert.doesNotMatch(app, /contractItemCodes:\["42\.0","43\.0"\],isComposite:true/,
+  "project closeout must not represent the two installation positions as one composite line");
 
-console.log("PASS installation tariff regression guards (positions 42.0 + 43.0 combined, €39.50 once per installation, old lines voided, idempotent backfill).");
+console.log("PASS installation billing regression guards (one installation, separate contract positions 42.0 and 43.0, live contract prices, idempotent history, no composite tariff).");
 
 
 
