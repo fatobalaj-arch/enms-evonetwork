@@ -98,7 +98,7 @@ $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dat
 async function go(p,fromPop=false){
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja"};
+ const names={dashboard:"Paneli kryesor",tasks:"Detyrat",profile:"Profili",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja"};
  $("topTitle").textContent=names[p]||p;
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -1685,7 +1685,7 @@ function directorPremiumSummaryHtml(){
 }
 
 function workerBottomNavHtml(){
- const items=[["dashboard","⌂","Kryesore"],["priorities","☷","Detyrat"],["priorities","⚒","Intervenimet"],["reports","▤","Raportet"],["installations","▱","Instalimet"],["profile","♙","Profili"]];
+ const items=[["dashboard","⌂","Kryesore"],["tasks","☷","Detyrat"],["priorities","⚒","Intervenimet"],["reports","▤","Raportet"],["installations","▱","Instalimet"],["profile","♙","Profili"]];
  return '<nav class="worker-bottom-nav" aria-label="Navigimi i punëtorit">'+items.map(([p,icon,label],i)=>'<button type="button" class="'+((page===p&&(i!==2||page==="priorities"))?"active":"")+'" onclick="go(\''+p+'\')"><span class="worker-nav-icon">'+icon+'</span><span>'+label+'</span></button>').join("")+'</nav>';
 }
 function workerDashboardInterventionsHtml(){
@@ -1736,7 +1736,11 @@ async function render(){
   // No background dashboard refresh: data changes only when the user requests a refresh
   // or performs an action that explicitly reloads the relevant section.
   if(dashboardRefreshTimer){clearInterval(dashboardRefreshTimer);dashboardRefreshTimer=null;}
- }else if(page==="priorities"){
+ }else if(page==="profile"){
+  document.body.classList.add("evo-worker-reference");
+  v.innerHTML='<div class="worker-reference-dashboard worker-profile-view"><header class="worker-reference-header"><button type="button" class="worker-menu-button" onclick="go(\'dashboard\')">‹</button><div class="worker-reference-brand"><img src="/evo-icon-v2.svg?v=2" alt="Shqiponja EVO"><div><b><span>Evo</span>Network</b></div></div><div class="worker-reference-mark"><b>EVO</b><span>♙ Punëtori</span></div></header><section class="worker-profile-card"><div class="worker-avatar">♟</div><h2>'+esc(profile?.full_name||"Punëtor")+'</h2><p>'+esc(profile?.email||"")+'</p><button type="button" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button><button type="button" class="worker-logout" onclick="document.getElementById(\'logout\').click()">Dil nga llogaria</button></section>'+workerBottomNavHtml()+'</div>';
+ }else if(page==="tasks"||page==="priorities"){
+  document.body.classList.remove("evo-worker-reference");
   renderPriorityTasks();
  }else if(page==="installations"){
   renderInstallations();
