@@ -1065,7 +1065,7 @@ async function renderFinanceManagement(){
   interventionExpensePositions=expenseResult.positions||[];
  }catch(expenseLoadError){console.error("[EVO intervention finance reports]",expenseLoadError)}
  const finance=fr.data||[],payments=pr.data||[],expenses=er.data||[],payroll=wr.data||[],interventionFinance=ir.data||[],interventionItems=iir.data||[];
- const gponReports=gponReportsResult.data||[],gponItems=gponItemsResult.data||[],projectEntries=projectEntriesResult.data||[],workReportBilling=(billingResult.data||[]).filter(x=>x.source_module==="work_report"),installationBilling=(billingResult.data||[]).filter(x=>x.source_module==="installation");
+ const gponReports=gponReportsResult.data||[],gponItems=gponItemsResult.data||[],projectEntries=projectEntriesResult.data||[],interventionReportIds=new Set((cache.reports||[]).filter(r=>!!r.source_intervention_task_id).map(r=>r.id)),workReportBilling=(billingResult.data||[]).filter(x=>x.source_module==="work_report"&&!interventionReportIds.has(x.source_record_id)),installationBilling=(billingResult.data||[]).filter(x=>x.source_module==="installation");
  const pname=id=>cache.projects.find(p=>p.id===id)?.name||"Projekt";
  const workerName=id=>cache.profiles.find(p=>p.id===id)?.full_name||cache.profiles.find(p=>p.id===id)?.email||"Punëtor";
  const activeProjects=cache.projects.filter(p=>p.status==="active");
