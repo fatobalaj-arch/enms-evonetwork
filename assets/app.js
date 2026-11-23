@@ -1687,7 +1687,7 @@ function directorPremiumSummaryHtml(){
 }
 
 function evoReferenceHeaderHtml(role){
- return '<header class="worker-reference-header"><button type="button" class="worker-menu-button" aria-label="Hap menynë" onclick="document.getElementById(\\'sidebar\\').classList.toggle(\\'open\\')">☰</button><div class="worker-reference-brand"><div><b><span>Evo</span>Network</b></div></div><div class="worker-reference-mark"><b>EVO</b><span>♙ '+esc(role)+'</span></div></header>';
+ return '<header class="worker-reference-header"><button type="button" class="worker-menu-button" aria-label="Hap menynë" onclick="document.getElementById(\'sidebar\').classList.toggle(\'open\')">☰</button><div class="worker-reference-brand"><div><b><span>Evo</span>Network</b></div></div><div class="worker-reference-mark"><b>EVO</b><span>♙ '+esc(role)+'</span></div></header>';
 }
 function workerBottomNavHtml(){
  const items=[["dashboard","⌂","Kryesore"],["tasks","☷","Detyrat"],["priorities","⚒","Intervenimet"],["reports","▤","Raportet"],["installations","▱","Instalimet"],["profile","♙","Profili"]];
@@ -1735,7 +1735,7 @@ async function render(){
    document.body.classList.remove("evo-worker-reference");
    document.body.classList.add("evo-admin-reference");
    v.innerHTML='<div class="evo-admin-reference-dashboard">'+evoReferenceHeaderHtml("Administrator")+'<div class="evo-admin-reference-content">'+
-    shell("Paneli kryesor","Përmbledhja qendrore e kompanisë, projekteve, intervenimeve dhe raporteve.",'<button type="button" onclick="refresh().then(()=>go(\\'dashboard\\'))">↻ Rifresko</button>')+
+    shell("Paneli kryesor","Përmbledhja qendrore e kompanisë, projekteve, intervenimeve dhe raporteve.",'<button type="button" onclick="refresh().then(()=>go(\'dashboard\'))">↻ Rifresko</button>')+
     directorPremiumSummaryHtml()+dashboardProjectsHtml()+dashboardInterventionsHtml()+'</div></div>';
   }
   // No background dashboard refresh: data changes only when the user requests a refresh
