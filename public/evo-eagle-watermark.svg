@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 760" role="img" aria-label="Shqiponja dykrenare EvoNetwork">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 760" role="img" aria-label="Shqiponja dykrenare EvoNetwork" opacity="0.20">
 <defs>
  <linearGradient id="red" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff3038"/><stop offset=".48" stop-color="#c90018"/><stop offset="1" stop-color="#57000b"/></linearGradient>
  <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a90018"/><stop offset="1" stop-color="#09070b"/></linearGradient>
