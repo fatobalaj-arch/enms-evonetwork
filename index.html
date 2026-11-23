@@ -549,16 +549,210 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;back
 @media(max-width:1100px){#app .evo-intervention-card-list{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:650px){#app .evo-intervention-board{max-height:calc(100dvh - 220px);padding:10px!important}#app .evo-intervention-card-list{grid-template-columns:minmax(0,1fr)!important}#app .evo-intervention-section>[style*="display:flex"]{padding:5px 3px 0!important}}
 
-/* One authoritative Albanian flag + black eagle watermark across every theme.
-   Disable legacy decorative layers to prevent overlapping/competing eagles. */
-body::after{background-image:none!important;opacity:0!important}
-.app::before{display:none!important}
-#evo-eagle-watermark{display:none!important}
-</style></head><body><style id="evo-flag-watermark-style">
-#evo-flag-watermark{position:fixed;inset:0;z-index:1;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 600'%3E%3Crect width='900' height='600' fill='%23d71920'/%3E%3Cg fill='%23050508'%3E%3Cpath d='M450 160 C410 125 370 108 330 112 C290 115 245 92 205 62 C222 112 250 153 290 180 C235 172 177 145 120 105 C145 170 205 220 278 238 C220 245 160 235 95 208 C145 275 215 310 300 312 C265 345 225 365 175 372 C245 405 315 400 365 372 L420 320 L435 390 L405 450 L450 425 L495 450 L465 390 L480 320 L535 372 C585 400 655 405 725 372 C675 365 635 345 600 312 C685 310 755 275 805 208 C740 235 680 245 622 238 C695 220 755 170 780 105 C723 145 665 172 610 180 C650 153 678 112 695 62 C655 92 610 115 570 112 C530 108 490 125 450 160 Z M420 180 C390 145 360 132 330 140 C345 168 370 188 400 200 L420 230 Z M480 180 C510 145 540 132 570 140 C555 168 530 188 500 200 L480 230 Z M418 210 C400 230 390 255 395 282 L430 300 L450 280 L470 300 L505 282 C510 255 500 230 482 210 L450 230 Z M405 245 C380 225 350 220 325 230 C345 255 375 270 405 270 Z M495 245 C520 225 550 220 575 230 C555 255 525 270 495 270 Z'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center 52%;background-size:min(76vw,760px) auto;opacity:.13;filter:saturate(.9)}
-@media(max-width:850px){#evo-flag-watermark{background-size:min(92vw,560px) auto;background-position:center 48%;opacity:.10}}
-</style>
-<div id="evo-flag-watermark" aria-hidden="true"></div>
-<div id="auth" class="auth"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><h1>Hyr në EVO</h1><p class="muted">Menaxhimi i projekteve dhe raporteve të punës.</p><div id="authmsg" role="status" aria-live="polite"></div><form id="loginform" autocomplete="on"><div class="field"><label for="email">Emaili ose emri dhe mbiemri</label><input id="email" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="p.sh. fatobalaj@gmail.com"></div><div class="field"><label for="password">Fjalëkalimi</label><input id="password" name="password" type="password" required autocomplete="current-password"></div><button id="loginSubmit" class="primary login-submit" type="submit" style="width:100%">Hyr në sistem <span aria-hidden="true">→</span></button></form><p class="loginhint">Hyr me emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p><button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button><form id="signupform" class="hidden"><div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div><div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div><button class="primary" style="width:100%">Krijo llogarinë</button><button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button></form></div></div>
-<div id="app" class="app hidden"><aside id="sidebar" class="side"><div class="brand"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><div class="navlabel">PUNA</div><nav class="nav" id="nav"><button data-page="reports"><i class="navicon">▤</i><span>Raporti ditor</span></button><button data-page="priorities"><i class="navicon">!</i><span>Projektet – Intervenimet</span></button><button data-page="installations"><i class="navicon">⌂</i><span>Instalimet</span></button><button data-page="projects"><i class="navicon">⌂</i><span>Projektet</span></button><button id="positionsNav" data-page="positions"><i class="navicon">▣</i><span>Katalogu i pozicioneve</span></button><div id="adminnav"><div class="navlabel">ADMINISTRIMI</div><button data-page="workers"><i class="navicon">♙</i><span>Punëtorët</span></button><button data-page="finances"><i class="navicon">€</i><span>Raportet Financiare</span></button><button data-page="materials"><i class="navicon">▤</i><span>Materialet / Depoja</span></button></div></nav><section class="theme-switcher"><div class="navlabel">PERSONALIZIMI</div><button type="button" id="themeToggle" class="theme-toggle" aria-expanded="false"><span class="theme-toggle-icon">◐</span><span>Ndrysho themes</span><span class="theme-chevron">⌄</span></button><div id="themeChoices" class="theme-choices hidden"><button type="button" class="theme-option" data-theme-choice="midnight"><span class="theme-swatch midnight-swatch"></span><span><b>EVO Fiber</b><small>Blu e thellë · cyan · e kuqe</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="light"><span class="theme-swatch light-swatch"></span><span><b>EVO Light</b><small>Variantë e ndritshme me ngjyrat EVO</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="classic"><span class="theme-swatch classic-swatch"></span><span><b>EVO Classic</b><small>E kuqe dhe e zezë</small></span><span class="theme-check"></span></button></div></section><div class="sidefoot"><div id="who" class="small muted"></div><button type="button" id="changePasswordNav" style="width:100%;margin-top:12px" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button><button id="logout" style="width:100%;margin-top:8px">Dil nga llogaria</button></div></aside><main class="main"><header class="top"><div class="row"><button class="mobilemenu" id="menuBtn">☰</button><div class="brand top-brand"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><b id="topTitle">Paneli kryesor</b></div><div class="row"><span id="rolepill" class="pill"></span><span id="topUser" class="small muted"></span><button id="evoContractShortcut" type="button" class="hidden" onclick="openEvoContractSettings()" style="padding:8px 11px">⚙ Kontratat &amp; Çmimet</button><span class="evo-top-signature">by: fatos balaj</span><button id="enablePushBtn" type="button" class="hidden" style="padding:8px 10px" onclick="enablePushNotifications()">🔔 Aktivizo njoftimet</button></div></header><section class="content" id="view"></section></main></div>
-<script src="/assets/app.js?v=48"></script></body></html>
+/* One approved Albanian eagle watermark, shared across every EVO screen and theme.
+   Keep it behind all content; remove competing legacy eagle / cable / text layers. */
+body::before{
+ content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+ background:
+  radial-gradient(ellipse at 50% 54%,rgba(10,24,48,.08),rgba(2,8,20,.24) 72%),
+  url("/public/evo-eagle-watermark.svg?v=4") center 57% / min(78vw,430px) auto no-repeat;
+ opacity:1;
+}
+body::after,.app::before,#evo-eagle-watermark,#evo-flag-watermark{display:none!important;background-image:none!important;content:none!important}
+#app{position:relative;isolation:isolate;background:transparent}
+#app>.side,#app>.main{position:relative;z-index:1}
+#app .content{background:transparent}
+@media(max-width:850px){
+ body::before{background-position:center 58%;background-size:min(82vw,365px) auto}
+}
+
+/* EVO watermark — persistent in every authenticated view and across scroll. */
+#app{
+ position:relative!important;
+ isolation:isolate!important;
+ overflow:clip!important;
+ background:transparent!important;
+}
+#app::before{
+ content:""!important;
+ display:block!important;
+ position:absolute!important;
+ inset:0!important;
+ z-index:0!important;
+ pointer-events:none!important;
+ background-image:url("/public/evo-eagle-watermark.svg?v=6")!important;
+ background-repeat:no-repeat!important;
+ background-position:center 52%!important;
+ background-size:min(70vw,390px) auto!important;
+ opacity:.22!important;
+}
+#app>.side,#app>.main{
+ position:relative!important;
+ z-index:1!important;
+}
+#app>.main{background:transparent!important}
+#app .content,#app #view{background:transparent!important}
+#auth{
+ position:relative!important;
+ isolation:isolate!important;
+}
+#auth::before{
+ content:""!important;
+ display:block!important;
+ position:absolute!important;
+ inset:0!important;
+ z-index:0!important;
+ pointer-events:none!important;
+ background:url("/public/evo-eagle-watermark.svg?v=6") center 54% / min(58vw,340px) auto no-repeat!important;
+ opacity:.20!important;
+}
+#auth>.authbox{position:relative!important;z-index:1!important}
+@media(max-width:850px){
+ #app::before{
+  background-position:center 54%!important;
+  background-size:min(72vw,350px) auto!important;
+  opacity:.22!important;
+ }
+ #auth::before{background-size:min(58vw,310px) auto!important}
+}
+
+
+/* EVO eagle visibility correction: readable watermark through translucent panels. */
+#app::before{
+ background-size:min(88vw,520px) auto!important;
+ background-position:center 50%!important;
+ opacity:.40!important;
+}
+#app .card,
+#app .authbox,
+#app .notice,
+#app .tablewrap{
+ background:rgba(4,12,29,.72)!important;
+ -webkit-backdrop-filter:blur(7px)!important;
+ backdrop-filter:blur(7px)!important;
+}
+html[data-evo-theme="midnight"] #app .card,
+html[data-evo-theme="midnight"] #app .authbox{
+ background:linear-gradient(145deg,rgba(5,26,57,.74),rgba(2,12,32,.76))!important;
+}
+@media(max-width:850px){
+ #app::before{
+  background-size:min(94vw,460px) auto!important;
+  background-position:center 52%!important;
+  opacity:.40!important;
+ }
+ #app .card,#app .authbox,#app .notice,#app .tablewrap{
+  background:rgba(4,12,29,.72)!important;
+ }
+}
+
+
+/* EVO compact heraldic watermark — one fixed emblem across every screen. */
+body::before{
+ content:""!important;
+ display:block!important;
+ position:fixed!important;
+ inset:0!important;
+ z-index:0!important;
+ pointer-events:none!important;
+ background-image:
+  radial-gradient(circle at calc(100% - 104px) calc(100% - 132px),rgba(170,0,28,.16) 0,rgba(170,0,28,0) 112px),
+  url("/public/evo-eagle-watermark.svg?v=7")!important;
+ background-repeat:no-repeat,no-repeat!important;
+ background-position:right 18px bottom 62px,right 32px bottom 78px!important;
+ background-size:190px 190px,150px auto!important;
+ opacity:.30!important;
+}
+body::after,#app::before,#auth::before,#evo-eagle-watermark,#evo-flag-watermark{
+ display:none!important;
+ content:none!important;
+ background-image:none!important;
+}
+#app,#auth{
+ position:relative!important;
+ z-index:1!important;
+ isolation:isolate!important;
+ background:transparent!important;
+}
+#app{overflow:visible!important}
+#app>.side,#app>.main{position:relative!important;z-index:1!important}
+#app .content,#app #view{background:transparent!important}
+#app .card,#app .authbox,#app .notice,#app .tablewrap{
+ background:rgba(4,12,29,.84)!important;
+}
+@media(max-width:850px){
+ body::before{
+  background-position:right 12px bottom 54px,right 21px bottom 68px!important;
+  background-size:166px 166px,130px auto!important;
+  opacity:.32!important;
+ }
+ #app .card,#app .authbox,#app .notice,#app .tablewrap{
+  background:rgba(4,12,29,.84)!important;
+ }
+}
+
+/* EVO exact-reference dashboard styling */
+body::before{background-image:none!important}body::after{display:none!important}
+#app>.main{min-width:0;background:linear-gradient(180deg,#020817 0%,#031326 54%,#020817 100%)!important}
+#app>.main>.evo-header{position:sticky!important;top:0!important;z-index:20!important;isolation:isolate;min-height:118px;height:auto!important;padding:10px 18px 9px!important;gap:9px!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;background:linear-gradient(105deg,#030710 0%,#17070d 46%,#050b19 100%)!important;border-bottom:2px solid #e21c2b!important;box-shadow:0 7px 22px rgba(0,0,0,.34)}
+#app>.main>.evo-header>.row{position:relative;z-index:2;width:100%;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#app>.main>.evo-header>.row:nth-child(2){min-height:52px;flex-wrap:nowrap}
+#app>.main>.evo-header>.row:nth-child(3){min-height:38px;flex-wrap:nowrap;justify-content:space-between}
+#app .evo-header .top-brand{padding:0;gap:9px}#app .evo-header .top-brand .logo{width:44px;height:44px;border:2px solid #e21c2b;border-radius:12px;background:#07162b;box-shadow:0 0 15px rgba(226,28,43,.2)}#app .evo-header .top-brand b{font-size:16px;color:#f5f7fc}#app .evo-header .top-brand small{font-size:9px;letter-spacing:1.4px}
+#app .evo-header #topTitle{font-size:14px;white-space:nowrap;max-width:30vw;text-align:right;margin-left:auto}
+#app .evo-header .evo-header-emblem{position:absolute;z-index:1;left:50%;top:2px;transform:translateX(-50%);width:82px;height:82px;display:grid;place-items:center;pointer-events:none}
+#app .evo-header .evo-header-emblem:before{content:'';position:absolute;z-index:-1;left:50%;top:28px;transform:translateX(-50%);width:260px;height:42px;background:linear-gradient(90deg,transparent,rgba(177,0,28,.05) 12%,rgba(210,0,31,.72) 50%,rgba(177,0,28,.05) 88%,transparent);clip-path:polygon(0 15%,42% 32%,50% 100%,58% 32%,100% 15%,72% 70%,50% 100%,28% 70%);filter:drop-shadow(0 0 10px rgba(225,0,35,.4))}
+#app .evo-header .evo-header-emblem img{width:72px;height:72px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(235,20,43,.42))}
+#app .evo-header #menuBtn{min-width:42px;min-height:42px;border:1px solid #25638a;background:rgba(7,26,47,.92);border-radius:12px}
+#app .evo-header #rolepill{display:inline-flex!important;margin-right:4px;background:rgba(145,0,25,.65);border:1px solid rgba(226,28,43,.4);color:#fff}#app .evo-header #topUser{font-size:13px;color:#fff!important;font-weight:750}
+#app .evo-header #evoContractShortcut:not(.hidden){display:inline-flex!important;margin-left:auto;background:rgba(9,35,65,.95);border:1px solid #2875a5;border-radius:12px;padding:8px 12px!important;white-space:nowrap}
+#app .evo-header .evo-top-signature{display:none!important}#app .evo-header #enablePushBtn:not(.hidden){display:inline-flex!important;align-items:center;justify-content:center;border-radius:12px;border:1px solid #2875a5;background:rgba(9,35,65,.95);padding:8px 10px!important;white-space:nowrap;font-size:12px}
+#app .evo-header #evoProfileShortcut{width:36px;height:36px;min-width:36px;padding:0;border-radius:50%;border:1px solid #2875a5;background:rgba(9,35,65,.95);font-size:20px}
+#app .content{max-width:1400px;padding:22px 24px 110px!important}
+#app .evo-welcome{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:4px 0 22px}#app .evo-welcome h2{margin:0 0 5px;font-size:clamp(20px,3vw,28px);color:#f6f8fc}#app .evo-welcome p{margin:0;color:#b9c8d8;font-size:14px}
+#app .evo-date{padding:10px 13px;border:1px solid #27658e;border-radius:12px;background:rgba(8,29,52,.82);font-size:12px;white-space:nowrap;color:#e9f2fb}
+#app .evo-status-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:20px}
+#app .evo-status-tile{min-width:0;display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #2b5274;border-radius:15px;background:linear-gradient(135deg,rgba(12,31,54,.96),rgba(4,15,30,.96));box-shadow:0 8px 22px rgba(0,0,0,.2)}
+#app .evo-status-tile>span{width:42px;height:42px;flex:0 0 42px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:rgba(255,255,255,.08)}#app .evo-status-tile small{display:block;color:#e7edf5;font-size:12px;line-height:1.25}#app .evo-status-tile b{display:block;font-size:25px;line-height:1.15;margin-top:4px}
+#app .evo-status-tile.pending{border-color:#ef233c;background:linear-gradient(130deg,rgba(75,10,24,.48),rgba(14,17,33,.94))}#app .evo-status-tile.pending>span{color:#ff5265;background:rgba(239,35,60,.22)}
+#app .evo-status-tile.progress{border-color:#f0a500;background:linear-gradient(130deg,rgba(69,49,7,.42),rgba(14,17,33,.94))}#app .evo-status-tile.progress>span{color:#ffc329;background:rgba(240,165,0,.2)}
+#app .evo-status-tile.completed{border-color:#00bd67;background:linear-gradient(130deg,rgba(0,82,51,.42),rgba(14,17,33,.94))}#app .evo-status-tile.completed>span{color:#38e99a;background:rgba(0,189,103,.2)}#app .evo-status-tile.total>span{color:#d7eaff}
+#app .evo-quick-grid{display:grid;grid-template-columns:1.15fr 1fr 1fr 1.15fr;gap:10px;margin:0 0 22px}
+#app .evo-quick-action{min-width:0;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px 7px;border:1px solid #285b80;border-radius:13px;background:linear-gradient(145deg,rgba(13,37,64,.96),rgba(4,17,34,.96));color:#f6f8fc;text-align:center}#app .evo-quick-action .evo-action-icon{font-size:24px;line-height:1.1}#app .evo-quick-action b{font-size:12px;line-height:1.25}
+#app .evo-quick-action.evo-quick-primary{border:1px solid #ff344a;background:linear-gradient(120deg,#e91c35,#850018);box-shadow:0 0 16px rgba(226,28,43,.2)}
+#app .evo-dashboard-interventions{padding:0;margin-top:2px}#app .evo-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 12px;margin-bottom:12px;border-bottom:1px solid rgba(43,105,145,.45)}#app .evo-section-heading h2{font-size:22px;margin:0;padding-left:12px;border-left:4px solid #e21c2b}#app .evo-section-heading select{width:auto;max-width:48%;min-width:135px;padding:8px 10px;font-size:12px;background:#071a30;border-color:#2a638e}
+#app .evo-dashboard-task-list{display:grid;grid-template-columns:1fr;gap:10px}#app .evo-dash-task{position:relative;width:100%;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left;padding:14px 15px;border:1px solid #2b6289;border-left:5px solid var(--task-tone);border-radius:14px;background:linear-gradient(110deg,rgba(12,35,60,.97),rgba(3,15,31,.98));color:#f4f7fc}#app .evo-dash-task[hidden]{display:none!important}
+#app .evo-dash-task-title{font-size:15px;font-weight:800;line-height:1.35;padding-right:110px}#app .evo-dash-task-meta{display:flex;flex-wrap:wrap;gap:7px 16px;color:#c4d2e1;font-size:12px}#app .evo-dash-task-status{position:absolute;right:12px;top:12px;border:1px solid var(--task-tone);border-radius:999px;padding:5px 9px;color:var(--task-tone);font-size:11px;white-space:nowrap}
+#app .evo-dashboard-empty{padding:28px 12px;text-align:center;color:#b8c7d8}#app .evo-see-all{display:block;width:100%;margin-top:12px;border-color:#28618b;background:#0b2540}#app .evo-bottom-nav{display:none}
+@media(max-width:850px){#app>.main>.evo-header{min-height:112px;padding:8px 12px 8px!important;gap:7px!important}#app>.main>.evo-header>.row:nth-child(2){min-height:48px;flex-wrap:nowrap!important}#app>.main>.evo-header>.row:nth-child(3){min-height:36px;flex-wrap:nowrap!important}#app .evo-header .top-brand .logo{width:40px;height:40px}#app .evo-header .top-brand b{font-size:14px}#app .evo-header .top-brand small{font-size:8px}#app .evo-header .evo-header-emblem{width:66px;height:66px;top:0}#app .evo-header .evo-header-emblem img{width:60px;height:60px}#app .evo-header .evo-header-emblem:before{width:205px;height:32px;top:23px}#app .evo-header #topTitle{font-size:12px;max-width:22vw}#app .evo-header #rolepill{font-size:10px;padding:4px 7px}#app .evo-header #topUser{font-size:12px}#app .evo-header #evoContractShortcut{font-size:11px;padding:7px 8px!important}#app .evo-header #enablePushBtn{font-size:10px;padding:7px 8px!important}#app .evo-header #evoProfileShortcut{width:32px;height:32px;min-width:32px}#app .content{padding:16px 13px 105px!important}#app .evo-welcome{align-items:flex-start;flex-direction:column;margin:2px 0 16px}#app .evo-date{align-self:flex-end;font-size:11px;padding:7px 9px}#app .evo-status-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}#app .evo-status-tile{padding:9px;gap:8px}#app .evo-status-tile>span{width:36px;height:36px;flex-basis:36px;font-size:19px}#app .evo-status-tile b{font-size:22px}#app .evo-status-tile small{font-size:11px}#app .evo-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:18px}#app .evo-quick-action{min-height:65px}#app .evo-section-heading h2{font-size:20px}#app .evo-dash-task-title{font-size:14px;padding-right:0}#app .evo-dash-task-status{position:static;align-self:flex-start}#app .evo-dash-task-meta{font-size:11px}#app .evo-bottom-nav{position:fixed;z-index:50;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;padding:7px 6px calc(7px + env(safe-area-inset-bottom));border-top:1px solid #28618b;background:rgba(2,9,20,.97);backdrop-filter:blur(14px);box-shadow:0 -8px 24px rgba(0,0,0,.32)}#app .evo-bottom-nav button{min-width:0;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 2px;border:1px solid transparent;border-radius:10px;background:transparent;color:#cbd8e6}#app .evo-bottom-nav button span{font-size:20px;line-height:1}#app .evo-bottom-nav button b{font-size:9px;line-height:1.15;white-space:nowrap}#app .evo-bottom-nav button.active{border-color:#b61a31;background:linear-gradient(145deg,rgba(179,0,32,.56),rgba(47,6,18,.82));color:#fff;box-shadow:inset 0 0 14px rgba(226,28,43,.14)}#app>.main{padding-bottom:74px}}
+@media(max-width:390px){#app .evo-header .evo-header-emblem{width:55px;height:55px}#app .evo-header .evo-header-emblem img{width:51px;height:51px}#app .evo-header .top-brand b{font-size:12px}#app .evo-header .top-brand small{font-size:7px}#app .evo-header #topTitle{max-width:19vw;font-size:11px}#app .evo-header #evoContractShortcut{max-width:58vw;overflow:hidden;text-overflow:ellipsis}#app .evo-header #enablePushBtn{max-width:44vw;overflow:hidden;text-overflow:ellipsis}}
+@media(min-width:851px){#app .evo-bottom-nav{display:none!important}#app .content{padding-bottom:36px!important}}
+
+/* EVO mobile header fit: role, contract, push and profile controls */
+@media(max-width:850px){
+ #app>.main>.evo-header>.row:nth-child(3){
+  display:grid!important;
+  grid-template-columns:auto auto minmax(0,1fr) 32px;
+  grid-template-areas:"role user contract profile" "push push push push";
+  align-items:center;column-gap:7px;row-gap:7px;
+ }
+ #app .evo-header #rolepill{grid-area:role;margin:0;white-space:nowrap}
+ #app .evo-header #topUser{grid-area:user;white-space:nowrap}
+ #app .evo-header #evoContractShortcut:not(.hidden){grid-area:contract;margin:0;justify-self:end;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+ #app .evo-header #enablePushBtn:not(.hidden){grid-area:push;justify-self:end;max-width:100%}
+ #app .evo-header #evoProfileShortcut{grid-area:profile;justify-self:end}
+}
+
+</style><!-- EVO eagle watermark preview rebuild -->
+<!-- EVO explicit project-root output rebuild -->
+</head><body>
+<div id="auth" class="auth" style="display:grid;visibility:visible;opacity:1;position:relative;z-index:9999;min-height:100vh;background:#020b20"><div class="authbox" style="display:block;visibility:visible;opacity:1;position:relative;z-index:10000;margin:auto"><div class="brand" style="padding:0 0 20px"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><h1>Hyr në EVO</h1><p class="muted">Menaxhimi i projekteve dhe raporteve të punës.</p><div id="authmsg" role="status" aria-live="polite"></div><form id="loginform" autocomplete="on" onsubmit="return false"><div class="field"><label for="email">Emaili ose emri dhe mbiemri</label><input id="email" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="p.sh. fatobalaj@gmail.com"></div><div class="field"><label for="password">Fjalëkalimi</label><input id="password" name="password" type="password" required autocomplete="current-password"></div><button id="loginSubmit" class="primary login-submit" type="submit" style="width:100%">Hyr në sistem <span aria-hidden="true">→</span></button></form><p class="loginhint">Hyr me emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p><button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button><form id="signupform" class="hidden"><div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div><div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div><button class="primary" style="width:100%">Krijo llogarinë</button><button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button></form></div></div>
+<div id="app" class="app hidden"><aside id="sidebar" class="side"><div class="brand"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><div class="navlabel">PUNA</div><nav class="nav" id="nav"><button data-page="reports"><i class="navicon">▤</i><span>Raporti ditor</span></button><button data-page="priorities"><i class="navicon">!</i><span>Projektet – Intervenimet</span></button><button data-page="installations"><i class="navicon">⌂</i><span>Instalimet</span></button><button data-page="projects"><i class="navicon">⌂</i><span>Projektet</span></button><button id="positionsNav" data-page="positions"><i class="navicon">▣</i><span>Katalogu i pozicioneve</span></button><div id="adminnav"><div class="navlabel">ADMINISTRIMI</div><button data-page="workers"><i class="navicon">♙</i><span>Punëtorët</span></button><button data-page="finances"><i class="navicon">€</i><span>Raportet Financiare</span></button><button data-page="materials"><i class="navicon">▤</i><span>Materialet / Depoja</span></button></div></nav><section class="theme-switcher"><div class="navlabel">PERSONALIZIMI</div><button type="button" id="themeToggle" class="theme-toggle" aria-expanded="false"><span class="theme-toggle-icon">◐</span><span>Ndrysho themes</span><span class="theme-chevron">⌄</span></button><div id="themeChoices" class="theme-choices hidden"><button type="button" class="theme-option" data-theme-choice="midnight"><span class="theme-swatch midnight-swatch"></span><span><b>EVO Fiber</b><small>Blu e thellë · cyan · e kuqe</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="light"><span class="theme-swatch light-swatch"></span><span><b>EVO Light</b><small>Variantë e ndritshme me ngjyrat EVO</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="classic"><span class="theme-swatch classic-swatch"></span><span><b>EVO Classic</b><small>E kuqe dhe e zezë</small></span><span class="theme-check"></span></button></div></section><div class="sidefoot"><div id="who" class="small muted"></div><button type="button" id="changePasswordNav" style="width:100%;margin-top:12px" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button><button id="logout" style="width:100%;margin-top:8px">Dil nga llogaria</button></div></aside><main class="main"><header class="top evo-header"><div class="evo-header-emblem" aria-hidden="true"><img src="/public/evo-eagle-watermark.svg?v=8" alt=""></div><div class="row"><button class="mobilemenu" id="menuBtn">☰</button><div class="brand top-brand"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><b id="topTitle">Paneli kryesor</b></div><div class="row"><span id="rolepill" class="pill"></span><span id="topUser" class="small muted"></span><button id="evoContractShortcut" type="button" class="hidden" onclick="openEvoContractSettings()" style="padding:8px 11px">⚙ Kontratat &amp; Çmimet</button><span class="evo-top-signature">by: fatos balaj</span><button id="enablePushBtn" type="button" class="hidden" style="padding:8px 10px" onclick="enablePushNotifications()">🔔 Aktivizo njoftimet</button><button id="evoProfileShortcut" type="button" aria-label="Hap menunë e profilit" onclick="document.getElementById(&quot;sidebar&quot;).classList.toggle(&quot;open&quot;)">♙</button></div></header><section class="content" id="view"></section><nav id="evoBottomNav" class="evo-bottom-nav" aria-label="Navigimi kryesor">
+<button type="button" data-page="dashboard" class="active" onclick="go('dashboard')"><span>⌂</span><b>Paneli</b></button>
+<button type="button" data-page="priorities" onclick="go('priorities')"><span>⚒</span><b>Intervenimet</b></button>
+<button type="button" data-page="installations" onclick="go('installations')"><span>▱</span><b>Instalimet</b></button>
+<button type="button" data-page="reports" onclick="go('reports')"><span>▤</span><b>Raportet</b></button>
+<button type="button" data-page="projects" onclick="go('projects')"><span>▱</span><b>Projektet</b></button>
+<button type="button" data-more="true" onclick="document.getElementById('sidebar').classList.toggle('open')"><span>▦</span><b>Më shumë</b></button>
+</nav></main></div>
+<script src="/assets/app.js?v=53"></script></body></html>

@@ -85,9 +85,9 @@ const msg=(s,type="success")=>'<div class="notice '+(type==="error"?"error":"suc
 function authMessage(s,err=false){$("authmsg").innerHTML=s?msg(s,err?"error":"success"):""}
 $("showSignup").onclick=()=>{$("loginform").classList.add("hidden");$("showSignup").classList.add("hidden");$("signupform").classList.remove("hidden")};
 $("backLogin").onclick=()=>{$("signupform").classList.add("hidden");$("loginform").classList.remove("hidden");$("showSignup").classList.remove("hidden");authMessage("")};
-$("loginform").onsubmit=async e=>{e.preventDefault();const btn=$("loginform").querySelector("button[type=submit],button:not([type])");const identity=$("email").value.trim();const password=$("password").value;authMessage("Po kontaktoj shërbimin e hyrjes…");if(btn){btn.disabled=true;btn.textContent="Duke verifikuar..."}try{const loginController=new AbortController(),loginTimeout=setTimeout(()=>loginController.abort(),25000);let response;try{response=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Cache-Control":"no-cache"},cache:"no-store",signal:loginController.signal,body:JSON.stringify({action:"login",identity,password})})}catch(networkError){if(networkError?.name==="AbortError")throw new Error("Serveri i hyrjes nuk u përgjigj brenda 25 sekondave. Kontrollo internetin dhe provo përsëri.");throw new Error("Nuk u lidhëm me serverin e hyrjes. Kontrollo internetin dhe provo përsëri.")}finally{clearTimeout(loginTimeout)}let result={};try{result=await response.json()}catch(_){}if(!response.ok||!result.session)throw new Error(result.error||("Hyrja dështoi (HTTP "+response.status+")."));const {data:sessionData,error}=await db.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});if(error)throw new Error("Sesioni nuk u aktivizua: "+error.message);if(!sessionData?.session)throw new Error("Supabase nuk ktheu sesion aktiv pas hyrjes.");await start(sessionData.session);if(!profile){const existingMessage=$("authmsg").textContent.trim();if(!existingMessage)authMessage("Hyrja u verifikua, por profili nuk u hap. Rifresko faqen dhe provo përsëri.",true);}}catch(err){authMessage(err.message||"Hyrja dështoi. Provo përsëri.",true);$("email").value=identity;$("password").value=password}finally{if(btn){btn.disabled=false;btn.textContent="Hyr në sistem"}}};
-// Mobile touch fallback: route an explicit button tap through the form submit handler.
-$("loginSubmit").addEventListener("click",e=>{e.preventDefault();const form=$("loginform"),box=$("authmsg");if(!form||typeof form.onsubmit!=="function"||!window.supabase){authMessage("Hyrja ende nuk është inicializuar. Prit pak sekonda dhe rifresko faqen nëse vazhdon.",true);return}if(!form.reportValidity())return;if(!$("loginSubmit").disabled)form.requestSubmit()});
+$("loginform").onsubmit=async e=>{e.preventDefault();const btn=$("loginSubmit");const identity=$("email").value.trim();const password=$("password").value;authMessage("Po kontaktoj shërbimin e hyrjes…");if(btn){btn.disabled=true;btn.textContent="Duke verifikuar..."}try{const loginController=new AbortController(),loginTimeout=setTimeout(()=>loginController.abort(),25000);let response;try{response=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Cache-Control":"no-cache"},cache:"no-store",signal:loginController.signal,body:JSON.stringify({action:"login",identity,password})})}catch(networkError){if(networkError?.name==="AbortError")throw new Error("Serveri i hyrjes nuk u përgjigj brenda 25 sekondave. Kontrollo internetin dhe provo përsëri.");throw new Error("Nuk u lidhëm me serverin e hyrjes. Kontrollo internetin dhe provo përsëri.")}finally{clearTimeout(loginTimeout)}let result={};try{result=await response.json()}catch(_){}if(!response.ok||!result.session)throw new Error(result.error||("Hyrja dështoi (HTTP "+response.status+")."));const {data:sessionData,error}=await db.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});if(error)throw new Error("Sesioni nuk u aktivizua: "+error.message);if(!sessionData?.session)throw new Error("Supabase nuk ktheu sesion aktiv pas hyrjes.");await start(sessionData.session);if(!profile){const existingMessage=$("authmsg").textContent.trim();if(!existingMessage)authMessage("Hyrja u verifikua, por profili nuk u hap. Rifresko faqen dhe provo përsëri.",true);}}catch(err){authMessage(err.message||"Hyrja dështoi. Provo përsëri.",true);$("email").value=identity;$("password").value=password}finally{if(btn){btn.disabled=false;btn.textContent="Hyr në sistem"}}};
+// The login button calls window.evoLoginNow directly from the HTML control.
+window.__evoLoginReady=true;
 $("signupform").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signUp({email:$("newemail").value.trim().toLowerCase(),password:$("newpass").value});if(error)authMessage(error.message,true);else authMessage("Regjistrimi u krye. Nëse kërkohet, konfirmo emailin dhe pastaj hyr në sistem.")};
 $("logout").onclick=()=>db.auth.signOut();
 $("menuBtn").onclick=()=>{const open=$("sidebar").classList.toggle("open");$("app").classList.toggle("menu-open",open);if(open){$("sidebar").scrollTop=0;document.body.style.overflow="hidden"}else{document.body.style.overflow=""}};$("app").addEventListener("click",e=>{if(e.target===$("app")&&$("app").classList.contains("menu-open")){$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow=""}});
@@ -96,9 +96,10 @@ $("themeToggle").onclick=()=>{const panel=$("themeChoices"),opening=panel.classL
 document.querySelectorAll("[data-theme-choice]").forEach(b=>b.addEventListener("click",()=>applyEvoTheme(b.dataset.themeChoice)));
 $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dataset.page)};
 async function go(p,fromPop=false){
- if(p==="dashboard")p="priorities";
+ 
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
+ const bottomNav=$("evoBottomNav");if(bottomNav)bottomNav.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja"};
  $("topTitle").textContent=names[p]||p;
  try{await render()}catch(error){
@@ -1670,14 +1671,53 @@ function dashboardProjectsHtml(){
  '<p class="small muted" style="margin:12px 0 0">Kjo përmbledhje nuk është bilanci i kontratës. TVSH-ja, pagesat e pranuara, shpenzimet operative dhe pagat nuk përfshihen.</p></section>';
 }
 
-async function render(){
+async function evoReferenceDashboardHtml(){
+ const tasks=[...(cache.priorityTasks||[])];
+ const stage=task=>!task.is_active?2:(task.claimed_by?1:0);
+ tasks.sort((a,b)=>stage(a)-stage(b)||String(b.due_date||"").localeCompare(String(a.due_date||"")));
+ const pending=tasks.filter(t=>stage(t)===0).length;
+ const progress=tasks.filter(t=>stage(t)===1).length;
+ const completed=tasks.filter(t=>stage(t)===2).length;
+ const dateLabel=new Intl.DateTimeFormat("sq-AL",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date());
+ const greeting=admin()?"Drejtor":(profile?.full_name||"Punëtor");
+ const actionOne=admin()
+  ?'<button type="button" class="evo-quick-action evo-quick-primary" onclick="showPriorityTaskForm()"><span class="evo-action-icon">＋</span><b>Cakto intervenim</b></button>'
+  :'<button type="button" class="evo-quick-action evo-quick-primary" onclick="go(&quot;reports&quot;)"><span class="evo-action-icon">＋</span><b>Raporti ditor</b></button>';
+ const actionFour=admin()
+  ?'<button type="button" class="evo-quick-action" onclick="openEvoContractSettings()"><span class="evo-action-icon">▤</span><b>Kontratat &amp; Çmimet</b></button>'
+  :'<button type="button" class="evo-quick-action" onclick="go(&quot;projects&quot;)"><span class="evo-action-icon">▱</span><b>Projektet</b></button>';
+ const cards=tasks.slice(0,4).map((task,index)=>{
+  const s=stage(task),color=s===0?"#ef233c":s===1?"#f5a900":"#00c96b";
+  const label=s===0?"Në pritje":s===1?"Në proces":"Të përfunduar";
+  const person=task.claimed_by?(cache.priorityWorkers||[]).find(x=>x.id===task.claimed_by):null;
+  return '<button type="button" class="evo-dash-task" data-stage="'+s+'" onclick="go(&quot;priorities&quot;)">'
+   +'<span class="evo-dash-task-title">'+(index+1)+'. '+esc(task.title)+'</span>'
+   +'<span class="evo-dash-task-meta"><span>⌖ '+esc(task.location||"Lokacion pa shënuar")+'</span><span>▦ '+esc(task.due_date||"—")+'</span><span>♙ '+(person?esc(person.full_name||"Punëtor"):"Pa përgjegjës")+'</span></span>'
+   +'<span class="evo-dash-task-status" style="--task-tone:'+color+'">'+label+'</span></button>';
+ }).join("");
+ return '<section class="evo-welcome"><div><h2>Mirësevini, '+esc(greeting)+'</h2><p>Paneli i menaxhimit të EVO Network</p></div><div class="evo-date">▦ '+esc(dateLabel)+'</div></section>'
+  +'<section class="evo-status-grid" aria-label="Përmbledhja e intervenimeve">'
+  +'<div class="evo-status-tile pending"><span>⚒</span><div><small>Në pritje</small><b>'+pending+'</b></div></div>'
+  +'<div class="evo-status-tile progress"><span>⚙</span><div><small>Në proces</small><b>'+progress+'</b></div></div>'
+  +'<div class="evo-status-tile completed"><span>✓</span><div><small>Të përfunduara</small><b>'+completed+'</b></div></div>'
+  +'<div class="evo-status-tile total"><span>▱</span><div><small>Totali</small><b>'+tasks.length+'</b></div></div>'
+  +'</section>'
+  +(admin()?'<div id="priorityTaskForm"></div>':"")
+  +'<section class="evo-quick-grid">'+actionOne
+  +'<button type="button" class="evo-quick-action" onclick="go(&quot;installations&quot;)"><span class="evo-action-icon">⌁</span><b>Instalimet</b></button>'
+  +'<button type="button" class="evo-quick-action" onclick="go(&quot;reports&quot;)"><span class="evo-action-icon">▤</span><b>Raportet</b></button>'
+  +actionFour+'</section>'
+  +(cache.priorityError?msg(cache.priorityError,"error"):"")
+  +'<section class="evo-dashboard-interventions"><div class="evo-section-heading"><h2>Intervenimet</h2><select id="evoDashFilter" aria-label="Filtro intervenimet"><option value="all">Të gjitha statuset</option><option value="0">Në pritje</option><option value="1">Në proces</option><option value="2">Të përfunduara</option></select></div>'
+  +(cards?'<div class="evo-dashboard-task-list">'+cards+'</div>':'<div class="evo-dashboard-empty">Nuk ka intervenime të regjistruara.</div>')
+  +(tasks.length>4?'<button type="button" class="evo-see-all" onclick="go(&quot;priorities&quot;)">Shiko të gjitha intervenimet ('+tasks.length+')</button>':"")
+  +'</section>';
+}
+function render(){
  if(!profile)return;const v=$("view");
  if(page==="dashboard"){
-  v.innerHTML=shell("Paneli kryesor",admin()?"Përmbledhja qendrore e projekteve dhe intervenimeve.":"Intervenimet dhe gjendja e tyre.",admin()?'<button id="evoResetReportsBtn" class="danger" onclick="resetWorkReports()">Mbyll muajin & Reset punimet</button>':"")+
-   dashboardProjectsHtml()+dashboardInterventionsHtml();
-  // No background dashboard refresh: data changes only when the user requests a refresh
-  // or performs an action that explicitly reloads the relevant section.
-  if(dashboardRefreshTimer){clearInterval(dashboardRefreshTimer);dashboardRefreshTimer=null;}
+  v.innerHTML=evoReferenceDashboardHtml();
+  const dashFilter=$("evoDashFilter");if(dashFilter)dashFilter.addEventListener("change",()=>{const value=dashFilter.value;v.querySelectorAll(".evo-dash-task").forEach(card=>{card.hidden=value!=="all"&&card.dataset.stage!==value;});});
  }else if(page==="priorities"){
   renderPriorityTasks();
  }else if(page==="installations"){
