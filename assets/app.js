@@ -872,7 +872,7 @@ async function renderProjectKolaudim(root,eur){
   const projectId=projectSelect.value,project=cache.projects.find(p=>p.id===projectId);
   const projectIds=[projectId];
   try{
-   const [wr,wi,wbe,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,cs,hi]=await Promise.all([
+   const [wr,wi,wbe,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,cs,hi,priorityTasks]=await Promise.all([
     db.from("work_reports").select("*").in("project_id",projectIds).eq("status","approved"),
     db.from("evo_admin_work_report_items").select("*"),
     db.from("evo_billing_entries").select("source_record_id,source_line_key,contract_item_id,item_code,description_snapshot,unit_snapshot,quantity,unit_price_snapshot").eq("project_id",projectId).eq("source_module","work_report").eq("billing_status","posted"),
@@ -886,27 +886,40 @@ async function renderProjectKolaudim(root,eur){
     db.from("project_positions").select("id,name,unit,code,qualification_position_id,contract_item_id").in("project_id",projectIds),
     db.from("evo_project_closeout_mappings").select("*").eq("project_id",projectId),
     db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle(),
-    db.from("evo_historical_work_imports").select("id").eq("project_id",projectId).eq("import_status","posted")
+    db.from("evo_historical_work_imports").select("id").eq("project_id",projectId).eq("import_status","posted"),
+    db.from("evo_priority_tasks").select("id").eq("project_id",projectId)
    ]);
-   const err=[wr,wi,wbe,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,cs,hi].find(x=>x.error);if(err)throw err.error;
+   const err=[wr,wi,wbe,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,cs,hi,priorityTasks].find(x=>x.error);if(err)throw err.error;
+   const priorityTaskIds=(priorityTasks.data||[]).map(x=>x.id);
+   const interventionReportsResult=priorityTaskIds.length?await db.from("evo_intervention_expense_reports").select("*").in("priority_task_id",priorityTaskIds).eq("status","approved"):{data:[],error:null};
+   if(interventionReportsResult.error)throw interventionReportsResult.error;
+   const interventionReports=interventionReportsResult.data||[];
+   const interventionReportIds=new Set(interventionReports.map(x=>x.id));
+   const interventionReportItemsResult=interventionReportIds.size?await db.from("evo_intervention_expense_report_items").select("*").in("report_id",[...interventionReportIds]):{data:[],error:null};
+   if(interventionReportItemsResult.error)throw interventionReportItemsResult.error;
    const contractId=project?.contract_id||cs.data?.default_contract_id||null;
    const contractItems=(ci.data||[]).filter(x=>!contractId||x.contract_id===contractId);
    const historicalImportIds=(hi.data||[]).map(x=>x.id);
    const historicalResult=historicalImportIds.length?await db.from("evo_historical_work_import_lines").select("id,import_id,description,quantity,unit,contract_item_id,item_code,unit_price,is_billable").in("import_id",historicalImportIds).eq("is_billable",true):{data:[],error:null};
    if(historicalResult.error)throw historicalResult.error;
-   const reports=wr.data||[],reportIds=new Set(reports.map(x=>x.id)),gponReports=gp.data||[],gponIds=new Set(gponReports.map(x=>x.id));
+   const interventionTaskIds=new Set(interventionReports.map(x=>x.priority_task_id));
+   const interventionWorkReportIds=new Set((wr.data||[]).filter(x=>interventionTaskIds.has(x.source_intervention_task_id)).map(x=>x.id));
+   const reports=(wr.data||[]).filter(x=>!x.source_intervention_task_id),reportIds=new Set(reports.map(x=>x.id)),gponReports=gp.data||[],gponIds=new Set(gponReports.map(x=>x.id));
    const gponItems=(gi.data||[]).filter(x=>gponIds.has(x.report_id));
    const projectEntries=pwe.data||[],projectPositionMap=new Map((ppos.data||[]).map(x=>[x.id,x]));
    const linkedSourceIds=new Set([...gponItems.map(x=>x.source_report_item_id),...projectEntries.map(x=>x.source_report_item_id)].filter(Boolean));
    const positions=new Map((wp.data||[]).map(x=>[x.id,x]));
    const source=[];
-   const billedWorkLineIds=new Set((wbe.data||[]).map(x=>x.source_line_key));
-   (wbe.data||[]).forEach(x=>{
+   const billedWorkLineIds=new Set((wbe.data||[]).filter(x=>!interventionWorkReportIds.has(x.source_record_id)).map(x=>x.source_line_key));
+   (wbe.data||[]).filter(x=>!interventionWorkReportIds.has(x.source_record_id)).forEach(x=>{
     source.push({key:"work-billing:"+x.source_line_key,source:"Raportet e punës",name:x.description_snapshot||("Pozicioni kontraktual "+(x.item_code||"")),unit:x.unit_snapshot||"",contractItemId:x.contract_item_id||null,contractItemCode:x.item_code||null,contractItemCodes:x.item_code?[x.item_code]:[],quantity:Number(x.quantity||0),price:x.unit_price_snapshot==null?null:Number(x.unit_price_snapshot),sourceId:x.source_line_key});
    });
    (wi.data||[]).filter(x=>reportIds.has(x.report_id)&&!linkedSourceIds.has(x.id)&&!billedWorkLineIds.has(x.id)).forEach(x=>{
     const p=positions.get(x.position_id),name=p?.name||x.description||"Pozicion pa përshkrim";
     source.push({key:"work:"+x.id,source:"Raportet e punës",name,unit:x.unit||p?.unit||"",contractItemId:x.contract_item_id||null,qualificationPositionId:p?.qualification_position_id||null,quantity:Number(x.quantity||0),price:x.unit_price==null?null:Number(x.unit_price),sourceId:x.id});
+   });
+   (interventionReportItemsResult.data||[]).forEach(x=>{
+    source.push({key:"intervention-expense:"+x.id,source:"Intervenimet e aprovuara",name:x.contract_description_snapshot||x.description||("Pozicioni kontraktual "+(x.contract_item_code_snapshot||"")),unit:x.unit||"",contractItemId:x.contract_item_id||null,contractItemCode:x.contract_item_code_snapshot||null,contractItemCodes:x.contract_item_code_snapshot?[x.contract_item_code_snapshot]:[],quantity:Number(x.quantity||0),price:x.unit_price_snapshot==null?null:Number(x.unit_price_snapshot),sourceId:x.id});
    });
    gponItems.forEach(x=>{
     const pp=projectPositionMap.get(x.position_id);
