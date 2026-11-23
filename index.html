@@ -705,8 +705,8 @@ body::before{background-image:none!important}body::after{display:none!important}
 #app .evo-header .evo-header-emblem img{width:72px;height:72px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(235,20,43,.42))}
 #app .evo-header #menuBtn{min-width:42px;min-height:42px;border:1px solid #25638a;background:rgba(7,26,47,.92);border-radius:12px}
 #app .evo-header #rolepill{display:inline-flex!important;margin-right:4px;background:rgba(145,0,25,.65);border:1px solid rgba(226,28,43,.4);color:#fff}#app .evo-header #topUser{font-size:13px;color:#fff!important;font-weight:750}
-#app .evo-header #evoContractShortcut{display:inline-flex!important;margin-left:auto;background:rgba(9,35,65,.95);border:1px solid #2875a5;border-radius:12px;padding:8px 12px!important;white-space:nowrap}
-#app .evo-header .evo-top-signature{display:none!important}#app .evo-header #enablePushBtn{display:inline-flex!important;align-items:center;justify-content:center;border-radius:12px;border:1px solid #2875a5;background:rgba(9,35,65,.95);padding:8px 10px!important;white-space:nowrap;font-size:12px}
+#app .evo-header #evoContractShortcut:not(.hidden){display:inline-flex!important;margin-left:auto;background:rgba(9,35,65,.95);border:1px solid #2875a5;border-radius:12px;padding:8px 12px!important;white-space:nowrap}
+#app .evo-header .evo-top-signature{display:none!important}#app .evo-header #enablePushBtn:not(.hidden){display:inline-flex!important;align-items:center;justify-content:center;border-radius:12px;border:1px solid #2875a5;background:rgba(9,35,65,.95);padding:8px 10px!important;white-space:nowrap;font-size:12px}
 #app .evo-header #evoProfileShortcut{width:36px;height:36px;min-width:36px;padding:0;border-radius:50%;border:1px solid #2875a5;background:rgba(9,35,65,.95);font-size:20px}
 #app .content{max-width:1400px;padding:22px 24px 110px!important}
 #app .evo-welcome{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:4px 0 22px}#app .evo-welcome h2{margin:0 0 5px;font-size:clamp(20px,3vw,28px);color:#f6f8fc}#app .evo-welcome p{margin:0;color:#b9c8d8;font-size:14px}
@@ -739,4 +739,4 @@ body::before{background-image:none!important}body::after{display:none!important}
 <button type="button" data-page="projects" onclick="go('projects')"><span>▱</span><b>Projektet</b></button>
 <button type="button" data-more="true" onclick="document.getElementById('sidebar').classList.toggle('open')"><span>▦</span><b>Më shumë</b></button>
 </nav></main></div>
-<script src="/assets/app.js?v=49"></script></body></html>
+<script src="/assets/app.js?v=50"></script></body></html>
