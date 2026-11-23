@@ -1680,7 +1680,7 @@ function directorReferenceDashboardHtml(){
  const approved=reports.filter(r=>r.status==="approved");
  const approvedIds=new Set(approved.map(r=>r.id));
  const approvedItems=items.filter(x=>approvedIds.has(x.report_id));
- const approvedValue=approvedItems.reduce((sum,x)=>sum+(Number.isFinite(Number(x.quantity))&&Number.isFinite(Number(x.unit_price))?Number(x.quantity)*Number(x.unit_price):0),0);
+ const approvedValue=approvedItems.reduce((sum,x)=>sum+(Number.isFinite(Number(x.quantity))&&x.unit_price!==null&&x.unit_price!==undefined&&Number.isFinite(Number(x.unit_price))?Number(x.quantity)*Number(x.unit_price):0),0);
  const priced=approvedItems.filter(x=>x.unit_price!==null&&x.unit_price!==undefined&&Number.isFinite(Number(x.unit_price)));
  const todayReports=reports.filter(r=>String(r.report_date||r.created_at||"").slice(0,10)===today);
  const done=tasks.filter(t=>!t.is_active),progress=tasks.filter(t=>t.is_active&&!!t.claimed_by),pending=tasks.filter(t=>t.is_active&&!t.claimed_by);
