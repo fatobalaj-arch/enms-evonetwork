@@ -1739,7 +1739,10 @@ async function render(){
  }else if(page==="profile"){
   document.body.classList.add("evo-worker-reference");
   v.innerHTML='<div class="worker-reference-dashboard worker-profile-view"><header class="worker-reference-header"><button type="button" class="worker-menu-button" onclick="go(\'dashboard\')">‹</button><div class="worker-reference-brand"><img src="/evo-icon-v2.svg?v=2" alt="Shqiponja EVO"><div><b><span>Evo</span>Network</b></div></div><div class="worker-reference-mark"><b>EVO</b><span>♙ Punëtori</span></div></header><section class="worker-profile-card"><div class="worker-avatar">♟</div><h2>'+esc(profile?.full_name||"Punëtor")+'</h2><p>'+esc(profile?.email||"")+'</p><button type="button" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button><button type="button" class="worker-logout" onclick="document.getElementById(\'logout\').click()">Dil nga llogaria</button></section>'+workerBottomNavHtml()+'</div>';
- }else if(page==="tasks"||page==="priorities"){
+ }else if(page==="priorities"){
+  document.body.classList.remove("evo-worker-reference");
+  renderPriorityTasks();
+ }else if(page==="tasks"){
   document.body.classList.remove("evo-worker-reference");
   renderPriorityTasks();
  }else if(page==="installations"){
