@@ -95,6 +95,7 @@ try{applyEvoTheme(localStorage.getItem("evo-theme")||"midnight")}catch(_){applyE
 $("themeToggle").onclick=()=>{const panel=$("themeChoices"),opening=panel.classList.contains("hidden");panel.classList.toggle("hidden");$("themeToggle").setAttribute("aria-expanded",String(opening));};
 document.querySelectorAll("[data-theme-choice]").forEach(b=>b.addEventListener("click",()=>applyEvoTheme(b.dataset.themeChoice)));
 $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dataset.page)};
+const bottomNav=$("evoBottomNav");if(bottomNav&&!bottomNav.dataset.bound){bottomNav.dataset.bound="true";bottomNav.addEventListener("click",event=>{const button=event.target.closest("button[data-bottom-page]");if(!button)return;const target=button.dataset.bottomPage;if(target==="more"){const open=$("sidebar").classList.toggle("open");$("app").classList.toggle("menu-open",open);document.body.style.overflow=open?"hidden":"";return;}go(target);});}
 async function go(p,fromPop=false){
  
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
