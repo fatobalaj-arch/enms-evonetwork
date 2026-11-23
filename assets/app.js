@@ -1717,7 +1717,7 @@ function render(){
  if(page==="dashboard"){
   v.innerHTML=evoReferenceDashboardHtml();
   const dashFilter=$("evoDashFilter");if(dashFilter)dashFilter.addEventListener("change",()=>{const value=dashFilter.value;v.querySelectorAll(".evo-dash-task").forEach(card=>{card.hidden=value!=="all"&&card.dataset.stage!==value;});});
- else if(page==="priorities"){
+ }else if(page==="priorities"){
   renderPriorityTasks();
  }else if(page==="installations"){
   renderInstallations();
