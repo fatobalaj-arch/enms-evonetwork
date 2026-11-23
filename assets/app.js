@@ -1670,6 +1670,20 @@ function dashboardProjectsHtml(){
 }
 
 
+
+function directorPremiumSummaryHtml(){
+ const projects=cache.projects||[],reports=cache.reports||[],workers=(cache.profiles||[]).filter(p=>p.role==="worker"&&p.is_active!==false),tasks=cache.priorityTasks||[];
+ const active=projects.filter(p=>p.status==="active").length;
+ const approved=reports.filter(r=>r.status==="approved").length;
+ const pendingTasks=tasks.filter(t=>t.is_active&&!t.claimed_by).length;
+ const progressTasks=tasks.filter(t=>t.is_active&&t.claimed_by).length;
+ const doneTasks=tasks.filter(t=>!t.is_active).length;
+ const item=(label,value,tone)=>'<div class="premium-kpi"><span class="small muted">'+label+'</span><b>'+value+'</b><i class="'+tone+'"></i></div>';
+ return '<section class="premium-dashboard"><div class="premium-welcome"><div class="small muted">EVONETWORK 05 · KONTROLLI I KOMPANISË</div><h2 style="font-size:clamp(24px,3vw,34px);margin:8px 0 4px;color:#f4f8fc">Paneli i Drejtorit</h2><p class="muted" style="margin:0">Pamje e përgjithshme e projekteve, raporteve dhe ekipeve.</p></div><div class="premium-kpi-grid">'+
+ item("Punëtorë aktivë",workers.length,"cyan")+item("Projekte aktive",active,"cyan")+item("Raporte të aprovuara",approved,"cyan")+item("Intervenime në pritje",pendingTasks,"red")+item("Intervenime në proces",progressTasks,"amber")+item("Intervenime të përfunduara",doneTasks,"green")+
+ '</div></section>';
+}
+
 function workerPremiumDashboardHtml(){
  const myId=profile?.id;
  const tasks=Array.isArray(cache.priorityTasks)?cache.priorityTasks:[];
@@ -1703,7 +1717,7 @@ async function render(){
  if(page==="dashboard"){
   if(admin()){
    v.innerHTML=shell("Paneli i Drejtorit","Përmbledhja qendrore e kompanisë, projekteve, intervenimeve dhe raporteve.",'<button type="button" onclick="refresh().then(()=>go(\'dashboard\'))">↻ Rifresko</button>')+
-    dashboardProjectsHtml()+dashboardInterventionsHtml();
+    directorPremiumSummaryHtml()+dashboardProjectsHtml()+dashboardInterventionsHtml();
   }else{
    v.innerHTML=shell("Paneli i Punëtorit","Detyrat, intervenimet dhe raportet e tua.")+workerPremiumDashboardHtml();
   }
