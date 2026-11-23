@@ -90,7 +90,7 @@ assert.match(dashboardRender, /if\(admin\(\)\)[\s\S]*?workerPremiumDashboardHtml
   "the worker dashboard route must render the approved worker home instead of redirecting to interventions");
 assert.match(app, /workerDashboardInterventionsHtml\(\)[\s\S]*?Në Pritje[\s\S]*?Në Proces[\s\S]*?Të Përfunduara/,
   "the worker dashboard must group intervention cards into the three approved statuses");
-assert.match(app, /worker-bottom-nav[\s\S]*?Kryesore[\s\S]*?Detyrat[\s\S]*?Intervenimet[\s\S]*?Raportet[\s\S]*?Instalimet[\s\S]*?Profili/,
+assert.match(app, /const items=\[\["dashboard","⌂","Kryesore"\],\["tasks","☷","Detyrat"\],\["priorities","⚒","Intervenimet"\],\["reports","▤","Raportet"\],\["installations","▱","Instalimet"\],\["profile","♙","Profili"\]\]/,
   "the worker dashboard must retain the six approved bottom navigation destinations");
 
 const refresh = section(app, "async function refresh(){", "async function interventionExpenseApi");
