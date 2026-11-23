@@ -728,9 +728,7 @@ function renderPriorityTasks(){
  const all=[...(cache.priorityTasks||[])].sort((a,b)=>stageOf(a)-stageOf(b)||String(b.due_date||"").localeCompare(String(a.due_date||"")));
  const visible=all.slice(0,10);
  const counts=[0,1,2].map(stage=>all.filter(task=>stageOf(task)===stage).length);
- const action=adminMode?'<button class="primary" type="button" onclick="showPriorityTaskForm()">+ Cakto intervenim</button>':"";
- v.innerHTML=shell("Intervenimet",adminMode?"Regjistri teknik i intervenimeve dhe riparimeve.":"Regjistri i intervenimeve. Shto koment dhe raporto punën e kryer.",action)
-  +(adminMode?'<div id="priorityTaskForm"></div>':"")
+ v.innerHTML=shell("Intervenimet",adminMode?"Regjistri teknik i intervenimeve dhe riparimeve.":"Regjistri i intervenimeve. Shto koment dhe raporto punën e kryer.")
   +(cache.priorityError?msg(cache.priorityError,"error"):"")
   +'<section class="card evo-priority-page"><div class="evo-priority-stats">'
   +'<div class="evo-priority-stat red"><span>Në pritje</span><b>'+counts[0]+'</b></div>'
