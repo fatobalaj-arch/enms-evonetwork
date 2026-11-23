@@ -1667,7 +1667,7 @@ function renderEvoHomePanel(){
   ?'<button type="button" class="evo-home-action red" data-home-action="create"><span>＋</span><b>Cakto intervenim</b></button><button type="button" class="evo-home-action" data-home-action="installations"><span>⚒</span><b>Instalimet</b></button><button type="button" class="evo-home-action" data-home-action="reports"><span>▤</span><b>Raportet</b></button><button type="button" class="evo-home-action" data-home-action="contracts"><span>▱</span><b>Kontratat &amp; Çmimet</b></button>'
   :'<button type="button" class="evo-home-action red" data-home-action="reports"><span>＋</span><b>Raporti ditor</b></button><button type="button" class="evo-home-action" data-home-action="installations"><span>⚒</span><b>Instalimet</b></button><button type="button" class="evo-home-action" data-home-action="priorities"><span>▤</span><b>Intervenimet</b></button><button type="button" class="evo-home-action" data-home-action="projects"><span>▱</span><b>Projektet</b></button>';
  v.innerHTML='<div class="evo-home-panel">'
-  +'<header class="evo-home-header"><button type="button" class="evo-home-menu" data-home-action="menu" aria-label="Hap menynë">☰</button><div class="evo-home-brand"><img src="/evo-icon-v2.svg?v=2" alt="EVO"><span><b><i>Evo</i>Network</b><small>EVO</small></span></div><div class="evo-home-eagle" aria-hidden="true">🦅</div><button type="button" class="evo-home-icon" data-home-action="notifications" aria-label="Aktivizo njoftimet">🔔</button><button type="button" class="evo-home-icon" data-home-action="account" aria-label="Ndrysho fjalëkalimin">♙</button></header>'
+  +'<header class="evo-home-header"><button type="button" class="evo-home-menu" data-home-action="menu" aria-label="Hap menynë">☰</button><div class="evo-home-brand"><img src="/evo-icon-v2.svg?v=2" alt="EVO"><span><b><i>Evo</i>Network</b><small>EVO</small></span></div><div class="evo-home-eagle" aria-hidden="true"><img src="https://upload.wikimedia.org/wikipedia/commons/b/b7/Albanian_Eagle.svg" alt=""></div><button type="button" class="evo-home-icon" data-home-action="notifications" aria-label="Aktivizo njoftimet">🔔</button><button type="button" class="evo-home-icon" data-home-action="account" aria-label="Ndrysho fjalëkalimin">♙</button></header>'
   +'<section class="evo-home-welcome"><div class="evo-home-person">♙</div><div class="evo-home-welcome-copy"><b>'+esc(welcome)+'</b><small>Paneli i menaxhimit të EVO Network</small></div><div class="evo-home-date">▦　'+esc(dateText)+'</div></section>'
   +(cache.priorityError?msg("Nuk u lexuan intervenimet: "+cache.priorityError,"error"):"")
   +'<section class="evo-home-stats">'
@@ -1677,7 +1677,7 @@ function renderEvoHomePanel(){
   +'<div class="evo-home-stat blue"><span class="evo-home-stat-icon">▱</span><div><small>Totali</small><b>'+ordered.length+'</b></div></div></section>'
   +'<section class="evo-home-actions">'+quick+'</section>'
   +dashboardInterventionsHtml()
-  +'<div class="evo-home-foot">EvoNetwork · Menaxhimi i punës dhe intervenimeve</div></div>';
+  +'<div class="evo-home-foot">EvoNetwork · Menaxhimi i punës dhe intervenimeve<small>Shqiponja: Cradel / Wikimedia Commons · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></small></div></div>';
  if(!v.dataset.evoHomeBound){
   v.dataset.evoHomeBound="true";
   v.addEventListener("click",async event=>{
