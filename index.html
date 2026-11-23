@@ -646,6 +646,51 @@ html[data-evo-theme="midnight"] #app .authbox{
  }
 }
 
+
+/* EVO compact heraldic watermark — one fixed emblem across every screen. */
+body::before{
+ content:""!important;
+ display:block!important;
+ position:fixed!important;
+ inset:0!important;
+ z-index:0!important;
+ pointer-events:none!important;
+ background-image:
+  radial-gradient(circle at calc(100% - 104px) calc(100% - 132px),rgba(170,0,28,.16) 0,rgba(170,0,28,0) 112px),
+  url("/public/evo-eagle-watermark.svg?v=7")!important;
+ background-repeat:no-repeat,no-repeat!important;
+ background-position:right 18px bottom 62px,right 32px bottom 78px!important;
+ background-size:190px 190px,150px auto!important;
+ opacity:.30!important;
+}
+body::after,#app::before,#auth::before,#evo-eagle-watermark,#evo-flag-watermark{
+ display:none!important;
+ content:none!important;
+ background-image:none!important;
+}
+#app,#auth{
+ position:relative!important;
+ z-index:1!important;
+ isolation:isolate!important;
+ background:transparent!important;
+}
+#app{overflow:visible!important}
+#app>.side,#app>.main{position:relative!important;z-index:1!important}
+#app .content,#app #view{background:transparent!important}
+#app .card,#app .authbox,#app .notice,#app .tablewrap{
+ background:rgba(4,12,29,.84)!important;
+}
+@media(max-width:850px){
+ body::before{
+  background-position:right 12px bottom 54px,right 21px bottom 68px!important;
+  background-size:166px 166px,130px auto!important;
+  opacity:.32!important;
+ }
+ #app .card,#app .authbox,#app .notice,#app .tablewrap{
+  background:rgba(4,12,29,.84)!important;
+ }
+}
+
 </style><!-- EVO eagle watermark preview rebuild -->
 <!-- EVO explicit project-root output rebuild -->
 </head><body>
