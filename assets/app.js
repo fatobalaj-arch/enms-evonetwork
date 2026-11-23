@@ -1684,42 +1684,54 @@ function directorPremiumSummaryHtml(){
  '</div></section>';
 }
 
+function workerBottomNavHtml(){
+ const items=[["dashboard","⌂","Kryesore"],["priorities","☷","Detyrat"],["priorities","⚒","Intervenimet"],["reports","▤","Raportet"],["installations","▱","Instalimet"],["profile","♙","Profili"]];
+ return '<nav class="worker-bottom-nav" aria-label="Navigimi i punëtorit">'+items.map(([p,icon,label],i)=>'<button type="button" class="'+((page===p&&(i!==2||page==="priorities"))?"active":"")+'" onclick="go(\''+p+'\')"><span class="worker-nav-icon">'+icon+'</span><span>'+label+'</span></button>').join("")+'</nav>';
+}
+function workerDashboardInterventionsHtml(){
+ const tasks=Array.isArray(cache.priorityTasks)?cache.priorityTasks:[];
+ const pending=tasks.filter(t=>t.is_active!==false&&!t.claimed_by);
+ const progress=tasks.filter(t=>t.is_active!==false&&!!t.claimed_by);
+ const completed=tasks.filter(t=>t.is_active===false);
+ const groups=[["Në Pritje",pending,"pending"],["Në Proces",progress,"progress"],["Të Përfunduara",completed,"done"]];
+ return groups.map(([label,list,tone])=>'<section class="worker-status-group"><div class="worker-status-heading"><span>'+label+'</span><b>'+list.length+'</b></div>'+(list.length?list.slice(0,8).map(t=>'<button type="button" class="worker-intervention-card '+tone+'" onclick="go(\'priorities\')"><span class="worker-intervention-icon">'+(tone==="done"?"✓":"⚒")+'</span><span class="worker-intervention-copy"><b>'+esc(t.title||"Intervenim")+'</b><small>'+esc(t.location||t.description||"Pa lokacion të caktuar")+'</small></span><span class="worker-status-pill">'+(tone==="pending"?"Në Pritje":tone==="progress"?"Në Proces":"E Përfunduar")+'</span><span class="worker-card-chevron">›</span></button>').join(""):'<div class="worker-empty">Nuk ka intervenime në këtë kategori.</div>')+'</section>').join("");
+}
 function workerPremiumDashboardHtml(){
  const myId=profile?.id;
  const tasks=Array.isArray(cache.priorityTasks)?cache.priorityTasks:[];
- const mine=tasks.filter(t=>t.claimed_by===myId&&!t.is_active);
- const assigned=tasks.filter(t=>t.claimed_by===myId&&t.is_active);
- const available=tasks.filter(t=>!t.claimed_by&&t.is_active);
+ const assigned=tasks.filter(t=>t.claimed_by===myId&&t.is_active!==false);
+ const activeInterventions=tasks.filter(t=>t.is_active!==false);
  const installations=Array.isArray(cache.installations)?cache.installations:[];
  const myInstallations=installations.filter(x=>x.claimed_by===myId||x.worker_id===myId||x.assigned_worker_id===myId);
- const pendingInstallations=myInstallations.filter(x=>!["completed","done","E kryer"].includes(String(x.status||"").toLowerCase()));
- const taskCards=[...assigned,...available].slice(0,4).map(t=>{
-  const mineTask=t.claimed_by===myId;
-  return '<article class="premium-task"><div class="row" style="justify-content:space-between;gap:8px"><h3>'+esc(t.title||"Detyrë")+'</h3><span class="premium-status '+(mineTask?"progress":"pending")+'">'+(mineTask?"Në proces":"Në pritje")+'</span></div><p><b>'+esc(t.location||"Lokacion i pacaktuar")+'</b></p><p>'+esc(t.description||"Detajet e detyrës shfaqen te rubrika e intervenimeve.")+'</p><div class="premium-task-actions"><button type="button" '+(mineTask?'onclick="go(\'priorities\')"':'onclick="go(\'priorities\')"')+'> '+(mineTask?"Hap detyrën":"Shiko dhe merr përsipër")+' </button></div></article>';
- }).join("");
- return '<div class="premium-dashboard">'+
-  '<section class="premium-welcome"><div class="small muted">EVONETWORK 05 · HAPËSIRA E PUNËTORIT</div><h2 style="font-size:clamp(24px,3vw,34px);margin:8px 0 4px;color:#f4f8fc">Mirë se erdhe, '+esc(profile?.full_name||"Punëtor")+'</h2><p class="muted" style="margin:0">Detyrat, intervenimet dhe raportet e tua në një vend.</p></section>'+
-  '<section class="premium-quick-grid">'+
-   '<button class="premium-tile" type="button" onclick="go(\'priorities\')"><span class="premium-icon">!</span><span><b>Detyrat e mia</b><small>'+assigned.length+' aktive</small></span></button>'+
-   '<button class="premium-tile" type="button" onclick="go(\'priorities\')"><span class="premium-icon">⌁</span><span><b>Intervenimet</b><small>'+available.length+' në dispozicion</small></span></button>'+
-   '<button class="premium-tile" type="button" onclick="go(\'reports\')"><span class="premium-icon">▤</span><span><b>Raporti ditor</b><small>Regjistro punën</small></span></button>'+
-   '<button class="premium-tile" type="button" onclick="go(\'installations\')"><span class="premium-icon">⌂</span><span><b>Instalimet</b><small>'+pendingInstallations.length+' të tuat aktive</small></span></button>'+
+ const today=new Date().toLocaleDateString("en-CA");
+ const todayReports=(cache.reports||[]).filter(r=>String(r.report_date||r.created_at||"").slice(0,10)===today&&(r.worker_id==null||r.worker_id===myId));
+ const completed=tasks.filter(t=>t.is_active===false);
+ const dateLabel=new Intl.DateTimeFormat("sq-AL",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date());
+ const name=profile?.full_name||"Punëtor";
+ const quick=[["reports","▤","Raport Ditor","red"],["priorities","⚒","Intervenime","dark"],["installations","☷","Instalime","red"],["priorities","♧","Detyrat Prioritare","dark"]];
+ return '<div class="worker-reference-dashboard">'+
+  '<header class="worker-reference-header"><button type="button" class="worker-menu-button" onclick="document.getElementById(\'sidebar\').classList.toggle(\'open\')">☰</button><div class="worker-reference-brand"><img src="/evo-icon-v2.svg?v=2" alt="Shqiponja EVO"><div><b><span>Evo</span>Network</b></div></div><div class="worker-reference-mark"><b>EVO</b><span>♙ Punëtori</span></div></header>'+
+  '<section class="worker-welcome-row"><div class="worker-avatar">♟</div><div class="worker-welcome-copy"><b>Mirë se vjen,</b><strong>'+esc(name)+'</strong></div><div class="worker-date"><span>▦</span><b>'+esc(dateLabel)+'</b></div></section>'+
+  '<section class="worker-stats-grid">'+
+   '<div class="worker-stat"><span>▤</span><b>'+assigned.length+'</b><small>Detyra aktive</small></div>'+
+   '<div class="worker-stat"><span>⚒</span><b>'+activeInterventions.length+'</b><small>Intervenime</small></div>'+
+   '<div class="worker-stat"><span>☑</span><b>'+todayReports.length+'</b><small>Raporte sot</small></div>'+
+   '<div class="worker-stat completed"><span>✓</span><b>'+completed.length+'</b><small>Të përfunduara</small></div>'+
   '</section>'+
-  '<section class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">Detyrat dhe intervenimet</h3><p class="small muted" style="margin:5px 0 0">Detyrat e tua dhe intervenimet që mund t’i marrësh përsipër.</p></div><button type="button" onclick="go(\'priorities\')">Shiko të gjitha</button></div>'+
-   (taskCards?'<div class="premium-task-grid" style="margin-top:14px">'+taskCards+'</div>':'<div class="empty">Nuk ka detyra aktive për momentin.</div>')+
-  '</section>'+
-  '<section class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">Raporti ditor</h3><p class="small muted" style="margin:5px 0 0">Regjistro pozicionet dhe punën e realizuar gjatë ditës.</p></div><button class="primary" type="button" onclick="go(\'reports\')">+ Raport i ri</button></div></section>'+
+  '<section class="worker-quick-grid">'+quick.map(([p,icon,label,tone])=>'<button type="button" class="worker-quick-tile '+tone+'" onclick="go(\''+p+'\')"><span>'+icon+'</span><b>'+label+'</b></button>').join("")+'</section>'+
+  '<section class="worker-interventions-section"><div class="worker-section-title"><b>☷ &nbsp; Intervenimet ('+tasks.length+')</b><i></i></div>'+workerDashboardInterventionsHtml()+'</section>'+
+  workerBottomNavHtml()+
  '</div>';
 }
-
 async function render(){
  if(!profile)return;const v=$("view");
  if(page==="dashboard"){
   if(admin()){
+   document.body.classList.remove("evo-worker-reference");
    v.innerHTML=shell("Paneli i Drejtorit","Përmbledhja qendrore e kompanisë, projekteve, intervenimeve dhe raporteve.",'<button type="button" onclick="refresh().then(()=>go(\'dashboard\'))">↻ Rifresko</button>')+
     directorPremiumSummaryHtml()+dashboardProjectsHtml()+dashboardInterventionsHtml();
   }else{
-   v.innerHTML=shell("Paneli i Punëtorit","Detyrat, intervenimet dhe raportet e tua.")+workerPremiumDashboardHtml();
+   document.body.classList.add("evo-worker-reference");v.innerHTML=workerPremiumDashboardHtml();
   }
   // No background dashboard refresh: data changes only when the user requests a refresh
   // or performs an action that explicitly reloads the relevant section.
