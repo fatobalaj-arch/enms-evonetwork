@@ -1737,6 +1737,10 @@ async function render(){
    v.innerHTML='<div class="evo-admin-reference-dashboard">'+evoReferenceHeaderHtml("Administrator")+'<div class="evo-admin-reference-content">'+
     shell("Paneli kryesor","Përmbledhja qendrore e kompanisë, projekteve, intervenimeve dhe raporteve.",'<button type="button" onclick="refresh().then(()=>go(\'dashboard\'))">↻ Rifresko</button>')+
     directorPremiumSummaryHtml()+dashboardProjectsHtml()+dashboardInterventionsHtml()+'</div></div>';
+  }else{
+   document.body.classList.remove("evo-admin-reference");
+   document.body.classList.add("evo-worker-reference");
+   v.innerHTML=workerPremiumDashboardHtml();
   }
   // No background dashboard refresh: data changes only when the user requests a refresh
   // or performs an action that explicitly reloads the relevant section.
