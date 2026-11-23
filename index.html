@@ -616,6 +616,36 @@ body::after,.app::before,#evo-eagle-watermark,#evo-flag-watermark{display:none!i
  #auth::before{background-size:min(58vw,310px) auto!important}
 }
 
+
+/* EVO eagle visibility correction: readable watermark through translucent panels. */
+#app::before{
+ background-size:min(88vw,520px) auto!important;
+ background-position:center 50%!important;
+ opacity:.40!important;
+}
+#app .card,
+#app .authbox,
+#app .notice,
+#app .tablewrap{
+ background:rgba(4,12,29,.72)!important;
+ -webkit-backdrop-filter:blur(7px)!important;
+ backdrop-filter:blur(7px)!important;
+}
+html[data-evo-theme="midnight"] #app .card,
+html[data-evo-theme="midnight"] #app .authbox{
+ background:linear-gradient(145deg,rgba(5,26,57,.74),rgba(2,12,32,.76))!important;
+}
+@media(max-width:850px){
+ #app::before{
+  background-size:min(94vw,460px) auto!important;
+  background-position:center 52%!important;
+  opacity:.40!important;
+ }
+ #app .card,#app .authbox,#app .notice,#app .tablewrap{
+  background:rgba(4,12,29,.72)!important;
+ }
+}
+
 </style><!-- EVO eagle watermark preview rebuild -->
 <!-- EVO explicit project-root output rebuild -->
 </head><body>
