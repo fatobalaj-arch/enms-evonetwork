@@ -1671,6 +1671,49 @@ function dashboardProjectsHtml(){
 
 
 
+
+function directorReferenceDashboardHtml(){
+ const projects=(cache.projects||[]).filter(p=>p.status==="active");
+ const reports=cache.reports||[],items=cache.items||[],workers=(cache.profiles||[]).filter(p=>p.role==="worker"&&p.is_active!==false);
+ const tasks=cache.priorityTasks||[],updates=cache.priorityUpdates||[];
+ const today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"});
+ const approved=reports.filter(r=>r.status==="approved");
+ const approvedIds=new Set(approved.map(r=>r.id));
+ const approvedItems=items.filter(x=>approvedIds.has(x.report_id));
+ const approvedValue=approvedItems.reduce((sum,x)=>sum+(Number.isFinite(Number(x.quantity))&&Number.isFinite(Number(x.unit_price))?Number(x.quantity)*Number(x.unit_price):0),0);
+ const priced=approvedItems.filter(x=>x.unit_price!==null&&x.unit_price!==undefined&&Number.isFinite(Number(x.unit_price)));
+ const todayReports=reports.filter(r=>String(r.report_date||r.created_at||"").slice(0,10)===today);
+ const done=tasks.filter(t=>!t.is_active),progress=tasks.filter(t=>t.is_active&&!!t.claimed_by),pending=tasks.filter(t=>t.is_active&&!t.claimed_by);
+ const money=n=>Number(n||0).toLocaleString("sq-AL",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
+ const escName=s=>esc(s||"Pa emër");
+ const kpi=(icon,label,value,tone)=>'<article class="evo-ref-kpi '+tone+'"><div class="evo-ref-kpi-icon">'+icon+'</div><div class="evo-ref-kpi-label">'+label+'</div><b>'+value+'</b><i></i></article>';
+ const taskCard=(t)=>'<button type="button" class="evo-ref-task" onclick="go(\'priorities\')"><b>#'+esc(String(t.id||"").slice(-4)||"—")+'</b><span>'+escName(t.location)+'</span><span>'+escName(t.title)+'</span><span>›</span></button>';
+ const taskColumn=(title,arr,tone)=>'<section class="evo-ref-task-column '+tone+'"><header><b>'+title+'</b><strong>'+arr.length+'</strong></header><div class="evo-ref-task-list">'+(arr.slice(0,4).map(taskCard).join("")||'<div class="evo-ref-empty">Nuk ka intervenime</div>')+'</div><button type="button" class="evo-ref-more" onclick="go(\'priorities\')">Shiko të gjitha →</button></section>';
+ const projectTotals=projects.map(p=>{
+  const ids=new Set(approved.filter(r=>r.project_id===p.id).map(r=>r.id));
+  const value=items.filter(x=>ids.has(x.report_id)&&x.unit_price!=null&&Number.isFinite(Number(x.unit_price))).reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price),0);
+  return {name:p.name||"Projekt",value};
+ }).sort((a,b)=>b.value-a.value);
+ const maxValue=Math.max(1,...projectTotals.map(x=>x.value));
+ const projectBars=projectTotals.slice(0,5).map(p=>'<div class="evo-ref-project-row"><b>'+escName(p.name)+'</b><span><i style="width:'+Math.max(2,Math.round(p.value/maxValue*100))+'%"></i></span><strong>'+money(p.value)+'</strong></div>').join("");
+ const reportWorkers=workers.map(w=>({name:w.full_name||w.email||"Punëtor",count:todayReports.filter(r=>r.worker_id===w.id).length})).filter(x=>x.count).sort((a,b)=>b.count-a.count);
+ const submitted=new Set(todayReports.map(r=>r.worker_id));
+ const reportList=reportWorkers.slice(0,5).map(w=>'<div class="evo-ref-worker-row"><span>●</span><b>'+escName(w.name)+'</b><strong>'+w.count+'</strong></div>').join("");
+ const reportsPct=workers.length?Math.round(submitted.size/workers.length*100):0;
+ return '<div class="evo-director-reference">'+
+ '<section class="evo-ref-kpis">'+
+ kpi("♟","Punëtorë aktivë",workers.length,"cyan")+kpi("▱","Projekte aktive",projects.length,"cyan")+kpi("▣","Raporte të aprovuara",approved.length,"cyan")+
+ kpi("◷","Intervenime në pritje",pending.length,"red")+kpi("⚒","Intervenime në proces",progress.length,"amber")+kpi("✓","Intervenime të përfunduara",done.length,"green")+
+ '</section>'+
+ '<section class="evo-ref-interventions"><div class="evo-ref-section-title"><h2>⚒ Intervenimet</h2><button type="button" onclick="go(\'priorities\')">＋ Intervenim i ri</button></div>'+
+ '<div class="evo-ref-task-columns">'+taskColumn("Në pritje",pending,"red")+taskColumn("Në proces",progress,"amber")+taskColumn("Të përfunduara",done,"green")+'</div></section>'+
+ '<section class="evo-ref-bottom">'+
+ '<article class="evo-ref-panel"><h3>◉ Financat &amp; Kontrata</h3><div class="evo-ref-finance-row"><span>Vlera e punëve të aprovuara</span><b>'+money(approvedValue)+'</b></div><div class="evo-ref-finance-row"><span>Raporte të aprovuara</span><b>'+approved.length+'</b></div><div class="evo-ref-finance-row"><span>Pozicione me çmim</span><b>'+priced.length+'</b></div><button type="button" onclick="go(\'finances\')">Hap financat →</button></article>'+
+ '<article class="evo-ref-panel"><h3>♟ Raportimi i punëtorëve (sot)</h3><div class="evo-ref-report-summary"><div class="evo-ref-donut" style="--pct:'+reportsPct+'%"><b>'+submitted.size+' / '+workers.length+'</b><small>Raporte</small></div><div class="evo-ref-report-list">'+(reportList||'<div class="evo-ref-empty">Nuk ka raporte sot</div>')+'<div class="evo-ref-worker-row"><span>●</span><b>Pa raport</b><strong>'+Math.max(0,workers.length-submitted.size)+'</strong></div></div></div><button type="button" onclick="go(\'reports\')">Detaje të raportimit →</button></article>'+
+ '<article class="evo-ref-panel"><h3>▥ Projektet – Vlera e punës</h3>'+(projectBars||'<div class="evo-ref-empty">Nuk ka projekte aktive</div>')+'<button type="button" onclick="go(\'projects\')">Shiko projektet →</button></article>'+
+ '</section></div>';
+}
+
 function directorPremiumSummaryHtml(){
  const projects=cache.projects||[],reports=cache.reports||[],workers=(cache.profiles||[]).filter(p=>p.role==="worker"&&p.is_active!==false),tasks=cache.priorityTasks||[];
  const active=projects.filter(p=>p.status==="active").length;
@@ -1717,7 +1760,7 @@ async function render(){
  if(page==="dashboard"){
   if(admin()){
    v.innerHTML=shell("Paneli i Drejtorit","Përmbledhja qendrore e kompanisë, projekteve, intervenimeve dhe raporteve.",'<button type="button" onclick="refresh().then(()=>go(\'dashboard\'))">↻ Rifresko</button>')+
-    directorPremiumSummaryHtml()+dashboardProjectsHtml()+dashboardInterventionsHtml();
+    directorReferenceDashboardHtml();
   }else{
    v.innerHTML=shell("Paneli i Punëtorit","Detyrat, intervenimet dhe raportet e tua.")+workerPremiumDashboardHtml();
   }
