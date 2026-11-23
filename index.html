@@ -727,6 +727,22 @@ body::before{background-image:none!important}body::after{display:none!important}
 @media(max-width:850px){#app>.main>.evo-header{min-height:112px;padding:8px 12px 8px!important;gap:7px!important}#app>.main>.evo-header>.row:nth-child(2){min-height:48px;flex-wrap:nowrap!important}#app>.main>.evo-header>.row:nth-child(3){min-height:36px;flex-wrap:nowrap!important}#app .evo-header .top-brand .logo{width:40px;height:40px}#app .evo-header .top-brand b{font-size:14px}#app .evo-header .top-brand small{font-size:8px}#app .evo-header .evo-header-emblem{width:66px;height:66px;top:0}#app .evo-header .evo-header-emblem img{width:60px;height:60px}#app .evo-header .evo-header-emblem:before{width:205px;height:32px;top:23px}#app .evo-header #topTitle{font-size:12px;max-width:22vw}#app .evo-header #rolepill{font-size:10px;padding:4px 7px}#app .evo-header #topUser{font-size:12px}#app .evo-header #evoContractShortcut{font-size:11px;padding:7px 8px!important}#app .evo-header #enablePushBtn{font-size:10px;padding:7px 8px!important}#app .evo-header #evoProfileShortcut{width:32px;height:32px;min-width:32px}#app .content{padding:16px 13px 105px!important}#app .evo-welcome{align-items:flex-start;flex-direction:column;margin:2px 0 16px}#app .evo-date{align-self:flex-end;font-size:11px;padding:7px 9px}#app .evo-status-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}#app .evo-status-tile{padding:9px;gap:8px}#app .evo-status-tile>span{width:36px;height:36px;flex-basis:36px;font-size:19px}#app .evo-status-tile b{font-size:22px}#app .evo-status-tile small{font-size:11px}#app .evo-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:18px}#app .evo-quick-action{min-height:65px}#app .evo-section-heading h2{font-size:20px}#app .evo-dash-task-title{font-size:14px;padding-right:0}#app .evo-dash-task-status{position:static;align-self:flex-start}#app .evo-dash-task-meta{font-size:11px}#app .evo-bottom-nav{position:fixed;z-index:50;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;padding:7px 6px calc(7px + env(safe-area-inset-bottom));border-top:1px solid #28618b;background:rgba(2,9,20,.97);backdrop-filter:blur(14px);box-shadow:0 -8px 24px rgba(0,0,0,.32)}#app .evo-bottom-nav button{min-width:0;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 2px;border:1px solid transparent;border-radius:10px;background:transparent;color:#cbd8e6}#app .evo-bottom-nav button span{font-size:20px;line-height:1}#app .evo-bottom-nav button b{font-size:9px;line-height:1.15;white-space:nowrap}#app .evo-bottom-nav button.active{border-color:#b61a31;background:linear-gradient(145deg,rgba(179,0,32,.56),rgba(47,6,18,.82));color:#fff;box-shadow:inset 0 0 14px rgba(226,28,43,.14)}#app>.main{padding-bottom:74px}}
 @media(max-width:390px){#app .evo-header .evo-header-emblem{width:55px;height:55px}#app .evo-header .evo-header-emblem img{width:51px;height:51px}#app .evo-header .top-brand b{font-size:12px}#app .evo-header .top-brand small{font-size:7px}#app .evo-header #topTitle{max-width:19vw;font-size:11px}#app .evo-header #evoContractShortcut{max-width:58vw;overflow:hidden;text-overflow:ellipsis}#app .evo-header #enablePushBtn{max-width:44vw;overflow:hidden;text-overflow:ellipsis}}
 @media(min-width:851px){#app .evo-bottom-nav{display:none!important}#app .content{padding-bottom:36px!important}}
+
+/* EVO mobile header fit: role, contract, push and profile controls */
+@media(max-width:850px){
+ #app>.main>.evo-header>.row:nth-child(3){
+  display:grid!important;
+  grid-template-columns:auto auto minmax(0,1fr) 32px;
+  grid-template-areas:"role user contract profile" "push push push push";
+  align-items:center;column-gap:7px;row-gap:7px;
+ }
+ #app .evo-header #rolepill{grid-area:role;margin:0;white-space:nowrap}
+ #app .evo-header #topUser{grid-area:user;white-space:nowrap}
+ #app .evo-header #evoContractShortcut:not(.hidden){grid-area:contract;margin:0;justify-self:end;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+ #app .evo-header #enablePushBtn:not(.hidden){grid-area:push;justify-self:end;max-width:100%}
+ #app .evo-header #evoProfileShortcut{grid-area:profile;justify-self:end}
+}
+
 </style><!-- EVO eagle watermark preview rebuild -->
 <!-- EVO explicit project-root output rebuild -->
 </head><body>
