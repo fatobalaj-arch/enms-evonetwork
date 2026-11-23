@@ -1687,7 +1687,7 @@ function directorPremiumSummaryHtml(){
 }
 
 function evoReferenceHeaderHtml(role){
- return evoReferenceHeaderHtml("Punëtori");
+ return '<header class="worker-reference-header"><button type="button" class="worker-menu-button" aria-label="Hap menynë" onclick="document.getElementById(\\'sidebar\\').classList.toggle(\\'open\\')">☰</button><div class="worker-reference-brand"><div><b><span>Evo</span>Network</b></div></div><div class="worker-reference-mark"><b>EVO</b><span>♙ '+esc(role)+'</span></div></header>';
 }
 function workerBottomNavHtml(){
  const items=[["dashboard","⌂","Kryesore"],["tasks","☷","Detyrat"],["priorities","⚒","Intervenimet"],["reports","▤","Raportet"],["installations","▱","Instalimet"],["profile","♙","Profili"]];
