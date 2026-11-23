@@ -1758,6 +1758,7 @@ function workerPremiumDashboardHtml(){
 async function render(){
  if(!profile)return;const v=$("view");
  if(page==="dashboard"){
+  document.documentElement.classList.toggle("evo-director-dashboard",admin());
   if(admin()){
    v.innerHTML=shell("Paneli i Drejtorit","Përmbledhja qendrore e kompanisë, projekteve, intervenimeve dhe raporteve.",'<button type="button" onclick="refresh().then(()=>go(\'dashboard\'))">↻ Rifresko</button>')+
     directorReferenceDashboardHtml();
