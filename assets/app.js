@@ -1740,7 +1740,6 @@ async function renderProjectInterventions(projectId,root){
  try{
   const taskResult=await priorityApi({action:"list"});
   const tasks=(taskResult.tasks||[]).filter(x=>x.project_id===projectId).sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
-  const closedTasks=tasks.filter(x=>!x.is_active),openTasks=tasks.filter(x=>x.is_active);
   const {data:reportRows,error:reportError}=await db.from("work_reports").select("id,worker_id,source_intervention_task_id,status,report_date,description,calculated_total").eq("project_id",projectId).not("source_intervention_task_id","is",null);
   if(reportError)throw reportError;
   const reports=new Map((reportRows||[]).map(x=>[x.source_intervention_task_id,x]));
@@ -1760,17 +1759,25 @@ async function renderProjectInterventions(projectId,root){
   }
   const finance=new Map(financeRows.map(x=>[x.priority_task_id,x]));
   const workers=taskResult.workers||[],updates=taskResult.updates||[];
+  const taskStatus=task=>{if(!task.is_active)return "completed";const update=updates.find(x=>x.task_id===task.id&&x.worker_id===task.claimed_by);return update?.status==="in_progress"?"in_progress":"pending"};
+  const pendingTasks=tasks.filter(x=>taskStatus(x)==="pending"),inProgressTasks=tasks.filter(x=>taskStatus(x)==="in_progress"),closedTasks=tasks.filter(x=>taskStatus(x)==="completed");
   const positionById=new Map((cache.historyPositions||[]).map(x=>[x.id,x]));
   const reportLabel={pending:"Arkivuar · në pritje të shqyrtimit",approved:"Arkivuar",rejected:"Raporti u refuzua",returned:"Raporti u kthye për korrigjim"};
-  const cards=tasks.map(task=>{
+  const renderTaskCards=list=>list.map(task=>{
    const worker=workers.find(x=>x.id===task.claimed_by);
    const update=updates.find(x=>x.task_id===task.id&&x.worker_id===task.claimed_by);
-   const report=reports.get(task.id),closed=!task.is_active;
+   const state=taskStatus(task),closed=state==="completed",stateLabel=closed?"E përfunduar":state==="in_progress"?"Në proces":"Në pritje";
+   const stateColor=closed?"green":state==="in_progress"?"amber":"red";
+   const report=reports.get(task.id);
    const label=report?(reportLabel[report.status]||("Raporti: "+report.status)):(closed?"Raporti i arkivit mungon":"Raporti krijohet gjatë mbylljes");
    const ledger=finance.get(task.id);
    const amount=admin()&&closed&&report&&ledger?" · "+Number(ledger.total_amount||0).toFixed(2)+" €":"";
-   return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><b>'+esc(task.title||"Intervenim")+'</b><span class="pill '+(closed?"green":"red")+'">'+(closed?"E përfunduar":"E hapur")+'</span></div><div class="small muted">'+esc(task.due_date||task.created_at||"—")+' · '+esc(task.client_name||"")+' · '+esc(task.location||"—")+'</div><div class="small">Përgjegjësi: '+esc(worker?.full_name||"Pa caktim")+'</div><div class="small muted">'+esc(label)+amount+'</div>'+(update?.completion_comment?'<p style="white-space:pre-wrap;margin:8px 0 0"><b>Komenti i mbylljes:</b> '+esc(update.completion_comment)+'</p>':(task.resolution_note?'<p style="white-space:pre-wrap;margin:8px 0 0"><b>Shënimi i mbylljes:</b> '+esc(task.resolution_note)+'</p>':""))+'</article>';
+   return '<article class="card evo-intervention-card" style="margin:0"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><b>'+esc(task.title||"Intervenim")+'</b><span class="pill '+stateColor+'">'+stateLabel+'</span></div><div class="small muted">'+esc(task.due_date||task.created_at||"—")+' · '+esc(task.client_name||"")+' · '+esc(task.location||"—")+'</div><div class="small">Përgjegjësi: '+esc(worker?.full_name||"Pa caktim")+'</div><div class="small muted">'+esc(label)+amount+'</div>'+(update?.completion_comment?'<p style="white-space:pre-wrap;margin:8px 0 0"><b>Komenti i mbylljes:</b> '+esc(update.completion_comment)+'</p>':(task.resolution_note?'<p style="white-space:pre-wrap;margin:8px 0 0"><b>Shënimi i mbylljes:</b> '+esc(task.resolution_note)+'</p>':""))+'</article>';
   }).join("");
+  const cards='<div class="evo-intervention-register" style="display:grid;gap:14px">'+
+   '<section class="evo-intervention-section"><div class="row" style="justify-content:space-between"><b style="color:#ff6b73">Në pritje · '+pendingTasks.length+'</b></div><div class="evo-intervention-card-list" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">'+(renderTaskCards(pendingTasks)||'<p class="small muted">Nuk ka intervenime në pritje.</p>')+'</div></section>'+
+   '<section class="evo-intervention-section"><div class="row" style="justify-content:space-between"><b style="color:#f3b84b">Në proces · '+inProgressTasks.length+'</b></div><div class="evo-intervention-card-list" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">'+(renderTaskCards(inProgressTasks)||'<p class="small muted">Nuk ka intervenime në proces.</p>')+'</div></section>'+
+   '<section class="evo-intervention-section"><div class="row" style="justify-content:space-between"><b style="color:#39c58b">Të përfunduara · '+closedTasks.length+'</b></div><div class="evo-intervention-card-list" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">'+(renderTaskCards(closedTasks)||'<p class="small muted">Nuk ka intervenime të përfunduara.</p>')+'</div></section></div>';
   const archivedTasks=closedTasks.filter(t=>reports.has(t.id));
   const archiveTotal=archivedTasks.reduce((sum,t)=>sum+Number(finance.get(t.id)?.total_amount||0),0);
   const archiveRows=archivedTasks.flatMap(task=>{
@@ -1787,7 +1794,7 @@ async function renderProjectInterventions(projectId,root){
   const archiveHead='<section class="card"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3>Arkivi i intervenimeve të përfunduara</h3><p class="small muted">Vetëm raportet e lidhura drejtpërdrejt me intervenimet e mbyllura. Raportet ditore, GPON dhe instalimet nuk përfshihen.</p></div>'+(admin()?'<div><div class="small muted">Totali i intervenimeve të arkivuara</div><h2 style="margin:4px 0">'+archiveTotal.toLocaleString("sq-AL",{style:"currency",currency:"EUR"})+'</h2></div>':"")+'</div>';
   const archiveTable='<div class="tablewrap"><table><thead><tr><th>Data</th><th>Intervenimi</th><th>Punëtori</th><th>Pozicioni</th><th>Sasia</th>'+(admin()?'<th>Çmimi</th><th>Vlera</th>':"")+'</tr></thead><tbody>'+(archiveRows.join("")||'<tr><td colspan="'+(admin()?7:5)+'" class="muted">Nuk ka ende intervenime të përfunduara të arkivuara.</td></tr>')+'</tbody></table></div>';
   const missingArchive=closedTasks.filter(t=>!reports.has(t.id));
-  root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Intervenimet e këtij projekti</h3><div class="row" style="gap:10px;flex-wrap:wrap"><span class="pill red">Të hapura: '+openTasks.length+'</span><span class="pill green">Të përfunduara: '+closedTasks.length+'</span></div>'+(cards||'<p class="muted">Nuk ka intervenime të regjistruara për këtë projekt.</p>')+(missingArchive.length?'<p class="small muted">Kujdes: '+missingArchive.length+' intervenim(e) të mbyllura ende nuk kanë raport të arkivuar; nuk përfshihen në total.</p>':"")+'</section>'+archiveHead+archiveTable+'</section>');
+  root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Intervenimet e këtij projekti</h3><div class="row" style="gap:10px;flex-wrap:wrap"><span class="pill red">Në pritje: '+pendingTasks.length+'</span><span class="pill amber">Në proces: '+inProgressTasks.length+'</span><span class="pill green">Të përfunduara: '+closedTasks.length+'</span></div>'+(tasks.length?cards:'<p class="muted">Nuk ka intervenime të regjistruara për këtë projekt.</p>')+(missingArchive.length?'<p class="small muted">Kujdes: '+missingArchive.length+' intervenim(e) të mbyllura ende nuk kanë raport të arkivuar; nuk përfshihen në total.</p>':"")+'</section>'+archiveHead+archiveTable+'</section>');
  }catch(error){
   root.insertAdjacentHTML("beforeend",'<section class="card">'+msg("Regjistri i intervenimeve nuk u ngarkua: "+(error?.message||String(error)),"error")+'</section>');
  }
