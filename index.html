@@ -551,23 +551,28 @@ body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;back
 
 /* One approved Albanian eagle watermark, shared across every EVO screen and theme.
    Keep it behind all content; remove competing legacy eagle / cable / text layers. */
-body::before{
- content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
- background:
-  radial-gradient(ellipse at 50% 54%,rgba(10,24,48,.08),rgba(2,8,20,.24) 72%),
-  url("/public/evo-eagle-watermark.svg?v=4") center 57% / min(78vw,430px) auto no-repeat;
- opacity:1;
+/* One dedicated, visible eagle layer. The application is explicitly above it. */
+body::before,body::after{display:none!important;content:none!important;background-image:none!important}
+.app::before,#evo-eagle-watermark,#evo-flag-watermark{display:none!important;content:none!important;background-image:none!important}
+#evo-global-watermark{
+ position:fixed!important;inset:66px 0 0 0!important;z-index:1!important;
+ display:block!important;pointer-events:none!important;
+ background-image:url("/public/evo-eagle-watermark.svg?v=5")!important;
+ background-repeat:no-repeat!important;background-position:center 55%!important;
+ background-size:min(62vw,410px) auto!important;
+ opacity:.56!important;filter:saturate(1.12) drop-shadow(0 5px 22px rgba(215,20,35,.22))!important;
 }
-body::after,.app::before,#evo-eagle-watermark,#evo-flag-watermark{display:none!important;background-image:none!important;content:none!important}
-#app{position:relative;isolation:isolate;background:transparent}
+#app,#auth{position:relative!important;z-index:2!important}
+#app{isolation:isolate;background:transparent!important}
 #app>.side,#app>.main{position:relative;z-index:1}
-#app .content{background:transparent}
+#app .content{background:transparent!important}
 @media(max-width:850px){
- body::before{background-position:center 58%;background-size:min(82vw,365px) auto}
+ #evo-global-watermark{background-position:center 57%!important;background-size:min(58vw,330px) auto!important;opacity:.58!important}
 }
 </style><!-- EVO eagle watermark preview rebuild -->
 <!-- EVO explicit project-root output rebuild -->
 </head><body>
+<div id="evo-global-watermark" aria-hidden="true"></div>
 <div id="auth" class="auth"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><h1>Hyr në EVO</h1><p class="muted">Menaxhimi i projekteve dhe raporteve të punës.</p><div id="authmsg" role="status" aria-live="polite"></div><form id="loginform" autocomplete="on"><div class="field"><label for="email">Emaili ose emri dhe mbiemri</label><input id="email" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="p.sh. fatobalaj@gmail.com"></div><div class="field"><label for="password">Fjalëkalimi</label><input id="password" name="password" type="password" required autocomplete="current-password"></div><button id="loginSubmit" class="primary login-submit" type="submit" style="width:100%">Hyr në sistem <span aria-hidden="true">→</span></button></form><p class="loginhint">Hyr me emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p><button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button><form id="signupform" class="hidden"><div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div><div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div><button class="primary" style="width:100%">Krijo llogarinë</button><button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button></form></div></div>
 <div id="app" class="app hidden"><aside id="sidebar" class="side"><div class="brand"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><div class="navlabel">PUNA</div><nav class="nav" id="nav"><button data-page="reports"><i class="navicon">▤</i><span>Raporti ditor</span></button><button data-page="priorities"><i class="navicon">!</i><span>Projektet – Intervenimet</span></button><button data-page="installations"><i class="navicon">⌂</i><span>Instalimet</span></button><button data-page="projects"><i class="navicon">⌂</i><span>Projektet</span></button><button id="positionsNav" data-page="positions"><i class="navicon">▣</i><span>Katalogu i pozicioneve</span></button><div id="adminnav"><div class="navlabel">ADMINISTRIMI</div><button data-page="workers"><i class="navicon">♙</i><span>Punëtorët</span></button><button data-page="finances"><i class="navicon">€</i><span>Raportet Financiare</span></button><button data-page="materials"><i class="navicon">▤</i><span>Materialet / Depoja</span></button></div></nav><section class="theme-switcher"><div class="navlabel">PERSONALIZIMI</div><button type="button" id="themeToggle" class="theme-toggle" aria-expanded="false"><span class="theme-toggle-icon">◐</span><span>Ndrysho themes</span><span class="theme-chevron">⌄</span></button><div id="themeChoices" class="theme-choices hidden"><button type="button" class="theme-option" data-theme-choice="midnight"><span class="theme-swatch midnight-swatch"></span><span><b>EVO Fiber</b><small>Blu e thellë · cyan · e kuqe</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="light"><span class="theme-swatch light-swatch"></span><span><b>EVO Light</b><small>Variantë e ndritshme me ngjyrat EVO</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="classic"><span class="theme-swatch classic-swatch"></span><span><b>EVO Classic</b><small>E kuqe dhe e zezë</small></span><span class="theme-check"></span></button></div></section><div class="sidefoot"><div id="who" class="small muted"></div><button type="button" id="changePasswordNav" style="width:100%;margin-top:12px" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button><button id="logout" style="width:100%;margin-top:8px">Dil nga llogaria</button></div></aside><main class="main"><header class="top"><div class="row"><button class="mobilemenu" id="menuBtn">☰</button><div class="brand top-brand"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><b id="topTitle">Paneli kryesor</b></div><div class="row"><span id="rolepill" class="pill"></span><span id="topUser" class="small muted"></span><button id="evoContractShortcut" type="button" class="hidden" onclick="openEvoContractSettings()" style="padding:8px 11px">⚙ Kontratat &amp; Çmimet</button><span class="evo-top-signature">by: fatos balaj</span><button id="enablePushBtn" type="button" class="hidden" style="padding:8px 10px" onclick="enablePushNotifications()">🔔 Aktivizo njoftimet</button></div></header><section class="content" id="view"></section></main></div>
 <script src="/assets/app.js?v=48"></script></body></html>
