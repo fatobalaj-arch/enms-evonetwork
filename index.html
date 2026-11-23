@@ -616,6 +616,110 @@ html[data-evo-theme="classic"] #evo-flag-watermark{opacity:.17!important}
  #evo-flag-watermark{background-size:min(78vw,500px) auto!important;background-position:center 48%!important;opacity:.15!important}
  html[data-evo-theme="light"] #evo-flag-watermark{opacity:.10!important}
 }
+</style><style id="evo-worker-reference-style">
+body.evo-worker-reference{background:#f7f7f7;color:#111;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+body.evo-worker-reference::before,body.evo-worker-reference::after{display:none}
+body.evo-worker-reference #app{display:block;min-height:100vh;background:#f8f8f8}
+body.evo-worker-reference #app>.side,body.evo-worker-reference #app>.top{display:none}
+body.evo-worker-reference #app>.main{min-height:100vh;background:#f8f8f8}
+body.evo-worker-reference .content{max-width:1120px;padding:0 22px 110px;margin:0 auto}
+.worker-reference-dashboard{min-height:100vh;color:#101010;background:linear-gradient(180deg,#fff 0%,#fafafa 100%);padding-bottom:12px}
+.worker-reference-header{height:184px;display:grid;grid-template-columns:64px 1fr 170px;align-items:center;gap:16px;padding:16px 30px 24px;color:#fff;background:radial-gradient(ellipse at 50% 0%,rgba(255,30,38,.9),transparent 52%),linear-gradient(135deg,#050505 0%,#1a0000 30%,#d9000b 55%,#070707 100%);border-bottom:8px solid #d9000b;box-shadow:0 5px 0 #111;position:relative;overflow:hidden}
+.worker-reference-header:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(155deg,transparent 0 34px,rgba(255,255,255,.055) 37px,transparent 44px);pointer-events:none}
+.worker-menu-button{position:relative;z-index:1;background:transparent;border:0;color:#fff;font-size:35px;padding:4px;width:54px}
+.worker-reference-brand{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:10px;min-width:0}
+.worker-reference-brand img{width:90px;height:90px;object-fit:contain;filter:brightness(0) saturate(100%)}
+.worker-reference-brand b{font-size:clamp(27px,4.2vw,54px);letter-spacing:-2px;color:#fff;white-space:nowrap}
+.worker-reference-brand b span{color:#ef1019}
+.worker-reference-mark{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:5px}
+.worker-reference-mark>b{font-size:clamp(34px,4vw,54px);line-height:1;color:#f20d18;font-weight:950}
+.worker-reference-mark>span{border:2px solid #fff;border-radius:24px;padding:7px 15px;font-weight:800;white-space:nowrap}
+.worker-welcome-row{display:flex;align-items:center;gap:16px;padding:24px 18px 18px}
+.worker-avatar{width:76px;height:76px;border-radius:50%;background:#eee;display:grid;place-items:center;font-size:42px;color:#111;flex:0 0 auto}
+.worker-welcome-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.worker-welcome-copy b{font-size:clamp(18px,2.4vw,27px)}
+.worker-welcome-copy strong{font-size:clamp(20px,2.8vw,30px);color:#d5000b;overflow-wrap:anywhere}
+.worker-date{margin-left:auto;display:flex;align-items:center;gap:12px;max-width:270px;font-size:clamp(14px,1.8vw,21px)}
+.worker-date span{font-size:34px;color:#111}
+.worker-stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0 6px 18px}
+.worker-stat{min-height:112px;border:1px solid #d9d9d9;border-radius:18px;background:#fff;box-shadow:0 2px 7px rgba(0,0,0,.06);display:grid;grid-template-columns:auto 1fr;align-items:center;justify-items:center;column-gap:8px;padding:12px 8px}
+.worker-stat>span{font-size:34px;font-weight:700;color:#111}
+.worker-stat>b{font-size:clamp(26px,4vw,46px);color:#d5000b;line-height:1}
+.worker-stat.completed>b,.worker-stat.completed>span{color:#15952d}
+.worker-stat>small{grid-column:1/-1;font-size:clamp(12px,1.7vw,20px);font-weight:650;text-align:center}
+.worker-quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:18px 6px 26px}
+.worker-quick-tile{min-height:150px;border:0;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;box-shadow:0 5px 10px rgba(0,0,0,.14)}
+.worker-quick-tile.red{background:linear-gradient(145deg,#fa101b,#b90008)}
+.worker-quick-tile.dark{background:linear-gradient(145deg,#303030,#080808)}
+.worker-quick-tile>span{font-size:54px;line-height:1}
+.worker-quick-tile>b{font-size:clamp(14px,2vw,22px);line-height:1.15;text-align:center}
+.worker-interventions-section{padding:0 2px}
+.worker-section-title{display:flex;align-items:center;gap:16px;margin:4px 4px 16px;font-size:clamp(20px,2.7vw,30px)}
+.worker-section-title i{height:3px;background:#d5000b;flex:1}
+.worker-status-group{margin:0 0 16px}
+.worker-status-heading{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;border-radius:13px;background:#eee;font-size:18px;font-weight:850;margin-bottom:10px}
+.worker-status-heading b{background:#fff;border-radius:20px;padding:2px 11px}
+.worker-status-group:first-of-type .worker-status-heading{background:#d9000b;color:#fff}
+.worker-status-group:nth-of-type(2) .worker-status-heading{background:#ffdc42;color:#111}
+.worker-status-group:nth-of-type(3) .worker-status-heading{background:#159b32;color:#fff}
+.worker-intervention-card{width:100%;display:flex;align-items:center;gap:14px;text-align:left;margin:8px 0;padding:12px 16px;border-radius:16px;background:#fff;color:#111;min-height:76px}
+.worker-intervention-card.pending{border:1px solid #efbfc2;border-left:7px solid #e0000b;background:#fff0f0}
+.worker-intervention-card.progress{border:1px solid #f1d69a;border-left:7px solid #f0bb00;background:#fff8e4}
+.worker-intervention-card.done{border:1px solid #b8dfc0;border-left:7px solid #159b32;background:#eaf8ed}
+.worker-intervention-icon{font-size:28px;color:#c90009;flex:0 0 34px;text-align:center}
+.worker-intervention-card.progress .worker-intervention-icon{color:#a56c00}
+.worker-intervention-card.done .worker-intervention-icon{color:#168a2b}
+.worker-intervention-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.worker-intervention-copy b{font-size:18px}
+.worker-intervention-copy small{font-size:15px;font-weight:500;white-space:normal;overflow-wrap:anywhere}
+.worker-status-pill{border-radius:10px;padding:7px 12px;font-size:13px;font-weight:850;background:#d9000b;color:#fff;white-space:nowrap}
+.progress .worker-status-pill{background:#ffda32;color:#111}
+.done .worker-status-pill{background:#159b32;color:#fff}
+.worker-card-chevron{font-size:28px;color:#111}
+.worker-empty{padding:15px 18px;color:#666;background:#fafafa;border-radius:12px}
+.worker-bottom-nav{position:fixed;z-index:20;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:6px max(6px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));background:rgba(255,255,255,.97);border:1px solid #e3e3e3;border-radius:18px 18px 0 0;box-shadow:0 -4px 18px rgba(0,0,0,.09);backdrop-filter:blur(12px)}
+.worker-bottom-nav button{border:0;background:transparent;color:#111;border-radius:14px;padding:8px 2px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:clamp(10px,1.4vw,15px);font-weight:650;white-space:nowrap}
+.worker-bottom-nav button.active{background:#d9000b;color:#fff}
+.worker-nav-icon{font-size:30px;line-height:1}
+.worker-profile-card{margin:45px auto;max-width:480px;padding:35px 22px;background:#fff;border:1px solid #ddd;border-radius:20px;text-align:center;box-shadow:0 5px 20px rgba(0,0,0,.07)}
+.worker-profile-card .worker-avatar{margin:0 auto 12px}
+.worker-profile-card h2{margin:8px 0;color:#c90009}
+.worker-profile-card p{color:#666}
+.worker-profile-card button{display:block;width:100%;margin-top:12px;background:#171717;color:#fff;border:0}
+.worker-profile-card .worker-logout{background:#c90009}
+@media(max-width:700px){
+ body.evo-worker-reference .content{padding:0 10px 100px}
+ .worker-reference-header{height:142px;grid-template-columns:38px 1fr 92px;gap:5px;padding:12px 10px 18px}
+ .worker-menu-button{font-size:28px;width:36px;padding:0}
+ .worker-reference-brand{gap:4px}
+ .worker-reference-brand img{width:48px;height:58px}
+ .worker-reference-brand b{font-size:clamp(21px,5vw,34px);letter-spacing:-1.3px}
+ .worker-reference-mark>b{font-size:32px}
+ .worker-reference-mark>span{font-size:11px;padding:5px 7px}
+ .worker-welcome-row{padding:17px 7px 14px;gap:9px}
+ .worker-avatar{width:52px;height:52px;font-size:29px}
+ .worker-date{font-size:11px;gap:4px;max-width:120px}
+ .worker-date span{font-size:24px}
+ .worker-stats-grid{gap:6px;padding:0 0 12px}
+ .worker-stat{min-height:86px;padding:7px 3px;grid-template-columns:auto 1fr;column-gap:3px;border-radius:12px}
+ .worker-stat>span{font-size:22px}
+ .worker-stat>b{font-size:25px}
+ .worker-stat>small{font-size:10px}
+ .worker-quick-grid{gap:7px;padding:10px 0 18px}
+ .worker-quick-tile{min-height:105px;border-radius:15px;gap:7px;padding:7px 4px}
+ .worker-quick-tile>span{font-size:34px}
+ .worker-quick-tile>b{font-size:12px}
+ .worker-section-title{font-size:19px;gap:8px}
+ .worker-status-heading{font-size:14px;padding:8px 12px}
+ .worker-intervention-card{gap:7px;padding:9px 8px;min-height:66px}
+ .worker-intervention-icon{font-size:22px;flex-basis:24px}
+ .worker-intervention-copy b{font-size:14px}
+ .worker-intervention-copy small{font-size:11px}
+ .worker-status-pill{font-size:10px;padding:5px 7px}
+ .worker-card-chevron{font-size:22px}
+ .worker-nav-icon{font-size:23px}
+ .worker-bottom-nav button{font-size:9px;padding:7px 1px 5px}
+}
 </style></head><body><style id="evo-flag-watermark-style">
 #evo-flag-watermark{position:fixed;inset:0;z-index:1;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 600'%3E%3Crect width='900' height='600' fill='%23d71920'/%3E%3Cg fill='%23050508'%3E%3Cpath d='M450 160 C410 125 370 108 330 112 C290 115 245 92 205 62 C222 112 250 153 290 180 C235 172 177 145 120 105 C145 170 205 220 278 238 C220 245 160 235 95 208 C145 275 215 310 300 312 C265 345 225 365 175 372 C245 405 315 400 365 372 L420 320 L435 390 L405 450 L450 425 L495 450 L465 390 L480 320 L535 372 C585 400 655 405 725 372 C675 365 635 345 600 312 C685 310 755 275 805 208 C740 235 680 245 622 238 C695 220 755 170 780 105 C723 145 665 172 610 180 C650 153 678 112 695 62 C655 92 610 115 570 112 C530 108 490 125 450 160 Z M420 180 C390 145 360 132 330 140 C345 168 370 188 400 200 L420 230 Z M480 180 C510 145 540 132 570 140 C555 168 530 188 500 200 L480 230 Z M418 210 C400 230 390 255 395 282 L430 300 L450 280 L470 300 L505 282 C510 255 500 230 482 210 L450 230 Z M405 245 C380 225 350 220 325 230 C345 255 375 270 405 270 Z M495 245 C520 225 550 220 575 230 C555 255 525 270 495 270 Z'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center 52%;background-size:min(76vw,760px) auto;opacity:.13;filter:saturate(.9)}
 @media(max-width:850px){#evo-flag-watermark{background-size:min(92vw,560px) auto;background-position:center 48%;opacity:.10}}
@@ -623,4 +727,4 @@ html[data-evo-theme="classic"] #evo-flag-watermark{opacity:.17!important}
 <div id="evo-flag-watermark" aria-hidden="true"></div>
 <div id="auth" class="auth"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><h1>Hyr në EVO</h1><p class="muted">Menaxhimi i projekteve dhe raporteve të punës.</p><div id="authmsg" role="status" aria-live="polite"></div><form id="loginform" autocomplete="on"><div class="field"><label for="email">Emaili ose emri dhe mbiemri</label><input id="email" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="p.sh. fatobalaj@gmail.com"></div><div class="field"><label for="password">Fjalëkalimi</label><input id="password" name="password" type="password" required autocomplete="current-password"></div><button id="loginSubmit" class="primary login-submit" type="submit" style="width:100%">Hyr në sistem <span aria-hidden="true">→</span></button></form><p class="loginhint">Hyr me emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p><button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button><form id="signupform" class="hidden"><div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div><div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div><button class="primary" style="width:100%">Krijo llogarinë</button><button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button></form></div></div>
 <div id="app" class="app hidden"><aside id="sidebar" class="side"><div class="brand"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><div class="navlabel">PUNA</div><nav class="nav" id="nav"><button data-page="dashboard"><i class="navicon">⌂</i><span>Paneli kryesor</span></button><button data-page="reports"><i class="navicon">▤</i><span>Raporti ditor</span></button><button data-page="priorities"><i class="navicon">!</i><span>Projektet – Intervenimet</span></button><button data-page="installations"><i class="navicon">⌂</i><span>Instalimet</span></button><button data-page="projects"><i class="navicon">⌂</i><span>Projektet</span></button><button id="positionsNav" data-page="positions"><i class="navicon">▣</i><span>Katalogu i pozicioneve</span></button><div id="adminnav"><div class="navlabel">ADMINISTRIMI</div><button data-page="workers"><i class="navicon">♙</i><span>Punëtorët</span></button><button data-page="finances"><i class="navicon">€</i><span>Raportet Financiare</span></button><button data-page="materials"><i class="navicon">▤</i><span>Materialet / Depoja</span></button></div></nav><section class="theme-switcher"><div class="navlabel">PERSONALIZIMI</div><button type="button" id="themeToggle" class="theme-toggle" aria-expanded="false"><span class="theme-toggle-icon">◐</span><span>Ndrysho themes</span><span class="theme-chevron">⌄</span></button><div id="themeChoices" class="theme-choices hidden"><button type="button" class="theme-option" data-theme-choice="midnight"><span class="theme-swatch midnight-swatch"></span><span><b>EVO Fiber</b><small>Blu e thellë · cyan · e kuqe</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="light"><span class="theme-swatch light-swatch"></span><span><b>EVO Light</b><small>Variantë e ndritshme me ngjyrat EVO</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="classic"><span class="theme-swatch classic-swatch"></span><span><b>EVO Classic</b><small>E kuqe dhe e zezë</small></span><span class="theme-check"></span></button></div></section><div class="sidefoot"><div id="who" class="small muted"></div><button type="button" id="changePasswordNav" style="width:100%;margin-top:12px" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button><button id="logout" style="width:100%;margin-top:8px">Dil nga llogaria</button></div></aside><main class="main"><header class="top"><div class="row"><button class="mobilemenu" id="menuBtn">☰</button><div class="brand top-brand"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg?v=2" alt="EVO"></div><div><b>EvoNetwork</b><small>EVO NETWORK</small></div></div><b id="topTitle">Paneli kryesor</b></div><div class="row"><span id="rolepill" class="pill"></span><span id="topUser" class="small muted"></span><button id="evoContractShortcut" type="button" class="hidden" onclick="openEvoContractSettings()" style="padding:8px 11px">⚙ Kontratat &amp; Çmimet</button><span class="evo-top-signature">by: fatos balaj</span><button id="enablePushBtn" type="button" class="hidden" style="padding:8px 10px" onclick="enablePushNotifications()">🔔 Aktivizo njoftimet</button></div></header><section class="content" id="view"></section></main></div>
-<script src="/assets/app.js?v=49"></script></body></html>
+<script src="/assets/app.js?v=50"></script></body></html>
