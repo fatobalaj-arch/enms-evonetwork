@@ -1661,7 +1661,7 @@ function renderEvoHomePanel(){
  const v=$("view"),tasks=[...(cache.priorityTasks||[])],stage=task=>!task.is_active?2:(task.claimed_by?1:0);
  const ordered=[...tasks].sort((a,b)=>stage(a)-stage(b)||String(b.due_date||"").localeCompare(String(a.due_date||"")));
  const pending=ordered.filter(x=>stage(x)===0).length,inProgress=ordered.filter(x=>stage(x)===1).length,completed=ordered.filter(x=>stage(x)===2).length;
- const dateText="E "+new Date().toLocaleDateString("sq-AL",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Europe/Belgrade"});
+ const dateText=new Date().toLocaleDateString("sq-AL",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"Europe/Belgrade"}).replace(/^./,letter=>letter.toLocaleUpperCase("sq-AL"));
  const welcome=admin()?"Mirësevini, Drejtor":"Mirësevini, "+(profile?.full_name||"Punëtor");
  const quick=admin()
   ?'<button type="button" class="evo-home-action red" data-home-action="create"><span>＋</span><b>Cakto intervenim</b></button><button type="button" class="evo-home-action" data-home-action="installations"><span>⚒</span><b>Instalimet</b></button><button type="button" class="evo-home-action" data-home-action="reports"><span>▤</span><b>Raportet</b></button><button type="button" class="evo-home-action" data-home-action="contracts"><span>▱</span><b>Kontratat &amp; Çmimet</b></button>'
