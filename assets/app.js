@@ -1682,8 +1682,9 @@ function directorPremiumSummaryHtml(){
  const doneTasks=tasks.filter(t=>!t.is_active).length;
  const item=(label,value,tone)=>'<div class="premium-kpi"><span class="small muted">'+label+'</span><b>'+value+'</b><i class="'+tone+'"></i></div>';
  const dateLabel=new Intl.DateTimeFormat("sq-AL",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date());
- const adminName=profile?.full_name||"Administrator";
- return '<section class="premium-dashboard"><div class="admin-welcome-row"><div class="admin-avatar">♟</div><div class="admin-welcome-copy"><b>Mirë se vjen,</b><strong>'+esc(adminName)+'</strong><small>Kontrolli i kompanisë · EvoNetwork 05</small></div><div class="admin-date"><span>▦</span><b>'+esc(dateLabel)+'</b><button type="button" onclick="refresh().then(()=>go(\'dashboard\'))" aria-label="Rifresko">↻</button></div></div><div class="premium-kpi-grid">'+
+ const adminName=String(profile?.full_name||"").trim();
+ const safeAdminName=adminName.toLocaleLowerCase("sq-AL")==="drejtor"?"":adminName;
+ return '<section class="premium-dashboard"><div class="admin-welcome-row"><div class="admin-avatar" aria-hidden="true"></div><div class="admin-welcome-copy"><b>Mirë se vjen,</b><strong>'+esc(adminName)+'</strong><small>Kontrolli i kompanisë · EvoNetwork 05</small></div><div class="admin-date"><span>▦</span><b>'+esc(dateLabel)+'</b></div></div><div class="premium-kpi-grid">'+
  item("Punëtorë aktivë",workers.length,"cyan")+item("Projekte aktive",active,"cyan")+item("Raporte të aprovuara",approved,"cyan")+item("Intervenime në pritje",pendingTasks,"red")+item("Intervenime në proces",progressTasks,"amber")+item("Intervenime të përfunduara",doneTasks,"green")+
  '</div></section>';
 }
