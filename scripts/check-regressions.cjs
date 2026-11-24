@@ -108,7 +108,7 @@ assert.match(kolaudim, /evo_historical_work_import_lines/,
   "final project closeout must include posted historical PDF import lines");
 assert.match(kolaudim, /source_module","installation"/,
   "final project closeout must use the posted installation billing snapshot");
-assert.match(kolaudim, /contractItemId\+"\|"+unitKey/,
+assert.match(kolaudim, /contractItemId\+"\\|"\+unitKey/,
   "closeout grouping must preserve unit boundaries for contract-linked positions");
 assert.match(kolaudim, /isNonBillableEvidence/,
   "patch cables must remain visible as non-billable evidence, not financial extras");
@@ -220,11 +220,11 @@ assert.match(closeoutMigration, /evo_closeout_historical_imports_dirty/,
   "historical import changes must mark the project closeout snapshot dirty");
 assert.match(closeoutMigration, /evo_closeout_historical_import_lines_dirty/,
   "historical import line changes must mark the project closeout snapshot dirty");
-assert.match(closeoutMigration, /r.status IN ('pending','review_required')/,
+assert.match(closeoutMigration, /r.status IN \\('pending','review_required'\\)/,
   "projects cannot close while an intervention expense report needs review");
 assert.match(closeoutMigration, /s.status = 'ready'[\s\S]*?s.refreshed_revision = s.source_revision/,
   "projects cannot close until their current closeout snapshot is ready");
-assert.match(closeoutMigration, /REVOKE ALL ON FUNCTION public.evo_closeout_mark_billing_entry() FROM PUBLIC, anon, authenticated/i,
+assert.match(closeoutMigration, /REVOKE ALL ON FUNCTION public\\.evo_closeout_mark_billing_entry\\(\\) FROM PUBLIC, anon, authenticated/i,
   "closeout trigger functions must not be executable by anon or authenticated users");
 
 console.log("PASS closeout migration regression guards (source invalidation, review blockers, readiness gate, restricted trigger functions).");
