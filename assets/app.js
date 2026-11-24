@@ -1679,7 +1679,7 @@ function directorPremiumSummaryHtml(){
  const progressTasks=tasks.filter(t=>t.is_active&&t.claimed_by).length;
  const doneTasks=tasks.filter(t=>!t.is_active).length;
  const item=(label,value,tone)=>'<div class="premium-kpi"><span class="small muted">'+label+'</span><b>'+value+'</b><i class="'+tone+'"></i></div>';
- return '<section class="premium-dashboard"><div class="premium-welcome"><div class="small muted">EVONETWORK 05 · KONTROLLI I KOMPANISË</div><h2 style="font-size:clamp(24px,3vw,34px);margin:8px 0 4px;color:#f4f8fc">Paneli i Drejtorit</h2><p class="muted" style="margin:0">Pamje e përgjithshme e projekteve, raporteve dhe ekipeve.</p></div><div class="premium-kpi-grid">'+
+ return '<section class="premium-dashboard"><div class="premium-kpi-grid">'+
  item("Punëtorë aktivë",workers.length,"cyan")+item("Projekte aktive",active,"cyan")+item("Raporte të aprovuara",approved,"cyan")+item("Intervenime në pritje",pendingTasks,"red")+item("Intervenime në proces",progressTasks,"amber")+item("Intervenime të përfunduara",doneTasks,"green")+
  '</div></section>';
 }
@@ -1698,7 +1698,7 @@ function workerPremiumDashboardHtml(){
   return '<article class="premium-task"><div class="row" style="justify-content:space-between;gap:8px"><h3>'+esc(t.title||"Detyrë")+'</h3><span class="premium-status '+(mineTask?"progress":"pending")+'">'+(mineTask?"Në proces":"Në pritje")+'</span></div><p><b>'+esc(t.location||"Lokacion i pacaktuar")+'</b></p><p>'+esc(t.description||"Detajet e detyrës shfaqen te rubrika e intervenimeve.")+'</p><div class="premium-task-actions"><button type="button" '+(mineTask?'onclick="go(\'priorities\')"':'onclick="go(\'priorities\')"')+'> '+(mineTask?"Hap detyrën":"Shiko dhe merr përsipër")+' </button></div></article>';
  }).join("");
  return '<div class="premium-dashboard">'+
-  '<section class="premium-welcome"><div class="small muted">EVONETWORK 05 · HAPËSIRA E PUNËTORIT</div><h2 style="font-size:clamp(24px,3vw,34px);margin:8px 0 4px;color:#f4f8fc">Mirë se erdhe, '+esc(profile?.full_name||"Punëtor")+'</h2><p class="muted" style="margin:0">Detyrat, intervenimet dhe raportet e tua në një vend.</p></section>'+
+  '<div class="premium-quick-grid">'+
   '<section class="premium-quick-grid">'+
    '<button class="premium-tile" type="button" onclick="go(\'priorities\')"><span class="premium-icon">!</span><span><b>Detyrat e mia</b><small>'+assigned.length+' aktive</small></span></button>'+
    '<button class="premium-tile" type="button" onclick="go(\'priorities\')"><span class="premium-icon">⌁</span><span><b>Intervenimet</b><small>'+available.length+' në dispozicion</small></span></button>'+
@@ -1716,10 +1716,10 @@ async function render(){
  if(!profile)return;const v=$("view");
  if(page==="dashboard"){
   if(admin()){
-   v.innerHTML=shell("Paneli i Drejtorit","Përmbledhja qendrore e kompanisë, projekteve, intervenimeve dhe raporteve.",'<button type="button" onclick="refresh().then(()=>go(\'dashboard\'))">↻ Rifresko</button>')+
+   v.innerHTML=shell("Paneli i Drejtorit","",'<button type="button" onclick="refresh().then(()=>go(\'dashboard\'))">↻ Rifresko</button>')+
     directorPremiumSummaryHtml()+dashboardProjectsHtml()+dashboardInterventionsHtml();
   }else{
-   v.innerHTML=shell("Paneli i Punëtorit","Detyrat, intervenimet dhe raportet e tua.")+workerPremiumDashboardHtml();
+   v.innerHTML=shell("Paneli i Punëtorit","")+workerPremiumDashboardHtml();
   }
   // No background dashboard refresh: data changes only when the user requests a refresh
   // or performs an action that explicitly reloads the relevant section.
