@@ -1689,7 +1689,7 @@ function directorPremiumSummaryHtml(){
   return '<button type="button" class="evo-intervention-row '+tone+'" onclick="go(\'priorities\')" aria-label="Hap intervenimin '+esc(t.title||"")+'"><span class="evo-intervention-accent"></span><span class="evo-intervention-main"><b>'+(i+1)+'. '+esc(t.title||"Intervenim")+'</b><span class="evo-intervention-meta"><span>⌖ '+esc(t.location||"Lokacioni nuk është caktuar")+'</span><span>▦ '+esc(d)+'</span><span>♙ '+esc(person?.full_name||"Pa përgjegjës")+'</span></span></span><span class="evo-intervention-status">'+label+'</span><span class="evo-intervention-arrow">›</span></button>';
  }).join("");
  return '<section class="evo-director-dashboard">'+
-  '<div class="evo-dashboard-greeting"><div class="evo-greeting-person"><span class="evo-user-outline">♙</span><div><h1>Mirësevini, Drejtor</h1><p>Paneli i menaxhimit të EVO Network</p></div></div><span class="evo-date-chip">▦ &nbsp;'+date+'</span></div>'+
+  '<div class="evo-dashboard-greeting"><span class="evo-date-chip">▦ &nbsp;'+date+'</span></div>'+
   '<div class="evo-status-grid">'+
    '<div class="evo-status-card pending"><span class="evo-status-icon">⚒</span><span><small>Në pritje</small><b>'+pending+'</b></span></div>'+
    '<div class="evo-status-card progress"><span class="evo-status-icon">⚙</span><span><small>Në proces</small><b>'+progress+'</b></span></div>'+
@@ -1742,7 +1742,7 @@ async function render(){
   if(admin()){
    v.innerHTML=directorPremiumSummaryHtml();
   }else{
-   v.innerHTML=shell("Paneli i Punëtorit","")+workerPremiumDashboardHtml();
+   v.innerHTML=workerPremiumDashboardHtml();
   }
   // No background dashboard refresh: data changes only when the user requests a refresh
   // or performs an action that explicitly reloads the relevant section.
