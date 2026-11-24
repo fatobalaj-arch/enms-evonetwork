@@ -1120,6 +1120,71 @@ html[data-evo-theme="midnight"] .premium-status.pending{color:#ffb1b8!important}
  #app>.main>.top .top-brand small{font-size:7px!important;letter-spacing:.7px!important}
 }
 
+
+/* EVO signature premium finish — richer flag-inspired lighting, layered glass and depth. */
+#app>.main>.top{
+ border-bottom:1px solid rgba(255,38,62,.95)!important;
+ border-image:linear-gradient(90deg,transparent 0%,rgba(255,34,58,.55) 12%,#ff2445 50%,rgba(255,34,58,.55) 88%,transparent 100%) 1!important;
+ background:
+  linear-gradient(180deg,rgba(7,7,12,.985) 0%,rgba(16,4,10,.98) 52%,rgba(7,7,11,.99) 100%)!important;
+ box-shadow:0 12px 34px rgba(0,0,0,.58),0 4px 26px rgba(192,0,34,.2),inset 0 1px 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(255,32,58,.24)!important;
+}
+#app>.main>.top:before{
+ inset:0!important;
+ background:
+  radial-gradient(ellipse 22% 110% at 50% 48%,rgba(255,20,48,.26),transparent 75%),
+  radial-gradient(ellipse 35% 90% at 50% 100%,rgba(178,0,34,.24),transparent 75%),
+  radial-gradient(ellipse 28% 100% at 0% 50%,rgba(160,0,30,.20),transparent 80%),
+  radial-gradient(ellipse 28% 100% at 100% 50%,rgba(160,0,30,.18),transparent 80%),
+  linear-gradient(105deg,transparent 0%,rgba(255,28,55,.03) 20%,rgba(255,28,55,.17) 48%,rgba(255,28,55,.03) 76%,transparent 100%)!important;
+ opacity:1!important
+}
+#app>.main>.top:after{
+ content:""!important;display:block!important;position:absolute!important;
+ left:13%!important;right:13%!important;top:8%!important;bottom:8%!important;
+ z-index:1!important;pointer-events:none!important;
+ background:
+  radial-gradient(ellipse at 50% 50%,transparent 28%,rgba(255,26,53,.10) 48%,transparent 72%),
+  linear-gradient(160deg,transparent 28%,rgba(255,28,54,.18) 47%,transparent 56%),
+  linear-gradient(20deg,transparent 28%,rgba(255,28,54,.13) 47%,transparent 56%)!important;
+ filter:blur(8px)!important;opacity:.95!important
+}
+#app>.main>.top .evo-header-eagle{
+ width:clamp(84px,10vw,118px)!important;height:76px!important;
+ filter:drop-shadow(0 0 5px rgba(255,24,52,.7)) drop-shadow(0 0 18px rgba(215,0,35,.42))!important
+}
+#app>.main>.top .evo-header-eagle img{
+ filter:brightness(0) saturate(100%) invert(16%) sepia(97%) saturate(6800%) hue-rotate(345deg) brightness(112%) contrast(108%)!important
+}
+#app>.main>.top .mobilemenu,
+#app>.main>.top #enablePushBtn{
+ border:1px solid rgba(255,67,88,.86)!important;
+ background:linear-gradient(145deg,rgba(49,15,25,.98),rgba(10,9,14,.98) 62%,rgba(28,5,12,.98))!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -2px 8px rgba(0,0,0,.55),0 0 0 1px rgba(255,40,65,.12),0 0 22px rgba(220,0,38,.22)!important
+}
+#app>.main>.top .mobilemenu{
+ border-radius:15px!important
+}
+#app>.main>.top #enablePushBtn{
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -2px 8px rgba(0,0,0,.55),0 0 0 3px rgba(255,34,60,.06),0 0 24px rgba(220,0,38,.28)!important
+}
+#app>.main>.top .top-brand b{
+ font-size:clamp(15px,2.1vw,20px)!important;
+ text-shadow:0 0 14px rgba(255,40,68,.18),0 1px 1px #000!important
+}
+#app>.main>.top .top-brand small{
+ color:#f1dce1!important;font-weight:750!important;
+ text-shadow:0 0 10px rgba(255,36,64,.28)!important
+}
+@media(max-width:850px){
+ #app>.main>.top .evo-header-eagle{width:clamp(68px,19vw,92px)!important;height:62px!important}
+ #app>.main>.top:after{left:10%!important;right:10%!important;filter:blur(6px)!important}
+ #app>.main>.top .top-brand b{font-size:clamp(12px,3.2vw,16px)!important}
+}
+@media(max-width:390px){
+ #app>.main>.top .evo-header-eagle{width:64px!important;height:54px!important}
+}
+
 </style>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
 <div id="auth" class="auth"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div><b><span class="evo-brand-red">Evo</span>Network</b><small>EVO NETWORK</small></div></div><h1>Hyr në EVO</h1><p class="muted">Menaxhimi i projekteve dhe raporteve të punës.</p><div id="authmsg" role="status" aria-live="polite"></div><form id="loginform" autocomplete="on"><div class="field"><label for="email">Emaili ose emri dhe mbiemri</label><input id="email" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="p.sh. fatobalaj@gmail.com"></div><div class="field"><label for="password">Fjalëkalimi</label><input id="password" name="password" type="password" required autocomplete="current-password"></div><button id="loginSubmit" class="primary login-submit" type="submit" style="width:100%">Hyr në sistem <span aria-hidden="true">→</span></button></form><p class="loginhint">Hyr me emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p><button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button><form id="signupform" class="hidden"><div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div><div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div><button class="primary" style="width:100%">Krijo llogarinë</button><button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button></form></div></div>
