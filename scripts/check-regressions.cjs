@@ -86,8 +86,12 @@ console.log("PASS installation billing regression guards (one installation, sepa
 const dashboardRender = section(app, "async function render(){", "let gponExpansionRecords");
 assert.match(dashboardRender, /else if\(page==="priorities"\)\{\s*renderPriorityTasks\(\);/,
   "the interventions page must render the shared three-stage intervention register");
-assert.match(app, /if\(p==="dashboard"\)p="priorities"/,
-  "the old dashboard route must open the interventions register as the first page");
+assert.match(dashboardRender, /if\(admin\(\)\)[\s\S]*?workerPremiumDashboardHtml\(\)/,
+  "the worker dashboard route must render the approved worker home instead of redirecting to interventions");
+assert.match(app, /workerDashboardInterventionsHtml\(\)[\s\S]*?Në Pritje[\s\S]*?Në Proces[\s\S]*?Të Përfunduara/,
+  "the worker dashboard must group intervention cards into the three approved statuses");
+assert.match(app, /const items=\[\["dashboard","⌂","Kryesore"\],\["tasks","☷","Detyrat"\],\["priorities","⚒","Intervenimet"\],\["reports","▤","Raportet"\],\["installations","▱","Instalimet"\],\["profile","♙","Profili"\]\]/,
+  "the worker dashboard must retain the six approved bottom navigation destinations");
 
 const refresh = section(app, "async function refresh(){", "async function interventionExpenseApi");
 assert.match(refresh, /priorityApi\(\{action:"list"\}\)/,
