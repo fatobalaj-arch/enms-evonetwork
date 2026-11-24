@@ -1684,7 +1684,7 @@ function directorPremiumSummaryHtml(){
  const dateLabel=new Intl.DateTimeFormat("sq-AL",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date());
  const adminName=String(profile?.full_name||"").trim();
  const safeAdminName=adminName.toLocaleLowerCase("sq-AL")==="drejtor"?"":adminName;
- return '<section class="premium-dashboard"><div class="admin-welcome-row"><div class="admin-avatar" aria-hidden="true"></div><div class="admin-welcome-copy"><b>Mirë se vjen,</b><strong>'+esc(adminName)+'</strong><small>Kontrolli i kompanisë · EvoNetwork 05</small></div><div class="admin-date"><span>▦</span><b>'+esc(dateLabel)+'</b></div></div><div class="premium-kpi-grid">'+
+ return '<section class="premium-dashboard"><div class="admin-welcome-row"><div class="admin-avatar" aria-hidden="true"></div><div class="admin-welcome-copy"><b>Mirë se vjen,</b>'+(safeAdminName?'<strong>'+esc(safeAdminName)+'</strong>':'')+'</div><div class="admin-date"><span>▦</span><b>'+esc(dateLabel)+'</b></div></div><div class="premium-kpi-grid">'+
  item("Punëtorë aktivë",workers.length,"cyan")+item("Projekte aktive",active,"cyan")+item("Raporte të aprovuara",approved,"cyan")+item("Intervenime në pritje",pendingTasks,"red")+item("Intervenime në proces",progressTasks,"amber")+item("Intervenime të përfunduara",doneTasks,"green")+
  '</div></section>';
 }
