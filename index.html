@@ -990,6 +990,21 @@ html[data-evo-theme="midnight"] .premium-status.pending{color:#ffb1b8!important}
  #app>.main>.top .top-brand small{font-size:7px!important;letter-spacing:1px!important}
 }
 
+
+/* Mobile: pin the real nested header to the viewport, not the non-existent #app direct child. */
+@media(max-width:850px){
+ #app>.main{padding-top:76px!important;min-width:0!important}
+ #app>.main>.top{
+  position:fixed!important;top:0!important;left:0!important;right:0!important;
+  width:100%!important;max-width:100%!important;min-height:76px!important;
+  height:76px!important;max-height:76px!important;
+  z-index:1200!important;isolation:isolate!important;
+  margin:0!important;transform:none!important
+ }
+ #app>.main>.content{scroll-margin-top:76px!important}
+ html,body{scroll-padding-top:76px!important}
+}
+
 </style>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
 <div id="auth" class="auth"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div><b><span class="evo-brand-red">Evo</span>Network</b><small>EVO NETWORK</small></div></div><h1>Hyr në EVO</h1><p class="muted">Menaxhimi i projekteve dhe raporteve të punës.</p><div id="authmsg" role="status" aria-live="polite"></div><form id="loginform" autocomplete="on"><div class="field"><label for="email">Emaili ose emri dhe mbiemri</label><input id="email" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="p.sh. fatobalaj@gmail.com"></div><div class="field"><label for="password">Fjalëkalimi</label><input id="password" name="password" type="password" required autocomplete="current-password"></div><button id="loginSubmit" class="primary login-submit" type="submit" style="width:100%">Hyr në sistem <span aria-hidden="true">→</span></button></form><p class="loginhint">Hyr me emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p><button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button><form id="signupform" class="hidden"><div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div><div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div><button class="primary" style="width:100%">Krijo llogarinë</button><button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button></form></div></div>
