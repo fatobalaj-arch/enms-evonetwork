@@ -937,6 +937,46 @@ html[data-evo-theme="midnight"] .premium-status.pending{color:#ffb1b8!important}
  #app>.main>.top .evo-header-eagle{width:68px!important;height:58px!important}
 }
 
+
+/* Protect a dedicated center lane for the eagle; prevent the left brand from crossing it. */
+#app>.main>.top{position:sticky!important;isolation:isolate!important}
+#app>.main>.top>.row:first-of-type{
+ flex:0 1 calc(50% - 72px)!important;width:calc(50% - 72px)!important;
+ max-width:calc(50% - 72px)!important;min-width:0!important;
+ flex-wrap:nowrap!important;overflow:hidden!important
+}
+#app>.main>.top>.row:last-child{
+ flex:0 0 auto!important;min-width:42px!important;
+ margin-left:auto!important;position:relative!important;z-index:4!important
+}
+#app>.main>.top .top-brand{min-width:0!important;max-width:100%!important;overflow:hidden!important}
+#app>.main>.top .top-brand>div:last-child{min-width:0!important;overflow:hidden!important}
+#app>.main>.top .top-brand b{display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important}
+#app>.main>.top .evo-header-eagle{width:88px!important;height:60px!important;z-index:3!important}
+@media(max-width:850px){
+ #app>.main>.top{height:76px!important;min-height:76px!important;max-height:76px!important;padding:8px 10px!important;gap:6px!important}
+ #app>.main>.top>.row:first-of-type{
+  flex:0 1 calc(50% - 62px)!important;width:calc(50% - 62px)!important;
+  max-width:calc(50% - 62px)!important;gap:6px!important
+ }
+ #app>.main>.top>.row:last-child{flex:0 0 42px!important;width:42px!important;min-width:42px!important}
+ #app>.main>.top .mobilemenu{width:40px!important;height:42px!important;flex:0 0 40px!important}
+ #app>.main>.top .top-brand{gap:5px!important;flex:1 1 auto!important}
+ #app>.main>.top .top-brand .logo{width:40px!important;height:40px!important;flex:0 0 40px!important;padding:2px!important}
+ #app>.main>.top .top-brand b{font-size:clamp(11px,2vw,14px)!important;letter-spacing:-.4px!important}
+ #app>.main>.top .top-brand small{font-size:6px!important;letter-spacing:.8px!important;white-space:nowrap!important}
+ #app>.main>.top .evo-header-eagle{width:clamp(68px,13vw,88px)!important;height:56px!important}
+ #app>.main>.top #enablePushBtn{width:42px!important;height:42px!important;min-width:42px!important;padding:0!important}
+}
+@media(max-width:390px){
+ #app>.main>.top{padding-left:7px!important;padding-right:7px!important;gap:4px!important}
+ #app>.main>.top>.row:first-of-type{flex-basis:calc(50% - 55px)!important;width:calc(50% - 55px)!important;max-width:calc(50% - 55px)!important;gap:4px!important}
+ #app>.main>.top .mobilemenu{width:36px!important;flex-basis:36px!important}
+ #app>.main>.top .top-brand .logo{width:36px!important;height:36px!important;flex-basis:36px!important}
+ #app>.main>.top .top-brand b{font-size:10px!important}
+ #app>.main>.top .evo-header-eagle{width:64px!important;height:52px!important}
+}
+
 </style>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
 <div id="auth" class="auth"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div class="logo"><img class="brand-mark" src="https://upload.wikimedia.org/wikipedia/commons/b/b7/Albanian_Eagle.svg" alt="Shqiponja shqiptare"></div><div><b><span class="evo-brand-red">Evo</span>Network</b><small>EVO NETWORK</small></div></div><h1>Hyr në EVO</h1><p class="muted">Menaxhimi i projekteve dhe raporteve të punës.</p><div id="authmsg" role="status" aria-live="polite"></div><form id="loginform" autocomplete="on"><div class="field"><label for="email">Emaili ose emri dhe mbiemri</label><input id="email" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="p.sh. fatobalaj@gmail.com"></div><div class="field"><label for="password">Fjalëkalimi</label><input id="password" name="password" type="password" required autocomplete="current-password"></div><button id="loginSubmit" class="primary login-submit" type="submit" style="width:100%">Hyr në sistem <span aria-hidden="true">→</span></button></form><p class="loginhint">Hyr me emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p><button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button><form id="signupform" class="hidden"><div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div><div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div><button class="primary" style="width:100%">Krijo llogarinë</button><button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button></form></div></div>
