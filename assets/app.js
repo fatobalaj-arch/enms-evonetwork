@@ -2597,9 +2597,24 @@ async function flushEvoReportQueue(){
    }catch(error){console.warn("[EVO offline queue] Lidhja u ndërpre; raporti mbetet në radhë.",error);break}
   }
   if(sent){const fb=$("reportFeedback");if(fb)fb.innerHTML='<div class="notice success" role="status">'+sent+' raport(e) u sinkronizuan me sukses.</div>';if(page==="reports")await refresh()}
- }finally{window.__evoQueueSyncing=false}
+ }finally{window.__evoQueueSyncing=false;renderEvoOfflineStatus().catch(()=>{})}
 }
-if(!window.__evoQueueOnlineBound){window.__evoQueueOnlineBound=true;window.addEventListener("online",()=>flushEvoReportQueue())}
+if(!window.__evoQueueOnlineBound){window.__evoQueueOnlineBound=true;window.addEventListener("online",()=>{flushEvoReportQueue();renderEvoOfflineStatus().catch(()=>{})});window.addEventListener("offline",()=>renderEvoOfflineStatus().catch(()=>{}))}
+
+
+async function renderEvoOfflineStatus(){
+ const host=$("evoOfflineStatus");if(!host)return;
+ const ownerId=session?.user?.id;
+ let pending=[];
+ try{pending=ownerId?(await readEvoReportQueue()).filter(entry=>entry.queued_by_user_id===ownerId):[]}catch(error){console.warn("[EVO offline status]",error)}
+ if(!host.isConnected)return;
+ const online=navigator.onLine,count=pending.length;
+ const heading=online?"Lidhja me internetin është aktive":"Je jashtë linje";
+ const detail=count?(online?count+" raport(e) presin sinkronizim.":count+" raport(e) janë ruajtur në këtë telefon dhe presin internetin."):(online?"Të dhënat mund të sinkronizohen live.":"Raportet e reja ruhen lokalisht; të dhënat e fundit të serverit mund të jenë të vjetruara.");
+ host.innerHTML='<div class="notice '+(online?"success":"")+'" role="status" aria-live="polite"><b>'+esc(heading)+'</b><div>'+esc(detail)+'</div>'+(count&&online?'<button type="button" id="evoOfflineSyncNow" style="margin-top:8px">Sinkronizo tani ('+count+')</button>':'')+'</div>';
+ const button=host.querySelector("#evoOfflineSyncNow");
+ if(button)button.onclick=async()=>{button.disabled=true;button.textContent="Duke sinkronizuar…";try{await flushEvoReportQueue()}finally{await renderEvoOfflineStatus()}};
+}
 
 async function formReport(){
  const reportForm=$("reportform");
@@ -2630,6 +2645,8 @@ async function formReport(){
  const reportPositionOptions=projectId=>pos.filter(p=>p.id!==residentialCassettePositionId||projectId===residentialProjectId).map(p=>'<option value="'+p.id+'" data-unit="'+esc(p.unit||"")+'">'+esc(p.code?p.code+" — ":"")+esc(p.id===residentialCassettePositionId?"KASETAT SPAJUSE NË KATE":(admin()?p.name:shortWorkerPositionName(p.name)))+'</option>').join("");
  const itemRow='<div class="row reportitem" style="align-items:end;margin-bottom:10px"><div class="field"><label>Pozicioni *</label><input class="ri-search" type="search" placeholder="Kërko pozicionin..." oninput="filterReportPosition(this)" onfocus="filterReportPosition(this)" autocomplete="off"><select class="ri-position" required><option value="">Zgjidh pozicionin</option>'+reportPositionOptions("")+'</select></div><div class="field"><label>Sasia *</label><input class="ri-quantity" type="number" min="0.001" step="0.001" inputmode="decimal" placeholder="0" required></div><div class="field"><label>Njësia *</label><input class="ri-unit" maxlength="40" placeholder="p.sh. m, copë" required></div><button type="button" class="ri-remove" onclick="this.closest(\'.reportitem\').remove()">Hiq</button></div>';
  $("reportform").innerHTML='<div class="card"><h3>Raport i ri i punës</h3><p class="small muted">Mund të krijosh disa raporte edhe për të njëjtën ditë. Çdo raport ruhet veçmas dhe nuk kufizohet nga raportet e mëparshme. Plotëso projektin, datën dhe pozicionet e realizuara.</p><form id="fr" class="formgrid" novalidate><div class="field full"><label>Projekti *</label><select name="project_id" required><option value="">Zgjidh projektin</option>'+projectOpts+'</select><small class="muted">Zgjedh projektin ku është kryer puna.</small></div><div class="field"><label>Data e punës *</label><input type="date" name="report_date" value="'+today+'" required></div><div class="field full"><label>Përshkrimi i përgjithshëm</label><textarea name="description" maxlength="5000" placeholder="Shënime për realizimin e ditës..."></textarea></div><div class="field full"><label>Pozicionet e realizuara</label><div id="reportitems">'+itemRow+'</div><button type="button" id="addReportItem">+ Shto pozicion tjetër</button></div><div id="reportFeedback" class="field full" role="status" aria-live="polite"></div><div class="field full"><button class="primary" type="submit" id="submitWorkReport">Mbyll raportin ditor dhe dërgo për miratim</button></div></form></div>';
+ reportForm.insertAdjacentHTML("afterbegin",'<div id="evoOfflineStatus" class="field full"></div>');
+ renderEvoOfflineStatus().catch(()=>{});
  const reportDraftKey="evo_work_report_draft_v1:"+session.user.id;
  const saveReportDraft=()=>{try{const form=$("fr");if(!form)return;const items=[...form.querySelectorAll(".reportitem")].map(row=>({position_id:row.querySelector(".ri-position")?.value||"",quantity:row.querySelector(".ri-quantity")?.value||"",unit:row.querySelector(".ri-unit")?.value||""}));localStorage.setItem(reportDraftKey,JSON.stringify({project_id:form.elements.namedItem("project_id")?.value||"",report_date:form.elements.namedItem("report_date")?.value||"",description:form.elements.namedItem("description")?.value||"",items,saved_at:new Date().toISOString()}))}catch(error){console.warn("[EVO report draft]",error)}};const applyReportProjectPositionScope=()=>{
   const selectedProjectId=String($("fr")?.elements.namedItem("project_id")?.value||"");
@@ -2668,7 +2685,7 @@ async function formReport(){
   const payload={client_submission_id:crypto.randomUUID(),project_id:projectId,report_date:reportDate,description:String(new FormData(form).get("description")||""),items:itemRows};
   saveReportDraft();
   try{
-   if(!navigator.onLine){await enqueueEvoReport(payload);showFeedback("Pa internet: raporti u ruajt në këtë telefon dhe do të dërgohet automatikisht kur të rikthehet lidhja. Mos e fshi aplikacionin.",false);return}
+   if(!navigator.onLine){await enqueueEvoReport(payload);showFeedback("Pa internet: raporti u ruajt në këtë telefon dhe do të dërgohet automatikisht kur të rikthehet lidhja. Mos e fshi aplikacionin.",false);renderEvoOfflineStatus().catch(()=>{});return}
    showFeedback("Raporti po dërgohet në databazë...",false);
    const response=await fetch("/api/reports",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authData.session.access_token},body:JSON.stringify(payload)});
    const raw=await response.text();let result={};try{result=raw?JSON.parse(raw):{}}catch(_){}
