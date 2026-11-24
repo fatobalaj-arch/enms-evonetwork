@@ -616,6 +616,58 @@ html[data-evo-theme="classic"] #evo-flag-watermark{opacity:.17!important}
  #evo-flag-watermark{background-size:min(78vw,500px) auto!important;background-position:center 48%!important;opacity:.15!important}
  html[data-evo-theme="light"] #evo-flag-watermark{opacity:.10!important}
 }
+
+/* EVO FIBER FINAL BRAND FIX: the dashboard must use the agreed black/red identity.
+   Keep Fiber dark; reserve the light theme for the optional light appearance. */
+html[data-evo-theme="midnight"]{
+ --bg:#030304!important;--panel:rgba(8,7,10,.96)!important;--panel2:rgba(17,7,10,.97)!important;
+ --line:#d7192d!important;--text:#f7f4f5!important;--muted:#c8c1c4!important;
+ --cyan:#f02b40!important;--blue:#d7192d!important;--green:#159447!important;--amber:#e7a83d!important;--red:#f1263d!important
+}
+html[data-evo-theme="midnight"] body,
+html[data-evo-theme="midnight"] #app{background:#030304!important;color:#f7f4f5!important}
+html[data-evo-theme="midnight"] body::before{background:radial-gradient(ellipse at 50% 45%,rgba(120,0,12,.22),transparent 60%),linear-gradient(180deg,#020203,#090507 55%,#020203)!important}
+html[data-evo-theme="midnight"] .side,
+html[data-evo-theme="midnight"] #app .side{background:linear-gradient(180deg,#090709,#030304)!important;border-right:1px solid rgba(215,25,45,.65)!important}
+html[data-evo-theme="midnight"] .top,
+html[data-evo-theme="midnight"] #app .top{background:rgba(4,3,5,.97)!important;border-bottom:1px solid rgba(215,25,45,.65)!important}
+html[data-evo-theme="midnight"] .card,
+html[data-evo-theme="midnight"] .authbox,
+html[data-evo-theme="midnight"] #app .card{background:linear-gradient(145deg,rgba(18,8,12,.97),rgba(5,5,7,.98))!important;border:1px solid rgba(215,25,45,.62)!important;box-shadow:0 10px 30px rgba(0,0,0,.32)!important}
+html[data-evo-theme="midnight"] #app .stat-card,
+html[data-evo-theme="midnight"] #app .premium-tile,
+html[data-evo-theme="midnight"] #app .premium-task,
+html[data-evo-theme="midnight"] #app .premium-kpi,
+html[data-evo-theme="midnight"] #app .recent-report{background:linear-gradient(145deg,#16090d,#070608)!important;border-color:rgba(215,25,45,.58)!important;color:#f7f4f5!important}
+html[data-evo-theme="midnight"] #app .premium-welcome{background:linear-gradient(110deg,#100609,#260810 58%,#080608)!important;border:1px solid rgba(215,25,45,.68)!important}
+html[data-evo-theme="midnight"] #app .premium-dashboard-head h2,
+html[data-evo-theme="midnight"] .pagehead h1,
+html[data-evo-theme="midnight"] h1,
+html[data-evo-theme="midnight"] h2,
+html[data-evo-theme="midnight"] h3,
+html[data-evo-theme="midnight"] .brand b{color:#ff3045!important;text-shadow:0 0 14px rgba(215,25,45,.16)!important}
+html[data-evo-theme="midnight"] button,
+html[data-evo-theme="midnight"] #app button{background:#16090d!important;border-color:#b91529!important;color:#f7f4f5!important}
+html[data-evo-theme="midnight"] button.primary,
+html[data-evo-theme="midnight"] #app button.primary{background:#a80e25!important;border-color:#ed263d!important;color:#fff!important}
+html[data-evo-theme="midnight"] .nav button.active,
+html[data-evo-theme="midnight"] .nav button:hover{background:linear-gradient(90deg,rgba(215,25,45,.28),rgba(30,7,12,.72))!important;border-color:rgba(215,25,45,.5)!important;box-shadow:inset 3px 0 #ed263d!important;color:#fff!important}
+html[data-evo-theme="midnight"] .nav button .navicon{background:#d7192d!important;color:#050505!important}
+html[data-evo-theme="midnight"] input,
+html[data-evo-theme="midnight"] select,
+html[data-evo-theme="midnight"] textarea{background:#080709!important;border-color:#8f1728!important;color:#f7f4f5!important}
+html[data-evo-theme="midnight"] .theme-toggle,
+html[data-evo-theme="midnight"] .theme-option{background:#0c080a!important;border-color:rgba(215,25,45,.48)!important;color:#f7f4f5!important}
+html[data-evo-theme="midnight"] .theme-option.selected{border-color:#ed263d!important;box-shadow:0 0 12px rgba(215,25,45,.2)!important}
+html[data-evo-theme="midnight"] .theme-toggle-icon,
+html[data-evo-theme="midnight"] .theme-check{color:#ff3045!important}
+html[data-evo-theme="midnight"] .stat-hint{color:#ff4054!important}
+html[data-evo-theme="midnight"] .premium-status.pending{color:#ffb1b8!important}
+@media(max-width:850px){
+ html[data-evo-theme="midnight"] #app>.side.open{background:#070608!important}
+ html[data-evo-theme="midnight"] #app .card{background:linear-gradient(145deg,rgba(18,8,12,.98),rgba(5,5,7,.98))!important}
+}
+
 </style></head><body><style id="evo-flag-watermark-style">
 #evo-flag-watermark{position:fixed;inset:0;z-index:1;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 600'%3E%3Crect width='900' height='600' fill='%23d71920'/%3E%3Cg fill='%23050508'%3E%3Cpath d='M450 160 C410 125 370 108 330 112 C290 115 245 92 205 62 C222 112 250 153 290 180 C235 172 177 145 120 105 C145 170 205 220 278 238 C220 245 160 235 95 208 C145 275 215 310 300 312 C265 345 225 365 175 372 C245 405 315 400 365 372 L420 320 L435 390 L405 450 L450 425 L495 450 L465 390 L480 320 L535 372 C585 400 655 405 725 372 C675 365 635 345 600 312 C685 310 755 275 805 208 C740 235 680 245 622 238 C695 220 755 170 780 105 C723 145 665 172 610 180 C650 153 678 112 695 62 C655 92 610 115 570 112 C530 108 490 125 450 160 Z M420 180 C390 145 360 132 330 140 C345 168 370 188 400 200 L420 230 Z M480 180 C510 145 540 132 570 140 C555 168 530 188 500 200 L480 230 Z M418 210 C400 230 390 255 395 282 L430 300 L450 280 L470 300 L505 282 C510 255 500 230 482 210 L450 230 Z M405 245 C380 225 350 220 325 230 C345 255 375 270 405 270 Z M495 245 C520 225 550 220 575 230 C555 255 525 270 495 270 Z'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center 52%;background-size:min(76vw,760px) auto;opacity:.13;filter:saturate(.9)}
 @media(max-width:850px){#evo-flag-watermark{background-size:min(92vw,560px) auto;background-position:center 48%;opacity:.10}}
