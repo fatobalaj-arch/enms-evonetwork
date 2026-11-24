@@ -1681,7 +1681,9 @@ function directorPremiumSummaryHtml(){
  const progressTasks=tasks.filter(t=>t.is_active&&t.claimed_by).length;
  const doneTasks=tasks.filter(t=>!t.is_active).length;
  const item=(label,value,tone)=>'<div class="premium-kpi"><span class="small muted">'+label+'</span><b>'+value+'</b><i class="'+tone+'"></i></div>';
- return '<section class="premium-dashboard"><div class="premium-welcome"><div class="small muted">EVONETWORK 05 · KONTROLLI I KOMPANISË</div><h2 style="font-size:clamp(24px,3vw,34px);margin:8px 0 4px;color:#f4f8fc">Paneli i Drejtorit</h2><p class="muted" style="margin:0">Pamje e përgjithshme e projekteve, raporteve dhe ekipeve.</p></div><div class="premium-kpi-grid">'+
+ const dateLabel=new Intl.DateTimeFormat("sq-AL",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date());
+ const adminName=profile?.full_name||"Administrator";
+ return '<section class="premium-dashboard"><div class="admin-welcome-row"><div class="admin-avatar">♟</div><div class="admin-welcome-copy"><b>Mirë se vjen,</b><strong>'+esc(adminName)+'</strong><small>Kontrolli i kompanisë · EvoNetwork 05</small></div><div class="admin-date"><span>▦</span><b>'+esc(dateLabel)+'</b><button type="button" onclick="refresh().then(()=>go(\\'dashboard\\'))" aria-label="Rifresko">↻</button></div></div><div class="premium-kpi-grid">'+
  item("Punëtorë aktivë",workers.length,"cyan")+item("Projekte aktive",active,"cyan")+item("Raporte të aprovuara",approved,"cyan")+item("Intervenime në pritje",pendingTasks,"red")+item("Intervenime në proces",progressTasks,"amber")+item("Intervenime të përfunduara",doneTasks,"green")+
  '</div></section>';
 }
@@ -1735,7 +1737,6 @@ async function render(){
    document.body.classList.remove("evo-worker-reference");
    document.body.classList.add("evo-admin-reference");
    v.innerHTML='<div class="evo-admin-reference-dashboard">'+evoReferenceHeaderHtml("Administrator")+'<div class="evo-admin-reference-content">'+
-    shell("Paneli kryesor","Përmbledhja qendrore e kompanisë, projekteve, intervenimeve dhe raporteve.",'<button type="button" onclick="refresh().then(()=>go(\'dashboard\'))">↻ Rifresko</button>')+
     directorPremiumSummaryHtml()+dashboardProjectsHtml()+dashboardInterventionsHtml()+'</div></div>';
   }else{
    document.body.classList.remove("evo-admin-reference");
