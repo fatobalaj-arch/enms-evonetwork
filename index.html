@@ -1005,6 +1005,111 @@ html[data-evo-theme="midnight"] .premium-status.pending{color:#ffb1b8!important}
  html,body{scroll-padding-top:76px!important}
 }
 
+
+/* EVO premium header finish — preserve the separate wordmark and centered Albanian eagle. */
+#app>.main>.top{
+ box-sizing:border-box!important;position:fixed!important;left:0!important;right:0!important;top:0!important;
+ width:100%!important;z-index:1200!important;isolation:isolate!important;overflow:visible!important;
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:12px!important;padding:10px 18px!important;
+ min-height:88px!important;height:88px!important;max-height:88px!important;
+ background:linear-gradient(180deg,rgba(8,8,12,.99),rgba(13,5,9,.97))!important;
+ border-bottom:1px solid rgba(237,28,53,.75)!important;
+ box-shadow:0 8px 26px rgba(0,0,0,.42),0 1px 0 rgba(255,60,75,.18),0 8px 30px rgba(190,0,28,.10)!important;
+ backdrop-filter:blur(18px) saturate(1.2)!important
+}
+#app>.main>.top:before{
+ content:""!important;position:absolute!important;inset:0!important;z-index:0!important;pointer-events:none!important;
+ background:
+  radial-gradient(ellipse at 50% 0%,rgba(238,20,48,.22),transparent 42%),
+  radial-gradient(ellipse at 16% 100%,rgba(170,0,28,.18),transparent 34%),
+  radial-gradient(ellipse at 84% 100%,rgba(170,0,28,.16),transparent 34%),
+  linear-gradient(110deg,transparent 20%,rgba(230,18,45,.10) 38%,rgba(255,55,70,.16) 50%,rgba(230,18,45,.10) 62%,transparent 80%)!important;
+ opacity:1!important
+}
+#app>.main>.top:after{content:none!important;display:none!important}
+#app>.main>.top>.row{
+ position:relative!important;z-index:4!important;display:flex!important;align-items:center!important;
+ min-width:0!important;flex-wrap:nowrap!important
+}
+#app>.main>.top>.row:first-of-type{
+ flex:1 1 0!important;width:auto!important;max-width:calc(50% - 62px)!important;
+ gap:12px!important;overflow:hidden!important
+}
+#app>.main>.top>.row:last-child{
+ flex:0 0 auto!important;width:auto!important;min-width:44px!important;
+ margin-left:auto!important;justify-content:flex-end!important;gap:8px!important
+}
+#app>.main>.top .mobilemenu{
+ display:grid!important;place-items:center!important;flex:0 0 44px!important;
+ width:44px!important;height:44px!important;padding:0!important;
+ border:1px solid rgba(237,28,53,.72)!important;border-radius:13px!important;
+ color:#fff!important;background:linear-gradient(145deg,rgba(38,12,19,.96),rgba(9,8,12,.98))!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.08),0 0 16px rgba(220,0,35,.12)!important;
+ font-size:22px!important
+}
+#app>.main>.top .top-brand{
+ display:flex!important;flex:0 1 auto!important;min-width:0!important;max-width:100%!important;
+ padding:0!important;margin:0!important;overflow:hidden!important
+}
+#app>.main>.top .top-brand>div:last-child{
+ display:flex!important;flex-direction:column!important;justify-content:center!important;
+ min-width:0!important;overflow:visible!important
+}
+#app>.main>.top .top-brand b{
+ color:#f5f5f7!important;font-size:clamp(14px,2vw,19px)!important;
+ font-weight:850!important;letter-spacing:-.55px!important;line-height:1.05!important;
+ white-space:nowrap!important;text-shadow:0 1px 12px rgba(255,255,255,.08)!important
+}
+#app>.main>.top .top-brand b .evo-brand-red{color:#ff334c!important}
+#app>.main>.top .top-brand small{
+ display:block!important;margin-top:4px!important;color:#b8aeb2!important;
+ font-size:8px!important;font-weight:700!important;letter-spacing:2px!important;line-height:1!important
+}
+#app>.main>.top .evo-header-eagle{
+ position:absolute!important;left:50%!important;top:50%!important;
+ transform:translate(-50%,-50%)!important;z-index:3!important;
+ width:clamp(78px,9vw,112px)!important;height:72px!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ pointer-events:none!important;filter:drop-shadow(0 0 8px rgba(237,28,53,.36))!important
+}
+#app>.main>.top .evo-header-eagle img{
+ display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;
+ filter:brightness(0) saturate(100%) invert(17%) sepia(92%) saturate(6500%) hue-rotate(345deg) brightness(105%) contrast(105%)!important
+}
+#app>.main>.top #topTitle,#app>.main>.top #rolepill,#app>.main>.top #topUser,
+#app>.main>.top #evoContractShortcut,#app>.main>.top .evo-top-signature{display:none!important}
+#app>.main>.top #enablePushBtn{
+ display:inline-flex!important;position:relative!important;z-index:5!important;
+ flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;
+ padding:0!important;align-items:center!important;justify-content:center!important;
+ border:1px solid rgba(237,28,53,.72)!important;border-radius:50%!important;
+ color:#fff!important;background:linear-gradient(145deg,rgba(38,12,19,.96),rgba(9,8,12,.98))!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.08),0 0 18px rgba(220,0,35,.15)!important;
+ font-size:0!important
+}
+#app>.main>.top #enablePushBtn:before{content:"🔔"!important;font-size:22px!important;line-height:1!important}
+@media(max-width:850px){
+ #app>.main{padding-top:88px!important}
+ #app>.main>.top{height:80px!important;min-height:80px!important;max-height:80px!important;padding:8px 12px!important;gap:6px!important}
+ #app>.main>.top>.row:first-of-type{flex:1 1 0!important;max-width:calc(50% - 52px)!important;gap:8px!important}
+ #app>.main>.top>.row:last-child{flex:0 0 44px!important;width:44px!important;min-width:44px!important}
+ #app>.main>.top .mobilemenu{width:40px!important;height:42px!important;flex-basis:40px!important;border-radius:12px!important}
+ #app>.main>.top .top-brand b{font-size:clamp(12px,3.2vw,16px)!important;letter-spacing:-.45px!important}
+ #app>.main>.top .top-brand small{font-size:6.5px!important;letter-spacing:1.3px!important;margin-top:3px!important}
+ #app>.main>.top .evo-header-eagle{width:clamp(66px,18vw,88px)!important;height:60px!important}
+ #app>.main>.top #enablePushBtn{width:42px!important;height:42px!important;min-width:42px!important;flex-basis:42px!important}
+}
+@media(max-width:390px){
+ #app>.main{padding-top:80px!important}
+ #app>.main>.top{padding-left:8px!important;padding-right:8px!important;gap:4px!important}
+ #app>.main>.top>.row:first-of-type{max-width:calc(50% - 48px)!important;gap:6px!important}
+ #app>.main>.top .mobilemenu{width:36px!important;height:40px!important;flex-basis:36px!important}
+ #app>.main>.top .top-brand b{font-size:11px!important}
+ #app>.main>.top .top-brand small{font-size:6px!important;letter-spacing:1px!important}
+ #app>.main>.top .evo-header-eagle{width:62px!important;height:54px!important}
+}
+
 </style>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
 <div id="auth" class="auth"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div><b><span class="evo-brand-red">Evo</span>Network</b><small>EVO NETWORK</small></div></div><h1>Hyr në EVO</h1><p class="muted">Menaxhimi i projekteve dhe raporteve të punës.</p><div id="authmsg" role="status" aria-live="polite"></div><form id="loginform" autocomplete="on"><div class="field"><label for="email">Emaili ose emri dhe mbiemri</label><input id="email" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="p.sh. fatobalaj@gmail.com"></div><div class="field"><label for="password">Fjalëkalimi</label><input id="password" name="password" type="password" required autocomplete="current-password"></div><button id="loginSubmit" class="primary login-submit" type="submit" style="width:100%">Hyr në sistem <span aria-hidden="true">→</span></button></form><p class="loginhint">Hyr me emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p><button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button><form id="signupform" class="hidden"><div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div><div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div><button class="primary" style="width:100%">Krijo llogarinë</button><button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button></form></div></div>
