@@ -202,12 +202,13 @@ async function refresh(){
    cache.profiles=profile?[profile]:[];cache.prices=[];
   }
   try{const pd=await priorityApi({action:"list"});cache.priorityTasks=pd.tasks||[];cache.priorityUpdates=pd.updates||[];cache.priorityWorkers=pd.workers||[];cache.priorityError=null}catch(pe){cache.priorityError=pe.message||"Intervenimet nuk u lexuan.";console.error("[EVO priority refresh]",pe)}
-  try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationError=null}catch(x){cache.installationError=x.message||"Gabim";console.error("[EVO installations]",x)}
+  try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationOfflineAt=null;cache.installationError=null;saveWorkerInstallationSnapshot()}catch(x){cache.installationError=x.message||"Gabim";if(!navigator.onLine&&restoreWorkerInstallationSnapshot())cache.installationError="Offline — po shfaqen instalimet e ruajtura më "+new Date(cache.installationOfflineAt).toLocaleString("sq-AL")+". Nuk mund të marrësh ose ndryshosh instalime pa internet.";console.error("[EVO installations]",x)}
   if(!(page==="dashboard"&&$("directorNoticeCreate")))render();
  }catch(e){
   // Keep the application usable, but never hide a failed workers API request.
   cache.workerDiagnostic={error:String(e?.message||e||"Gabim i panjohur gjatë ngarkimit.")};
   cache.profiles=profile?[profile]:[];
+  if(!navigator.onLine&&restoreWorkerInstallationSnapshot())cache.installationError="Offline — po shfaqen instalimet e ruajtura më "+new Date(cache.installationOfflineAt).toLocaleString("sq-AL")+". Nuk mund të marrësh ose ndryshosh instalime pa internet.";
   console.error("[ENMS refresh]",e);
   if(!(page==="dashboard"&&$("directorNoticeCreate")))render();
  }
@@ -451,11 +452,23 @@ function interventionItemRow(options){
  return '<div class="row" style="align-items:end;gap:8px;margin:6px 0" data-intervention-item><div class="field" style="flex:2"><label>Pozicioni</label><select name="position_id" required>'+options+'</select></div><div class="field" style="flex:1"><label>Sasia</label><input name="quantity" type="number" min="0.001" step="0.001" required placeholder="0"></div><div class="field" style="flex:1"><label>Njësia</label><input name="unit" maxlength="40" required placeholder="m/copë"></div><button type="button" data-intervention-remove-item>Hiq</button></div>';
 }
 function workerPriorityPanelHtml(){return dashboardInterventionsHtml();}
+function saveWorkerInstallationSnapshot(){
+ if(admin()||!session?.user?.id)return;
+ try{localStorage.setItem("evo_worker_installations_v1:"+session.user.id,JSON.stringify({orders:cache.installations||[],batches:cache.installationBatches||[],entries:cache.installationEntries||[],workers:cache.installationWorkers||[],saved_at:new Date().toISOString()}))}catch(error){console.warn("[EVO offline installations cache]",error)}
+}
+function restoreWorkerInstallationSnapshot(){
+ if(admin()||!session?.user?.id)return false;
+ try{
+  const saved=JSON.parse(localStorage.getItem("evo_worker_installations_v1:"+session.user.id)||"null");
+  if(!saved||!Array.isArray(saved.orders)||!saved.saved_at)return false;
+  cache.installations=saved.orders;cache.installationBatches=Array.isArray(saved.batches)?saved.batches:[];cache.installationEntries=Array.isArray(saved.entries)?saved.entries:[];cache.installationWorkers=Array.isArray(saved.workers)?saved.workers:[];cache.installationOfflineAt=saved.saved_at;return true;
+ }catch(error){console.warn("[EVO offline installations restore]",error);return false}
+}
 function installationStatus(s){return ({available:"E lirë",claimed:"E marrë",in_progress:"Në proces",completed:"E kryer",not_possible:"S’bëhet instalimi"}[s]||s)}
 function renderInstallations(){
  const v=$("view"),a=admin();
  v.innerHTML=shell("Instalimet",a?"Listat ditore të Telekomit dhe instalimet shtesë.":"Zgjedh një instalim të lirë dhe raporto realizimin.",'<div class="row"><button type="button" id="refreshInstallationsBtn">↻ Rifresko instalimet</button>'+(a?'<button id="newInstallationBtn" class="primary" type="button">+ Listë / shtesë e re</button>':"")+'</div>')+(cache.installationError?msg(cache.installationError,"error"):"")+(a?'<div id="installationForm"></div><div class="card"><h3>Listat e publikuara dhe draftet</h3><div id="installationBatches"></div></div>':"")+'<div class="card"><h3>'+(a?"Të gjitha porositë":"Instalimet e lira dhe të miat")+'</h3><div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(150px,1fr);gap:10px"><div class="field"><label for="installationSearch">Kërko klientin / OTT / modemin / telefonin</label><input id="installationSearch" type="search" placeholder="Shkruaj emër, telefon, kod OTT, modem ose adresë..." autocomplete="off"></div><div class="field"><label for="installationStatusFilter">Filtro sipas statusit</label><select id="installationStatusFilter"><option value="all">Të gjitha statuset</option><option value="available">Të lira</option><option value="claimed">Të marra</option><option value="in_progress">Në proces</option><option value="completed">Të kryera</option><option value="not_possible">S’bëhet instalimi</option></select></div></div><div id="installationCounters" class="small muted" style="margin:8px 0"></div><div id="installationCards"></div></div>';
- const refreshInstallationsBtn=$("refreshInstallationsBtn");if(refreshInstallationsBtn)refreshInstallationsBtn.addEventListener("click",async()=>{refreshInstallationsBtn.disabled=true;refreshInstallationsBtn.textContent="Duke rifreskuar…";try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationError=null;renderInstallations()}catch(error){cache.installationError=error.message||"Nuk u rifreskuan instalimet.";renderInstallations()}finally{const b=$("refreshInstallationsBtn");if(b){b.disabled=false;b.textContent="↻ Rifresko instalimet"}}});
+ const refreshInstallationsBtn=$("refreshInstallationsBtn");if(refreshInstallationsBtn)refreshInstallationsBtn.addEventListener("click",async()=>{refreshInstallationsBtn.disabled=true;refreshInstallationsBtn.textContent="Duke rifreskuar…";try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationOfflineAt=null;cache.installationError=null;saveWorkerInstallationSnapshot();renderInstallations()}catch(error){cache.installationError=error.message||"Nuk u rifreskuan instalimet.";if(!navigator.onLine&&restoreWorkerInstallationSnapshot())cache.installationError="Offline — po shfaqen instalimet e ruajtura më "+new Date(cache.installationOfflineAt).toLocaleString("sq-AL")+". Nuk mund të marrësh ose ndryshosh instalime pa internet.";renderInstallations()}finally{const b=$("refreshInstallationsBtn");if(b){b.disabled=false;b.textContent="↻ Rifresko instalimet"}}});
  const newInstallationBtn=$("newInstallationBtn");
  if(newInstallationBtn)newInstallationBtn.addEventListener("click",()=>{
   try{
