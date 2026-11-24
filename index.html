@@ -1185,6 +1185,89 @@ html[data-evo-theme="midnight"] .premium-status.pending{color:#ffb1b8!important}
  #app>.main>.top .evo-header-eagle{width:64px!important;height:54px!important}
 }
 
+
+/* Stronger premium treatment across the dashboard, not just the header. */
+.premium-dashboard{position:relative!important;isolation:isolate!important}
+.premium-dashboard:before{
+ content:""!important;position:absolute!important;inset:-10px -8px auto!important;height:260px!important;
+ z-index:-1!important;pointer-events:none!important;
+ background:radial-gradient(ellipse at 50% 0%,rgba(225,0,40,.16),transparent 68%),
+            radial-gradient(ellipse at 0% 25%,rgba(125,0,25,.13),transparent 55%),
+            radial-gradient(ellipse at 100% 25%,rgba(125,0,25,.13),transparent 55%)!important;
+ filter:blur(10px)!important
+}
+.premium-dashboard .premium-tile,
+.premium-dashboard>.premium-dashboard-layout>.card,
+.premium-dashboard .premium-task{
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;
+ border:1px solid rgba(255,43,69,.62)!important;
+ background:linear-gradient(145deg,rgba(31,10,17,.98) 0%,rgba(12,9,13,.98) 52%,rgba(24,6,12,.98) 100%)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.075),inset 0 -16px 30px rgba(0,0,0,.24),
+            0 8px 22px rgba(0,0,0,.34),0 0 18px rgba(198,0,36,.10)!important
+}
+.premium-dashboard .premium-tile:before,
+.premium-dashboard>.premium-dashboard-layout>.card:before,
+.premium-dashboard .premium-task:before{
+ content:""!important;position:absolute!important;left:12px!important;right:12px!important;top:0!important;
+ height:1px!important;z-index:-1!important;
+ background:linear-gradient(90deg,transparent,rgba(255,78,98,.8),transparent)!important;
+ box-shadow:0 0 12px rgba(255,24,52,.5)!important
+}
+.premium-dashboard .premium-tile{
+ min-height:112px!important;border-radius:22px!important;padding:18px!important;
+ transition:transform .18s ease,box-shadow .18s ease!important
+}
+.premium-dashboard .premium-tile:active{transform:scale(.985)!important}
+.premium-dashboard .premium-icon{
+ width:54px!important;height:54px!important;flex:0 0 54px!important;
+ border:1px solid rgba(48,210,230,.22)!important;border-radius:17px!important;
+ background:linear-gradient(145deg,rgba(15,54,62,.95),rgba(5,25,31,.98))!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.08),0 0 16px rgba(20,190,210,.10)!important;
+ color:#51d9e9!important;text-shadow:0 0 12px rgba(56,215,232,.3)!important
+}
+.premium-dashboard .premium-tile b{color:#fff!important;font-weight:850!important;letter-spacing:-.2px!important}
+.premium-dashboard .premium-tile small{color:#b8c6d2!important;font-weight:650!important}
+.premium-dashboard>.premium-dashboard-layout>.card{
+ border-radius:24px!important;padding:22px!important;
+ background:linear-gradient(145deg,rgba(25,8,14,.98),rgba(9,8,12,.98) 62%,rgba(22,5,11,.98))!important
+}
+.premium-dashboard>.premium-dashboard-layout>.card h3{
+ color:#ff435d!important;text-shadow:0 0 16px rgba(255,25,55,.15)!important;
+ font-size:clamp(20px,4.5vw,25px)!important;font-weight:900!important
+}
+.premium-dashboard .premium-task{
+ border-radius:22px!important;padding:20px!important;margin-top:14px!important;
+ border-color:rgba(255,44,69,.72)!important;
+ background:linear-gradient(145deg,rgba(30,8,15,.99),rgba(10,8,12,.99) 60%,rgba(25,5,12,.99))!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 26px rgba(0,0,0,.38),0 0 20px rgba(200,0,35,.12)!important
+}
+.premium-dashboard .premium-task h3{color:#ff465e!important;font-size:clamp(18px,4.2vw,23px)!important;font-weight:900!important}
+.premium-dashboard .premium-task p{color:#d1d5dc!important;line-height:1.65!important}
+.premium-dashboard .premium-task p b{color:#f2f4f8!important}
+.premium-dashboard .premium-status{
+ border:1px solid rgba(255,56,79,.55)!important;border-radius:999px!important;
+ background:linear-gradient(135deg,rgba(111,12,31,.85),rgba(40,8,17,.95))!important;
+ color:#ffd5dc!important;padding:9px 15px!important;font-weight:800!important
+}
+.premium-dashboard .premium-task-actions button,
+.premium-dashboard>.premium-dashboard-layout>.card>div>button.primary{
+ min-height:52px!important;border:1px solid rgba(255,83,103,.86)!important;border-radius:16px!important;
+ background:linear-gradient(135deg,#e71b3c 0%,#a90b29 58%,#69071c 100%)!important;
+ color:#fff!important;font-weight:850!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 5px 18px rgba(190,0,36,.32),0 0 16px rgba(255,20,50,.14)!important
+}
+.premium-dashboard>.premium-dashboard-layout>.card button:not(.primary){
+ border:1px solid rgba(255,57,82,.72)!important;border-radius:14px!important;
+ background:linear-gradient(145deg,rgba(38,10,18,.98),rgba(13,8,12,.98))!important;
+ color:#fff!important;box-shadow:inset 0 1px rgba(255,255,255,.08),0 0 14px rgba(190,0,35,.12)!important
+}
+@media(max-width:850px){
+ .premium-dashboard .premium-tile{min-height:108px!important;padding:15px!important;border-radius:20px!important}
+ .premium-dashboard .premium-icon{width:48px!important;height:48px!important;flex-basis:48px!important;border-radius:15px!important}
+ .premium-dashboard>.premium-dashboard-layout>.card{padding:18px!important;border-radius:22px!important}
+ .premium-dashboard .premium-task{padding:17px!important;border-radius:20px!important}
+}
+
 </style>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
 <div id="auth" class="auth"><div class="authbox"><div class="brand" style="padding:0 0 20px"><div><b><span class="evo-brand-red">Evo</span>Network</b><small>EVO NETWORK</small></div></div><h1>Hyr në EVO</h1><p class="muted">Menaxhimi i projekteve dhe raporteve të punës.</p><div id="authmsg" role="status" aria-live="polite"></div><form id="loginform" autocomplete="on"><div class="field"><label for="email">Emaili ose emri dhe mbiemri</label><input id="email" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="p.sh. fatobalaj@gmail.com"></div><div class="field"><label for="password">Fjalëkalimi</label><input id="password" name="password" type="password" required autocomplete="current-password"></div><button id="loginSubmit" class="primary login-submit" type="submit" style="width:100%">Hyr në sistem <span aria-hidden="true">→</span></button></form><p class="loginhint">Hyr me emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p><button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button><form id="signupform" class="hidden"><div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div><div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div><button class="primary" style="width:100%">Krijo llogarinë</button><button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button></form></div></div>
