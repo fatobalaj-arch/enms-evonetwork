@@ -126,6 +126,44 @@ async function rows(table,order="created_at"){
  }
  throw new Error("Tabela "+table+" ka më shumë se 50,000 rreshta. Për të shmangur raport financiar jo të plotë, kërkohet arkivim ose ndarje e historikut.");
 }
+function clearEvoRealtime(){
+ const channel=window.__evoRealtimeChannel;
+ window.__evoRealtimeChannel=null;window.__evoRealtimeUser=null;window.__evoRealtimeScheduleRefresh=null;
+ if(window.__evoRealtimeTimer){clearTimeout(window.__evoRealtimeTimer);window.__evoRealtimeTimer=null}
+ window.__evoRealtimePending=false;
+ if(channel){try{db.removeChannel(channel).catch(error=>console.warn("[EVO realtime cleanup]",error))}catch(error){console.warn("[EVO realtime cleanup]",error)}}
+}
+function setupEvoRealtime(){
+ if(!window.__evoRealtimeFocusBound){
+  window.__evoRealtimeFocusBound=true;
+  document.addEventListener("focusout",()=>{if(window.__evoRealtimePending&&window.__evoRealtimeScheduleRefresh)window.__evoRealtimeScheduleRefresh()});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&window.__evoRealtimePending&&window.__evoRealtimeScheduleRefresh)window.__evoRealtimeScheduleRefresh()});
+  window.addEventListener("online",()=>{if(session&&profile){setupEvoRealtime();refresh().catch(error=>console.warn("[EVO realtime reconnect]",error))}});
+ }
+ const owner=session?.user?.id;
+ if(!owner||!profile||!navigator.onLine)return;
+ if(window.__evoRealtimeUser===owner&&window.__evoRealtimeChannel)return;
+ clearEvoRealtime();
+ const tables=["projects","work_positions","work_reports","work_report_items","profiles","evo_priority_tasks","evo_priority_task_updates","evo_installations","evo_installation_batches","evo_gpon_reports","evo_gpon_report_items","evo_gpon_expansion_records","evo_contracts","evo_contract_items","evo_contract_settings","evo_project_finance","evo_intervention_finance","evo_intervention_finance_items","evo_intervention_expense_reports","evo_intervention_expense_report_items"];
+ const scheduleRefresh=()=>{
+  if(!navigator.onLine)return;
+  if(window.__evoRealtimeTimer)clearTimeout(window.__evoRealtimeTimer);
+  window.__evoRealtimeTimer=setTimeout(()=>{
+   window.__evoRealtimeTimer=null;
+   if(document.visibilityState!=="visible"){window.__evoRealtimePending=true;return}
+   const active=document.activeElement;
+   if(active&&active.closest("#view")&&/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)){window.__evoRealtimePending=true;return}
+   window.__evoRealtimePending=false;
+   refresh().catch(error=>console.warn("[EVO realtime refresh]",error));
+  },450);
+ };
+ window.__evoRealtimeScheduleRefresh=scheduleRefresh;
+ const channel=db.channel("evo-live-"+owner);
+ for(const table of tables)channel.on("postgres_changes",{event:"*",schema:"public",table},scheduleRefresh);
+ window.__evoRealtimeUser=owner;
+ window.__evoRealtimeChannel=channel;
+ channel.subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("[EVO realtime]",status)});
+}
 async function refresh(){
  // Administratori po shkruan njoftim: mos e rifresko/rindërto dashboard-in dhe mos humb draftin.
  if(page==="dashboard"&&$("directorNoticeCreate"))return;
@@ -2819,7 +2857,7 @@ async function enablePushNotifications(){
 function evoLandingPage(){const requested=new URLSearchParams(window.location.search).get("page");const allowed=["dashboard","reports","priorities","installations","projects","positions","workers","finances","materials"];return allowed.includes(requested)?requested:"dashboard"}
 async function startSession(s){
  session=s;
- if(!s){profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
+ if(!s){clearEvoRealtime();profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
  try{
   // First read the signed-in user's own profile through the authenticated
   // Supabase client. The profiles_select RLS policy explicitly allows id=auth.uid().
@@ -2853,6 +2891,7 @@ async function startSession(s){
   if(data.is_active===false){authMessage("Kjo llogari është çaktivizuar. Kontakto administratorin.",true);await db.auth.signOut();return}
   if(!["admin","worker"].includes(data.role)){authMessage("Roli i llogarisë nuk është i vlefshëm.",true);await db.auth.signOut();return}
   profile=data;
+  setupEvoRealtime();
   $("app").dataset.role=data.role;
   try{localStorage.setItem("evo_cached_profile_v1:"+s.user.id,JSON.stringify({id:data.id,role:data.role,full_name:data.full_name,is_active:data.is_active}))}catch(_){}
   $("auth").classList.add("hidden");$("app").classList.remove("hidden");
@@ -2870,7 +2909,7 @@ async function startSession(s){
    let savedProfile=null,savedOptions=null;
    try{savedProfile=JSON.parse(localStorage.getItem("evo_cached_profile_v1:"+s.user.id)||"null");savedOptions=JSON.parse(localStorage.getItem("evo_report_options_v1:"+s.user.id)||"null")}catch(_){}
    if(savedProfile?.id===s.user.id&&savedProfile.role==="worker"&&savedProfile.is_active!==false&&Array.isArray(savedOptions?.projects)&&Array.isArray(savedOptions?.positions)){
-    profile=savedProfile;cache.projects=savedOptions.projects;cache.positions=savedOptions.positions;
+    profile=savedProfile;cache.projects=savedOptions.projects;cache.positions=savedOptions.positions;setupEvoRealtime();
     $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("topUser").textContent=profile.full_name||"PUNËTOR";$("rolepill").textContent="PUNËTOR";$("adminnav").classList.add("hidden");$("positionsNav").classList.add("hidden");
     go("reports");const view=$("view");if(view)view.insertAdjacentHTML("afterbegin",'<div class="notice" role="status">Je jashtë linje. EVO po përdor të dhënat e ruajtura në këtë telefon. Raportet do të sinkronizohen kur të rikthehet interneti.</div>');
     flushEvoReportQueue().catch(()=>{});return;
