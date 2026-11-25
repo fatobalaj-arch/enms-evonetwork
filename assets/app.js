@@ -1779,7 +1779,7 @@ async function render(){
   if(admin()){
    v.innerHTML=directorPremiumSummaryHtml();
   }else{
-   v.innerHTML=shell("Paneli i Punëtorit","")+workerPremiumDashboardHtml();
+   v.innerHTML=shell('<span class="worker-respect">Me Rrespekt <b>F.B</b></span>',"").replace('class="pagehead"','class="pagehead worker-dashboard-head"')+workerPremiumDashboardHtml();
   }
   // No background dashboard refresh: data changes only when the user requests a refresh
   // or performs an action that explicitly reloads the relevant section.
