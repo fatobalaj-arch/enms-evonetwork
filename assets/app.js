@@ -98,6 +98,7 @@ $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dat
 const mobileNav=$("evoMobileNav");
 if(mobileNav)mobileNav.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.page)go(b.dataset.page);else if(b.id==="evoMoreNav")$("menuBtn").click()});
 async function go(p,fromPop=false){
+ if(p==="dashboard")p="priorities";
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  $("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
@@ -240,12 +241,13 @@ async function refresh(){
    cache.profiles=profile?[profile]:[];cache.prices=[];
   }
   try{const pd=await priorityApi({action:"list"});cache.priorityTasks=pd.tasks||[];cache.priorityUpdates=pd.updates||[];cache.priorityWorkers=pd.workers||[];cache.priorityError=null}catch(pe){cache.priorityError=pe.message||"Intervenimet nuk u lexuan.";console.error("[EVO priority refresh]",pe)}
-  try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationError=null}catch(x){cache.installationError=x.message||"Gabim";console.error("[EVO installations]",x)}
+  try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationOfflineAt=null;cache.installationError=null;saveWorkerInstallationSnapshot()}catch(x){cache.installationError=x.message||"Gabim";if(!navigator.onLine&&restoreWorkerInstallationSnapshot())cache.installationError="Offline — po shfaqen instalimet e ruajtura më "+new Date(cache.installationOfflineAt).toLocaleString("sq-AL")+". Nuk mund të marrësh ose ndryshosh instalime pa internet.";console.error("[EVO installations]",x)}
   if(!(page==="dashboard"&&$("directorNoticeCreate")))render();
  }catch(e){
   // Keep the application usable, but never hide a failed workers API request.
   cache.workerDiagnostic={error:String(e?.message||e||"Gabim i panjohur gjatë ngarkimit.")};
   cache.profiles=profile?[profile]:[];
+  if(!navigator.onLine&&restoreWorkerInstallationSnapshot())cache.installationError="Offline — po shfaqen instalimet e ruajtura më "+new Date(cache.installationOfflineAt).toLocaleString("sq-AL")+". Nuk mund të marrësh ose ndryshosh instalime pa internet.";
   console.error("[ENMS refresh]",e);
   if(!(page==="dashboard"&&$("directorNoticeCreate")))render();
  }
@@ -489,11 +491,23 @@ function interventionItemRow(options){
  return '<div class="row" style="align-items:end;gap:8px;margin:6px 0" data-intervention-item><div class="field" style="flex:2"><label>Pozicioni</label><select name="position_id" required>'+options+'</select></div><div class="field" style="flex:1"><label>Sasia</label><input name="quantity" type="number" min="0.001" step="0.001" required placeholder="0"></div><div class="field" style="flex:1"><label>Njësia</label><input name="unit" maxlength="40" required placeholder="m/copë"></div><button type="button" data-intervention-remove-item>Hiq</button></div>';
 }
 function workerPriorityPanelHtml(){return dashboardInterventionsHtml();}
+function saveWorkerInstallationSnapshot(){
+ if(admin()||!session?.user?.id)return;
+ try{localStorage.setItem("evo_worker_installations_v1:"+session.user.id,JSON.stringify({orders:cache.installations||[],batches:cache.installationBatches||[],entries:cache.installationEntries||[],workers:cache.installationWorkers||[],saved_at:new Date().toISOString()}))}catch(error){console.warn("[EVO offline installations cache]",error)}
+}
+function restoreWorkerInstallationSnapshot(){
+ if(admin()||!session?.user?.id)return false;
+ try{
+  const saved=JSON.parse(localStorage.getItem("evo_worker_installations_v1:"+session.user.id)||"null");
+  if(!saved||!Array.isArray(saved.orders)||!saved.saved_at)return false;
+  cache.installations=saved.orders;cache.installationBatches=Array.isArray(saved.batches)?saved.batches:[];cache.installationEntries=Array.isArray(saved.entries)?saved.entries:[];cache.installationWorkers=Array.isArray(saved.workers)?saved.workers:[];cache.installationOfflineAt=saved.saved_at;return true;
+ }catch(error){console.warn("[EVO offline installations restore]",error);return false}
+}
 function installationStatus(s){return ({available:"E lirë",claimed:"E marrë",in_progress:"Në proces",completed:"E kryer",not_possible:"S’bëhet instalimi"}[s]||s)}
 function renderInstallations(){
  const v=$("view"),a=admin();
  v.innerHTML=shell("Instalimet",a?"Listat ditore të Telekomit dhe instalimet shtesë.":"Zgjedh një instalim të lirë dhe raporto realizimin.",'<div class="row"><button type="button" id="refreshInstallationsBtn">↻ Rifresko instalimet</button>'+(a?'<button id="newInstallationBtn" class="primary" type="button">+ Listë / shtesë e re</button>':"")+'</div>')+(cache.installationError?msg(cache.installationError,"error"):"")+(a?'<div id="installationForm"></div><div class="card"><h3>Listat e publikuara dhe draftet</h3><div id="installationBatches"></div></div>':"")+'<div class="card"><h3>'+(a?"Të gjitha porositë":"Instalimet e lira dhe të miat")+'</h3><div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(150px,1fr);gap:10px"><div class="field"><label for="installationSearch">Kërko klientin / OTT / modemin / telefonin</label><input id="installationSearch" type="search" placeholder="Shkruaj emër, telefon, kod OTT, modem ose adresë..." autocomplete="off"></div><div class="field"><label for="installationStatusFilter">Filtro sipas statusit</label><select id="installationStatusFilter"><option value="all">Të gjitha statuset</option><option value="available">Të lira</option><option value="claimed">Të marra</option><option value="in_progress">Në proces</option><option value="completed">Të kryera</option><option value="not_possible">S’bëhet instalimi</option></select></div></div><div id="installationCounters" class="small muted" style="margin:8px 0"></div><div id="installationCards"></div></div>';
- const refreshInstallationsBtn=$("refreshInstallationsBtn");if(refreshInstallationsBtn)refreshInstallationsBtn.addEventListener("click",async()=>{refreshInstallationsBtn.disabled=true;refreshInstallationsBtn.textContent="Duke rifreskuar…";try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationError=null;renderInstallations()}catch(error){cache.installationError=error.message||"Nuk u rifreskuan instalimet.";renderInstallations()}finally{const b=$("refreshInstallationsBtn");if(b){b.disabled=false;b.textContent="↻ Rifresko instalimet"}}});
+ const refreshInstallationsBtn=$("refreshInstallationsBtn");if(refreshInstallationsBtn)refreshInstallationsBtn.addEventListener("click",async()=>{refreshInstallationsBtn.disabled=true;refreshInstallationsBtn.textContent="Duke rifreskuar…";try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationOfflineAt=null;cache.installationError=null;saveWorkerInstallationSnapshot();renderInstallations()}catch(error){cache.installationError=error.message||"Nuk u rifreskuan instalimet.";if(!navigator.onLine&&restoreWorkerInstallationSnapshot())cache.installationError="Offline — po shfaqen instalimet e ruajtura më "+new Date(cache.installationOfflineAt).toLocaleString("sq-AL")+". Nuk mund të marrësh ose ndryshosh instalime pa internet.";renderInstallations()}finally{const b=$("refreshInstallationsBtn");if(b){b.disabled=false;b.textContent="↻ Rifresko instalimet"}}});
  const newInstallationBtn=$("newInstallationBtn");
  if(newInstallationBtn)newInstallationBtn.addEventListener("click",()=>{
   try{
@@ -756,8 +770,8 @@ async function editInstall(id){
  });
  modal.querySelector("#evoEdit_customer_name").focus();
 }
-async function claimInstall(id){try{await installationApi({action:"claim",installation_id:id});await refresh();go("installations")}catch(e){alert(e.message);await refresh();go("installations")}}
-async function setInstallStatus(id,status){const comment=prompt(status==="in_progress"?"Koment / shënim për punën në proces (opsional):":status==="completed"?"Koment për instalimin (opsional):":"Arsyeja pse nuk bëhet instalimi:","");if(comment===null)return;if(status==="not_possible"&&!comment.trim()){alert("Arsyeja është e detyrueshme.");return}try{await installationApi({action:"update_status",installation_id:id,status,comment});await refresh();go("installations")}catch(e){alert(e.message)}}
+async function claimInstall(id){if(!navigator.onLine){alert("Pa internet nuk mund të marrësh instalimin. Lista e ruajtur është vetëm për shikim.");return}try{await installationApi({action:"claim",installation_id:id});await refresh();go("installations")}catch(e){alert(e.message);await refresh();go("installations")}}
+async function setInstallStatus(id,status){if(!navigator.onLine){alert("Pa internet nuk mund të ndryshosh statusin. Lidh internetin që ndryshimi të ruhet në server.");return}const comment=prompt(status==="in_progress"?"Koment / shënim për punën në proces (opsional):":status==="completed"?"Koment për instalimin (opsional):":"Arsyeja pse nuk bëhet instalimi:","");if(comment===null)return;if(status==="not_possible"&&!comment.trim()){alert("Arsyeja është e detyrueshme.");return}try{await installationApi({action:"update_status",installation_id:id,status,comment});await refresh();go("installations")}catch(e){alert(e.message)}}
 async function addInstallEntry(id){const description=prompt("Materiali / puna / shpenzimi (p.sh. Drop 150m, pigtail, splicing):");if(description===null)return;const quantity=prompt("Sasia:","1");if(quantity===null)return;const unit=prompt("Njësia:","m");if(unit===null)return;const type=prompt("Lloji: material, work ose expense","material");if(type===null)return;const amount=type==="expense"?prompt("Shuma në euro:","0"):null;try{await installationApi({action:"add_entry",installation_id:id,description,quantity,unit,entry_type:type,amount});await refresh();go("installations")}catch(e){alert(e.message)}}
 async function reopenInstall(id){if(!confirm("Riktheje instalimin në listën e lirë?"))return;try{await installationApi({action:"reopen",installation_id:id});await refresh();go("installations")}catch(e){alert(e.message)}}
 async function releaseInstall(id){if(!admin())return;if(!confirm("Liroje këtë instalim dhe ktheje te lista e lirë për të gjithë punëtorët? Punëtori aktual hiqet nga caktimi, ndërsa historiku ruhet."))return;try{await installationApi({action:"release",installation_id:id,note:"Drejtori e liroi instalimin nga paneli i instalimeve."});await refresh();go("installations");alert("Instalimi u lirua dhe është përsëri i disponueshëm.")}catch(e){alert(e.message||"Instalimi nuk u lirua.")}}
@@ -2634,9 +2648,24 @@ async function flushEvoReportQueue(){
    }catch(error){console.warn("[EVO offline queue] Lidhja u ndërpre; raporti mbetet në radhë.",error);break}
   }
   if(sent){const fb=$("reportFeedback");if(fb)fb.innerHTML='<div class="notice success" role="status">'+sent+' raport(e) u sinkronizuan me sukses.</div>';if(page==="reports")await refresh()}
- }finally{window.__evoQueueSyncing=false}
+ }finally{window.__evoQueueSyncing=false;renderEvoOfflineStatus().catch(()=>{})}
 }
-if(!window.__evoQueueOnlineBound){window.__evoQueueOnlineBound=true;window.addEventListener("online",()=>flushEvoReportQueue())}
+if(!window.__evoQueueOnlineBound){window.__evoQueueOnlineBound=true;window.addEventListener("online",()=>{flushEvoReportQueue();renderEvoOfflineStatus().catch(()=>{})});window.addEventListener("offline",()=>renderEvoOfflineStatus().catch(()=>{}))}
+
+
+async function renderEvoOfflineStatus(){
+ const host=$("evoOfflineStatus");if(!host)return;
+ const ownerId=session?.user?.id;
+ let pending=[];
+ try{pending=ownerId?(await readEvoReportQueue()).filter(entry=>entry.queued_by_user_id===ownerId):[]}catch(error){console.warn("[EVO offline status]",error)}
+ if(!host.isConnected)return;
+ const online=navigator.onLine,count=pending.length;
+ const heading=online?"Lidhja me internetin është aktive":"Je jashtë linje";
+ const detail=count?(online?count+" raport(e) presin sinkronizim.":count+" raport(e) janë ruajtur në këtë telefon dhe presin internetin."):(online?"Të dhënat mund të sinkronizohen live.":"Raportet e reja ruhen lokalisht; të dhënat e fundit të serverit mund të jenë të vjetruara.");
+ host.innerHTML='<div class="notice '+(online?"success":"")+'" role="status" aria-live="polite"><b>'+esc(heading)+'</b><div>'+esc(detail)+'</div>'+(count&&online?'<button type="button" id="evoOfflineSyncNow" style="margin-top:8px">Sinkronizo tani ('+count+')</button>':'')+'</div>';
+ const button=host.querySelector("#evoOfflineSyncNow");
+ if(button)button.onclick=async()=>{button.disabled=true;button.textContent="Duke sinkronizuar…";try{await flushEvoReportQueue()}finally{await renderEvoOfflineStatus()}};
+}
 
 async function formReport(){
  const reportForm=$("reportform");
@@ -2667,6 +2696,8 @@ async function formReport(){
  const reportPositionOptions=projectId=>pos.filter(p=>p.id!==residentialCassettePositionId||projectId===residentialProjectId).map(p=>'<option value="'+p.id+'" data-unit="'+esc(p.unit||"")+'">'+esc(p.code?p.code+" — ":"")+esc(p.id===residentialCassettePositionId?"KASETAT SPAJUSE NË KATE":(admin()?p.name:shortWorkerPositionName(p.name)))+'</option>').join("");
  const itemRow='<div class="row reportitem" style="align-items:end;margin-bottom:10px"><div class="field"><label>Pozicioni *</label><input class="ri-search" type="search" placeholder="Kërko pozicionin..." oninput="filterReportPosition(this)" onfocus="filterReportPosition(this)" autocomplete="off"><select class="ri-position" required><option value="">Zgjidh pozicionin</option>'+reportPositionOptions("")+'</select></div><div class="field"><label>Sasia *</label><input class="ri-quantity" type="number" min="0.001" step="0.001" inputmode="decimal" placeholder="0" required></div><div class="field"><label>Njësia *</label><input class="ri-unit" maxlength="40" placeholder="p.sh. m, copë" required></div><button type="button" class="ri-remove" onclick="this.closest(\'.reportitem\').remove()">Hiq</button></div>';
  $("reportform").innerHTML='<div class="card"><h3>Raport i ri i punës</h3><p class="small muted">Mund të krijosh disa raporte edhe për të njëjtën ditë. Çdo raport ruhet veçmas dhe nuk kufizohet nga raportet e mëparshme. Plotëso projektin, datën dhe pozicionet e realizuara.</p><form id="fr" class="formgrid" novalidate><div class="field full"><label>Projekti *</label><select name="project_id" required><option value="">Zgjidh projektin</option>'+projectOpts+'</select><small class="muted">Zgjedh projektin ku është kryer puna.</small></div><div class="field"><label>Data e punës *</label><input type="date" name="report_date" value="'+today+'" required></div><div class="field full"><label>Përshkrimi i përgjithshëm</label><textarea name="description" maxlength="5000" placeholder="Shënime për realizimin e ditës..."></textarea></div><div class="field full"><label>Pozicionet e realizuara</label><div id="reportitems">'+itemRow+'</div><button type="button" id="addReportItem">+ Shto pozicion tjetër</button></div><div id="reportFeedback" class="field full" role="status" aria-live="polite"></div><div class="field full"><button class="primary" type="submit" id="submitWorkReport">Mbyll raportin ditor dhe dërgo për miratim</button></div></form></div>';
+ reportForm.insertAdjacentHTML("afterbegin",'<div id="evoOfflineStatus" class="field full"></div>');
+ renderEvoOfflineStatus().catch(()=>{});
  const reportDraftKey="evo_work_report_draft_v1:"+session.user.id;
  const saveReportDraft=()=>{try{const form=$("fr");if(!form)return;const items=[...form.querySelectorAll(".reportitem")].map(row=>({position_id:row.querySelector(".ri-position")?.value||"",quantity:row.querySelector(".ri-quantity")?.value||"",unit:row.querySelector(".ri-unit")?.value||""}));localStorage.setItem(reportDraftKey,JSON.stringify({project_id:form.elements.namedItem("project_id")?.value||"",report_date:form.elements.namedItem("report_date")?.value||"",description:form.elements.namedItem("description")?.value||"",items,saved_at:new Date().toISOString()}))}catch(error){console.warn("[EVO report draft]",error)}};const applyReportProjectPositionScope=()=>{
   const selectedProjectId=String($("fr")?.elements.namedItem("project_id")?.value||"");
@@ -2705,7 +2736,7 @@ async function formReport(){
   const payload={client_submission_id:crypto.randomUUID(),project_id:projectId,report_date:reportDate,description:String(new FormData(form).get("description")||""),items:itemRows};
   saveReportDraft();
   try{
-   if(!navigator.onLine){await enqueueEvoReport(payload);showFeedback("Pa internet: raporti u ruajt në këtë telefon dhe do të dërgohet automatikisht kur të rikthehet lidhja. Mos e fshi aplikacionin.",false);return}
+   if(!navigator.onLine){await enqueueEvoReport(payload);showFeedback("Pa internet: raporti u ruajt në këtë telefon dhe do të dërgohet automatikisht kur të rikthehet lidhja. Mos e fshi aplikacionin.",false);renderEvoOfflineStatus().catch(()=>{});return}
    showFeedback("Raporti po dërgohet në databazë...",false);
    const response=await fetch("/api/reports",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+authData.session.access_token},body:JSON.stringify(payload)});
    const raw=await response.text();let result={};try{result=raw?JSON.parse(raw):{}}catch(_){}
