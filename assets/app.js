@@ -1721,7 +1721,7 @@ function workerPremiumDashboardHtml(){
   return '<article class="premium-task"><div class="row" style="justify-content:space-between;gap:8px"><h3>'+esc(t.title||"Detyrë")+'</h3><span class="premium-status '+(mineTask?"progress":"pending")+'">'+(mineTask?"Në proces":"Në pritje")+'</span></div><p><b>'+esc(t.location||"Lokacion i pacaktuar")+'</b></p><p>'+esc(t.description||"Detajet e detyrës shfaqen te rubrika e intervenimeve.")+'</p><div class="premium-task-actions"><button type="button" '+(mineTask?'onclick="go(\'priorities\')"':'onclick="go(\'priorities\')"')+'> '+(mineTask?"Hap detyrën":"Shiko dhe merr përsipër")+' </button></div></article>';
  }).join("");
  return '<div class="premium-dashboard">'+
-  '<div class="premium-quick-grid">'+
+  '<div class="premium-dashboard-sections">'+
   '<section class="premium-quick-grid">'+
    '<button class="premium-tile" type="button" onclick="go(\'priorities\')"><span class="premium-icon">!</span><span><b>Detyrat e mia</b><small>'+assigned.length+' aktive</small></span></button>'+
    '<button class="premium-tile" type="button" onclick="go(\'priorities\')"><span class="premium-icon">⌁</span><span><b>Intervenimet</b><small>'+available.length+' në dispozicion</small></span></button>'+
