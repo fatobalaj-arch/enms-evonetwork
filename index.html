@@ -1204,6 +1204,25 @@ html[data-evo-theme="midnight"] .premium-status.pending{color:#ffb1b8!important}
  #app .premium-dashboard-sections{display:grid!important;height:auto!important;min-height:0!important;max-height:none!important;grid-template-columns:minmax(0,1fr)!important;align-content:start!important;gap:10px!important;margin:0!important;padding:0!important}
  #app .premium-dashboard-sections .premium-quick-grid{margin:0!important}
 }
+
+/* Restore approved EVO deep-navy worker palette; red/black skin must not override the worker dashboard. */
+@media(max-width:850px){
+ body:has(.worker-dashboard-head){background:#061222!important;color:#edf7ff!important}
+ body:has(.worker-dashboard-head)::before{background:radial-gradient(ellipse at 15% 0%,rgba(28,146,194,.20),transparent 40%),radial-gradient(ellipse at 90% 100%,rgba(35,87,166,.18),transparent 44%),linear-gradient(135deg,#061222,#0a2039 55%,#061222)!important}
+ body:has(.worker-dashboard-head)::after{display:none!important;opacity:0!important}
+ body:has(.worker-dashboard-head) .app::before{display:none!important}
+ #app:has(.worker-dashboard-head)>.top{background:rgba(5,17,33,.96)!important;border-bottom:1px solid #e21c2b!important}
+ #app:has(.worker-dashboard-head) .card,
+ #app:has(.worker-dashboard-head) .premium-dashboard-sections>.card{background:linear-gradient(145deg,rgba(12,31,54,.96),rgba(5,17,33,.98))!important;border:1px solid rgba(73,159,198,.35)!important;box-shadow:0 8px 24px rgba(0,0,0,.18)!important}
+ #app:has(.worker-dashboard-head) .premium-tile{background:linear-gradient(145deg,rgba(13,37,62,.96),rgba(5,17,33,.98))!important;border:1px solid rgba(73,159,198,.35)!important;box-shadow:none!important}
+ #app:has(.worker-dashboard-head) .premium-task{background:linear-gradient(145deg,rgba(13,32,54,.96),rgba(5,14,27,.98))!important;border:1px solid rgba(88,151,190,.32)!important}
+ #app:has(.worker-dashboard-head) .premium-dashboard-sections h2,
+ #app:has(.worker-dashboard-head) .premium-dashboard-sections h3{color:#287fb8!important}
+ #app:has(.worker-dashboard-head) .premium-dashboard-sections button{border-color:rgba(73,159,198,.45)!important}
+ #app:has(.worker-dashboard-head) .premium-dashboard-sections .premium-task-actions button{background:#f0f5fa!important;color:#152435!important;border-color:#d7e2ec!important}
+ #app:has(.worker-dashboard-head) .nav button{background:rgba(5,17,33,.96)!important;border-color:rgba(73,159,198,.35)!important;color:#edf7ff!important}
+ #app:has(.worker-dashboard-head) .nav button.active{background:linear-gradient(135deg,#b20d25,#e21c2b)!important;border-color:#ed1c35!important;color:#fff!important}
+}
 </style></head><body><style id="evo-flag-watermark-style">
 #evo-flag-watermark{position:fixed;inset:0;z-index:1;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 600'%3E%3Crect width='900' height='600' fill='%23d71920'/%3E%3Cg fill='%23050508'%3E%3Cpath d='M450 160 C410 125 370 108 330 112 C290 115 245 92 205 62 C222 112 250 153 290 180 C235 172 177 145 120 105 C145 170 205 220 278 238 C220 245 160 235 95 208 C145 275 215 310 300 312 C265 345 225 365 175 372 C245 405 315 400 365 372 L420 320 L435 390 L405 450 L450 425 L495 450 L465 390 L480 320 L535 372 C585 400 655 405 725 372 C675 365 635 345 600 312 C685 310 755 275 805 208 C740 235 680 245 622 238 C695 220 755 170 780 105 C723 145 665 172 610 180 C650 153 678 112 695 62 C655 92 610 115 570 112 C530 108 490 125 450 160 Z M420 180 C390 145 360 132 330 140 C345 168 370 188 400 200 L420 230 Z M480 180 C510 145 540 132 570 140 C555 168 530 188 500 200 L480 230 Z M418 210 C400 230 390 255 395 282 L430 300 L450 280 L470 300 L505 282 C510 255 500 230 482 210 L450 230 Z M405 245 C380 225 350 220 325 230 C345 255 375 270 405 270 Z M495 245 C520 225 550 220 575 230 C555 255 525 270 495 270 Z'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center 52%;background-size:min(76vw,760px) auto;opacity:.13;filter:saturate(.9)}
 @media(max-width:850px){#evo-flag-watermark{background-size:min(92vw,560px) auto;background-position:center 48%;opacity:.10}}
