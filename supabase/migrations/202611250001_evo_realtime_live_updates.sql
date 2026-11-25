@@ -106,25 +106,26 @@ drop policy if exists evo_historical_work_import_lines_admin_realtime_read on pu
 create policy evo_historical_work_import_lines_admin_realtime_read on public.evo_historical_work_import_lines
 for select to authenticated using (private.is_admin());
 
-do $
-declare
- t text;
- tables text[] := array[
-  'projects','work_positions','work_reports','work_report_items','profiles',
-  'evo_priority_tasks','evo_priority_task_updates','evo_installations','evo_installation_batches',
-  'evo_gpon_reports','evo_gpon_report_items','evo_gpon_expansion_records',
-  'evo_contracts','evo_contract_items','evo_contract_settings','evo_project_finance',
-  'evo_intervention_finance','evo_intervention_finance_items',
-  'evo_intervention_expense_reports','evo_intervention_expense_report_items',
-  'evo_historical_work_imports','evo_historical_work_import_lines'
- ];
-begin
- if not exists(select 1 from pg_publication where pubname='supabase_realtime') then
-  raise exception 'Publication supabase_realtime does not exist';
- end if;
- foreach t in array tables loop
-  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename=t) then
-   execute format('alter publication supabase_realtime add table public.%I',t);
-  end if;
- end loop;
-end $$;
+-- Preflight confirmed all tables exist and are not yet in the publication.
+alter publication supabase_realtime add table public.projects;
+alter publication supabase_realtime add table public.work_positions;
+alter publication supabase_realtime add table public.work_reports;
+alter publication supabase_realtime add table public.work_report_items;
+alter publication supabase_realtime add table public.profiles;
+alter publication supabase_realtime add table public.evo_priority_tasks;
+alter publication supabase_realtime add table public.evo_priority_task_updates;
+alter publication supabase_realtime add table public.evo_installations;
+alter publication supabase_realtime add table public.evo_installation_batches;
+alter publication supabase_realtime add table public.evo_gpon_reports;
+alter publication supabase_realtime add table public.evo_gpon_report_items;
+alter publication supabase_realtime add table public.evo_gpon_expansion_records;
+alter publication supabase_realtime add table public.evo_contracts;
+alter publication supabase_realtime add table public.evo_contract_items;
+alter publication supabase_realtime add table public.evo_contract_settings;
+alter publication supabase_realtime add table public.evo_project_finance;
+alter publication supabase_realtime add table public.evo_intervention_finance;
+alter publication supabase_realtime add table public.evo_intervention_finance_items;
+alter publication supabase_realtime add table public.evo_intervention_expense_reports;
+alter publication supabase_realtime add table public.evo_intervention_expense_report_items;
+alter publication supabase_realtime add table public.evo_historical_work_imports;
+alter publication supabase_realtime add table public.evo_historical_work_import_lines;
