@@ -732,9 +732,8 @@ function renderPriorityTasks(){
  const pendingCount=allVisibleTasks.filter(x=>taskStage(x)===0).length;
  const progressCount=allVisibleTasks.filter(x=>taskStage(x)===1).length;
  const completedCount=allVisibleTasks.filter(x=>taskStage(x)===2).length;
- const action=adminMode?'<button class="primary" type="button" onclick="showPriorityTaskForm()">+ Cakto intervenim</button>':"";
- v.innerHTML=shell("Intervenimet",adminMode?"Regjistri teknik i intervenimeve dhe riparimeve.":"Regjistri i intervenimeve. Shto koment dhe raporto punën e kryer.",action)
-  +(adminMode?'<div id="priorityTaskForm"></div>':"")
+ v.innerHTML=shell("Intervenimet",adminMode?"Regjistri teknik i intervenimeve dhe riparimeve.":"Regjistri i intervenimeve. Shto koment dhe raporto punën e kryer.")
+  +(adminMode?'<button class="primary evo-create-intervention-cta" type="button" onclick="showPriorityTaskForm()" style="display:flex;width:100%;box-sizing:border-box;justify-content:center;align-items:center;gap:8px;margin:16px 0;padding:16px 18px;min-height:56px;border-radius:16px;font-size:16px;font-weight:800;white-space:normal;text-align:center">＋ HAP INTERVENIM TË RI</button><div id="priorityTaskForm"></div>':"")
   +(cache.priorityError?msg(cache.priorityError,"error"):"")
   +'<section class="card evo-intervention-board" style="padding:14px">'
   +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px;margin-bottom:16px">'
