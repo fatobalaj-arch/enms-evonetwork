@@ -1155,6 +1155,17 @@ html[data-evo-theme="midnight"] .premium-status.pending{color:#ffb1b8!important}
 }
 
 /* Approved worker dashboard polish: compact layout and respectful signature. */
+/* Complete approved signature decoration: red/white side flourishes and underline. */
+@media(max-width:850px){
+ #app .worker-dashboard-head h1{position:relative!important;text-align:center!important;padding:0 0 18px!important;margin:0 0 10px!important;overflow:visible!important}
+ #app .worker-dashboard-head h1 .worker-respect{position:relative!important;display:inline-block!important;padding:0 2px!important;white-space:nowrap!important}
+ #app .worker-dashboard-head h1 .worker-respect:before,
+ #app .worker-dashboard-head h1 .worker-respect:after{content:""!important;position:absolute!important;top:66%!important;width:clamp(38px,17vw,76px)!important;height:19px!important;pointer-events:none!important;background:linear-gradient(176deg,transparent 35%,#ed1c35 39%,#ed1c35 48%,transparent 52%),linear-gradient(184deg,transparent 57%,#f5f7fb 61%,#f5f7fb 66%,transparent 70%)!important}
+ #app .worker-dashboard-head h1 .worker-respect:before{right:calc(100% + 9px)!important;transform:rotate(-3deg)!important}
+ #app .worker-dashboard-head h1 .worker-respect:after{left:calc(100% + 9px)!important;transform:scaleX(-1) rotate(-3deg)!important}
+ #app .worker-dashboard-head h1:after{content:""!important;position:absolute!important;left:50%!important;bottom:2px!important;transform:translateX(-50%)!important;width:clamp(100px,38%,190px)!important;height:15px!important;pointer-events:none!important;background:linear-gradient(176deg,transparent 34%,#ed1c35 39%,#ed1c35 48%,transparent 52%),linear-gradient(184deg,transparent 57%,#f5f7fb 61%,#f5f7fb 66%,transparent 70%)!important}
+}
+
 @media(max-width:850px){
  #app .content:has(.worker-dashboard-head){padding-top:10px!important}
  #app .worker-dashboard-head{margin:0 0 9px!important;padding:0!important;min-height:0!important}
