@@ -1242,6 +1242,45 @@ html[data-evo-theme="midnight"] .premium-status.pending{color:#ffb1b8!important}
  #app>.main>.top>.row:first-child{flex:1 1 100%!important;width:100%!important;min-height:62px!important;align-items:center!important}
  #app>.main>.top>.row:last-child{flex:1 1 100%!important;width:100%!important;min-height:54px!important;align-items:center!important}
 }
+
+/* Final compact mobile header correction: fixed single-row brand bar, no oversized eagle. */
+@media(max-width:850px){
+ #app{overflow:visible!important}
+ #app>.main{position:relative!important;min-width:0!important;width:100%!important;padding-top:82px!important}
+ #app>.main>.top{
+  position:fixed!important;top:0!important;left:0!important;right:0!important;
+  width:100%!important;height:82px!important;min-height:82px!important;max-height:82px!important;
+  box-sizing:border-box!important;padding:8px 12px!important;
+  display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;
+  align-content:normal!important;gap:8px!important;overflow:visible!important;z-index:3000!important;
+  background:linear-gradient(100deg,#050b16 0%,#0b1b2e 50%,#050b16 100%)!important;
+  border-bottom:2px solid #df1b32!important;box-shadow:0 5px 18px rgba(0,0,0,.32)!important;
+ }
+ #app>.main>.top>.row:first-child{
+  flex:1 1 auto!important;width:auto!important;min-width:0!important;min-height:0!important;
+  display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:9px!important;
+ }
+ #app>.main>.top>.row:last-child{
+  flex:0 0 auto!important;width:auto!important;min-width:0!important;min-height:0!important;
+  display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;
+ }
+ #app>.main>.top #topTitle,#app>.main>.top #topUser,#app>.main>.top #rolepill,
+ #app>.main>.top .evo-top-signature{display:none!important}
+ #app>.main>.top .top-brand{flex:0 0 auto!important;min-width:0!important;padding:0!important;margin:0!important}
+ #app>.main>.top .top-brand b{font-size:17px!important;line-height:1.15!important}
+ #app>.main>.top .top-brand small{display:block!important;font-size:10px!important;letter-spacing:1.4px!important;margin-top:3px!important}
+ #app>.main>.top .mobilemenu{flex:0 0 42px!important;width:42px!important;height:42px!important;min-width:42px!important;margin:0!important}
+ #app>.main>.top .evo-profile-button,#app>.main>.top #enablePushBtn{flex:0 0 42px!important;width:42px!important;height:42px!important;min-width:42px!important}
+ #app>.main>.top:after{
+  content:""!important;display:block!important;position:absolute!important;left:50%!important;top:50%!important;
+  transform:translate(-50%,-50%)!important;width:clamp(56px,14vw,78px)!important;height:68px!important;
+  z-index:0!important;pointer-events:none!important;opacity:1!important;background-repeat:no-repeat!important;
+  background-position:center!important;background-size:contain!important;
+  background-image:url("https://upload.wikimedia.org/wikipedia/commons/b/b7/Albanian_Eagle.svg")!important;
+  filter:brightness(0) saturate(100%) invert(13%) sepia(97%) saturate(6972%) hue-rotate(345deg) brightness(95%) contrast(114%)!important
+ }
+ #app>.main>.top>.row{position:relative!important;z-index:2!important}
+}
 </style></head><body><style id="evo-flag-watermark-style">
 #evo-flag-watermark{position:fixed;inset:0;z-index:1;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 600'%3E%3Crect width='900' height='600' fill='%23d71920'/%3E%3Cg fill='%23050508'%3E%3Cpath d='M450 160 C410 125 370 108 330 112 C290 115 245 92 205 62 C222 112 250 153 290 180 C235 172 177 145 120 105 C145 170 205 220 278 238 C220 245 160 235 95 208 C145 275 215 310 300 312 C265 345 225 365 175 372 C245 405 315 400 365 372 L420 320 L435 390 L405 450 L450 425 L495 450 L465 390 L480 320 L535 372 C585 400 655 405 725 372 C675 365 635 345 600 312 C685 310 755 275 805 208 C740 235 680 245 622 238 C695 220 755 170 780 105 C723 145 665 172 610 180 C650 153 678 112 695 62 C655 92 610 115 570 112 C530 108 490 125 450 160 Z M420 180 C390 145 360 132 330 140 C345 168 370 188 400 200 L420 230 Z M480 180 C510 145 540 132 570 140 C555 168 530 188 500 200 L480 230 Z M418 210 C400 230 390 255 395 282 L430 300 L450 280 L470 300 L505 282 C510 255 500 230 482 210 L450 230 Z M405 245 C380 225 350 220 325 230 C345 255 375 270 405 270 Z M495 245 C520 225 550 220 575 230 C555 255 525 270 495 270 Z'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center 52%;background-size:min(76vw,760px) auto;opacity:.13;filter:saturate(.9)}
 @media(max-width:850px){#evo-flag-watermark{background-size:min(92vw,560px) auto;background-position:center 48%;opacity:.10}}
