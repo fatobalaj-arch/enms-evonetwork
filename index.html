@@ -1028,6 +1028,61 @@ html[data-evo-theme="midnight"] .premium-status.pending{color:#ffb1b8!important}
  #app>.main>.top>.row:first-child{padding-right:68px!important}
  #app>.main>.top #enablePushBtn,#app>.main>.top .evo-profile-button{width:36px!important;height:36px!important;min-width:36px!important;flex-basis:36px!important}
 }
+
+/* EVO responsive pass across every app panel — keep desktop unchanged. */
+@media(max-width:850px){
+ html,body,#app{max-width:100%;overflow-x:hidden!important}
+ #app>.main{min-width:0!important;width:100%!important;padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
+ #app .content{box-sizing:border-box!important;width:100%!important;max-width:100%!important;padding:14px 12px 24px!important;margin:0!important}
+ #app .content>*{min-width:0!important;max-width:100%}
+ #app .pagehead{display:flex!important;flex-wrap:wrap!important;align-items:flex-start!important;gap:10px!important;margin:0 0 16px!important}
+ #app .pagehead>div{min-width:0!important;flex:1 1 190px!important}
+ #app .pagehead h1{font-size:clamp(20px,5vw,26px)!important;line-height:1.15!important;overflow-wrap:anywhere!important}
+ #app .pagehead p,#app .pagehead .muted{font-size:13px!important;line-height:1.4!important}
+ #app .pagehead>button,#app .pagehead>.button{max-width:100%!important;white-space:normal!important}
+ #app .content .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ #app .content .grid>.card,#app .content .grid>.panel{min-width:0!important;padding:12px!important;margin:0!important}
+ #app .content .card{box-sizing:border-box!important;min-width:0!important;padding:14px!important;border-radius:14px!important;margin-bottom:12px!important}
+ #app .content .card .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}
+ #app .content .card .grid>.card,#app .content .card .grid>.panel{padding:9px 7px!important;margin:0!important}
+ #app .content .stat{font-size:clamp(21px,6vw,29px)!important;line-height:1.1!important}
+ #app .content .statlabel{font-size:11px!important;line-height:1.2!important;overflow-wrap:anywhere!important}
+ #app .content .formgrid{grid-template-columns:minmax(0,1fr)!important;gap:11px!important}
+ #app .content .field.full{grid-column:auto!important}
+ #app .content input,#app .content select,#app .content textarea{box-sizing:border-box!important;width:100%!important;max-width:100%!important;font-size:16px!important;min-width:0!important}
+ #app .content .row{min-width:0!important;gap:8px!important}
+ #app .content .row>*{min-width:0!important;max-width:100%}
+ #app .content button,#app .content .button{max-width:100%!important;min-height:42px!important;overflow-wrap:anywhere!important}
+ #app .content .tablewrap{display:block!important;width:100%!important;max-width:100%!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch!important;border-radius:10px!important}
+ #app .content table{width:max-content!important;min-width:620px!important;max-width:none!important}
+ #app .content th,#app .content td{white-space:nowrap!important;padding:10px!important}
+ #app .content pre,#app .content code{max-width:100%!important;overflow-x:auto!important}
+ #app .content img,#app .content svg{max-width:100%!important}
+ #evoMobileNav{box-sizing:border-box!important;position:fixed!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;z-index:1200!important;
+  grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:3px!important;
+  padding:6px 7px calc(6px + env(safe-area-inset-bottom))!important;
+  background:rgba(3,12,22,.98)!important;border-top:1px solid #31536a!important}
+ #evoMobileNav button{box-sizing:border-box!important;min-width:0!important;width:100%!important;height:56px!important;min-height:56px!important;
+  padding:3px 1px!important;font-size:clamp(8px,2.5vw,10px)!important;line-height:1.1!important;gap:3px!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;border-radius:10px!important}
+ #evoMobileNav button span:first-child{font-size:20px!important;line-height:1!important}
+ #evoMobileNav button span:last-child{display:block!important;max-width:100%!important}
+}
+@media(max-width:420px){
+ #app .content .grid{gap:7px!important}
+ #app .content .card{padding:11px!important}
+ #app .content .card .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important}
+ #app .content .card .grid>.card,#app .content .card .grid>.panel{padding:8px 5px!important}
+ #app .content .statlabel{font-size:10px!important}
+ #app .content .row{flex-wrap:wrap!important}
+ #app .content .pagehead{gap:8px!important}
+ #evoMobileNav button{height:54px!important;min-height:54px!important;font-size:8px!important}
+}
+@media(max-width:360px){
+ #app .content .card .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #app .content .card .grid>:last-child:nth-child(odd){grid-column:1/-1!important}
+ #evoMobileNav button span:last-child{font-size:8px!important}
+}
 </style></head><body><style id="evo-flag-watermark-style">
 #evo-flag-watermark{position:fixed;inset:0;z-index:1;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 600'%3E%3Crect width='900' height='600' fill='%23d71920'/%3E%3Cg fill='%23050508'%3E%3Cpath d='M450 160 C410 125 370 108 330 112 C290 115 245 92 205 62 C222 112 250 153 290 180 C235 172 177 145 120 105 C145 170 205 220 278 238 C220 245 160 235 95 208 C145 275 215 310 300 312 C265 345 225 365 175 372 C245 405 315 400 365 372 L420 320 L435 390 L405 450 L450 425 L495 450 L465 390 L480 320 L535 372 C585 400 655 405 725 372 C675 365 635 345 600 312 C685 310 755 275 805 208 C740 235 680 245 622 238 C695 220 755 170 780 105 C723 145 665 172 610 180 C650 153 678 112 695 62 C655 92 610 115 570 112 C530 108 490 125 450 160 Z M420 180 C390 145 360 132 330 140 C345 168 370 188 400 200 L420 230 Z M480 180 C510 145 540 132 570 140 C555 168 530 188 500 200 L480 230 Z M418 210 C400 230 390 255 395 282 L430 300 L450 280 L470 300 L505 282 C510 255 500 230 482 210 L450 230 Z M405 245 C380 225 350 220 325 230 C345 255 375 270 405 270 Z M495 245 C520 225 550 220 575 230 C555 255 525 270 495 270 Z'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center 52%;background-size:min(76vw,760px) auto;opacity:.13;filter:saturate(.9)}
 @media(max-width:850px){#evo-flag-watermark{background-size:min(92vw,560px) auto;background-position:center 48%;opacity:.10}}
