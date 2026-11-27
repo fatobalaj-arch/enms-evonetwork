@@ -3028,7 +3028,7 @@ async function startSession(s){
   $("topUser").textContent="";
   $("rolepill").className="evo-header-greeting";
   $("rolepill").dataset.role=data.role;
-  $("rolepill").textContent=headerFirstName?"Mirë se erdhe, "+headerFirstName+"!":"Mirë se erdhe!";
+  $("rolepill").textContent=headerFirstName||"Përdorues";
   $("enablePushBtn").classList.remove("hidden");
   $("evoContractShortcut")?.classList.toggle("hidden",!admin());
   $("adminnav").classList.toggle("hidden",!admin());$("positionsNav").classList.toggle("hidden",!admin());
@@ -3043,7 +3043,7 @@ async function startSession(s){
     profile=savedProfile;cache.projects=savedOptions.projects;cache.positions=savedOptions.positions;setupEvoRealtime();
     $("auth").classList.add("hidden");$("app").classList.remove("hidden");
     const offlineFirstName=String(profile.full_name||"").trim().split(/\s+/)[0]||"";
-    $("topUser").textContent="";$("rolepill").className="evo-header-greeting";$("rolepill").dataset.role="worker";$("rolepill").textContent=offlineFirstName?"Mirë se erdhe, "+offlineFirstName+"!":"Mirë se erdhe!";
+    $("topUser").textContent="";$("rolepill").className="evo-header-greeting";$("rolepill").dataset.role="worker";$("rolepill").textContent=offlineFirstName||"Punëtor";
     $("adminnav").classList.add("hidden");$("positionsNav").classList.add("hidden");
     go("reports");const view=$("view");if(view)view.insertAdjacentHTML("afterbegin",'<div class="notice" role="status">Je jashtë linje. EVO po përdor të dhënat e ruajtura në këtë telefon. Raportet do të sinkronizohen kur të rikthehet interneti.</div>');
     flushEvoReportQueue().catch(()=>{});return;
