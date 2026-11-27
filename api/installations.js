@@ -25,11 +25,11 @@ const identityKey=o=>{
  return crypto.createHash("sha256").update(identity).digest("hex");
 };
 const prepareRows=(orders,batchId,uid,publishedAt)=>{
- const seen=new Set(),rows=[],withinDuplicates=[];
+ const seen=new Set(),rows=[],withinDuplicates=[],seenUsernames=new Set();
  for(const o of orders){
-  const row={batch_id:batchId||null,external_order_no:clean(o.external_order_no,120)||null,customer_name:clean(o.customer_name,200),address:clean(o.address,500),area:clean(o.area,200),phone:clean(o.phone,60),service_type:clean(o.service_type,120)||"Internet + TV",ott_username:clean(o.ott_username,200)||null,ott_code:clean(o.ott_code,200)||null,modem_code:clean(o.modem_code,100)||null,lc:clean(o.lc,200)||null,username:clean(o.username,200)||null,created_by:uid,published_at:publishedAt||null};
+  const user=clean(o.username||o.ott_username,200)||null;const row={batch_id:batchId||null,external_order_no:clean(o.external_order_no,120)||null,customer_name:clean(o.customer_name,200),address:clean(o.address,500),area:clean(o.area,200),phone:clean(o.phone,60),service_type:clean(o.service_type,120)||"Internet + TV",ott_username:user,ott_code:clean(o.ott_code,200)||null,modem_code:clean(o.modem_code,100)||null,lc:clean(o.lc,200)||null,username:user,created_by:uid,published_at:publishedAt||null};
   if(row.customer_name.length<2)throw new Error("Çdo porosi duhet të ketë emrin e klientit.");
-  row.identity_key=identityKey(row);
+  const userKey=norm(row.username).replace(/[^a-z0-9]/g,"");if(!userKey)throw new Error("Çdo klient duhet të ketë username-in e vet.");if(seenUsernames.has(userKey))throw new Error("Username-i duhet të jetë unik për çdo klient: "+row.username);seenUsernames.add(userKey);row.identity_key=identityKey(row);
   if(seen.has(row.identity_key)){withinDuplicates.push(row.customer_name);continue}
   seen.add(row.identity_key);rows.push(row);
  }
@@ -130,7 +130,7 @@ module.exports=async function handler(req,res){
    if(!admin)return send(res,403,{error:"Vetëm drejtori mund të ndryshojë instalimin."});
    const id=clean(b.installation_id,60);
    if(!/^[0-9a-f-]{36}$/i.test(id))return send(res,400,{error:"Instalimi nuk është i vlefshëm."});
-   const next={external_order_no:clean(b.external_order_no,120)||null,customer_name:clean(b.customer_name,200),area:clean(b.area,200),address:clean(b.address,500),phone:clean(b.phone,60),service_type:clean(b.service_type,120)||"Internet + TV",modem_code:clean(b.modem_code,100)||null,ott_username:clean(b.ott_username,200)||null,ott_code:clean(b.ott_code,200)||null,lc:clean(b.lc,200)||null,username:clean(b.username,200)||null};
+   const next={external_order_no:clean(b.external_order_no,120)||null,customer_name:clean(b.customer_name,200),area:clean(b.area,200),address:clean(b.address,500),phone:clean(b.phone,60),service_type:clean(b.service_type,120)||"Internet + TV",modem_code:clean(b.modem_code,100)||null,ott_username:clean(b.username||b.ott_username,200)||null,ott_code:clean(b.ott_code,200)||null,lc:clean(b.lc,200)||null,username:clean(b.username||b.ott_username,200)||null};
    if(next.customer_name.length<2)return send(res,400,{error:"Emri i klientit duhet të ketë së paku 2 karaktere."});
    const nextIdentity=identityKey(next);
    const {data:updated,error}=await db.rpc("evo_admin_edit_installation",{
