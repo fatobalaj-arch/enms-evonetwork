@@ -2025,7 +2025,7 @@ async function openProjectWork(projectId){
   }
   if(batches.length){
    const batchIds=batches.map(x=>x.id);
-   const {data:installRows,error:installError}=await db.from("evo_installations").select("id,batch_id,external_order_no,customer_name,address,area,status,claimed_by,completed_at").in("batch_id",batchIds).order("created_at",{ascending:false}).limit(1000);
+   const {data:installRows,error:installError}=await db.from("evo_installations").select("id,batch_id,customer_name,address,area,status,claimed_by,completed_at").in("batch_id",batchIds).order("created_at",{ascending:false}).limit(1000);
    if(installError)throw installError;
    const status={completed:"E kryer",done:"E kryer",pending:"Në pritje",in_progress:"Në proces",open:"E hapur",cancelled:"Anuluar"};
    root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Lotet dhe instalimet e lidhura me projektin</h3><p class="small muted">'+batches.length+' lote · '+(installRows||[]).length+' instalime.</p><div class="tablewrap"><table><thead><tr><th>Loti</th><th>Data</th><th>Burimi</th><th>Klienti</th><th>Adresa</th><th>Statusi</th></tr></thead><tbody>'+(installRows||[]).map(x=>{const b=batches.find(y=>y.id===x.batch_id);return '<tr><td>'+esc(b?.title||"—")+'</td><td>'+esc(b?.received_on||"—")+'</td><td>'+esc(b?.source||"—")+'</td><td>'+esc(x.customer_name||"—")+'</td><td>'+esc(x.address||x.area||"—")+'</td><td>'+esc(status[x.status]||x.status||"—")+'</td></tr>'}).join("")+'</tbody></table></div></section>');
