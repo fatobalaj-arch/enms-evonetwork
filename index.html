@@ -1313,168 +1313,156 @@ html[data-evo-theme="midnight"] .premium-status.pending{color:#ffb1b8!important}
   margin-top:0!important;align-self:stretch!important;
  }
 }
-</style></head><body><style id="evo-flag-watermark-style">
-#evo-flag-watermark{position:fixed;inset:0;z-index:1;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 600'%3E%3Crect width='900' height='600' fill='%23d71920'/%3E%3Cg fill='%23050508'%3E%3Cpath d='M450 160 C410 125 370 108 330 112 C290 115 245 92 205 62 C222 112 250 153 290 180 C235 172 177 145 120 105 C145 170 205 220 278 238 C220 245 160 235 95 208 C145 275 215 310 300 312 C265 345 225 365 175 372 C245 405 315 400 365 372 L420 320 L435 390 L405 450 L450 425 L495 450 L465 390 L480 320 L535 372 C585 400 655 405 725 372 C675 365 635 345 600 312 C685 310 755 275 805 208 C740 235 680 245 622 238 C695 220 755 170 780 105 C723 145 665 172 610 180 C650 153 678 112 695 62 C655 92 610 115 570 112 C530 108 490 125 450 160 Z M420 180 C390 145 360 132 330 140 C345 168 370 188 400 200 L420 230 Z M480 180 C510 145 540 132 570 140 C555 168 530 188 500 200 L480 230 Z M418 210 C400 230 390 255 395 282 L430 300 L450 280 L470 300 L505 282 C510 255 500 230 482 210 L450 230 Z M405 245 C380 225 350 220 325 230 C345 255 375 270 405 270 Z M495 245 C520 225 550 220 575 230 C555 255 525 270 495 270 Z'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center 52%;background-size:min(76vw,760px) auto;opacity:.13;filter:saturate(.9)}
-@media(max-width:850px){#evo-flag-watermark{background-size:min(92vw,560px) auto;background-position:center 48%;opacity:.10}}
-
-/* EVO worker dashboard: prevent nested grid items from collapsing on mobile */
-#app .premium-dashboard-sections{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;width:100%}
-#app .premium-dashboard-sections>*{min-width:0;width:100%;max-width:100%;box-sizing:border-box}
-#app .premium-dashboard-sections .premium-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0;width:100%}
-#app .premium-dashboard-sections .premium-tile{min-width:0;width:100%;max-width:100%;box-sizing:border-box;padding:12px;gap:8px;overflow-wrap:anywhere}
-#app .premium-dashboard-sections .premium-tile>span:last-child{min-width:0;overflow-wrap:anywhere}
-@media(min-width:900px){#app .premium-dashboard-sections .premium-quick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-
-/* EVO stationary personal signature and greeting; header-attached so it does not scroll with page content. */
-#app>.top{position:sticky!important;overflow:visible!important;margin-bottom:48px!important}
-.evo-header-respect{position:absolute;top:100%;left:0;right:0;height:48px;z-index:5;display:flex;align-items:center;justify-content:center;gap:clamp(8px,2vw,18px);box-sizing:border-box;padding:5px 12px 8px;background:linear-gradient(100deg,#05080e 0%,#0b0b12 45%,#05080e 100%);border-bottom:1px solid rgba(226,28,43,.38);white-space:nowrap}
-.evo-respect-text{font-family:"Segoe Script","Brush Script MT",cursive;font-style:italic;font-size:clamp(17px,2.1vw,23px);font-weight:500;letter-spacing:.01em;color:#f4f4f8;text-shadow:0 1px 8px rgba(226,28,43,.18)}
-.evo-respect-text b{color:#ed1c35;font-weight:700}
-.evo-respect-flourish{position:relative;display:block;flex:0 1 clamp(26px,12vw,74px);height:20px;min-width:24px}
-.evo-respect-flourish:before{content:"";position:absolute;left:0;right:0;top:9px;height:4px;background:linear-gradient(176deg,transparent 22%,#ed1c35 25%,#ed1c35 54%,transparent 58%);transform:skewX(-18deg)}
-.evo-respect-flourish:after{content:"";position:absolute;left:6%;right:12%;top:13px;height:2px;background:linear-gradient(90deg,transparent,#f5f7fb 20%,#f5f7fb 78%,transparent);transform:skewX(-18deg)}
-.evo-respect-flourish.right{transform:scaleX(-1)}
-.evo-respect-underline{position:absolute;bottom:5px;left:50%;width:clamp(105px,30vw,220px);height:3px;transform:translateX(-50%) skewX(-18deg);background:linear-gradient(90deg,transparent,#ed1c35 14%,#ed1c35 80%,transparent);pointer-events:none}
-.evo-top-signature{display:none!important}
-.evo-worker-welcome{margin:0 0 14px;padding:16px 18px;border:1px solid rgba(222,45,70,.36);border-radius:16px;background:radial-gradient(ellipse at top right,rgba(211,26,52,.15),transparent 58%),linear-gradient(135deg,#0b1b2d,#071321);box-shadow:0 8px 24px rgba(0,0,0,.14);min-width:0}
-.evo-worker-welcome-label{display:block;color:#f06b7b;font-size:10px;font-weight:800;letter-spacing:.15em;margin-bottom:6px}
-.evo-worker-welcome h2{margin:0;color:#f4f8ff!important;font-size:clamp(20px,5vw,25px);line-height:1.2;overflow-wrap:anywhere}
-.evo-worker-welcome p{margin:6px 0 0;color:#c2d0e2;font-size:13px;line-height:1.4}
-@media(max-width:850px){
- #app>.top{height:76px!important;min-height:76px!important;margin-bottom:48px!important}
- .evo-header-respect{height:48px;gap:clamp(7px,2vw,14px);padding:4px 10px 7px}
- .evo-respect-text{font-size:clamp(17px,4.5vw,21px)}
- .evo-respect-flourish{flex-basis:clamp(22px,12vw,58px)}
- .evo-worker-welcome{padding:14px 15px;margin-bottom:12px}
- #app .premium-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
- #app .premium-tile{min-height:76px;padding:10px;gap:8px}
- #app .premium-tile .premium-icon{flex-basis:34px;width:34px;height:34px;font-size:18px}
- #app .premium-tile b{font-size:13px;line-height:1.25}
- #app .premium-tile small{font-size:10px;line-height:1.3}
- #app .premium-task-grid{grid-template-columns:minmax(0,1fr);gap:9px}
- #app .premium-task{padding:13px;border-radius:14px}
- #app .premium-task p{font-size:14px;line-height:1.45}
- #app #evoMobileNav{gap:3px;padding-left:6px;padding-right:6px}
- #app #evoMobileNav button{min-height:52px;padding:4px 1px;font-size:9px;border-radius:10px}
- #app #evoMobileNav button span:first-child{font-size:19px}
-}
-
-/* Follow-up visual correction: keep the worker welcome card fully below the fixed signature band. */
-.evo-worker-welcome{margin-top:18px!important}
-
-/* Mobile: reserve full fixed navigation height so the last task/action can scroll clear of it. */
-@media(max-width:850px){
- #app>.main{padding-bottom:calc(126px + env(safe-area-inset-bottom))!important}
- #app .content{padding-bottom:30px!important}
-}
-
-/* EVO AUTH — shared, responsive design for administrators and workers */
-.auth{min-height:100svh;display:grid;place-items:center;padding:clamp(14px,3vw,40px);box-sizing:border-box}
-.authbox{width:min(1040px,100%);min-height:590px;display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);overflow:hidden;padding:0;border:1px solid rgba(235,49,68,.62);border-radius:24px;background:#080b12;box-shadow:0 28px 90px rgba(0,0,0,.62),0 0 55px rgba(194,12,37,.12)}
-.auth-brand-panel{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;min-width:0;padding:clamp(28px,4vw,50px);overflow:hidden;background:radial-gradient(ellipse at 82% 17%,rgba(237,28,53,.32),transparent 42%),linear-gradient(145deg,#1d070d 0%,#10080d 48%,#080b12 100%)}
-.auth-brand-panel:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(120deg,transparent 34%,rgba(226,28,43,.09) 35%,transparent 70%),radial-gradient(ellipse at 50% 85%,rgba(220,20,45,.18),transparent 55%)}
-.auth-brand-panel:after{content:"EVO";position:absolute;z-index:-1;right:-20px;bottom:64px;font-size:clamp(130px,19vw,230px);font-weight:950;letter-spacing:-.09em;line-height:1;color:rgba(240,30,55,.075);pointer-events:none}
-.auth-brand-lockup{display:flex;align-items:center;gap:15px}
-.auth-brand-lockup .logo{width:58px;height:58px;flex:0 0 58px;border-radius:16px;overflow:hidden;border:1px solid rgba(237,28,53,.8);background:#050a12;box-shadow:0 0 22px rgba(237,28,53,.22)}
-.auth-brand-lockup .brand-mark{width:100%;height:100%;object-fit:contain}
-.auth-brand-lockup b{display:block;font-size:20px;font-weight:850;letter-spacing:-.03em;color:#fff}
-.auth-brand-lockup b strong{color:#ff263d}
-.auth-brand-lockup small{display:block;margin-top:4px;color:#c7c8ce;font-size:11px;letter-spacing:.19em}
-.auth-brand-copy{max-width:460px;margin:50px 0}
-.auth-eyebrow{display:inline-block;color:#f06a7c;font-size:10px;font-weight:850;letter-spacing:.2em}
-.auth-brand-copy h2{margin:16px 0 14px;color:#fff;font-size:clamp(32px,4vw,48px);line-height:1.13;letter-spacing:-.045em}
-.auth-brand-copy h2 em{font-style:normal;color:#ff344c}
-.auth-brand-copy p{max-width:370px;margin:0;color:#c5c8d0;font-size:15px;line-height:1.75}
-.auth-brand-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:16px;border-top:1px solid rgba(255,255,255,.12);color:#b9bbc4;font-size:11px}
-.auth-brand-footer span{display:flex;align-items:center;gap:8px}
-.auth-brand-footer i{width:7px;height:7px;border-radius:50%;background:#16c46a;box-shadow:0 0 10px rgba(22,196,106,.8)}
-.auth-brand-footer b{color:#f34a5f;letter-spacing:.15em}
-.auth-form-panel{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:clamp(28px,4vw,54px);background:linear-gradient(160deg,rgba(13,19,30,.98),rgba(6,10,17,.99))}
-.auth-form-heading{margin-bottom:26px}
-.auth-form-heading h1{margin:10px 0 7px;color:#fff;font-size:clamp(28px,3vw,36px);line-height:1.15;letter-spacing:-.04em}
-.auth-form-heading p{margin:0;color:#aeb8c6;font-size:14px;line-height:1.6}
-.auth-form-panel .field{margin:18px 0;gap:8px}
-.auth-form-panel .field label{color:#d6dbe4;font-size:12px;font-weight:750}
-.auth-form-panel input{height:52px;padding:0 15px;border:1px solid #304057;border-radius:12px;background:#080f1a;color:#f4f7fb;outline:none;transition:border-color .18s,box-shadow .18s}
-.auth-form-panel input:focus{border-color:#e52b43;box-shadow:0 0 0 3px rgba(229,43,67,.14)}
-.auth-form-panel input::placeholder{color:#77869a}
-.auth-form-panel .login-submit{display:flex;align-items:center;justify-content:center;gap:12px;height:54px;margin-top:24px;border:1px solid #e31f37;border-radius:12px;background:linear-gradient(100deg,#087d3c,#0aa94c);color:#fff;font-size:15px;font-weight:850;box-shadow:0 10px 24px rgba(0,150,65,.16);transition:transform .16s,filter .16s}
-.auth-form-panel .login-submit:hover{filter:brightness(1.08);transform:translateY(-1px)}
-.auth-form-panel .login-submit:disabled{opacity:.65;cursor:wait;transform:none}
-.auth-form-panel .login-submit span{font-size:19px}
-.auth-form-panel .loginhint{margin:16px 0 0;color:#9ca9b9;font-size:12px;line-height:1.65}
-.auth-form-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:30px;padding-top:15px;border-top:1px solid rgba(255,255,255,.1);color:#7f8b9c;font-size:10px}
-#authmsg:empty{display:none}
-#authmsg .notice{margin:0 0 14px}
-.evo-header-greeting{display:inline-flex;align-items:center;justify-content:center;max-width:min(42vw,350px);padding:8px 13px!important;border:1px solid rgba(235,49,68,.65)!important;border-radius:999px!important;background:linear-gradient(110deg,rgba(113,18,34,.62),rgba(14,24,39,.95))!important;color:#fff!important;font-size:13px;font-weight:850;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 5px 18px rgba(0,0,0,.2)}
-@media(max-width:760px){
- .auth{padding:14px;align-items:start}
- .authbox{width:min(520px,100%);min-height:0;grid-template-columns:minmax(0,1fr);border-radius:20px}
- .auth-brand-panel{min-height:176px;padding:22px 24px}
- .auth-brand-lockup .logo{width:46px;height:46px;flex-basis:46px;border-radius:13px}
- .auth-brand-lockup b{font-size:17px}
- .auth-brand-copy{display:none}
- .auth-brand-footer{margin-top:24px;padding-top:12px;font-size:10px}
- .auth-form-panel{padding:28px 24px 22px}
- .auth-form-heading{margin-bottom:18px}
- .auth-form-heading h1{font-size:29px}
- .auth-form-foot{margin-top:22px}
-}
-@media(max-width:420px){
- .auth{padding:9px}
- .auth-brand-panel{padding:18px 20px;min-height:150px}
- .auth-form-panel{padding:24px 20px 19px}
- .auth-brand-footer span{max-width:70%}
- .auth-form-heading h1{font-size:26px}
- .auth-form-foot{font-size:9px}
- .evo-header-greeting{max-width:44vw;padding:7px 9px!important;font-size:10px}
-}
-@media(max-width:850px){
- .top #rolepill.evo-header-greeting{display:inline-flex!important;max-width:38vw;font-size:11px;padding:7px 10px!important}
-}
-@media(max-width:520px){
- .top #rolepill.evo-header-greeting{display:inline-flex!important;max-width:42vw;font-size:10px;padding:7px 8px!important}
-}
-
-</style>
-<div id="evo-flag-watermark" aria-hidden="true"></div>
-<div id="auth" class="auth">
- <div class="authbox">
-  <section class="auth-brand-panel" aria-label="EvoNetwork">
-   <div class="auth-brand-lockup">
-    <div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg" alt="Logo EvoNetwork"></div>
-    <div><b><span>EvoNetwork</span> <strong>05</strong></b><small>Fatos Balaj</small></div>
+</style><style id="evo-full-workspace-design">
+:root{--evo-red:#f21b36;--evo-green:#08a95b;--evo-blue:#079ce5;--evo-glass:rgba(10,22,37,.96);--evo-stroke:rgba(82,145,181,.34)}
+html,body{min-height:100%;background:#030508}
+body::before{background:radial-gradient(ellipse at 52% -8%,rgba(180,0,25,.20),transparent 47%),radial-gradient(ellipse at 4% 32%,rgba(226,28,43,.08),transparent 38%),linear-gradient(180deg,#020304,#060910 62%,#020304)!important}
+body::after{opacity:.09!important;background-position:center 48%!important;background-size:min(66vw,820px) auto!important}
+#app{display:grid!important;grid-template-columns:258px minmax(0,1fr)!important;min-height:100dvh;background:transparent!important}
+#app>.side{position:sticky!important;top:0!important;height:100dvh!important;min-height:100dvh;overflow-y:auto!important;overscroll-behavior:contain;padding:22px 13px 16px!important;gap:9px!important;background:linear-gradient(180deg,rgba(3,13,27,.99),rgba(2,8,17,.99))!important;border-right:1px solid rgba(34,105,145,.38)!important;box-shadow:8px 0 32px rgba(0,0,0,.16)}
+#app>.side::-webkit-scrollbar{width:6px}#app>.side::-webkit-scrollbar-thumb{background:rgba(121,150,174,.25);border-radius:8px}
+#app .side-brand{padding:0 7px 19px!important;margin-bottom:4px;border-bottom:1px solid rgba(106,136,160,.22)}
+#app .side-brand .logo{width:52px;height:52px;flex:0 0 52px;border-radius:15px;overflow:hidden;background:#050a12!important;border:1px solid rgba(242,27,54,.82);box-shadow:0 0 20px rgba(242,27,54,.14)}
+#app .side-brand .brand-mark{width:100%;height:100%;object-fit:contain}#app .side-brand b{font-size:16px;letter-spacing:-.02em}#app .side-brand small{font-size:10px;letter-spacing:1.7px;color:#bcc8d6}
+#app .navlabel{padding:14px 11px 5px!important;color:#71869c!important;font-size:10px!important;font-weight:850!important;letter-spacing:.17em!important}
+#app .nav{display:flex;flex-direction:column;gap:4px}
+#app .nav button{display:grid!important;grid-template-columns:38px minmax(0,1fr);align-items:center;gap:11px!important;min-height:49px;margin:0!important;padding:6px 10px!important;border:1px solid transparent!important;border-radius:12px!important;background:transparent!important;color:#aebdce!important;font-size:14px;font-weight:700;text-align:left;transition:background .18s,border-color .18s,transform .18s}
+#app .nav button span{min-width:0;line-height:1.35;overflow-wrap:anywhere}
+#app .nav button .navicon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(145deg,#f21b36,#b80c28);color:#fff;font-size:17px;font-style:normal;font-weight:900;box-shadow:0 4px 12px rgba(224,17,48,.17)}
+#app .nav button:hover{background:rgba(226,28,43,.11)!important;border-color:rgba(226,28,43,.3)!important;color:#fff!important;transform:translateX(2px)}
+#app .nav button.active{background:linear-gradient(100deg,rgba(226,28,43,.20),rgba(16,36,57,.76))!important;border-color:rgba(239,31,57,.6)!important;color:#fff!important;box-shadow:inset 3px 0 #f21b36,0 6px 20px rgba(0,0,0,.13)}
+#app .evo-admin-navigation{display:flex;flex-direction:column;gap:4px}#app .theme-switcher{margin-top:9px}
+#app .theme-toggle{display:grid!important;grid-template-columns:24px minmax(0,1fr) 18px;align-items:center;gap:8px;width:100%;min-height:48px;padding:9px 11px!important;border:1px solid rgba(118,148,172,.25)!important;border-radius:12px!important;background:rgba(16,28,43,.88)!important;color:#eef4fb!important;text-align:left}
+#app .theme-toggle-icon{color:#20d0e6;font-size:18px}#app .theme-chevron{justify-self:end;color:#9eb1c5}
+#app .theme-choices{margin-top:8px;padding:8px;border:1px solid rgba(118,148,172,.23);border-radius:13px;background:#07111e}
+#app .theme-option{display:grid!important;grid-template-columns:18px minmax(0,1fr) 12px;gap:9px;width:100%;margin:3px 0;padding:9px!important;border:0!important;border-radius:9px!important;background:transparent!important;text-align:left}
+#app .theme-option:hover,#app .theme-option.selected{background:rgba(226,28,43,.12)!important}
+#app .sidefoot{margin-top:auto;padding:14px 3px 0!important;border-top:1px solid rgba(106,136,160,.22)}#app #who{overflow-wrap:anywhere}
+#app .sidefoot button{width:100%;min-height:43px;margin-top:8px!important;border-radius:11px!important}
+#app .sidefoot .evo-side-secondary{background:#122236!important;border:1px solid rgba(91,134,169,.34)!important;color:#e5edf5!important}
+#app .sidefoot .evo-side-logout{border:1px solid rgba(242,27,54,.78)!important;background:linear-gradient(110deg,rgba(130,6,28,.5),rgba(25,13,24,.95))!important;color:#fff!important}
+#app>.main{min-width:0;display:flex;flex-direction:column;background:transparent}
+#app>.top.evo-global-header{position:sticky!important;top:0!important;z-index:40!important;display:block!important;height:auto!important;min-height:0!important;margin:0!important;padding:0 clamp(14px,2.2vw,30px)!important;overflow:visible!important;border:0!important;border-bottom:1px solid rgba(239,31,57,.68)!important;background:linear-gradient(180deg,rgba(4,5,9,.99),rgba(6,8,13,.97))!important;backdrop-filter:blur(18px);box-shadow:0 8px 28px rgba(0,0,0,.24)}
+#app>.top.evo-global-header:after{display:none!important}
+.evo-header-main{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(60px,1fr) minmax(280px,auto) minmax(240px,1fr);align-items:center;min-height:76px;gap:12px}
+.evo-header-main:before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 0%,rgba(197,0,27,.42),transparent 52%),repeating-linear-gradient(164deg,transparent 0 30px,rgba(225,12,39,.12) 33px,transparent 40px),linear-gradient(100deg,transparent 0%,rgba(117,0,19,.16) 47%,transparent 100%)}
+.evo-header-left{display:flex;align-items:center;justify-content:flex-start;min-width:0}
+.evo-header-left .mobilemenu{display:none;width:43px;height:43px;padding:0;border:1px solid rgba(88,133,165,.4);border-radius:12px;background:#081321;color:#fff;font-size:21px}
+.evo-header-branding{display:flex;align-items:center;justify-content:center;gap:14px;min-width:0;padding:4px 12px}
+.evo-header-eagle{display:block;width:70px;height:60px;flex:0 0 70px;background-image:url("https://upload.wikimedia.org/wikipedia/commons/b/b7/Albanian_Eagle.svg");background-repeat:no-repeat;background-position:center;background-size:contain;filter:brightness(0) invert(1);opacity:.93}
+.evo-header-brand-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.evo-header-brand-copy>b{font-size:clamp(22px,2.4vw,35px);font-weight:950;letter-spacing:-.045em;line-height:1;color:#fff;white-space:nowrap}
+.evo-header-brand-copy>b strong{color:#ff273f}
+.evo-header-brand-copy>small{font-family:"Segoe Script","Brush Script MT",cursive;font-size:clamp(14px,1.3vw,18px);font-style:italic;color:#f5f5f7;white-space:nowrap}
+.evo-header-brand-copy>small em{color:#ff3148;font-weight:750}
+.evo-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
+#app #rolepill.evo-header-greeting{display:inline-flex!important;align-items:center;gap:8px;max-width:min(31vw,330px);min-height:38px;padding:7px 13px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid rgba(239,31,57,.66)!important;border-radius:999px!important;background:linear-gradient(110deg,rgba(106,8,28,.52),rgba(13,24,39,.95))!important;color:#fff!important;font-size:13px;font-weight:850;line-height:1.2;box-shadow:0 4px 15px rgba(0,0,0,.16)}
+#app #rolepill.evo-header-greeting:before{content:"♙";font-size:17px;color:#ff4258;flex:0 0 auto}
+#app .evo-top-user-compat{display:none!important}
+#app #evoContractShortcut{display:inline-flex;align-items:center;gap:6px;padding:8px 10px!important;border:1px solid rgba(100,139,169,.35)!important;border-radius:10px!important;background:rgba(15,30,46,.88)!important;color:#e7edf4!important;font-size:12px}
+#app #enablePushBtn.evo-notification-button{position:relative;display:inline-flex!important;align-items:center;justify-content:center;width:43px;height:43px;padding:0!important;overflow:visible;border:1px solid rgba(239,31,57,.66)!important;border-radius:13px!important;background:linear-gradient(145deg,#151c2a,#080c13)!important;color:#fff!important;font-size:0!important;box-shadow:0 4px 15px rgba(0,0,0,.18)}
+#app #enablePushBtn.evo-notification-button:before{content:"♧";font-size:24px;color:#ff334b;line-height:1}
+#app #enablePushBtn.evo-notification-button:after{content:"";position:absolute;right:6px;top:5px;width:7px;height:7px;border-radius:50%;background:#f5a623;box-shadow:0 0 0 2px #0a0e16}
+#app #enablePushBtn.evo-notification-button[data-push-active="true"]:after{background:#18c77b}
+#app .evo-profile-button{display:inline-grid!important;place-items:center;width:42px;height:42px;padding:8px!important;border:1px solid rgba(98,136,166,.36)!important;border-radius:12px!important;background:#0b1624!important;color:#eaf1f8!important}
+#app .evo-profile-button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.evo-header-breadcrumb{display:flex;align-items:center;gap:9px;min-height:27px;padding:4px 1px 8px;border-top:1px solid rgba(240,37,58,.12);color:#9aa9b9;font-size:11px;letter-spacing:.04em}
+.evo-header-breadcrumb>span:first-child{color:#ef344b;font-weight:850;letter-spacing:.13em}.evo-header-breadcrumb>i{font-style:normal;color:#67788a}.evo-header-breadcrumb>b{color:#f1f4f8;font-size:12px;font-weight:800}
+#app .content{width:100%!important;max-width:none!important;margin:0!important;padding:24px clamp(16px,2.1vw,32px) 46px!important;min-width:0;position:relative;z-index:2}
+#app .pagehead{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:0 0 20px!important;padding:5px 0 18px;border-bottom:1px solid rgba(226,28,43,.42)}
+#app .pagehead-main{display:flex;align-items:center;gap:15px;min-width:0}#app .evo-page-icon{display:grid;place-items:center;flex:0 0 54px;width:54px;height:54px;border:1px solid rgba(239,31,57,.5);border-radius:16px;background:linear-gradient(145deg,rgba(226,28,43,.18),rgba(11,25,42,.92));color:#ff344d;font-size:28px;font-weight:900;box-shadow:0 7px 22px rgba(0,0,0,.2)}
+#app .pagehead h1{margin:0 0 5px!important;color:#fff!important;font-size:clamp(25px,2.3vw,34px)!important;line-height:1.12;letter-spacing:-.035em}
+#app .pagehead .muted{color:#b8c5d4!important;font-size:13px;line-height:1.5}
+#app .pagehead-action{display:flex;align-items:center;justify-content:flex-end;gap:9px;max-width:100%}#app .pagehead-action .row{justify-content:flex-end}
+#app button{transition:filter .16s,border-color .16s,transform .16s}#app button:hover{filter:brightness(1.08)}
+#app button:focus-visible,#app input:focus-visible,#app select:focus-visible,#app textarea:focus-visible{outline:2px solid rgba(17,170,229,.82);outline-offset:2px}
+#app button.primary{background:linear-gradient(110deg,#ed1735,#bd0929)!important;border:1px solid #f1314c!important;color:#fff!important;box-shadow:0 5px 16px rgba(205,13,42,.16)}
+#app button.danger{background:linear-gradient(110deg,#641b28,#30141d)!important;border:1px solid rgba(218,67,85,.72)!important;color:#ffdce0!important}
+#app .card{position:relative;min-width:0;margin-bottom:15px!important;padding:18px!important;border:1px solid rgba(82,145,181,.34)!important;border-radius:17px!important;background:linear-gradient(145deg,rgba(12,27,45,.97),rgba(5,13,24,.98))!important;color:#f3f6fa!important;box-shadow:0 12px 30px rgba(0,0,0,.20)!important}
+#app .card h2,#app .card h3{color:#f5f7fb;letter-spacing:-.02em}#app .card h3{font-size:17px;line-height:1.35}#app .card .muted{color:#aebdce!important}#app .card .notice{margin:9px 0}
+#app .statlabel{color:#bac7d6!important;font-size:12px;font-weight:750}#app .stat{font-size:clamp(25px,2.2vw,34px);font-weight:900;color:#fff}
+#app .stat-card{background:linear-gradient(145deg,rgba(13,37,62,.97),rgba(5,17,33,.98))!important;border:1px solid rgba(85,155,195,.35)!important;text-align:left}
+#app .stat-card:hover{border-color:rgba(239,31,57,.7)!important;transform:translateY(-2px)}
+#app .row{min-width:0}#app .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:13px}#app .formgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}#app .field{min-width:0}
+#app label{color:#d0d9e4!important;font-weight:700}
+#app input,#app select,#app textarea{width:100%;max-width:100%;min-width:0;border:1px solid rgba(75,135,173,.55)!important;border-radius:11px!important;background:#071321!important;color:#f2f6fa!important;padding:11px 13px!important;box-shadow:inset 0 1px 2px rgba(0,0,0,.18)}
+#app input::placeholder,#app textarea::placeholder{color:#718399}#app input:focus,#app select:focus,#app textarea:focus{border-color:#13a9e9!important;box-shadow:0 0 0 3px rgba(19,169,233,.12)!important}
+#app textarea{min-height:94px;line-height:1.5}#app button:not(.nav button):not(.theme-option){border-radius:10px}
+#app .pill{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:5px 10px;border:1px solid rgba(119,148,174,.32);border-radius:999px;background:rgba(44,64,83,.42);color:#d7e2ee;font-size:11px;font-weight:800;line-height:1.25}
+#app .pill.green{background:rgba(4,142,75,.16)!important;border-color:rgba(12,190,111,.68)!important;color:#6df0ae!important}
+#app .pill.amber{background:rgba(195,133,19,.14)!important;border-color:rgba(224,166,45,.62)!important;color:#ffd16f!important}
+#app .pill.red{background:rgba(196,25,47,.17)!important;border-color:rgba(239,64,83,.62)!important;color:#ff9ba8!important}
+#app .notice{border:1px solid rgba(83,139,179,.34);border-radius:12px;background:rgba(16,38,60,.85);color:#e4edf6;line-height:1.5}
+#app .notice.error{background:rgba(84,24,35,.56)!important;border-color:rgba(230,65,82,.56)!important;color:#ffd7dc}
+#app .notice.success{background:rgba(9,77,53,.45)!important;border-color:rgba(39,181,113,.52)!important;color:#c8ffe4}
+#app .empty{padding:28px 18px;color:#9fb0c2;text-align:center}#app .tablewrap{width:100%;max-width:100%;overflow:auto;border:1px solid rgba(77,129,162,.23);border-radius:13px}
+#app table{width:100%;min-width:650px;border-collapse:separate;border-spacing:0;background:rgba(5,14,25,.28)}
+#app th{position:sticky;top:0;background:#101f31;color:#93abc1;border-bottom:1px solid rgba(100,146,176,.3);font-size:10px;font-weight:900;letter-spacing:.09em}
+#app td,#app th{padding:11px 12px;border-bottom:1px solid rgba(97,131,157,.18);font-size:12px;vertical-align:middle}#app tbody tr:hover{background:rgba(35,73,101,.18)}#app tr:last-child td{border-bottom:0}
+#app .actions{display:flex;flex-wrap:wrap;gap:6px}#app .actions button,#app td button{padding:7px 10px;font-size:11px;white-space:normal}
+#app .formgrid .field.full{grid<div id="app" class="app hidden">
+ <aside id="sidebar" class="side">
+  <div class="brand side-brand">
+   <div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg" alt="Logo EvoNetwork"></div>
+   <div><b><span style="color:#fff">EvoNetwork</span> <span class="evo-brand-red">05</span></b><small>Fatos Balaj</small></div>
+  </div>
+  <div class="navlabel">PUNA</div>
+  <nav class="nav" id="nav">
+   <button data-page="dashboard"><i class="navicon">⌂</i><span>Paneli kryesor</span></button>
+   <button data-page="installations"><i class="navicon">⌁</i><span>Instalimet</span></button>
+   <button data-page="reports"><i class="navicon">▤</i><span>Raporti ditor</span></button>
+   <button data-page="projects"><i class="navicon">▣</i><span>Projektet</span></button>
+   <button data-page="priorities"><i class="navicon">⚒</i><span>Intervenimet</span></button>
+   <div id="adminnav" class="evo-admin-navigation hidden">
+    <div class="navlabel">MENAXHIMI</div>
+    <button id="positionsNav" data-page="positions"><i class="navicon">▦</i><span>Katalogu i pozicioneve</span></button>
+    <button data-page="workers"><i class="navicon">♙</i><span>Punëtorët</span></button>
+    <button data-page="finances"><i class="navicon">€</i><span>Raportet financiare</span></button>
+    <button data-page="materials"><i class="navicon">▤</i><span>Materialet / Depoja</span></button>
    </div>
-   <div class="auth-brand-copy">
-    <span class="auth-eyebrow">EVONETWORK MANAGEMENT SYSTEM</span>
-    <h2>Menaxhim i qartë.<br><em>Punë e organizuar.</em></h2>
-    <p>Një hapësirë e vetme për ekipin, projektet, instalimet dhe raportet ditore.</p>
+  </nav>
+  <section class="theme-switcher">
+   <div class="navlabel">PERSONALIZIMI</div>
+   <button type="button" id="themeToggle" class="theme-toggle" aria-expanded="false"><span class="theme-toggle-icon">◐</span><span>Ndrysho temën</span><span class="theme-chevron">⌄</span></button>
+   <div id="themeChoices" class="theme-choices hidden">
+    <button type="button" class="theme-option" data-theme-choice="midnight"><span class="theme-swatch midnight-swatch"></span><span><b>EVO Fiber</b><small>Blu e thellë · cyan · e kuqe</small></span><span class="theme-check"></span></button>
+    <button type="button" class="theme-option" data-theme-choice="light"><span class="theme-swatch light-swatch"></span><span><b>EVO Light</b><small>Variantë e ndritshme me ngjyrat EVO</small></span><span class="theme-check"></span></button>
+    <button type="button" class="theme-option" data-theme-choice="classic"><span class="theme-swatch classic-swatch"></span><span><b>EVO Classic</b><small>E kuqe dhe e zezë</small></span><span class="theme-check"></span></button>
    </div>
-   <div class="auth-brand-footer"><span><i></i> Platformë e brendshme e EvoNetwork</span><b>EVO / 05</b></div>
   </section>
-  <section class="auth-form-panel" aria-label="Hyrja në EVO">
-   <div class="auth-form-heading">
-    <span class="auth-eyebrow">QASJE E SIGURT</span>
-    <h1>Mirë se vjen në EVO</h1>
-    <p>Hyr me llogarinë tënde për të vazhduar.</p>
+  <div class="sidefoot">
+   <div id="who" class="small muted"></div>
+   <button type="button" id="changePasswordNav" class="evo-side-secondary" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button>
+   <button id="logout" class="evo-side-logout" type="button">⏻ Dil nga llogaria</button>
+  </div>
+ </aside>
+ <main class="main">
+  <header class="top evo-global-header">
+   <div class="evo-header-main">
+    <div class="evo-header-left"><button class="mobilemenu" id="menuBtn" type="button" aria-label="Hap menynë">☰</button></div>
+    <div class="evo-header-branding" aria-label="EvoNetwork 05">
+     <span class="evo-header-eagle" aria-hidden="true"></span>
+     <span class="evo-header-brand-copy"><b>EvoNetwork <strong>05</strong></b><small>Me Respekt <em>F.Balaj</em></small></span>
+    </div>
+    <div class="evo-header-actions">
+     <span id="rolepill" class="evo-header-greeting"></span>
+     <span id="topUser" class="evo-top-user-compat" aria-hidden="true"></span>
+     <button id="evoContractShortcut" type="button" class="evo-contract-shortcut hidden" onclick="openEvoContractSettings()" title="Kontratat dhe çmimet">⚙ <span>Kontratat</span></button>
+     <button id="enablePushBtn" type="button" class="evo-notification-button hidden" aria-label="Aktivizo njoftimet" title="Aktivizo njoftimet" onclick="enablePushNotifications()">🔔 Aktivizo njoftimet</button>
+     <button id="evoProfileButton" class="evo-profile-button" type="button" aria-label="Hap menynë e profilit" title="Hap menynë" onclick="document.getElementById('menuBtn').click()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0M12 12a4.2 4.2 0 1 0 0-8.4A4.2 4.2 0 0 0 12 12Z"/></svg></button>
+    </div>
    </div>
-   <div id="authmsg" role="status" aria-live="polite"></div>
-   <form id="loginform" autocomplete="on">
-    <div class="field"><label for="email">Emaili ose emri dhe mbiemri</label><input id="email" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Shkruaj emrin ose emailin"></div>
-    <div class="field"><label for="password">Fjalëkalimi</label><input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Shkruaj fjalëkalimin"></div>
-    <button id="loginSubmit" class="primary login-submit" type="submit">Hyr në sistem <span aria-hidden="true">→</span></button>
-   </form>
-   <p class="loginhint">Përdor emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p>
-   <button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button>
-   <form id="signupform" class="hidden">
-    <div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div>
-    <div class="field"><label>Fjalëkalimi (minimum 8 karaktere)</label><input id="newpass" type="password" minlength="8" required></div>
-    <button class="primary" style="width:100%">Krijo llogarinë</button>
-    <button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button>
-   </form>
-   <div class="auth-form-foot"><span>© EvoNetwork 05</span><span>Qasje vetëm për personel të autorizuar</span></div>
-  </section>
- </div>
+   <div class="evo-header-breadcrumb"><span>EVO</span><i>/</i><b id="topTitle">Paneli kryesor</b></div>
+  </header>
+  <section class="content" id="view"></section>
+ </main>
+ <nav id="evoMobileNav" aria-label="Navigimi kryesor">
+  <button data-page="dashboard" class="active"><span>⌂</span><span>Paneli</span></button>
+  <button data-page="installations"><span>⌁</span><span>Instalimet</span></button>
+  <button data-page="priorities"><span>⚒</span><span>Intervenimet</span></button>
+  <button data-page="reports"><span>▤</span><span>Raportet</span></button>
+  <button data-page="projects"><span>▣</span><span>Projektet</span></button>
+  <button type="button" id="evoMoreNav"><span>▦</span><span>Më shumë</span></button>
+ </nav>
 </div>
-<div id="app" class="app hidden"><aside id="sidebar" class="side"><div class="brand"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg" alt="Logo EvoNetwork"></div><div><b><span style="color:#fff">EvoNetwork</span> <span class="evo-brand-red">05</span></b><small>Fatos Balaj</small></div></div><div class="navlabel">PUNA</div><nav class="nav" id="nav"><button data-page="dashboard"><i class="navicon">⌂</i><span>Paneli kryesor</span></button><button data-page="reports"><i class="navicon">▤</i><span>Raporti ditor</span></button><button data-page="priorities"><i class="navicon">!</i><span>Projektet – Intervenimet</span></button><button data-page="installations"><i class="navicon">⌂</i><span>Instalimet</span></button><button data-page="projects"><i class="navicon">⌂</i><span>Projektet</span></button><button id="positionsNav" data-page="positions"><i class="navicon">▣</i><span>Katalogu i pozicioneve</span></button><div id="adminnav"><div class="navlabel">ADMINISTRIMI</div><button data-page="workers"><i class="navicon">♙</i><span>Punëtorët</span></button><button data-page="finances"><i class="navicon">€</i><span>Raportet Financiare</span></button><button data-page="materials"><i class="navicon">▤</i><span>Materialet / Depoja</span></button></div></nav><section class="theme-switcher"><div class="navlabel">PERSONALIZIMI</div><button type="button" id="themeToggle" class="theme-toggle" aria-expanded="false"><span class="theme-toggle-icon">◐</span><span>Ndrysho themes</span><span class="theme-chevron">⌄</span></button><div id="themeChoices" class="theme-choices hidden"><button type="button" class="theme-option" data-theme-choice="midnight"><span class="theme-swatch midnight-swatch"></span><span><b>EVO Fiber</b><small>Blu e thellë · cyan · e kuqe</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="light"><span class="theme-swatch light-swatch"></span><span><b>EVO Light</b><small>Variantë e ndritshme me ngjyrat EVO</small></span><span class="theme-check"></span></button><button type="button" class="theme-option" data-theme-choice="classic"><span class="theme-swatch classic-swatch"></span><span><b>EVO Classic</b><small>E kuqe dhe e zezë</small></span><span class="theme-check"></span></button></div></section><div class="sidefoot"><div id="who" class="small muted"></div><button type="button" id="changePasswordNav" style="width:100%;margin-top:12px" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button><button id="logout" style="width:100%;margin-top:8px">Dil nga llogaria</button></div></aside><main class="main"><header class="top"><div class="row"><button class="mobilemenu" id="menuBtn">☰</button><div class="brand top-brand"><div><b><span class="evo-brand-red">Evo</span>Network</b><small>EVO</small></div></div><b id="topTitle">Paneli kryesor</b></div><div class="row"><span id="rolepill" class="pill"></span><span id="topUser" class="small muted"></span><button id="evoContractShortcut" type="button" class="hidden" onclick="openEvoContractSettings()" style="padding:8px 11px">⚙ Kontratat &amp; Çmimet</button><span class="evo-top-signature">Fatos Balaj</span><button id="enablePushBtn" type="button" class="hidden" style="padding:8px 10px" onclick="enablePushNotifications()">🔔 Aktivizo njoftimet</button><button id="evoProfileButton" class="evo-profile-button" type="button" aria-label="Hap profilin dhe menynë" onclick="document.getElementById('menuBtn').click()"></button></div><div class="evo-header-respect" aria-label="Me Respekt F.Balaj"><span class="evo-respect-flourish left" aria-hidden="true"></span><span class="evo-respect-text">Me Respekt <b>F.Balaj</b></span><span class="evo-respect-flourish right" aria-hidden="true"></span><span class="evo-respect-underline" aria-hidden="true"></span></div></header><section class="content" id="view"></section></main><nav id="evoMobileNav" aria-label="Navigimi kryesor"><button data-page="dashboard" class="active"><span>⌂</span><span>Paneli</span></button><button data-page="priorities"><span>⚒</span><span>Intervenimet</span></button><button data-page="installations"><span>⌁</span><span>Instalimet</span></button><button data-page="reports"><span>▤</span><span>Raportet</span></button><button data-page="projects"><span>▱</span><span>Projektet</span></button><button type="button" id="evoMoreNav"><span>▦</span><span>Më shumë</span></button></nav></div>
-<script src="/assets/app.js?v=52"></script></body></html>
+<script src="/assets/app.js?v=53"></script></body></html>
