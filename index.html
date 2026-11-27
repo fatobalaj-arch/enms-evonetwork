@@ -1548,6 +1548,58 @@ html[data-evo-theme="midnight"] .premium-status.pending{color:#ffb1b8!important}
  }
 }
 
+
+/* Last-order mobile header overrides: remove the decorative red eagle overlay and keep worker identity visible. */
+@media(max-width:850px){
+ html body #app>.main>.top.evo-global-header:after,
+ html body #app>.main>.top.evo-global-header:before{
+  content:none!important;display:none!important;visibility:hidden!important;opacity:0!important;
+  background:none!important;background-image:none!important;width:0!important;height:0!important
+ }
+ html body #app>.main>.top.evo-global-header{
+  background-image:none!important;overflow:visible!important
+ }
+ html body #app>.main>.top.evo-global-header .evo-header-main{
+  grid-template-columns:34px minmax(0,1fr) auto!important;gap:4px!important
+ }
+ html body #app>.main>.top.evo-global-header .evo-header-eagle{
+  width:27px!important;height:32px!important;flex-basis:27px!important
+ }
+ html body #app>.main>.top.evo-global-header .evo-header-branding{
+  min-width:0!important;max-width:100%!important;overflow:hidden!important;gap:4px!important
+ }
+ html body #app>.main>.top.evo-global-header .evo-header-brand-copy>b{
+  font-size:clamp(13px,3.6vw,16px)!important;white-space:nowrap!important
+ }
+ html body #app>.main>.top.evo-global-header .evo-header-brand-copy>small{
+  font-size:9px!important;white-space:nowrap!important
+ }
+ html body #app>.main>.top.evo-global-header .evo-header-actions{
+  display:flex!important;gap:4px!important;min-width:0!important
+ }
+ html body #app>.main>.top.evo-global-header #rolepill.evo-header-greeting{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  max-width:clamp(48px,19vw,84px)!important;min-width:0!important;height:30px!important;
+  padding:4px 6px!important;font-size:10px!important;white-space:nowrap!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;flex:0 1 auto!important
+ }
+ html body #app>.main>.top.evo-global-header #rolepill.evo-header-greeting:before{
+  content:"♙"!important;font-size:12px!important;margin-right:3px!important
+ }
+ html body #app>.main>.top.evo-global-header #enablePushBtn.evo-notification-button{
+  display:inline-flex!important;width:30px!important;min-width:30px!important;height:30px!important;
+  flex:0 0 30px!important;padding:0!important;font-size:0!important
+ }
+ html body #app>.main>.top.evo-global-header #enablePushBtn.evo-notification-button:before{
+  content:"🔔"!important;font-size:17px!important
+ }
+}
+@media(max-width:390px){
+ html body #app>.main>.top.evo-global-header .evo-header-main{grid-template-columns:30px minmax(0,1fr) auto!important;gap:3px!important}
+ html body #app>.main>.top.evo-global-header .evo-header-eagle{width:24px!important;height:28px!important;flex-basis:24px!important}
+ html body #app>.main>.top.evo-global-header #rolepill.evo-header-greeting{max-width:clamp(42px,17vw,68px)!important;font-size:9px!important;padding:3px 4px!important}
+}
+
 </style><style id="evo-full-workspace-design">
 
 :root{--evo-red:#f21b36;--evo-green:#08a95b;--evo-blue:#079ce5;--evo-border:rgba(82,145,181,.34)}
