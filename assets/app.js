@@ -530,7 +530,7 @@ function renderInstallationCards(){
  if(counters)counters.textContent="Gjithsej: "+allOrders.length+" · Të lira: "+counts.available+" · Të marra: "+counts.claimed+" · Në proces: "+counts.in_progress+" · Të kryera: "+counts.completed+" · S’bëhet: "+counts.not_possible+" · Shfaqen: "+orders.length;
  $("installationCards").innerHTML=orders.map(o=>{
   const own=o.claimed_by===session.user.id,worker=cache.installationWorkers.find(x=>x.id===o.claimed_by),entries=cache.installationEntries.filter(x=>x.installation_id===o.id);
-  const config='<div class="small muted">Modemi: '+esc(o.modem_code||"—")+' · OTT username: '+esc(o.ott_username||"—")+' · Kodi OTT: '+esc(o.ott_code||"—")+'</div>';
+  const config='<div class="small muted">Username: '+esc(o.username||o.ott_username||"—")+' · Modemi: '+esc(o.modem_code||"—")+' · Kodi OTT: '+esc(o.ott_code||"—")+'</div>';
   const action=a?('<button type="button" onclick="editInstall(\''+o.id+'\')">✏️ Edit</button>'+((o.status==="claimed"||o.status==="in_progress")?'<button class="danger" type="button" onclick="releaseInstall(\''+o.id+'\')">Liro instalimin</button>':((o.status==="completed"||o.status==="not_possible")?'<button type="button" onclick="reopenInstall(\''+o.id+'\')">Rikthe në listë</button>':""))):(o.status==="available"?'<button class="primary" onclick="claimInstall(\''+o.id+'\')">Merr përsipër</button>':own&&![ "completed","not_possible"].includes(o.status)?'<div class="row"><button onclick="setInstallStatus(\''+o.id+'\',\'in_progress\')">Në proces</button><button class="primary" onclick="setInstallStatus(\''+o.id+'\',\'completed\')">E kryer</button><button class="danger" onclick="setInstallStatus(\''+o.id+'\',\'not_possible\')">S\'bëhet instalimi</button><button onclick="addInstallEntry(\''+o.id+'\')">+ Material / shpenzim</button></div>':"");
   return '<article class="card"><div class="row" style="justify-content:space-between"><h3>'+esc(o.customer_name)+'</h3><span class="pill '+(o.status==="completed"?"green":o.status==="not_possible"?"red":"amber")+'">'+installationStatus(o.status)+'</span></div><div>'+esc(o.area||"")+' · '+esc(o.address||"")+'</div><div class="small">Tel: '+esc(o.phone||"—")+'</div>'+config+(worker?'<div class="small muted">E marrë nga '+esc(worker.full_name||"punëtor")+'</div>':"")+(o.comment?'<div class="notice">'+esc(o.comment)+'</div>':"")+'<details><summary>Materialet / shpenzimet ('+entries.length+')</summary><ul>'+entries.map(x=>'<li>'+esc(x.description)+' — '+esc(x.quantity)+' '+esc(x.unit)+(x.amount!=null?' · '+x.amount+' €':"")+'</li>').join("")+'</ul></details><div class="row" style="margin-top:10px">'+action+'</div></article>';
  }).join("")||empty("Nuk ka instalime të disponueshme.");
@@ -583,7 +583,7 @@ function installTelekomRow(b,c,e,f){
   if(ottMatch){modem=ottMatch[1].replace(/-+$/,"");ott=ottMatch[2]}
 
  }
- return {customer_name:name,address:String(b||"").trim(),area:String(c||"").trim(),phone,modem_code:modem,ott_username:parts[0]||"",ott_code:ott};
+ return {customer_name:name,address:String(b||"").trim(),area:String(c||"").trim(),phone,modem_code:modem,username:parts[0]||"",ott_code:ott};
 }
 function installParseTelekomSheet(sheet,XLSX){
  const matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:"",raw:false});
@@ -618,7 +618,7 @@ function installParseLabeledOcr(text){
  const username=find(/^(?:USERNAME(?:\s+OTT)?|OTT\s+USERNAME|USER\s+NAME)\s*[:：= -]?\s*(.+)$/i);
  const phone=phoneRaw.replace(/[^\d+]/g,"");
  if(name.length<3||phone.replace(/\D/g,"").length<8)return [];
- return [{customer_name:name,area,phone,modem_code:modem,ott_code:ott,ott_username:username,_ocr_line:"Verifiko të gjitha fushat e lexuara nga formulari para ruajtjes."}];
+ return [{customer_name:name,area,phone,modem_code:modem,ott_code:ott,username,_ocr_line:"Verifiko të gjitha fushat e lexuara nga formulari para ruajtjes."}];
 }
 function installParseTelekomOcr(words,width){
  const valid=(words||[]).filter(w=>w.text&&w.text.trim()&&w.confidence>=35&&w.bbox);
@@ -716,7 +716,7 @@ async function importInstallationFile(input){
   const cap=Math.min(rows.length,300);
   for(const order of rows.slice(0,cap)){
    addInstallRow();const fields=root.lastElementChild;
-   for(const [key,value] of Object.entries(order)){const el=fields.querySelector('[name="'+key+'"]');if(el){if(el.tagName==="SELECT"&&![...el.options].some(o=>o.value===value))el.add(new Option(value,value));el.value=value}}
+   for(const [key,value] of Object.entries(order)){const fieldName=key==="ott_username"?"username":key;const el=fields.querySelector('[name="'+fieldName+'"]');if(el){if(el.tagName==="SELECT"&&![...el.options].some(o=>o.value===value))el.add(new Option(value,value));el.value=value}}
    if(order._ocr_line){const note=document.createElement("div");note.className="notice";note.textContent="Teksti i lexuar (kontrollo dhe plotëso emrin): "+order._ocr_line;fields.appendChild(note)}
   }
   if(status)status.textContent="U lexuan "+rows.length+" klientë. Kontrollo emrin, zonën, telefonin, modemin, OTT dhe username-in para ruajtjes."+(rows.length>cap?" U shfaqën vetëm 300 të parët.":"")+(rows.some(x=>x._ocr_line)?" Kërkohet verifikimi yt para regjistrimit.":"");
