@@ -85,7 +85,40 @@ const msg=(s,type="success")=>'<div class="notice '+(type==="error"?"error":"suc
 function authMessage(s,err=false){$("authmsg").innerHTML=s?msg(s,err?"error":"success"):""}
 $("showSignup").onclick=()=>{$("loginform").classList.add("hidden");$("showSignup").classList.add("hidden");$("signupform").classList.remove("hidden")};
 $("backLogin").onclick=()=>{$("signupform").classList.add("hidden");$("loginform").classList.remove("hidden");$("showSignup").classList.remove("hidden");authMessage("")};
-$("loginform").onsubmit=async e=>{e.preventDefault();const btn=$("loginSubmit");const identity=$("email").value.trim();const password=$("password").value;authMessage("Po kontaktoj shërbimin e hyrjes…");if(btn){btn.disabled=true;btn.textContent="Duke verifikuar..."}try{const loginController=new AbortController(),loginTimeout=setTimeout(()=>loginController.abort(),25000);let response;try{response=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Cache-Control":"no-cache"},cache:"no-store",signal:loginController.signal,body:JSON.stringify({action:"login",identity,password})})}catch(networkError){if(networkError?.name==="AbortError")throw new Error("Serveri i hyrjes nuk u përgjigj brenda 25 sekondave. Kontrollo internetin dhe provo përsëri.");throw new Error("Nuk u lidhëm me serverin e hyrjes. Kontrollo internetin dhe provo përsëri.")}finally{clearTimeout(loginTimeout)}let result={};try{result=await response.json()}catch(_){}if(!response.ok||!result.session)throw new Error(result.error||("Hyrja dështoi (HTTP "+response.status+")."));const {data:sessionData,error}=await db.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});if(error)throw new Error("Sesioni nuk u aktivizua: "+error.message);if(!sessionData?.session)throw new Error("Supabase nuk ktheu sesion aktiv pas hyrjes.");await start(sessionData.session);if(!profile){const existingMessage=$("authmsg").textContent.trim();if(!existingMessage)authMessage("Hyrja u verifikua, por profili nuk u hap. Rifresko faqen dhe provo përsëri.",true);}}catch(err){authMessage(err.message||"Hyrja dështoi. Provo përsëri.",true);$("email").value=identity;$("password").value=password}finally{if(btn){btn.disabled=false;btn.textContent="Hyr në sistem"}}};
+$("loginform").onsubmit=async e=>{
+ e.preventDefault();
+ const btn=$("loginSubmit"),identity=$("email").value.trim(),password=$("password").value;
+ authMessage("Po kontaktoj shërbimin e hyrjes…");
+ if(btn){btn.disabled=true;btn.textContent="Duke verifikuar..."}
+ try{
+  let activeSession=null;
+  if(identity.includes("@")){
+   const {data,error}=await db.auth.signInWithPassword({email:identity.toLowerCase(),password});
+   if(error)throw new Error(error.message||"Emaili ose fjalëkalimi nuk përputhet.");
+   activeSession=data?.session||null;
+  }else{
+   const loginController=new AbortController(),loginTimeout=setTimeout(()=>loginController.abort(),25000);
+   let response;
+   try{
+    response=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Cache-Control":"no-cache"},cache:"no-store",signal:loginController.signal,body:JSON.stringify({action:"login",identity,password})});
+   }catch(networkError){
+    if(networkError?.name==="AbortError")throw new Error("Serveri i hyrjes nuk u përgjigj brenda 25 sekondave. Kontrollo internetin dhe provo përsëri.");
+    throw new Error("Nuk u lidhëm me serverin e hyrjes. Kontrollo internetin dhe provo përsëri.");
+   }finally{clearTimeout(loginTimeout)}
+   let result={};try{result=await response.json()}catch(_){}
+   if(!response.ok||!result.session)throw new Error(result.error||("Hyrja dështoi (HTTP "+response.status+")."));
+   const {data:sessionData,error}=await db.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});
+   if(error)throw new Error("Sesioni nuk u aktivizua: "+error.message);
+   activeSession=sessionData?.session||null;
+  }
+  if(!activeSession)throw new Error("Supabase nuk ktheu sesion aktiv pas hyrjes.");
+  await start(activeSession);
+  if(!profile){const existingMessage=$("authmsg").textContent.trim();if(!existingMessage)authMessage("Hyrja u verifikua, por profili nuk u hap. Rifresko faqen dhe provo përsëri.",true);}
+ }catch(err){
+  authMessage(err.message||"Hyrja dështoi. Provo përsëri.",true);
+  $("email").value=identity;$("password").value=password;
+ }finally{if(btn){btn.disabled=false;btn.textContent="Hyr në sistem"}}
+};
 // The login button calls window.evoLoginNow directly from the HTML control.
 window.__evoLoginReady=true;
 $("signupform").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signUp({email:$("newemail").value.trim().toLowerCase(),password:$("newpass").value});if(error)authMessage(error.message,true);else authMessage("Regjistrimi u krye. Nëse kërkohet, konfirmo emailin dhe pastaj hyr në sistem.")};
