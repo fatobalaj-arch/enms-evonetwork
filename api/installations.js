@@ -142,7 +142,7 @@ module.exports=async function handler(req,res){
    if(!admin)return send(res,403,{error:"Vetëm drejtori mund të ndryshojë instalimin."});
    const id=clean(b.installation_id,60);
    if(!/^[0-9a-f-]{36}$/i.test(id))return send(res,400,{error:"Instalimi nuk është i vlefshëm."});
-   const next={customer_name:clean(b.customer_name,200),area:clean(b.area,200),address:clean(b.address,500),phone:clean(b.phone,60),service_type:clean(b.service_type,120)||"Internet + TV",modem_code:clean(b.modem_code,100)||null,ott_username:clean(b.ott_username,200)||null,ott_code:clean(b.ott_code,200)||null,lc:clean(b.lc,200)||null,username:clean(b.username,200)||null};
+   const next={customer_name:clean(b.customer_name,200),area:clean(b.area,200),address:clean(b.address,500),phone:clean(b.phone,60),service_type:clean(b.service_type,120)||"Internet + TV",modem_code:clean(b.modem_code,100)||null,ott_username:clean(b.username||b.ott_username,200)||null,ott_code:clean(b.ott_code,200)||null,lc:clean(b.lc,200)||null,username:clean(b.username,200)||null};
    if(next.customer_name.length<2)return send(res,400,{error:"Emri i klientit duhet të ketë së paku 2 karaktere."});
    const nextIdentity=identityKey(next);
    const {data:updated,error}=await db.rpc("evo_admin_edit_installation",{
