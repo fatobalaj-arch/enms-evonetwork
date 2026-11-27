@@ -1313,6 +1313,52 @@ html[data-evo-theme="midnight"] .premium-status.pending{color:#ffb1b8!important}
   margin-top:0!important;align-self:stretch!important;
  }
 }
+
+/* EVO compact authentication + responsive dashboard sizing */
+.auth{padding:clamp(10px,2vw,24px)!important}
+.authbox{width:min(860px,100%)!important;min-height:0!important}
+.auth-brand-panel{padding:clamp(22px,2.6vw,34px)!important}
+.auth-brand-copy{margin:clamp(20px,2.5vw,32px) 0!important}
+.auth-brand-copy h2{font-size:clamp(28px,3.2vw,40px)!important;line-height:1.12!important}
+.auth-brand-copy p{font-size:13px!important;line-height:1.6!important}
+.auth-form-panel{padding:clamp(22px,2.8vw,36px)!important}
+.auth-form-heading{margin-bottom:18px!important}
+.auth-form-heading h1{font-size:clamp(24px,2.8vw,32px)!important}
+.auth-form-panel .field{margin:13px 0!important}
+.auth-form-panel input{height:48px!important}
+.auth-form-panel .login-submit{height:48px!important;margin-top:16px!important}
+.auth-form-foot{margin-top:20px!important}
+.evo-director-dashboard{width:100%;max-width:1180px;margin-inline:auto;display:grid;gap:14px}
+.evo-status-card{min-height:76px;padding:10px 12px;gap:10px}
+.evo-status-icon{width:40px;height:40px;flex-basis:40px;font-size:22px}
+.evo-status-card b{font-size:25px}
+.evo-dashboard-actions button{min-height:58px;padding:9px 8px}
+.evo-intervention-row{padding-top:10px;padding-bottom:10px}
+@media(max-width:760px){
+ .auth{padding:10px!important;align-items:start!important}
+ .authbox{width:min(540px,100%)!important;grid-template-columns:minmax(0,1fr)!important;border-radius:18px!important}
+ .auth-brand-panel{min-height:142px!important;padding:18px 20px!important}
+ .auth-brand-copy{display:none!important}
+ .auth-brand-footer{margin-top:18px!important;padding-top:10px!important}
+ .auth-form-panel{padding:22px 20px 18px!important}
+ .auth-form-heading h1{font-size:26px!important}
+ .auth-form-foot{margin-top:18px!important}
+}
+@media(max-width:600px){
+ .evo-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ .evo-status-card{min-height:66px;padding:8px!important;border-radius:12px!important}
+ .evo-status-card small{font-size:11px!important}
+ .evo-status-card b{font-size:22px!important}
+ .evo-status-icon{width:34px;height:34px;flex-basis:34px;font-size:19px}
+ .evo-dashboard-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ .evo-dashboard-actions button{min-height:52px;font-size:12px!important}
+ .evo-dashboard-actions button span{font-size:20px!important}
+ .evo-interventions-heading h2{font-size:18px!important}
+ .evo-intervention-row{gap:8px;padding-right:9px!important}
+ .evo-intervention-status{font-size:10px;padding:5px 8px}
+ .evo-intervention-main>b{font-size:13px}
+ .evo-intervention-meta{font-size:10px;gap:7px}
+}
 </style><style id="evo-full-workspace-design">
 
 :root{--evo-red:#f21b36;--evo-green:#08a95b;--evo-blue:#079ce5;--evo-border:rgba(82,145,181,.34)}
