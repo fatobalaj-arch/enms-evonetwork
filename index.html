@@ -1699,94 +1699,7 @@ html[data-evo-theme="light"] #app input,html[data-evo-theme="light"] #app select
 html[data-evo-theme="midnight"] #app>.side{background:linear-gradient(180deg,#04162a,#061b32)!important}html[data-evo-theme="midnight"] #app>.top.evo-global-header{background:linear-gradient(180deg,#041326,#07182a)!important}html[data-evo-theme="midnight"] #app .card{background:linear-gradient(145deg,#0b2037,#061426)!important;border-color:#287aa0!important}
 
 </style>
-<style id="evo-final-mobile-header-fix">
-/* Stable compact mobile header: brand, signed-in user's name, notifications and profile; desktop unaffected. */
-@media(max-width:850px){
- html body #app>.main>header.top.evo-global-header{
-  display:flex!important;flex-direction:column!important;position:sticky!important;
-  top:0!important;z-index:40!important;width:100%!important;min-height:0!important;
-  height:auto!important;padding:7px 8px 0!important;box-sizing:border-box!important;
-  overflow:visible!important;background:#030508!important;border-bottom:1px solid #e21c32!important
- }
- html body #app>.main>header.top.evo-global-header::before,
- html body #app>.main>header.top.evo-global-header::after{content:none!important;display:none!important}
- html body #app>.main>header.top.evo-global-header .evo-header-main{
-  display:grid!important;grid-template-columns:32px minmax(0,1fr) auto!important;
-  width:100%!important;min-width:0!important;min-height:50px!important;height:50px!important;
-  gap:5px!important;padding:0!important;align-items:center!important;overflow:visible!important
- }
- html body #app>.main>header.top.evo-global-header .evo-header-left{
-  display:flex!important;width:32px!important;min-width:32px!important;max-width:32px!important
- }
- html body #app>.main>header.top.evo-global-header .evo-header-left .mobilemenu{
-  display:grid!important;place-items:center!important;width:32px!important;height:34px!important;
-  min-width:32px!important;flex:0 0 32px!important;margin:0!important;padding:0!important;font-size:18px!important
- }
- html body #app>.main>header.top.evo-global-header .evo-header-branding{
-  display:flex!important;justify-content:flex-start!important;min-width:0!important;max-width:100%!important;
-  overflow:hidden!important;gap:4px!important;padding:0!important;margin:0!important
- }
- html body #app>.main>header.top.evo-global-header .evo-header-eagle{
-  display:block!important;width:24px!important;height:30px!important;flex:0 0 24px!important;max-width:24px!important
- }
- html body #app>.main>header.top.evo-global-header .evo-header-brand-copy{
-  display:flex!important;flex-direction:column!important;min-width:0!important;max-width:100%!important;overflow:hidden!important
- }
- html body #app>.main>header.top.evo-global-header .evo-header-brand-copy>b{
-  display:block!important;font-size:clamp(12px,3.4vw,15px)!important;line-height:1.05!important;
-  letter-spacing:-.04em!important;white-space:nowrap!important;overflow:hidden!important
- }
- html body #app>.main>header.top.evo-global-header .evo-header-brand-copy>small{
-  display:block!important;font-size:8px!important;line-height:1.05!important;margin-top:2px!important;white-space:nowrap!important
- }
- html body #app>.main>header.top.evo-global-header .evo-header-actions{
-  display:flex!important;align-items:center!important;justify-content:flex-end!important;
-  min-width:0!important;max-width:100%!important;flex:0 0 auto!important;gap:4px!important;overflow:visible!important
- }
- html body #app>.main>header.top.evo-global-header #rolepill.evo-header-greeting{
-  display:inline-flex!important;align-items:center!important;justify-content:center!important;
-  width:auto!important;min-width:0!important;max-width:clamp(58px,19vw,84px)!important;
-  height:30px!important;min-height:30px!important;flex:0 1 auto!important;
-  padding:4px 6px!important;font-size:10px!important;font-weight:800!important;line-height:1.1!important;
-  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;border-radius:9px!important
- }
- html body #app>.main>header.top.evo-global-header #rolepill.evo-header-greeting:before{
-  content:"♙"!important;display:inline-block!important;font-size:12px!important;line-height:1!important;margin-right:3px!important
- }
- html body #app>.main>header.top.evo-global-header #enablePushBtn.evo-notification-button{
-  display:inline-flex!important;align-items:center!important;justify-content:center!important;
-  width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;
-  flex:0 0 30px!important;padding:0!important;font-size:0!important;border-radius:9px!important
- }
- html body #app>.main>header.top.evo-global-header #enablePushBtn.evo-notification-button:before{
-  content:"🔔"!important;font-size:16px!important
- }
- html body #app>.main>header.top.evo-global-header .evo-profile-button{
-  display:inline-flex!important;align-items:center!important;justify-content:center!important;
-  width:30px!important;min-width:30px!important;height:30px!important;min-height:30px!important;
-  flex:0 0 30px!important;padding:0!important;border-radius:50%!important
- }
- html body #app>.main>header.top.evo-global-header .evo-profile-button svg{width:17px!important;height:17px!important}
- html body #app>.main>header.top.evo-global-header .evo-contract-shortcut{display:none!important}
- html body #app>.main>header.top.evo-global-header .evo-header-breadcrumb{
-  display:flex!important;align-items:center!important;justify-content:flex-end!important;
-  min-height:21px!important;height:21px!important;width:100%!important;padding:0 2px 4px!important;
-  margin:0!important;gap:6px!important;font-size:9px!important;line-height:1!important
- }
- html body #app>.main>header.top.evo-global-header .evo-header-breadcrumb>b{font-size:10px!important}
-}
-@media(max-width:360px){
- html body #app>.main>header.top.evo-global-header{padding-left:6px!important;padding-right:6px!important}
- html body #app>.main>header.top.evo-global-header .evo-header-main{grid-template-columns:30px minmax(0,1fr) auto!important;gap:3px!important}
- html body #app>.main>header.top.evo-global-header .evo-header-left,
- html body #app>.main>header.top.evo-global-header .evo-header-left .mobilemenu{width:30px!important;min-width:30px!important;flex-basis:30px!important}
- html body #app>.main>header.top.evo-global-header .evo-header-eagle{width:21px!important;height:27px!important;flex-basis:21px!important}
- html body #app>.main>header.top.evo-global-header .evo-header-brand-copy>b{font-size:11px!important}
- html body #app>.main>header.top.evo-global-header #rolepill.evo-header-greeting{max-width:54px!important;font-size:9px!important;padding:3px 4px!important}
- html body #app>.main>header.top.evo-global-header #enablePushBtn.evo-notification-button,
- html body #app>.main>header.top.evo-global-header .evo-profile-button{width:28px!important;min-width:28px!important;height:28px!important;flex-basis:28px!important}
-}
-</style>
+
 </head><body><style id="evo-flag-watermark-style">
 #evo-flag-watermark{position:fixed;inset:0;z-index:1;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 600'%3E%3Crect width='900' height='600' fill='%23d71920'/%3E%3Cg fill='%23050508'%3E%3Cpath d='M450 160 C410 125 370 108 330 112 C290 115 245 92 205 62 C222 112 250 153 290 180 C235 172 177 145 120 105 C145 170 205 220 278 238 C220 245 160 235 95 208 C145 275 215 310 300 312 C265 345 225 365 175 372 C245 405 315 400 365 372 L420 320 L435 390 L405 450 L450 425 L495 450 L465 390 L480 320 L535 372 C585 400 655 405 725 372 C675 365 635 345 600 312 C685 310 755 275 805 208 C740 235 680 245 622 238 C695 220 755 170 780 105 C723 145 665 172 610 180 C650 153 678 112 695 62 C655 92 610 115 570 112 C530 108 490 125 450 160 Z M420 180 C390 145 360 132 330 140 C345 168 370 188 400 200 L420 230 Z M480 180 C510 145 540 132 570 140 C555 168 530 188 500 200 L480 230 Z M418 210 C400 230 390 255 395 282 L430 300 L450 280 L470 300 L505 282 C510 255 500 230 482 210 L450 230 Z M405 245 C380 225 350 220 325 230 C345 255 375 270 405 270 Z M495 245 C520 225 550 220 575 230 C555 255 525 270 495 270 Z'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center 52%;background-size:min(76vw,760px) auto;opacity:.13;filter:saturate(.9)}
 @media(max-width:850px){#evo-flag-watermark{background-size:min(92vw,560px) auto;background-position:center 48%;opacity:.10}}
@@ -2050,4 +1963,141 @@ html[data-evo-theme="midnight"] #app>.side{background:linear-gradient(180deg,#04
  </main>
  <nav id="evoMobileNav" aria-label="Navigimi kryesor"><button data-page="dashboard" class="active"><span>⌂</span><span>Paneli</span></button><button data-page="installations"><span>⌁</span><span>Instalimet</span></button><button data-page="priorities"><span>⚒</span><span>Intervenimet</span></button><button data-page="reports"><span>▤</span><span>Raportet</span></button><button data-page="projects"><span>▣</span><span>Projektet</span></button><button type="button" id="evoMoreNav"><span>▦</span><span>Më shumë</span></button></nav>
 </div>
-<script src="/assets/app.js?v=55"></script></body></html>
+<script src="/assets/app.js?v=56"></script><style id="evo-authoritative-mobile-header">
+
+/* Single authoritative mobile header. Desktop header styles remain untouched. */
+@media(max-width:850px){
+ html body #app > main.main > header.top.evo-global-header{
+  display:block!important;position:sticky!important;top:0!important;z-index:90!important;
+  width:100%!important;height:auto!important;min-height:0!important;margin:0!important;
+  padding:5px 8px 0!important;box-sizing:border-box!important;overflow:visible!important;
+  background:#030508!important;background-image:none!important;
+  border:0!important;border-bottom:1px solid #e21c32!important;
+  box-shadow:0 5px 14px rgba(0,0,0,.3)!important;backdrop-filter:none!important
+ }
+ html body #app > main.main > header.top.evo-global-header::before,
+ html body #app > main.main > header.top.evo-global-header::after,
+ html body #app > main.main > header.top.evo-global-header .evo-header-main::before,
+ html body #app > main.main > header.top.evo-global-header .evo-header-main::after{
+  content:none!important;display:none!important;visibility:hidden!important;
+  opacity:0!important;background:none!important;background-image:none!important;
+  width:0!important;height:0!important
+ }
+ html body #app > main.main > header.top.evo-global-header .evo-header-main{
+  position:relative!important;display:grid!important;
+  grid-template-columns:32px minmax(0,1fr) auto!important;
+  align-items:center!important;gap:5px!important;
+  width:100%!important;min-width:0!important;height:48px!important;min-height:48px!important;
+  padding:0!important;margin:0!important;overflow:visible!important
+ }
+ html body #app > main.main > header.top.evo-global-header .evo-header-left{
+  display:flex!important;width:32px!important;min-width:32px!important;max-width:32px!important;
+  align-items:center!important;justify-content:flex-start!important
+ }
+ html body #app > main.main > header.top.evo-global-header .evo-header-left .mobilemenu{
+  display:grid!important;place-items:center!important;width:32px!important;height:34px!important;
+  min-width:32px!important;max-width:32px!important;flex:0 0 32px!important;
+  margin:0!important;padding:0!important;font-size:18px!important;border-radius:9px!important
+ }
+ html body #app > main.main > header.top.evo-global-header .evo-header-branding{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  min-width:0!important;max-width:100%!important;overflow:hidden!important;
+  gap:4px!important;padding:0!important;margin:0!important
+ }
+ html body #app > main.main > header.top.evo-global-header .evo-header-eagle{
+  display:block!important;width:25px!important;height:30px!important;
+  min-width:25px!important;max-width:25px!important;flex:0 0 25px!important;
+  background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important;
+  filter:brightness(0) invert(1)!important
+ }
+ html body #app > main.main > header.top.evo-global-header .evo-header-brand-copy{
+  display:flex!important;flex-direction:column!important;min-width:0!important;max-width:100%!important;
+  overflow:hidden!important;gap:2px!important
+ }
+ html body #app > main.main > header.top.evo-global-header .evo-header-brand-copy>b{
+  display:block!important;font-size:clamp(12px,3.45vw,15px)!important;
+  line-height:1.05!important;letter-spacing:-.04em!important;white-space:nowrap!important;
+  overflow:hidden!important;text-overflow:clip!important
+ }
+ html body #app > main.main > header.top.evo-global-header .evo-header-brand-copy>small{
+  display:block!important;font-size:8px!important;line-height:1.05!important;
+  margin:1px 0 0!important;white-space:nowrap!important
+ }
+ html body #app > main.main > header.top.evo-global-header .evo-header-actions{
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  min-width:0!important;max-width:100%!important;flex:0 0 auto!important;
+  gap:4px!important;overflow:visible!important;margin:0!important;padding:0!important
+ }
+ html body #app > main.main > header.top.evo-global-header #rolepill.evo-header-greeting{
+  display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;
+  width:auto!important;min-width:0!important;max-width:clamp(64px,21vw,88px)!important;
+  height:30px!important;min-height:30px!important;flex:0 1 auto!important;
+  padding:4px 6px!important;font-size:9px!important;font-weight:850!important;line-height:1.05!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+  border-radius:9px!important;gap:3px!important
+ }
+ html body #app > main.main > header.top.evo-global-header #rolepill.evo-header-greeting::before{
+  content:"♙"!important;display:inline-block!important;flex:0 0 auto!important;
+  font-size:12px!important;line-height:1!important;margin:0 2px 0 0!important
+ }
+ html body #app > main.main > header.top.evo-global-header #topUser.evo-top-user-compat,
+ html body #app > main.main > header.top.evo-global-header .evo-contract-shortcut{
+  display:none!important
+ }
+ html body #app > main.main > header.top.evo-global-header #enablePushBtn.evo-notification-button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:30px!important;min-width:30px!important;max-width:30px!important;
+  height:30px!important;min-height:30px!important;flex:0 0 30px!important;
+  margin:0!important;padding:0!important;font-size:0!important;border-radius:9px!important
+ }
+ html body #app > main.main > header.top.evo-global-header #enablePushBtn.evo-notification-button::before{
+  content:"🔔"!important;display:block!important;font-size:16px!important;line-height:1!important
+ }
+ html body #app > main.main > header.top.evo-global-header .evo-profile-button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:30px!important;min-width:30px!important;max-width:30px!important;
+  height:30px!important;min-height:30px!important;flex:0 0 30px!important;
+  margin:0!important;padding:0!important;border-radius:50%!important
+ }
+ html body #app > main.main > header.top.evo-global-header .evo-profile-button svg{
+  display:block!important;width:17px!important;height:17px!important
+ }
+ html body #app > main.main > header.top.evo-global-header .evo-header-breadcrumb{
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  width:100%!important;min-width:0!important;height:20px!important;min-height:20px!important;
+  margin:0!important;padding:0 2px 4px!important;gap:5px!important;
+  font-size:9px!important;line-height:1!important;overflow:hidden!important
+ }
+ html body #app > main.main > header.top.evo-global-header .evo-header-breadcrumb>b{
+  display:block!important;max-width:55vw!important;overflow:hidden!important;text-overflow:ellipsis!important;
+  white-space:nowrap!important;font-size:10px!important;line-height:1!important
+ }
+ /* Keep the flag watermark below the header instead of showing its eagle through the logo row. */
+ html body #evo-flag-watermark{clip-path:inset(72px 0 0 0)!important}
+}
+@media(max-width:380px){
+ html body #app > main.main > header.top.evo-global-header{padding-left:6px!important;padding-right:6px!important}
+ html body #app > main.main > header.top.evo-global-header .evo-header-main{
+  grid-template-columns:30px minmax(0,1fr) auto!important;gap:3px!important
+ }
+ html body #app > main.main > header.top.evo-global-header .evo-header-left,
+ html body #app > main.main > header.top.evo-global-header .evo-header-left .mobilemenu{
+  width:30px!important;min-width:30px!important;max-width:30px!important;flex-basis:30px!important
+ }
+ html body #app > main.main > header.top.evo-global-header .evo-header-eagle{
+  width:22px!important;min-width:22px!important;max-width:22px!important;flex-basis:22px!important;height:27px!important
+ }
+ html body #app > main.main > header.top.evo-global-header .evo-header-brand-copy>b{font-size:11px!important}
+ html body #app > main.main > header.top.evo-global-header .evo-header-brand-copy>small{font-size:7px!important}
+ html body #app > main.main > header.top.evo-global-header #rolepill.evo-header-greeting{
+  max-width:clamp(54px,18vw,70px)!important;font-size:8px!important;padding:3px 4px!important
+ }
+ html body #app > main.main > header.top.evo-global-header #enablePushBtn.evo-notification-button,
+ html body #app > main.main > header.top.evo-global-header .evo-profile-button{
+  width:28px!important;min-width:28px!important;max-width:28px!important;height:28px!important;flex-basis:28px!important
+ }
+ html body #evo-flag-watermark{clip-path:inset(70px 0 0 0)!important}
+}
+
+</style>
+</body></html>
