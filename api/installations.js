@@ -4,6 +4,25 @@ const send=(res,status,body)=>res.status(status).json(body);
 const clean=(v,max=500)=>String(v??"").trim().slice(0,max);
 const crypto=require("crypto");
 const norm=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const usernameKey=v=>norm(v).replace(/[^a-z0-9]/g,"");
+const phoneKey=v=>String(v||"").replace(/\D/g,"");
+const findUsernameConflicts=async(db,rows,excludeId=null)=>{
+ const usernames=[...new Set(rows.map(row=>clean(row.username,200)).filter(Boolean))];
+ if(!usernames.length)return [];
+ let query=db.from("evo_installations").select("username,customer_name,phone,identity_key").in("username",usernames);
+ if(excludeId)query=query.neq("id",excludeId);
+ const {data,error}=await query;if(error)throw error;
+ const conflicts=[];
+ for(const existing of data||[]){
+  const key=usernameKey(existing.username);
+  for(const row of rows){
+   if(usernameKey(row.username)!==key)continue;
+   const sameClient=norm(existing.customer_name)===norm(row.customer_name)&&phoneKey(existing.phone)===phoneKey(row.phone);
+   if(!sameClient&&existing.identity_key!==row.identity_key)conflicts.push(row.customer_name+" ("+row.username+")");
+  }
+ }
+ return [...new Set(conflicts)];
+};
 const identityKey=o=>{
  const name=norm(o.customer_name),area=norm(o.area),address=norm(o.address),phone=String(o.phone||"").replace(/\D/g,"");
  const modem=norm(o.modem_code).replace(/[^a-z0-9]/g,"");
@@ -11,27 +30,26 @@ const identityKey=o=>{
  const ottUser=norm(o.ott_username).replace(/[^a-z0-9]/g,"");
  const username=norm(o.username).replace(/[^a-z0-9]/g,"");
  const lc=norm(o.lc).replace(/[^a-z0-9]/g,"");
- const orderNo=norm(o.external_order_no).replace(/[^a-z0-9]/g,"");
  let identity="";
  // Contract identifiers take precedence over shared customer details.
  if(modem.length>=3||ott.length>=4)identity="contract:modem:"+modem+"|ott:"+ott;
  else if(ottUser.length>=3)identity="contract:ott-user:"+ottUser+"|name:"+name;
  else if(username.length>=3)identity="contract:user:"+username+"|name:"+name;
  else if(lc.length>=3)identity="contract:lc:"+lc+"|name:"+name;
- else if(orderNo.length>=2)identity="order:"+orderNo;
  else if(phone.length>=8&&name.length>=2)identity="person:"+name+"|"+phone;
  else if(name.length>=2&&address.length>=3&&area.length>=2)identity="address:"+name+"|"+address+"|"+area;
- if(!identity){const error=new Error("Ky rresht nuk ka identifikues të mjaftueshëm. Plotëso kodin e modemit, kodin OTT, OTT username, username, LC, ID e porosisë ose telefon/adresë të mjaftueshme.");error.code="IDENTITY_REQUIRED";throw error;}
+ if(!identity){const error=new Error("Ky rresht nuk ka identifikues të mjaftueshëm. Plotëso kodin e modemit, kodin OTT, username, LC ose telefon/adresë të mjaftueshme.");error.code="IDENTITY_REQUIRED";throw error;}
  return crypto.createHash("sha256").update(identity).digest("hex");
 };
 const prepareRows=(orders,batchId,uid,publishedAt)=>{
- const seen=new Set(),rows=[],withinDuplicates=[];
+ const seen=new Set(),seenOtt=new Set(),seenUsernames=new Map(),rows=[],withinDuplicates=[];
  for(const o of orders){
-  const row={batch_id:batchId||null,external_order_no:clean(o.external_order_no,120)||null,customer_name:clean(o.customer_name,200),address:clean(o.address,500),area:clean(o.area,200),phone:clean(o.phone,60),service_type:clean(o.service_type,120)||"Internet + TV",ott_username:clean(o.ott_username,200)||null,ott_code:clean(o.ott_code,200)||null,modem_code:clean(o.modem_code,100)||null,lc:clean(o.lc,200)||null,username:clean(o.username,200)||null,created_by:uid,published_at:publishedAt||null};
-  if(row.customer_name.length<2)throw new Error("Çdo porosi duhet të ketë emrin e klientit.");
+  const user=clean(o.username||o.ott_username,200)||null;const row={batch_id:batchId||null,customer_name:clean(o.customer_name,200),address:clean(o.address,500),area:clean(o.area,200),phone:clean(o.phone,60),service_type:clean(o.service_type,120)||"Internet + TV",ott_username:user,ott_code:clean(o.ott_code,200)||null,modem_code:clean(o.modem_code,100)||null,lc:clean(o.lc,200)||null,username:user,created_by:uid,published_at:publishedAt||null};
+  if(row.customer_name.length<2)throw new Error("Çdo porosi duhet të ketë emrin e klientit.");if(usernameKey(row.username).length<3)throw new Error("Çdo klient duhet të ketë username-in e vet (minimum 3 karaktere).");
   row.identity_key=identityKey(row);
-  if(seen.has(row.identity_key)){withinDuplicates.push(row.customer_name);continue}
-  seen.add(row.identity_key);rows.push(row);
+  const ottKey=clean(row.ott_code,200).toUpperCase().replace(/\s+/g,"");
+  if(seen.has(row.identity_key)||(ottKey.length>=4&&seenOtt.has(ottKey))){withinDuplicates.push(row.customer_name);continue}
+  const userKey=usernameKey(row.username),prior=seenUsernames.get(userKey);if(prior&&(norm(prior.customer_name)!==norm(row.customer_name)||phoneKey(prior.phone)!==phoneKey(row.phone)))throw new Error("Username-i duhet të jetë unik për çdo klient: "+row.username);seenUsernames.set(userKey,row);seen.add(row.identity_key);if(ottKey.length>=4)seenOtt.add(ottKey);rows.push(row);
  }
  return {rows,withinDuplicates};
 };
@@ -86,11 +104,18 @@ module.exports=async function handler(req,res){
    if(!admin)return send(res,403,{error:"Vetëm drejtori mund të kontrollojë listat."});
    const orders=Array.isArray(b.orders)?b.orders:[];
    if(!orders.length||orders.length>300)return send(res,400,{error:"Dërgo 1–300 instalime për kontroll."});
-   const prepared=prepareRows(orders,null,uid,null),keys=prepared.rows.map(x=>x.identity_key);
-   const {data:existing,error}=await db.from("evo_installations").select("identity_key,customer_name").in("identity_key",keys);if(error)throw error;
-   const oldKeys=new Set((existing||[]).map(x=>x.identity_key));
-   const duplicate_count=prepared.withinDuplicates.length+(existing||[]).length;
-   return send(res,200,{total:orders.length,new_count:prepared.rows.filter(x=>!oldKeys.has(x.identity_key)).length,duplicate_count,duplicate_names:[...prepared.withinDuplicates,...(existing||[]).map(x=>x.customer_name)]});
+   const prepared=prepareRows(orders,null,uid,null),keys=prepared.rows.map(x=>x.identity_key);const usernameConflicts=await findUsernameConflicts(db,prepared.rows);if(usernameConflicts.length)return send(res,409,{error:"Username-i është përdorur nga klient tjetër: "+usernameConflicts.join(", ")});
+   const ottCodes=[...new Set(prepared.rows.map(x=>clean(x.ott_code,200)).filter(x=>x.length>=4))];
+   const queries=[];
+   if(keys.length)queries.push(db.from("evo_installations").select("id,identity_key,ott_code,customer_name").in("identity_key",keys));
+   if(ottCodes.length)queries.push(db.from("evo_installations").select("id,identity_key,ott_code,customer_name").in("ott_code",ottCodes));
+   const results=await Promise.all(queries);const err=results.find(x=>x.error);if(err)throw err;
+   const existing=[...new Map(results.flatMap(x=>x.data||[]).map(x=>[x.id,x])).values()];
+   const oldKeys=new Set(existing.map(x=>x.identity_key));
+      const oldOtt=new Set(existing.map(x=>clean(x.ott_code,200).toUpperCase().replace(/\s+/g,"")).filter(x=>x.length>=4));
+   const fresh=prepared.rows.filter(x=>!oldKeys.has(x.identity_key)&&!(clean(x.ott_code,200).length>=4&&oldOtt.has(clean(x.ott_code,200).toUpperCase().replace(/\s+/g,""))));
+   const duplicateNames=[...prepared.withinDuplicates,...existing.filter(x=>prepared.rows.some(row=>row.identity_key===x.identity_key||(row.ott_code&&row.ott_code===x.ott_code))).map(x=>x.customer_name)];
+   return send(res,200,{total:orders.length,new_count:fresh.length,duplicate_count:orders.length-fresh.length,duplicate_names:[...new Set(duplicateNames)]});
   }
   if(action==="add_orders"){
    if(!admin)return send(res,403,{error:"Vetëm drejtori mund të shtojë instalime."});
@@ -98,10 +123,16 @@ module.exports=async function handler(req,res){
    if(!/^[0-9a-f-]{36}$/i.test(batchId)||!orders.length||orders.length>300)return send(res,400,{error:"Zgjidh listën dhe dërgo 1–300 instalime."});
    const {data:batch,error:be}=await db.from("evo_installation_batches").select("id,is_published").eq("id",batchId).maybeSingle();if(be)throw be;if(!batch)return send(res,404,{error:"Lista nuk u gjet."});
    const publishedAt=batch.is_published?new Date().toISOString():null;
-   const prepared=prepareRows(orders,batchId,uid,publishedAt),keys=prepared.rows.map(x=>x.identity_key);
-   const {data:existing,error:xe}=await db.from("evo_installations").select("identity_key,customer_name").in("identity_key",keys);if(xe)throw xe;
-   const existingKeys=new Set((existing||[]).map(x=>x.identity_key));
-   const fresh=prepared.rows.filter(x=>!existingKeys.has(x.identity_key));
+   const prepared=prepareRows(orders,batchId,uid,publishedAt),keys=prepared.rows.map(x=>x.identity_key);const usernameConflicts=await findUsernameConflicts(db,prepared.rows);if(usernameConflicts.length)return send(res,409,{error:"Username-i është përdorur nga klient tjetër: "+usernameConflicts.join(", ")});
+   const ottCodes=[...new Set(prepared.rows.map(x=>clean(x.ott_code,200)).filter(x=>x.length>=4))];
+   const queries=[];
+   if(keys.length)queries.push(db.from("evo_installations").select("id,identity_key,ott_code,customer_name").in("identity_key",keys));
+   if(ottCodes.length)queries.push(db.from("evo_installations").select("id,identity_key,ott_code,customer_name").in("ott_code",ottCodes));
+   const results=await Promise.all(queries);const err=results.find(x=>x.error);if(err)throw err;
+   const existing=[...new Map(results.flatMap(x=>x.data||[]).map(x=>[x.id,x])).values()];
+   const existingKeys=new Set(existing.map(x=>x.identity_key));
+      const existingOtt=new Set(existing.map(x=>clean(x.ott_code,200).toUpperCase().replace(/\s+/g,"")).filter(x=>x.length>=4));
+   const fresh=prepared.rows.filter(x=>!existingKeys.has(x.identity_key)&&!(clean(x.ott_code,200).length>=4&&existingOtt.has(clean(x.ott_code,200).toUpperCase().replace(/\s+/g,""))));
    let inserted=[];
    if(fresh.length){
     const {data,error}=await db.from("evo_installations").upsert(fresh,{onConflict:"identity_key",ignoreDuplicates:true}).select("id,customer_name");
@@ -130,14 +161,14 @@ module.exports=async function handler(req,res){
    if(!admin)return send(res,403,{error:"Vetëm drejtori mund të ndryshojë instalimin."});
    const id=clean(b.installation_id,60);
    if(!/^[0-9a-f-]{36}$/i.test(id))return send(res,400,{error:"Instalimi nuk është i vlefshëm."});
-   const next={external_order_no:clean(b.external_order_no,120)||null,customer_name:clean(b.customer_name,200),area:clean(b.area,200),address:clean(b.address,500),phone:clean(b.phone,60),service_type:clean(b.service_type,120)||"Internet + TV",modem_code:clean(b.modem_code,100)||null,ott_username:clean(b.ott_username,200)||null,ott_code:clean(b.ott_code,200)||null,lc:clean(b.lc,200)||null,username:clean(b.username,200)||null};
-   if(next.customer_name.length<2)return send(res,400,{error:"Emri i klientit duhet të ketë së paku 2 karaktere."});
+   const next={customer_name:clean(b.customer_name,200),area:clean(b.area,200),address:clean(b.address,500),phone:clean(b.phone,60),service_type:clean(b.service_type,120)||"Internet + TV",modem_code:clean(b.modem_code,100)||null,ott_username:clean(b.username||b.ott_username,200)||null,ott_code:clean(b.ott_code,200)||null,lc:clean(b.lc,200)||null,username:clean(b.username||b.ott_username,200)||null};
+   if(next.customer_name.length<2)return send(res,400,{error:"Emri i klientit duhet të ketë së paku 2 karaktere."});if(usernameKey(next.username).length<3)return send(res,400,{error:"Çdo klient duhet të ketë username-in e vet (minimum 3 karaktere)."});const usernameConflicts=await findUsernameConflicts(db,[next],id);if(usernameConflicts.length)return send(res,409,{error:"Username-i është përdorur nga klient tjetër: "+usernameConflicts.join(", ")});
    const nextIdentity=identityKey(next);
    const {data:updated,error}=await db.rpc("evo_admin_edit_installation",{
     p_installation_id:id,p_admin_id:uid,p_customer_name:next.customer_name,p_area:next.area,
     p_address:next.address,p_phone:next.phone,p_modem_code:next.modem_code,
     p_ott_username:next.ott_username,p_ott_code:next.ott_code,p_identity_key:nextIdentity,
-    p_external_order_no:next.external_order_no,p_service_type:next.service_type,p_lc:next.lc,p_username:next.username
+    p_external_order_no:null,p_service_type:next.service_type,p_lc:next.lc,p_username:next.username
    });
    if(error)return send(res,error.message?.includes("identifikojnë")?409:400,{error:error.message||"Ndryshimi nuk u ruajt."});
    return send(res,200,{order:updated,history_saved:true});
