@@ -86,10 +86,10 @@ module.exports=async function handler(req,res){
    const orders=Array.isArray(b.orders)?b.orders:[];
    if(!orders.length||orders.length>300)return send(res,400,{error:"Dërgo 1–300 instalime për kontroll."});
    const prepared=prepareRows(orders,null,uid,null),keys=prepared.rows.map(x=>x.identity_key);
-      const ottCodes=[...new Set(prepared.rows.map(x=>clean(x.ott_code,200)).filter(x=>x.length>=4))];
+   const ottCodes=[...new Set(prepared.rows.map(x=>clean(x.ott_code,200)).filter(x=>x.length>=4))];
    const queries=[];
    if(keys.length)queries.push(db.from("evo_installations").select("id,identity_key,ott_code,customer_name").in("identity_key",keys));
-      if(ottCodes.length)queries.push(db.from("evo_installations").select("id,identity_key,external_order_no,ott_code,customer_name").in("ott_code",ottCodes));
+   if(ottCodes.length)queries.push(db.from("evo_installations").select("id,identity_key,ott_code,customer_name").in("ott_code",ottCodes));
    const results=await Promise.all(queries);const err=results.find(x=>x.error);if(err)throw err;
    const existing=[...new Map(results.flatMap(x=>x.data||[]).map(x=>[x.id,x])).values()];
    const oldKeys=new Set(existing.map(x=>x.identity_key));
@@ -105,12 +105,10 @@ module.exports=async function handler(req,res){
    const {data:batch,error:be}=await db.from("evo_installation_batches").select("id,is_published").eq("id",batchId).maybeSingle();if(be)throw be;if(!batch)return send(res,404,{error:"Lista nuk u gjet."});
    const publishedAt=batch.is_published?new Date().toISOString():null;
    const prepared=prepareRows(orders,batchId,uid,publishedAt),keys=prepared.rows.map(x=>x.identity_key);
-   const orderNos=[...new Set(prepared.rows.map(x=>clean(x.external_order_no,120)).filter(Boolean))];
    const ottCodes=[...new Set(prepared.rows.map(x=>clean(x.ott_code,200)).filter(x=>x.length>=4))];
    const queries=[];
-   if(keys.length)queries.push(db.from("evo_installations").select("id,identity_key,external_order_no,ott_code,customer_name").in("identity_key",keys));
-   if(orderNos.length)queries.push(db.from("evo_installations").select("id,identity_key,external_order_no,ott_code,customer_name").in("external_order_no",orderNos));
-   if(ottCodes.length)queries.push(db.from("evo_installations").select("id,identity_key,external_order_no,ott_code,customer_name").in("ott_code",ottCodes));
+   if(keys.length)queries.push(db.from("evo_installations").select("id,identity_key,ott_code,customer_name").in("identity_key",keys));
+   if(ottCodes.length)queries.push(db.from("evo_installations").select("id,identity_key,ott_code,customer_name").in("ott_code",ottCodes));
    const results=await Promise.all(queries);const err=results.find(x=>x.error);if(err)throw err;
    const existing=[...new Map(results.flatMap(x=>x.data||[]).map(x=>[x.id,x])).values()];
    const existingKeys=new Set(existing.map(x=>x.identity_key));
