@@ -1313,6 +1313,67 @@ html[data-evo-theme="midnight"] .premium-status.pending{color:#ffb1b8!important}
   margin-top:0!important;align-self:stretch!important;
  }
 }
+
+/* EVO login: compact responsive layout + strict auth/workspace visibility */
+#auth.auth.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#app.hidden{display:none!important;visibility:hidden!important}
+#auth.auth{min-height:100svh;min-height:100vh;align-items:center;padding:12px;overflow:visible}
+#auth .authbox{width:min(900px,calc(100vw - 24px));min-height:0;max-height:calc(100svh - 24px);grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);overflow:auto;border-radius:20px}
+#auth .auth-brand-panel{min-height:0;padding:clamp(18px,2.2vw,30px)}
+#auth .auth-brand-copy{margin:20px 0}
+#auth .auth-brand-copy h2{font-size:clamp(25px,2.6vw,36px);margin:10px 0}
+#auth .auth-brand-copy p{font-size:13px;line-height:1.5}
+#auth .auth-form-panel{padding:clamp(18px,2.4vw,32px);justify-content:center}
+#auth .auth-form-heading{margin-bottom:12px}
+#auth .auth-form-heading h1{font-size:clamp(24px,2.5vw,32px);margin:8px 0 5px}
+#auth .auth-form-heading p{font-size:13px}
+#auth .auth-form-panel .field{margin:10px 0;gap:5px}
+#auth .auth-form-panel input{height:44px}
+#auth .auth-form-panel .login-submit{height:46px;margin-top:12px}
+#auth .auth-form-panel .loginhint{margin-top:10px;font-size:11px}
+#auth .auth-form-foot{margin-top:14px;padding-top:10px;font-size:9px}
+@media(max-width:850px){
+ #auth.auth{min-height:100svh;min-height:100vh;align-items:center;padding:10px;overflow:auto}
+ #auth .authbox{width:min(480px,100%);max-height:none;min-height:0;grid-template-columns:minmax(0,1fr);margin:auto;overflow:visible;border-radius:17px}
+ #auth .auth-brand-panel{padding:13px 17px;min-height:0;gap:0}
+ #auth .auth-brand-lockup{gap:10px}
+ #auth .auth-brand-lockup .logo{width:36px;height:36px;flex-basis:36px;border-radius:10px}
+ #auth .auth-brand-lockup b{font-size:15px}
+ #auth .auth-brand-lockup small{font-size:9px;margin-top:2px}
+ #auth .auth-brand-copy{display:none!important}
+ #auth .auth-brand-footer{margin-top:9px;padding-top:8px;font-size:9px}
+ #auth .auth-form-panel{padding:16px 18px 14px}
+ #auth .auth-form-heading{margin-bottom:10px}
+ #auth .auth-form-heading h1{font-size:23px;margin:7px 0 4px}
+ #auth .auth-form-heading p{font-size:12px}
+ #auth .auth-form-panel .field{margin:9px 0;gap:5px}
+ #auth .auth-form-panel .field label{font-size:11px}
+ #auth .auth-form-panel input{height:42px;padding:0 12px;font-size:14px}
+ #auth .auth-form-panel .login-submit{height:44px;margin-top:10px;font-size:14px}
+ #auth .auth-form-panel .loginhint{margin-top:9px;font-size:10px;line-height:1.45}
+ #auth .auth-form-foot{margin-top:11px;padding-top:8px;font-size:8px}
+}
+@media(max-width:420px){
+ #auth.auth{padding:8px}
+ #auth .auth-brand-panel{padding:11px 14px}
+ #auth .auth-form-panel{padding:14px 15px 12px}
+ #auth .auth-form-heading h1{font-size:21px}
+ #auth .auth-form-panel input{height:40px}
+ #auth .auth-form-panel .login-submit{height:42px}
+}
+@media(max-height:620px){
+ #auth.auth{align-items:flex-start}
+ #auth .authbox{margin:0 auto}
+ #auth .auth-brand-panel{padding:10px 15px}
+ #auth .auth-brand-footer{margin-top:6px;padding-top:6px}
+ #auth .auth-form-panel{padding:12px 16px}
+ #auth .auth-form-heading{margin-bottom:7px}
+ #auth .auth-form-panel .field{margin:7px 0}
+ #auth .auth-form-panel input{height:38px}
+ #auth .auth-form-panel .login-submit{height:40px;margin-top:8px}
+ #auth .auth-form-foot{margin-top:8px;padding-top:7px}
+}
+
 </style><style id="evo-full-workspace-design">
 
 :root{--evo-red:#f21b36;--evo-green:#08a95b;--evo-blue:#079ce5;--evo-border:rgba(82,145,181,.34)}
