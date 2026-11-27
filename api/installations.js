@@ -79,6 +79,7 @@ module.exports=async function handler(req,res){
    if(!admin)return send(res,403,{error:"Vetëm drejtori mund të krijojë lista."});
    const title=clean(b.title||"Instalimet",160),source=clean(b.source||"Telekomi",120),received=clean(b.received_on,10),projectId=clean(b.project_id,60);
    if(title.length<2||source.length<2||!/^[0-9a-f-]{36}$/i.test(projectId)||(received&&!/^\d{4}-\d{2}-\d{2}$/.test(received)))return send(res,400,{error:"Zgjidh projektin dhe kontrollo të dhënat e listës."});
+   const {data:installationProject,error:projectError}=await db.from("projects").select("id,name,status").eq("id",projectId).maybeSingle();if(projectError)throw projectError;if(!installationProject||norm(installationProject.name)!=="instalimet")return send(res,400,{error:"Listat e instalimeve duhet të lidhen me projektin e vetëm “Instalimet”."});if(installationProject.status!=="active")return send(res,409,{error:"Projekti “Instalimet” është i mbyllur. Rihape projektin për të filluar ciklin e ri."});
    const {data,error}=await db.from("evo_installation_batches").insert({title,source,project_id:projectId,received_on:received||undefined,created_by:uid}).select("*").single();if(error)throw error;
    return send(res,201,{batch:data});
   }
