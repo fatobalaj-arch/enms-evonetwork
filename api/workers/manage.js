@@ -37,7 +37,8 @@ module.exports = async function handler(req, res) {
       if(!identity||!password) return res.status(400).json({error:"Plotëso emrin/emailin dhe fjalëkalimin."});
       let email=identity.toLowerCase();
       if(!identity.includes("@")) {
-        const adminClient=createClient(url,secret,{global:{fetch:supabaseFetch(18000)},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+        // Bound the name lookup so it cannot consume most of the 30s serverless budget before password auth.
+        const adminClient=createClient(url,secret,{global:{fetch:supabaseFetch(8000)},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
         const {data:matches,error:lookupError}=await adminClient.from("profiles")
           .select("email,is_active,role")
           .ilike("full_name",identity)
