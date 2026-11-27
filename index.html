@@ -1761,4 +1761,28 @@ html[data-evo-theme="midnight"] #app>.side{background:linear-gradient(180deg,#04
 @media(max-width:370px){#app .evo-worker-home-card{grid-template-columns:48px minmax(0,1fr) auto 10px;gap:8px;padding:12px 9px}#app .evo-worker-home-icon{width:48px;font-size:32px}#app .evo-worker-home-card-copy b{font-size:15px}#app .evo-worker-home-card-copy small{font-size:11.5px}#app .evo-worker-home-count{min-width:31px;padding:0 6px;font-size:15px}}
 @media(min-width:900px){#app .evo-worker-home{gap:18px}#app .evo-worker-home-welcome{min-height:245px}#app .evo-worker-home-card{min-height:146px}}
 </style>
+
+<style id="evo-auth-screen-isolation-fix">
+/* Keep the signed-out login isolated from the authenticated app shell. */
+body:has(#auth:not(.hidden)) #app{display:none!important;visibility:hidden!important}
+body:has(#auth:not(.hidden)) #evo-flag-watermark{display:none!important;visibility:hidden!important;opacity:0!important}
+#auth.auth:not(.hidden){position:fixed!important;inset:0!important;z-index:99999!important;display:grid!important;visibility:visible!important;opacity:1!important;overflow-y:auto!important;overscroll-behavior:contain!important;align-items:start!important;justify-items:center!important;min-height:100dvh!important;min-height:100svh!important;padding:12px!important;box-sizing:border-box!important;background:#030406!important}
+#auth.auth:not(.hidden) .authbox{display:grid!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:1!important;width:min(520px,100%)!important;min-height:0!important;max-height:none!important;grid-template-columns:minmax(0,1fr)!important;margin:0 auto!important;overflow:hidden!important;border:1px solid rgba(226,28,43,.72)!important;border-radius:20px!important;background:linear-gradient(155deg,#10080d,#040509)!important}
+#auth.auth:not(.hidden) .auth-brand-panel{min-height:0!important;padding:16px 20px!important;gap:0!important;background:radial-gradient(ellipse at 80% 15%,rgba(237,28,53,.2),transparent 45%),linear-gradient(145deg,#1d070d,#080b12)!important}
+#auth.auth:not(.hidden) .auth-brand-copy{display:none!important}
+#auth.auth:not(.hidden) .auth-brand-lockup .logo{width:42px!important;height:42px!important;flex-basis:42px!important}
+#auth.auth:not(.hidden) .auth-brand-lockup b{font-size:16px!important}
+#auth.auth:not(.hidden) .auth-brand-footer{margin-top:10px!important;padding-top:9px!important;font-size:10px!important}
+#auth.auth:not(.hidden) .auth-form-panel{padding:20px 22px 18px!important;background:transparent!important;justify-content:flex-start!important}
+#auth.auth:not(.hidden) .auth-form-heading{margin-bottom:12px!important}
+#auth.auth:not(.hidden) .auth-form-heading h1{font-size:25px!important;margin:5px 0 8px!important}
+#auth.auth:not(.hidden) .auth-form-heading p{font-size:13px!important;margin:0!important}
+#auth.auth:not(.hidden) .auth-form-panel .field{margin:10px 0!important;gap:6px!important}
+#auth.auth:not(.hidden) .auth-form-panel input{height:46px!important;min-height:46px!important}
+#auth.auth:not(.hidden) .auth-form-panel .login-submit{height:48px!important;min-height:48px!important;margin-top:12px!important;border:1px solid #e31f37!important;border-radius:12px!important;background:linear-gradient(100deg,#ed1735,#b90927)!important;color:#fff!important;box-shadow:0 8px 20px rgba(190,9,39,.18)!important}
+#auth.auth:not(.hidden) .auth-form-panel .login-submit:hover{background:linear-gradient(100deg,#f02a43,#c20c2d)!important}
+#auth.auth:not(.hidden) .auth-form-panel .loginhint{margin-top:10px!important;font-size:12px!important;line-height:1.55!important}
+#auth.auth:not(.hidden) .auth-form-foot{margin-top:14px!important;padding-top:10px!important;font-size:9px!important}
+@media(max-height:720px){#auth.auth:not(.hidden){padding:8px!important}#auth.auth:not(.hidden) .auth-brand-panel{padding:12px 16px!important}#auth.auth:not(.hidden) .auth-form-panel{padding:15px 18px 14px!important}#auth.auth:not(.hidden) .auth-form-heading{margin-bottom:8px!important}#auth.auth:not(.hidden) .auth-form-panel .field{margin:8px 0!important}#auth.auth:not(.hidden) .auth-form-panel input{height:42px!important;min-height:42px!important}#auth.auth:not(.hidden) .auth-form-panel .login-submit{height:44px!important;min-height:44px!important;margin-top:8px!important}#auth.auth:not(.hidden) .auth-form-panel .loginhint{margin-top:8px!important}#auth.auth:not(.hidden) .auth-form-foot{margin-top:10px!important}}
+</style>
 </body></html>
