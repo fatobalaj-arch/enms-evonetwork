@@ -3023,8 +3023,8 @@ async function startSession(s){
   try{localStorage.setItem("evo_cached_profile_v1:"+s.user.id,JSON.stringify({id:data.id,role:data.role,full_name:data.full_name,is_active:data.is_active}))}catch(_){}
   $("auth").classList.add("hidden");$("app").classList.remove("hidden");
   $("who").textContent=admin()?s.user.email:"";
-  const headerName=String(data.full_name||(admin()?s.user.email:"")).trim();
-  const headerFirstName=headerName.split(/\s+/)[0]||"";
+  const headerName=String((admin()?(data.full_name&&String(data.full_name).trim().toLowerCase()!=="drejtor"?data.full_name:"Fatos Balaj"):data.full_name)||"").trim();
+  const headerFirstName=headerName||"";
   $("topUser").textContent="";
   $("rolepill").className="evo-header-greeting";
   $("rolepill").dataset.role=data.role;
@@ -3042,7 +3042,7 @@ async function startSession(s){
    if(savedProfile?.id===s.user.id&&savedProfile.role==="worker"&&savedProfile.is_active!==false&&Array.isArray(savedOptions?.projects)&&Array.isArray(savedOptions?.positions)){
     profile=savedProfile;cache.projects=savedOptions.projects;cache.positions=savedOptions.positions;setupEvoRealtime();
     $("auth").classList.add("hidden");$("app").classList.remove("hidden");
-    const offlineFirstName=String(profile.full_name||"").trim().split(/\s+/)[0]||"";
+    const offlineFirstName=String(profile.full_name||"Punëtor").trim()||"Punëtor";
     $("topUser").textContent="";$("rolepill").className="evo-header-greeting";$("rolepill").dataset.role="worker";$("rolepill").textContent=offlineFirstName||"Punëtor";
     $("adminnav").classList.add("hidden");$("positionsNav").classList.add("hidden");
     go("reports");const view=$("view");if(view)view.insertAdjacentHTML("afterbegin",'<div class="notice" role="status">Je jashtë linje. EVO po përdor të dhënat e ruajtura në këtë telefon. Raportet do të sinkronizohen kur të rikthehet interneti.</div>');
