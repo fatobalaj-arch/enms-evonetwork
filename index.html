@@ -1460,6 +1460,24 @@ html[data-evo-theme="midnight"] .premium-status.pending{color:#ffb1b8!important}
  #app #enablePushBtn.evo-notification-button{width:30px!important;min-width:30px!important;flex-basis:30px!important;height:30px!important}
 }
 
+
+/* Definitive mobile fix: disable the centered red eagle overlay that is still covering brand and action controls. */
+@media(max-width:850px){
+ html body #app main.main header.top.evo-global-header::after,
+ html body #app main.main header.top.evo-global-header::before{
+  content:none!important;display:none!important;visibility:hidden!important;
+  opacity:0!important;background:none!important;background-image:none!important;
+  filter:none!important;width:0!important;height:0!important
+ }
+ html body #app main.main header.top.evo-global-header{
+  background-image:none!important;overflow:hidden!important
+ }
+ html body #app main.main header.top.evo-global-header .evo-header-eagle{
+  background-image:url("https://upload.wikimedia.org/wikipedia/commons/b/b7/Albanian_Eagle.svg")!important;
+  filter:brightness(0) invert(1)!important
+ }
+}
+
 </style><style id="evo-full-workspace-design">
 
 :root{--evo-red:#f21b36;--evo-green:#08a95b;--evo-blue:#079ce5;--evo-border:rgba(82,145,181,.34)}
