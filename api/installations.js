@@ -25,13 +25,15 @@ const identityKey=o=>{
  return crypto.createHash("sha256").update(identity).digest("hex");
 };
 const prepareRows=(orders,batchId,uid,publishedAt)=>{
- const seen=new Set(),rows=[],withinDuplicates=[];
+ const seen=new Set(),seenOrders=new Set(),seenOtt=new Set(),rows=[],withinDuplicates=[];
  for(const o of orders){
   const row={batch_id:batchId||null,external_order_no:clean(o.external_order_no,120)||null,customer_name:clean(o.customer_name,200),address:clean(o.address,500),area:clean(o.area,200),phone:clean(o.phone,60),service_type:clean(o.service_type,120)||"Internet + TV",ott_username:clean(o.ott_username,200)||null,ott_code:clean(o.ott_code,200)||null,modem_code:clean(o.modem_code,100)||null,lc:clean(o.lc,200)||null,username:clean(o.username,200)||null,created_by:uid,published_at:publishedAt||null};
   if(row.customer_name.length<2)throw new Error("Çdo porosi duhet të ketë emrin e klientit.");
   row.identity_key=identityKey(row);
-  if(seen.has(row.identity_key)){withinDuplicates.push(row.customer_name);continue}
-  seen.add(row.identity_key);rows.push(row);
+  const orderKey=clean(row.external_order_no,120).toLowerCase();
+  const ottKey=clean(row.ott_code,200).toUpperCase().replace(/\\s+/g,"");
+  if(seen.has(row.identity_key)||(orderKey&&seenOrders.has(orderKey))||(ottKey.length>=4&&seenOtt.has(ottKey))){withinDuplicates.push(row.customer_name);continue}
+  seen.add(row.identity_key);if(orderKey)seenOrders.add(orderKey);if(ottKey.length>=4)seenOtt.add(ottKey);rows.push(row);
  }
  return {rows,withinDuplicates};
 };
@@ -87,10 +89,20 @@ module.exports=async function handler(req,res){
    const orders=Array.isArray(b.orders)?b.orders:[];
    if(!orders.length||orders.length>300)return send(res,400,{error:"Dërgo 1–300 instalime për kontroll."});
    const prepared=prepareRows(orders,null,uid,null),keys=prepared.rows.map(x=>x.identity_key);
-   const {data:existing,error}=await db.from("evo_installations").select("identity_key,customer_name").in("identity_key",keys);if(error)throw error;
-   const oldKeys=new Set((existing||[]).map(x=>x.identity_key));
-   const duplicate_count=prepared.withinDuplicates.length+(existing||[]).length;
-   return send(res,200,{total:orders.length,new_count:prepared.rows.filter(x=>!oldKeys.has(x.identity_key)).length,duplicate_count,duplicate_names:[...prepared.withinDuplicates,...(existing||[]).map(x=>x.customer_name)]});
+   const orderNos=[...new Set(prepared.rows.map(x=>clean(x.external_order_no,120)).filter(Boolean))];
+   const ottCodes=[...new Set(prepared.rows.map(x=>clean(x.ott_code,200)).filter(x=>x.length>=4))];
+   const queries=[];
+   if(keys.length)queries.push(db.from("evo_installations").select("id,identity_key,external_order_no,ott_code,customer_name").in("identity_key",keys));
+   if(orderNos.length)queries.push(db.from("evo_installations").select("id,identity_key,external_order_no,ott_code,customer_name").in("external_order_no",orderNos));
+   if(ottCodes.length)queries.push(db.from("evo_installations").select("id,identity_key,external_order_no,ott_code,customer_name").in("ott_code",ottCodes));
+   const results=await Promise.all(queries);const err=results.find(x=>x.error);if(err)throw err;
+   const existing=[...new Map(results.flatMap(x=>x.data||[]).map(x=>[x.id,x])).values()];
+   const oldKeys=new Set(existing.map(x=>x.identity_key));
+   const oldOrders=new Set(existing.map(x=>clean(x.external_order_no,120).toLowerCase()).filter(Boolean));
+   const oldOtt=new Set(existing.map(x=>clean(x.ott_code,200).toUpperCase().replace(/\\s+/g,"")).filter(x=>x.length>=4));
+   const fresh=prepared.rows.filter(x=>!oldKeys.has(x.identity_key)&&!(clean(x.external_order_no,120)&&oldOrders.has(clean(x.external_order_no,120).toLowerCase()))&&!(clean(x.ott_code,200).length>=4&&oldOtt.has(clean(x.ott_code,200).toUpperCase().replace(/\\s+/g,""))));
+   const duplicateNames=[...prepared.withinDuplicates,...existing.filter(x=>prepared.rows.some(row=>row.identity_key===x.identity_key|| (row.external_order_no&&row.external_order_no===x.external_order_no)||(row.ott_code&&row.ott_code===x.ott_code))).map(x=>x.customer_name)];
+   return send(res,200,{total:orders.length,new_count:fresh.length,duplicate_count:orders.length-fresh.length,duplicate_names:[...new Set(duplicateNames)]});
   }
   if(action==="add_orders"){
    if(!admin)return send(res,403,{error:"Vetëm drejtori mund të shtojë instalime."});
@@ -99,9 +111,18 @@ module.exports=async function handler(req,res){
    const {data:batch,error:be}=await db.from("evo_installation_batches").select("id,is_published").eq("id",batchId).maybeSingle();if(be)throw be;if(!batch)return send(res,404,{error:"Lista nuk u gjet."});
    const publishedAt=batch.is_published?new Date().toISOString():null;
    const prepared=prepareRows(orders,batchId,uid,publishedAt),keys=prepared.rows.map(x=>x.identity_key);
-   const {data:existing,error:xe}=await db.from("evo_installations").select("identity_key,customer_name").in("identity_key",keys);if(xe)throw xe;
-   const existingKeys=new Set((existing||[]).map(x=>x.identity_key));
-   const fresh=prepared.rows.filter(x=>!existingKeys.has(x.identity_key));
+   const orderNos=[...new Set(prepared.rows.map(x=>clean(x.external_order_no,120)).filter(Boolean))];
+   const ottCodes=[...new Set(prepared.rows.map(x=>clean(x.ott_code,200)).filter(x=>x.length>=4))];
+   const queries=[];
+   if(keys.length)queries.push(db.from("evo_installations").select("id,identity_key,external_order_no,ott_code,customer_name").in("identity_key",keys));
+   if(orderNos.length)queries.push(db.from("evo_installations").select("id,identity_key,external_order_no,ott_code,customer_name").in("external_order_no",orderNos));
+   if(ottCodes.length)queries.push(db.from("evo_installations").select("id,identity_key,external_order_no,ott_code,customer_name").in("ott_code",ottCodes));
+   const results=await Promise.all(queries);const err=results.find(x=>x.error);if(err)throw err;
+   const existing=[...new Map(results.flatMap(x=>x.data||[]).map(x=>[x.id,x])).values()];
+   const existingKeys=new Set(existing.map(x=>x.identity_key));
+   const existingOrders=new Set(existing.map(x=>clean(x.external_order_no,120).toLowerCase()).filter(Boolean));
+   const existingOtt=new Set(existing.map(x=>clean(x.ott_code,200).toUpperCase().replace(/\\s+/g,"")).filter(x=>x.length>=4));
+   const fresh=prepared.rows.filter(x=>!existingKeys.has(x.identity_key)&&!(clean(x.external_order_no,120)&&existingOrders.has(clean(x.external_order_no,120).toLowerCase()))&&!(clean(x.ott_code,200).length>=4&&existingOtt.has(clean(x.ott_code,200).toUpperCase().replace(/\\s+/g,""))));
    let inserted=[];
    if(fresh.length){
     const {data,error}=await db.from("evo_installations").upsert(fresh,{onConflict:"identity_key",ignoreDuplicates:true}).select("id,customer_name");
