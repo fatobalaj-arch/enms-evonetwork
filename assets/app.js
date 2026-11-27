@@ -2925,7 +2925,7 @@ async function syncWorkerPush(){
   if(!subscription)subscription=await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decode(keyData.publicKey)});
   const response=await fetch("/api/push/subscribe",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify({subscription:subscription.toJSON()})});
   if(!response.ok)throw new Error("Regjistrimi i njoftimeve dështoi.");
-  const button=$("enablePushBtn");if(button){button.textContent="✓ Njoftimet aktive";button.disabled=true;button.classList.remove("hidden")}
+  const button=$("enablePushBtn");if(button){button.textContent="✓ Njoftimet aktive";button.dataset.pushActive="true";button.disabled=true;button.classList.remove("hidden")}
  }catch(e){console.error("[ENMS push]",e)}
 }
 async function enablePushNotifications(){
@@ -2944,7 +2944,7 @@ async function enablePushNotifications(){
   if(!subscription)subscription=await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decode(keyData.publicKey)});
   const response=await fetch("/api/push/subscribe",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify({subscription:subscription.toJSON()})});
   const result=await response.json();if(!response.ok)throw new Error(result.error||"Abonimi nuk u ruajt.");
-  if(button){button.textContent="✓ Njoftimet aktive";button.disabled=true}
+  if(button){button.textContent="✓ Njoftimet aktive";button.dataset.pushActive="true";button.disabled=true}
   alert("Njoftimet u aktivizuan. Rikujtimi ditor dërgohet në ora 18:00.");
  }catch(error){alert(error?.message||"Nuk u aktivizuan njoftimet.");if(button){button.disabled=false;button.textContent="🔔 Aktivizo njoftimet"}}
 }
