@@ -506,64 +506,113 @@ function workerPriorityPanelHtml(){return dashboardInterventionsHtml();}
 function ensureInstallationCompactStyles(){if($("evoInstallationCompactStyles"))return;const style=document.createElement("style");style.id="evoInstallationCompactStyles";style.textContent="#installationCards{display:grid;gap:10px}\n.evo-install-compact-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px;margin:0;border:1px solid var(--line);border-left:4px solid var(--red);border-radius:14px;background:linear-gradient(110deg,rgba(13,28,47,.96),rgba(7,17,31,.94));min-width:0}\n.evo-install-compact-main{display:grid;grid-template-columns:minmax(190px,1.05fr) minmax(0,1.5fr);gap:18px;align-items:center;min-width:0}\n.evo-install-identity,.evo-install-data,.evo-install-actions{min-width:0}\n.evo-install-identity h3{margin:0 0 6px;font-size:18px;line-height:1.25;overflow-wrap:anywhere}\n.evo-install-identity .evo-install-place,.evo-install-identity .evo-install-phone{font-size:13px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere;white-space:normal}\n.evo-install-data{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}\n.evo-install-data-item{min-width:0}\n.evo-install-data-label{display:block;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.5px;margin-bottom:3px}\n.evo-install-data-value{display:block;font-size:13px;font-weight:650;line-height:1.35;overflow-wrap:anywhere;word-break:break-word;white-space:normal}\n.evo-install-actions{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:8px;max-width:260px}\n.evo-install-status{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800;white-space:normal;text-align:center;line-height:1.2}\n.evo-install-status.available,.evo-install-status.completed{background:rgba(30,170,95,.16);border:1px solid rgba(30,190,110,.55);color:#67e8a4}\n.evo-install-status.claimed,.evo-install-status.in_progress{background:rgba(52,130,220,.16);border:1px solid rgba(52,130,220,.55);color:#8fc7ff}\n.evo-install-status.not_possible{background:rgba(225,50,65,.16);border:1px solid rgba(225,50,65,.55);color:#ff929a}\n.evo-install-action-buttons{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:100%}\n.evo-install-action-buttons button{padding:8px 10px;font-size:12px;white-space:normal;overflow-wrap:anywhere}\n.evo-install-action-buttons .evo-install-claim{background:#07864f;border-color:#18b978;color:white;font-weight:800;min-width:190px}\n.evo-install-card-footer{grid-column:1/-1;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid rgba(100,130,160,.22);padding-top:8px;min-width:0}\n.evo-install-card-footer details{min-width:0;max-width:100%;font-size:12px}\n.evo-install-card-footer summary{cursor:pointer;color:var(--muted);overflow-wrap:anywhere}\n.evo-install-card-footer ul{margin:8px 0 0;padding-left:20px;overflow-wrap:anywhere}\n.evo-install-comment{flex:1;min-width:min(100%,220px);white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}\n.evo-installation-panel{padding:16px}\n.evo-installation-panel #installationCounters{line-height:1.6;overflow-wrap:anywhere}\n.evo-install-error-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:170px;padding:24px;text-align:center;border:1px dashed rgba(230,75,88,.5);border-radius:12px;background:rgba(74,28,36,.22)}\n.evo-install-error-state b{font-size:17px;color:#ff9aa4}\n.evo-install-error-state p{max-width:520px;margin:0;color:var(--muted);line-height:1.5}\n.evo-install-error-state button{margin-top:6px}\n@media(max-width:1050px){\n .evo-install-compact-card{grid-template-columns:minmax(0,1fr)}\n .evo-install-compact-main{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}\n .evo-install-actions{grid-column:1/-1;max-width:none;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}\n .evo-install-action-buttons{justify-content:flex-start}\n}\n@media(max-width:640px){\n .evo-install-compact-card{padding:12px;gap:10px}\n .evo-install-compact-main{grid-template-columns:minmax(0,1fr);gap:10px}\n .evo-install-data{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}\n .evo-install-actions{grid-column:auto;align-items:stretch;flex-direction:column}\n .evo-install-action-buttons{width:100%;justify-content:stretch}\n .evo-install-action-buttons button{flex:1 1 130px;min-width:0}\n .evo-install-action-buttons .evo-install-claim{flex:1 1 100%;min-width:0}\n .evo-install-card-footer{flex-direction:column}\n .evo-install-comment{min-width:0;width:100%}\n .evo-installation-panel{padding:12px}\n}";document.head.appendChild(style)}
 function installationStatus(s){return ({available:"E lirë",claimed:"E marrë",in_progress:"Në proces",completed:"E kryer",not_possible:"S’bëhet instalimi"}[s]||s)}
 function renderInstallations(){
- ensureInstallationCompactStyles();
- const v=$("view"),a=admin();
- v.innerHTML=shell("Instalimet",a?"Listat ditore të Telekomit dhe instalimet shtesë.":"Zgjedh një instalim të lirë dhe raporto realizimin.",'<div class="row"><button type="button" id="refreshInstallationsBtn">↻ Rifresko instalimet</button>'+(a?'<button id="newInstallationBtn" class="primary" type="button">+ Listë / shtesë e re</button>':"")+'</div>')+(a?'<div id="installationForm"></div><div class="card"><h3>Listat e publikuara dhe draftet</h3><div id="installationBatches"></div></div>':"")+'<div class="card evo-installation-panel"><h3>'+(a?"Të gjitha porositë":"Instalimet e lira dhe të miat")+'</h3><div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(150px,1fr);gap:10px"><div class="field"><label for="installationSearch">Kërko klientin / OTT / modemin / telefonin</label><input id="installationSearch" type="search" placeholder="Shkruaj emër, telefon, kod OTT, modem ose adresë..." autocomplete="off"></div><div class="field"><label for="installationStatusFilter">Filtro sipas statusit</label><select id="installationStatusFilter"><option value="all">Të gjitha statuset</option><option value="available">Të lira</option><option value="claimed">Të marra</option><option value="in_progress">Në proces</option><option value="completed">Të kryera</option><option value="not_possible">S’bëhet instalimi</option></select></div></div><div id="installationCounters" class="small muted" style="margin:8px 0"></div><div id="installationCards"></div></div>';
- const refreshInstallationsBtn=$("refreshInstallationsBtn");if(refreshInstallationsBtn)refreshInstallationsBtn.addEventListener("click",async()=>{refreshInstallationsBtn.disabled=true;refreshInstallationsBtn.textContent="Duke rifreskuar…";try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationError=null;renderInstallations()}catch(error){cache.installationError=error.message||"Nuk u rifreskuan instalimet.";renderInstallations()}finally{const b=$("refreshInstallationsBtn");if(b){b.disabled=false;b.textContent="↻ Rifresko instalimet"}}});
- const newInstallationBtn=$("newInstallationBtn");
- if(newInstallationBtn)newInstallationBtn.addEventListener("click",()=>{
-  try{
-   const formRoot=$("installationForm");
-   if(!formRoot)throw new Error("Formulari i listës nuk u gjet në faqe.");
-   showInstallationForm();
-   formRoot.scrollIntoView({behavior:"smooth",block:"start"});
-  }catch(error){
-   console.error("[EVO open installation form]",error);
-   alert("Nuk u hap formulari: "+(error?.message||"Gabim i panjohur")+". Rifresko faqen dhe provo përsëri.");
-  }
+ const v=$("view"),isAdmin=admin();
+ v.innerHTML=shell("Instalimet",isAdmin?"Menaxhimi i listave, statusit dhe instalimeve të publikuara.":"Zgjedh një instalim të lirë dhe raporto realizimin.",'<div class="row"><button type="button" id="refreshInstallationsBtn">↻ Rifresko instalimet</button>'+(isAdmin?'<button id="newInstallationBtn" class="primary" type="button">＋ Listë / instalim i ri</button>':"")+'</div>')+
+ (isAdmin?'<div id="installationForm"></div><section class="card evo-batch-panel"><div class="evo-section-heading"><div><h3>Listat e instalimeve</h3><p class="small muted">Listat e importuara, publikimi dhe shtimi i instalimeve të reja.</p></div><span class="evo-section-symbol">▤</span></div><div id="installationBatches"></div></section>':"")+
+ '<section class="card evo-installation-panel"><div class="evo-section-heading"><div><h3>Gjendja e instalimeve</h3><p class="small muted">Të gjitha instalimet ndahen sipas statusit. Të lirat shfaqen të parat, të kryerat në fund.</p></div><span class="evo-section-symbol">⌁</span></div><div id="installationSummary" class="evo-install-summary-grid"></div><div class="evo-install-filters"><div class="field"><label for="installationSearch">Kërko klientin</label><input id="installationSearch" type="search" placeholder="Emri, telefoni, modemi, username, OTT ose adresa…" autocomplete="off"></div><div class="field"><label for="installationProjectFilter">Projekti</label><select id="installationProjectFilter"><option value="all">Të gjitha projektet</option>'+(cache.projects||[]).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("")+'</select></div><div class="field"><label for="installationStatusFilter">Statusi</label><select id="installationStatusFilter"><option value="all">Të gjitha statuset</option><option value="available">Të lira</option><option value="claimed">Të marra</option><option value="in_progress">Në proces</option><option value="completed">Të kryera</option><option value="not_possible">S’bëhet instalimi</option></select></div></div><div id="installationCounters" class="evo-install-counters" aria-live="polite"></div><div id="installationCards"></div></section>';
+ const refreshButton=$("refreshInstallationsBtn");
+ if(refreshButton)refreshButton.addEventListener("click",async()=>{
+  refreshButton.disabled=true;refreshButton.textContent="Duke rifreskuar…";
+  try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationError=null;renderInstallations()}
+  catch(error){cache.installationError=error.message||"Nuk u rifreskuan instalimet.";renderInstallations()}
+  finally{const button=$("refreshInstallationsBtn");if(button){button.disabled=false;button.textContent="↻ Rifresko instalimet"}}
  });
- if(a){const projectCounts={};(cache.installationBatches||[]).forEach(b=>{projectCounts[b.project_id]=(projectCounts[b.project_id]||0)+cache.installations.filter(x=>x.batch_id===b.id).length});$("installationBatches").innerHTML=cache.installationBatches.map(b=>{const n=cache.installations.filter(x=>x.batch_id===b.id).length;const pn=projectCounts[b.project_id]||0;return '<div class="row" style="justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)"><div><b>'+esc(b.title)+'</b><div class="small muted">'+esc(b.received_on)+' · '+n+' porosi · Projekti: '+pn+'/120</div>'+(pn>=120?'<div class="pill red">⚠ Projekti arriti 120 instalime — njofto drejtorin</div>':'')+'</div></div>'+(b.is_published?'<span class="pill green">Publikuar</span>':'<button class="primary" onclick="publishInstallations(\''+b.id+'\')">Publiko</button>')+'<button type="button" onclick="showInstallationForm(\''+b.id+'\')">+ Shto instalime</button></div>'}).join("")||empty("Nuk ka lista.") }
+ const newButton=$("newInstallationBtn");
+ if(newButton)newButton.addEventListener("click",()=>{
+  try{const formRoot=$("installationForm");if(!formRoot)throw new Error("Formulari i listës nuk u gjet.");showInstallationForm();formRoot.scrollIntoView({behavior:"smooth",block:"start"})}
+  catch(error){console.error("[EVO open installation form]",error);alert("Nuk u hap formulari: "+(error?.message||"Gabim i panjohur."))}
+ });
+ if(isAdmin){
+  const projectCounts={};(cache.installationBatches||[]).forEach(batch=>{projectCounts[batch.project_id]=(projectCounts[batch.project_id]||0)+cache.installations.filter(x=>x.batch_id===batch.id).length});
+  $("installationBatches").innerHTML=(cache.installationBatches||[]).map(batch=>{
+   const count=cache.installations.filter(x=>x.batch_id===batch.id).length,projectCount=projectCounts[batch.project_id]||0;
+   return '<div class="installation-batch-row"><div class="installation-batch-meta"><b>'+esc(batch.title)+'</b><div class="small muted">'+esc(batch.received_on||"—")+' · '+count+' instalime në këtë listë · Projekti: '+projectCount+'/120</div>'+(projectCount>=120?'<div class="pill red">⚠ Projekti arriti 120 instalime — njofto administratorin</div>':"")+'</div><div class="installation-batch-actions">'+(batch.is_published?'<span class="pill green">✓ Publikuar</span>':'<button class="primary" type="button" onclick="publishInstallations(\''+batch.id+'\')">Publiko</button>')+'<button type="button" onclick="showInstallationForm(\''+batch.id+'\')">＋ Shto instalime</button></div></div>';
+  }).join("")||empty("Nuk ka lista të regjistruara.");
+ }
  renderInstallationCards();
- const search=$("installationSearch"),filter=$("installationStatusFilter");
+ const search=$("installationSearch"),filter=$("installationStatusFilter"),projectFilter=$("installationProjectFilter");
  if(search)search.addEventListener("input",renderInstallationCards);
  if(filter)filter.addEventListener("change",renderInstallationCards);
+ if(projectFilter)projectFilter.addEventListener("change",renderInstallationCards);
 }
-
 function renderInstallationCards(){
  const root=$("installationCards");if(!root)return;
- const a=admin(),query=String($("installationSearch")?.value||"").trim().toLocaleLowerCase("sq-AL").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
- const status=$("installationStatusFilter")?.value||"all";
- const allOrders=cache.installations.filter(o=>a||o.status==="available"||o.claimed_by===session.user.id);
- const orders=allOrders.filter(o=>{
-  if(status!=="all"&&o.status!==status)return false;
+ const isAdmin=admin(),userId=session?.user?.id;
+ const normalize=value=>String(value??"").toLocaleLowerCase("sq-AL").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+ const query=normalize($("installationSearch")?.value||"").trim();
+ const statusFilter=$("installationStatusFilter")?.value||"all";
+ const projectFilter=$("installationProjectFilter")?.value||"all";
+ const allOrders=(cache.installations||[]).filter(order=>isAdmin||order.status==="available"||order.claimed_by===userId);
+ const orders=allOrders.filter(order=>{
+  if(statusFilter!=="all"&&order.status!==statusFilter)return false;
+  if(projectFilter!=="all"&&order.project_id!==projectFilter)return false;
   if(!query)return true;
-  const worker=cache.installationWorkers.find(x=>x.id===o.claimed_by);
-  const hay=[o.customer_name,o.area,o.address,o.phone,o.modem_code,o.ott_username,o.ott_code,worker?.full_name].join(" ").toLocaleLowerCase("sq-AL").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  const worker=(cache.installationWorkers||[]).find(item=>item.id===order.claimed_by);
+  const project=(cache.projects||[]).find(item=>item.id===order.project_id);
+  const hay=[order.customer_name,order.area,order.address,order.phone,order.modem_code,order.ott_username,order.ott_code,worker?.full_name,project?.name,order.comment].map(normalize).join(" ");
   return hay.includes(query);
  });
- const counts={available:allOrders.filter(x=>x.status==="available").length,claimed:allOrders.filter(x=>x.status==="claimed").length,in_progress:allOrders.filter(x=>x.status==="in_progress").length,completed:allOrders.filter(x=>x.status==="completed").length,not_possible:allOrders.filter(x=>x.status==="not_possible").length};
- const counters=$("installationCounters");
+ const counts={
+  available:allOrders.filter(x=>x.status==="available").length,
+  claimed:allOrders.filter(x=>x.status==="claimed").length,
+  in_progress:allOrders.filter(x=>x.status==="in_progress").length,
+  completed:allOrders.filter(x=>x.status==="completed").length,
+  not_possible:allOrders.filter(x=>x.status==="not_possible").length
+ };
+ const total=allOrders.length;
+ const summary=$("installationSummary"),counters=$("installationCounters");
  if(cache.installationError&&allOrders.length===0){
+  if(summary)summary.innerHTML='<div class="evo-install-kpi total"><span class="evo-kpi-icon">!</span><span><small>Gjendja</small><b>—</b></span></div>';
   if(counters)counters.textContent="Të dhënat nuk u morën nga serveri; numri real i instalimeve nuk mund të shfaqet.";
   root.innerHTML='<div class="evo-install-error-state" role="alert"><b>Nuk u lidhëm me serverin e instalimeve</b><p>Instalimet ekzistuese nuk janë fshirë. Provo përsëri lidhjen për t’i ngarkuar në panel.</p><button type="button" id="installationRetryBtn" class="primary">↻ Provo përsëri</button></div>';
-  const retry=$("installationRetryBtn");
-  if(retry)retry.addEventListener("click",()=>{const refreshButton=$("refreshInstallationsBtn");if(refreshButton)refreshButton.click()});
+  const retry=$("installationRetryBtn");if(retry)retry.addEventListener("click",()=>{$("refreshInstallationsBtn")?.click()});
   return;
  }
- if(counters)counters.textContent="Gjithsej: "+allOrders.length+" · Të lira: "+counts.available+" · Të marra: "+counts.claimed+" · Në proces: "+counts.in_progress+" · Të kryera: "+counts.completed+" · S’bëhet: "+counts.not_possible+" · Shfaqen: "+orders.length+(cache.installationError?" · Të dhënat mund të mos jenë të përditësuara":"");
- $("installationCards").innerHTML=orders.map(o=>{
-  const own=o.claimed_by===session.user.id,worker=cache.installationWorkers.find(x=>x.id===o.claimed_by),entries=cache.installationEntries.filter(x=>x.installation_id===o.id);
-  const dataItem=(label,value)=>'<div class="evo-install-data-item"><span class="evo-install-data-label">'+label+'</span><span class="evo-install-data-value">'+esc(value||"—")+'</span></div>';
-  const config='<div class="evo-install-data">'+dataItem("MODEMI",o.modem_code)+dataItem("USERNAME",o.ott_username)+dataItem("KODI OTT",o.ott_code)+'</div>';
-  const action=a?('<button type="button" onclick="editInstall(\''+o.id+'\')">✏️ Edit</button>'+((o.status==="claimed"||o.status==="in_progress")?'<button class="danger" type="button" onclick="releaseInstall(\''+o.id+'\')">Liro instalimin</button>':((o.status==="completed"||o.status==="not_possible")?'<button type="button" onclick="reopenInstall(\''+o.id+'\')">Rikthe në listë</button>':""))):(o.status==="available"?'<button type="button" class="primary evo-install-claim" onclick="claimInstall(\''+o.id+'\')">✓ Merr përsipër instalimin</button>':own&&![ "completed","not_possible"].includes(o.status)?'<button type="button" onclick="setInstallStatus(\''+o.id+'\',\'in_progress\')">Në proces</button><button type="button" class="primary" onclick="setInstallStatus(\''+o.id+'\',\'completed\')">E kryer</button><button type="button" class="danger" onclick="setInstallStatus(\''+o.id+'\',\'not_possible\')">S’bëhet instalimi</button><button type="button" onclick="addInstallEntry(\''+o.id+'\')">+ Material / shpenzim</button>':"");
-  const statusClass=["available","claimed","in_progress","completed","not_possible"].includes(o.status)?o.status:"available";
-  const statusChip='<span class="evo-install-status '+statusClass+'">'+installationStatus(o.status)+'</span>';
-  const place=[o.area,o.address].filter(Boolean).map(esc).join(" · ");
-  const footer='<div class="evo-install-card-footer">'+(entries.length?'<details><summary>Materialet / shpenzimet ('+entries.length+')</summary><ul>'+entries.map(x=>'<li>'+esc(x.description)+' — '+esc(x.quantity)+' '+esc(x.unit)+(x.amount!=null?' · '+esc(x.amount)+' €':"")+'</li>').join("")+'</ul></details>':'<span class="small muted">Materialet / shpenzimet: 0</span>')+(o.comment?'<div class="notice evo-install-comment">'+esc(o.comment)+'</div>':"")+(worker?'<span class="small muted">E marrë nga '+esc(worker.full_name||"punëtor")+'</span>':"")+'</div>';
-  return '<article class="evo-install-compact-card"><div class="evo-install-compact-main"><div class="evo-install-identity"><h3>'+esc(o.customer_name||"Klient pa emër")+'</h3><div class="evo-install-place">'+(place||"Lokacioni nuk është shënuar")+'</div><div class="evo-install-phone">Tel: '+esc(o.phone||"—")+'</div></div>'+config+'</div><div class="evo-install-actions">'+statusChip+'<div class="evo-install-action-buttons">'+action+'</div></div>'+footer+'</article>';
- }).join("")||empty("Nuk ka instalime të disponueshme.");
+ const summaryItems=[
+  ["Gjithsej instalime",total,"▱","total"],
+  ["Të lira",counts.available,"◉","available"],
+  ["Të marra",counts.claimed,"♙","claimed"],
+  ["Në proces",counts.in_progress,"▶","progress"],
+  ["Të kryera",counts.completed,"✓","completed"],
+  ["S’bëhet",counts.not_possible,"×","notpossible"]
+ ];
+ if(summary)summary.innerHTML=summaryItems.map(([label,count,icon,tone])=>'<div class="evo-install-kpi '+tone+'"><span class="evo-kpi-icon">'+icon+'</span><span><small>'+label+'</small><b>'+count+'</b></span></div>').join("");
+ if(counters)counters.textContent="Duke shfaqur "+orders.length+" nga "+total+" instalime të disponueshme për këtë llogari."+(cache.installationError?" Të dhënat mund të mos jenë të përditësuara.":"");
+ const statusLabel={available:"E lirë",claimed:"E marrë përsipër",in_progress:"Në proces",completed:"E kryer",not_possible:"S’bëhet instalimi"};
+ const card=order=>{
+  const own=order.claimed_by===userId,worker=(cache.installationWorkers||[]).find(x=>x.id===order.claimed_by),project=(cache.projects||[]).find(x=>x.id===order.project_id);
+  const entries=(cache.installationEntries||[]).filter(x=>x.installation_id===order.id);
+  const dataItem=(label,value)=>'<div class="evo-install-data-cell"><small>'+label+'</small><b>'+esc(value||"—")+'</b></div>';
+  const statusClass=["available","claimed","in_progress","completed","not_possible"].includes(order.status)?order.status:"available";
+  const statusChip='<span class="evo-install-status '+statusClass+'">'+(statusLabel[statusClass]||"Status i panjohur")+'</span>';
+  const action=isAdmin
+   ?'<button type="button" onclick="editInstall(\''+order.id+'\')">✎ Ndrysho</button>'+((order.status==="claimed"||order.status==="in_progress")?'<button class="danger" type="button" onclick="releaseInstall(\''+order.id+'\')">Liro</button>':((order.status==="completed"||order.status==="not_possible")?'<button type="button" onclick="reopenInstall(\''+order.id+'\')">Rikthe në listë</button>':""))
+   :(order.status==="available"?'<button type="button" class="primary evo-install-claim" onclick="claimInstall(\''+order.id+'\')">✓ Merr përsipër</button>':own&&!["completed","not_possible"].includes(order.status)?(order.status==="claimed"?'<button type="button" class="evo-action-blue" onclick="setInstallStatus(\''+order.id+'\',\'in_progress\')">▶ Fillo punën</button>':"")+'<button type="button" class="primary" onclick="setInstallStatus(\''+order.id+'\',\'completed\')">✓ E kryer</button><button type="button" class="danger" onclick="setInstallStatus(\''+order.id+'\',\'not_possible\')">S’bëhet</button><button type="button" onclick="addInstallEntry(\''+order.id+'\')">＋ Material</button>':"");
+  const place=[order.area,order.address].filter(Boolean).map(esc).join(" · ");
+  const footer=(entries.length?'<details><summary>Materialet / shpenzimet ('+entries.length+')</summary><ul>'+entries.map(item=>'<li>'+esc(item.description)+' — '+esc(item.quantity)+' '+esc(item.unit)+(item.amount!=null?' · '+esc(item.amount)+' €':"")+'</li>').join("")+'</ul></details>':'<span class="small muted">Materialet / shpenzimet: 0</span>')+
+   (order.comment?'<div class="notice evo-install-comment">'+esc(order.comment)+'</div>':"")+
+   (project?'<span class="small muted">Projekti: '+esc(project.name)+'</span>':"")+
+   (worker?'<span class="small muted">E marrë nga: '+esc(worker.full_name||"punëtor")+'</span>':"");
+  return '<article class="evo-install-list-row"><span class="evo-install-row-number"></span><div class="evo-install-customer"><span class="evo-install-person-icon">♙</span><span class="evo-install-customer-main"><b>'+esc(order.customer_name||"Klient pa emër")+'</b><small>'+ (place||"Lokacioni nuk është shënuar")+'</small></span></div><div class="evo-install-phone">'+esc(order.phone||"Pa telefon")+'</div>'+dataItem("MODEMI",order.modem_code)+dataItem("USERNAME",order.ott_username)+dataItem("KODI OTT",order.ott_code)+'<div class="evo-install-row-actions">'+statusChip+action+'</div><div class="evo-install-row-meta">'+footer+'</div></article>';
+ };
+ const group=(key,title,icon,className,items)=>{
+  if(statusFilter!=="all"&&items.every(item=>item.status!==statusFilter))return "";
+  const filtered=items.filter(item=>orders.includes(item));
+  if(statusFilter!=="all"&&!filtered.length)return "";
+  const display=filtered;
+  return '<details class="evo-install-group '+className+'" open><summary><span aria-hidden="true">'+icon+'</span><span>'+title+'</span><span class="evo-group-count">'+display.length+'</span></summary><div class="evo-install-group-body">'+(display.map((item,index)=>{const markup=card(item);return markup.replace('class="evo-install-row-number"></span>','class="evo-install-row-number">'+(index+1)+'</span>')}).join("")||'<div class="empty">Nuk ka instalime në këtë kategori.</div>')+'</div></details>';
+ };
+ const available=allOrders.filter(x=>x.status==="available");
+ const inProgress=allOrders.filter(x=>x.status==="claimed"||x.status==="in_progress");
+ const completed=allOrders.filter(x=>x.status==="completed");
+ const notPossible=allOrders.filter(x=>x.status==="not_possible");
+ const html=group("available","Të lira për marrje","◉","is-available",available)
+  +group("progress","Të marra / në proces","▶","is-progress",inProgress)
+  +group("completed","Të kryera","✓","is-completed",completed)
+  +group("notpossible","S’bëhet instalimi","×","is-notpossible",notPossible);
+ root.innerHTML=html||empty("Nuk ka instalime që përputhen me filtrat.");
 }
-let installImportBusy=false;
+
 function installImportScript(url,globalName){
  return new Promise((resolve,reject)=>{
   if(window[globalName])return resolve(window[globalName]);
@@ -897,7 +946,11 @@ function showPriorityCompletionForm(taskId){
  field.focus();
 }
 
-function shell(title,desc,action=""){return '<div class="pagehead"><div><h1>'+title+'</h1><div class="muted">'+desc+'</div></div>'+action+'</div>'}
+function shell(title,desc,action=""){
+ const icons={"Paneli kryesor":"⌂","Instalimet":"⌁","Intervenimet":"⚒","Projektet":"▣","Katalogu i pozicioneve":"▦","Punëtorët":"♙","Raportet e punës":"▤","Raporti ditor":"▤","Financat":"€","Materialet / Depoja":"▤","GPON":"⌁"};
+ const icon=icons[title]||"▧";
+ return '<div class="pagehead"><div class="pagehead-main"><span class="evo-page-icon" aria-hidden="true">'+icon+'</span><div class="pagehead-copy"><h1>'+title+'</h1><div class="muted">'+desc+'</div></div></div>'+(action?'<div class="pagehead-action">'+action+'</div>':"")+'</div>';
+}
 function stat(label,value,sub="",detailKey=""){
  if(!detailKey)return '<div class="card"><div class="statlabel">'+label+'</div><div class="stat">'+value+'</div><div class="small muted">'+sub+'</div></div>';
  return '<button type="button" class="card stat-card" aria-label="Hap detajet: '+esc(label)+'" aria-expanded="'+(dashboardOpenDetail===detailKey?'true':'false')+'" onclick="toggleDashboardDetail(this.dataset.detail)" data-detail="'+detailKey+'"><div class="statlabel">'+label+'</div><div class="stat">'+value+'</div><div class="small muted">'+sub+'</div><div class="stat-hint">Shiko detajet ›</div></button>';
