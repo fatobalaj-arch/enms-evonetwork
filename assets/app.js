@@ -2,21 +2,42 @@
 window.evoLoginNow=()=>{
  const form=document.getElementById("loginform"),box=document.getElementById("authmsg"),button=document.getElementById("loginSubmit");
  if(!form){if(box)box.textContent="Formulari i hyrjes nuk u gjet.";return;}
- if(typeof form.onsubmit!=="function"||!window.supabase){
-  if(box)box.innerHTML='<div class="notice error">Shërbimi i hyrjes ende nuk është gati. Prisni derisa të ngarkohet dhe provo sërish.</div>';
-  return;
- }
  if(!form.reportValidity())return;
  if(button&&button.disabled)return;
- // Call the registered handler directly instead of requestSubmit. This avoids
- // native submit interception swallowing a click before auth initialization.
- const event={preventDefault(){},target:form,currentTarget:form,submitter:button};
- try{
-  const result=form.onsubmit(event);
-  if(result&&typeof result.catch==="function")result.catch(error=>{
-   if(box)box.textContent="Gabim gjatë hyrjes: "+(error?.message||error);
-  });
- }catch(error){if(box)box.textContent="Gabim gjatë nisjes së hyrjes: "+(error.message||error);}
+ const runLogin=()=>{
+  if(button){button.disabled=false;button.textContent="Hyr në sistem";}
+  // Call the registered handler directly instead of native submit. This keeps
+  // the login request working when a click happens during SDK initialization.
+  const event={preventDefault(){},target:form,currentTarget:form,submitter:button};
+  try{
+   const result=form.onsubmit(event);
+   if(result&&typeof result.catch==="function")result.catch(error=>{
+    if(box)box.textContent="Gabim gjatë hyrjes: "+(error?.message||error);
+   });
+  }catch(error){if(box)box.textContent="Gabim gjatë nisjes së hyrjes: "+(error.message||error);}
+ };
+ if(typeof form.onsubmit==="function"&&window.supabase){runLogin();return;}
+ if(window.__evoLoginWait)return;
+ window.__evoLoginWait=true;
+ if(button){button.disabled=true;button.textContent="Duke lidhur shërbimin…";}
+ if(box)box.innerHTML='<div class="notice">Po inicializohet hyrja. Kërkesa do të niset sapo shërbimi të jetë gati.</div>';
+ let attempts=0;
+ const waitForAuth=()=>{
+  attempts++;
+  if(typeof form.onsubmit==="function"&&window.supabase){
+   window.__evoLoginWait=false;
+   runLogin();
+   return;
+  }
+  if(attempts>=60){
+   window.__evoLoginWait=false;
+   if(button){button.disabled=false;button.textContent="Hyr në sistem";}
+   if(box)box.innerHTML='<div class="notice error">Shërbimi i hyrjes nuk u inicializua. Kontrollo internetin dhe rifresko faqen.</div>';
+   return;
+  }
+  setTimeout(waitForAuth,250);
+ };
+ setTimeout(waitForAuth,250);
 };
 const bootEvoApp=()=>{
  // Register the service worker for offline support and push notifications.
