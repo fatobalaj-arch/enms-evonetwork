@@ -1535,6 +1535,58 @@ html[data-evo-theme="midnight"] #app>.side{background:linear-gradient(180deg,#04
  .top #rolepill.evo-header-greeting{display:inline-flex!important;max-width:42vw;font-size:10px;padding:7px 8px!important}
 }
 
+
+/* Login layout fix: keep the credential fields in the first viewport. */
+@media(min-width:851px){
+ #auth.auth{min-height:100svh;min-height:100vh;align-items:center;padding:16px}
+ #auth .authbox{
+  width:min(1040px,calc(100vw - 32px));
+  min-height:0;
+  max-height:calc(100svh - 32px);
+  grid-template-columns:minmax(0,.92fr) minmax(390px,1.08fr);
+  align-items:stretch;
+ }
+ #auth .auth-brand-panel{min-height:0;padding:clamp(22px,2.8vw,38px)}
+ #auth .auth-brand-copy{margin:24px 0}
+ #auth .auth-brand-copy h2{font-size:clamp(29px,3vw,40px);margin:12px 0}
+ #auth .auth-brand-copy p{font-size:14px;line-height:1.55}
+ #auth .auth-form-panel{padding:clamp(22px,3vw,40px);justify-content:center}
+ #auth .auth-form-heading{margin-bottom:18px}
+ #auth .auth-form-heading h1{font-size:clamp(26px,2.7vw,34px)}
+ #auth .auth-form-panel .field{margin:12px 0}
+ #auth .auth-form-panel input{height:48px}
+ #auth .auth-form-panel .login-submit{height:50px;margin-top:16px}
+ #auth .auth-form-foot{margin-top:20px;padding-top:12px}
+}
+@media(max-width:850px){
+ #auth.auth{min-height:100svh;align-items:flex-start;padding:12px}
+ #auth .authbox{width:min(520px,100%);min-height:0;max-height:none;grid-template-columns:minmax(0,1fr);margin:0 auto}
+ #auth .auth-brand-panel{min-height:0;padding:16px 20px;gap:0}
+ #auth .auth-brand-copy{display:none!important}
+ #auth .auth-brand-lockup .logo{width:42px;height:42px;flex-basis:42px}
+ #auth .auth-brand-lockup b{font-size:16px}
+ #auth .auth-brand-footer{margin-top:12px;padding-top:10px;font-size:10px}
+ #auth .auth-form-panel{padding:20px 22px 18px}
+ #auth .auth-form-heading{margin-bottom:14px}
+ #auth .auth-form-heading h1{font-size:26px}
+ #auth .auth-form-heading p{font-size:13px}
+ #auth .auth-form-panel .field{margin:11px 0;gap:6px}
+ #auth .auth-form-panel input{height:46px}
+ #auth .auth-form-panel .login-submit{height:48px;margin-top:14px}
+ #auth .auth-form-panel .loginhint{margin-top:12px}
+ #auth .auth-form-foot{margin-top:16px;padding-top:10px}
+}
+@media(max-height:700px) and (min-width:851px){
+ #auth .auth-brand-copy{display:none}
+ #auth .auth-brand-panel{justify-content:space-between}
+ #auth .auth-form-panel{padding:18px 30px}
+ #auth .auth-form-heading{margin-bottom:10px}
+ #auth .auth-form-panel .field{margin:9px 0}
+ #auth .auth-form-panel input{height:44px}
+ #auth .auth-form-panel .login-submit{height:46px;margin-top:10px}
+ #auth .auth-form-foot{margin-top:12px}
+}
+
 </style>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
 <div id="auth" class="auth">
