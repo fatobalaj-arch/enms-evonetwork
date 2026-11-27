@@ -1511,6 +1511,43 @@ html[data-evo-theme="midnight"] .premium-status.pending{color:#ffb1b8!important}
  html body #app #rolepill.evo-header-greeting{max-width:clamp(48px,19vw,76px)!important;font-size:9px!important;padding:4px 5px!important}
 }
 
+
+/* Mobile drawer/footer and logout affordance: keep account actions reachable above bottom navigation. */
+#app .sidefoot .evo-side-logout{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ gap:9px!important;font-weight:800!important
+}
+#app .sidefoot .evo-logout-icon{
+ display:inline-grid!important;place-items:center!important;flex:0 0 24px!important;
+ width:24px!important;height:24px!important;border-radius:7px!important;
+ background:#e21c32!important;color:#fff!important;font-size:18px!important;
+ line-height:1!important;font-weight:900!important
+}
+@media(max-width:850px){
+ html body #app>.side.open{
+  display:flex!important;flex-direction:column!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;
+  padding-bottom:calc(86px + env(safe-area-inset-bottom))!important
+ }
+ html body #app>.side.open .nav{flex:0 0 auto!important}
+ html body #app>.side.open .theme-switcher{flex:0 0 auto!important}
+ html body #app>.side.open .sidefoot{
+  position:sticky!important;bottom:calc(74px + env(safe-area-inset-bottom))!important;
+  z-index:3!important;flex:0 0 auto!important;margin-top:12px!important;
+  padding:12px 5px 8px!important;background:#07080d!important;
+  border-top:1px solid rgba(226,28,43,.48)!important;
+  box-shadow:0 -12px 18px rgba(0,0,0,.38)!important
+ }
+ html body #app>.side.open .sidefoot #logout{
+  min-height:52px!important;display:flex!important;visibility:visible!important;
+  opacity:1!important;background:linear-gradient(110deg,#a80c20,#390711)!important;
+  border:1px solid #e21c32!important
+ }
+ html body #app>.side.open .sidefoot #logout .evo-logout-icon{
+  width:28px!important;height:28px!important;flex-basis:28px!important;font-size:20px!important
+ }
+}
+
 </style><style id="evo-full-workspace-design">
 
 :root{--evo-red:#f21b36;--evo-green:#08a95b;--evo-blue:#079ce5;--evo-border:rgba(82,145,181,.34)}
@@ -1852,7 +1889,7 @@ html[data-evo-theme="midnight"] #app>.side{background:linear-gradient(180deg,#04
   </section>
   <div class="sidefoot"><div id="who" class="small muted"></div>
    <button type="button" id="changePasswordNav" class="evo-side-secondary" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button>
-   <button id="logout" class="evo-side-logout" type="button">⏻ Dil nga llogaria</button>
+   <button id="logout" class="evo-side-logout" type="button"><span class="evo-logout-icon" aria-hidden="true">↪</span><span>Dil nga llogaria</span></button>
   </div>
  </aside>
  <main class="main">
@@ -1873,4 +1910,4 @@ html[data-evo-theme="midnight"] #app>.side{background:linear-gradient(180deg,#04
  </main>
  <nav id="evoMobileNav" aria-label="Navigimi kryesor"><button data-page="dashboard" class="active"><span>⌂</span><span>Paneli</span></button><button data-page="installations"><span>⌁</span><span>Instalimet</span></button><button data-page="priorities"><span>⚒</span><span>Intervenimet</span></button><button data-page="reports"><span>▤</span><span>Raportet</span></button><button data-page="projects"><span>▣</span><span>Projektet</span></button><button type="button" id="evoMoreNav"><span>▦</span><span>Më shumë</span></button></nav>
 </div>
-<script src="/assets/app.js?v=54"></script></body></html>
+<script src="/assets/app.js?v=55"></script></body></html>
