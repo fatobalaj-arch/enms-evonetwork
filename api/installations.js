@@ -49,6 +49,14 @@ module.exports=async function handler(req,res){
   const {data:profile,error:pe}=await db.from("profiles").select("id,role,is_active,full_name").eq("id",auth.user.id).maybeSingle();
   if(pe||!profile||profile.is_active===false||!["admin","worker"].includes(profile.role))return send(res,403,{error:"Llogaria nuk është aktive."});
   const admin=profile.role==="admin",b=req.body||{},action=clean(b.action,40),uid=auth.user.id;
+  if(action==="reset_cycle"){
+   if(!admin)return send(res,403,{error:"Vetëm drejtori mund të bëjë reset të ciklit."});
+   const confirmation=clean(b.confirmation,40);
+   if(confirmation!=="RESET INSTALIMET TELEKOM")return send(res,400,{error:"Konfirmimi i reset-it nuk është i saktë."});
+   const {data,error}=await db.rpc("evo_reset_installations_cycle",{p_admin_id:uid,p_confirmation:confirmation});
+   if(error)throw error;
+   return send(res,200,{reset:true,details:data||{}});
+  }
   if(action==="list"){
    let q=db.from("evo_installations").select("*").order("created_at",{ascending:false});
    if(!admin)q=q.or("status.eq.available,claimed_by.eq."+uid).not("published_at","is",null);
