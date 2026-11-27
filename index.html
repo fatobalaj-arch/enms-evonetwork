@@ -1394,6 +1394,72 @@ html[data-evo-theme="midnight"] .premium-status.pending{color:#ffb1b8!important}
  #auth .authbox{margin:0 auto}
 }
 
+
+/* Mobile header correction based on phone + desktop screenshots: suppress legacy oversized eagle overlay. */
+@media(max-width:850px){
+ #app>.main>.top.evo-global-header:after,
+ #app>.main>.top.evo-global-header:before{content:none!important;display:none!important;background-image:none!important}
+ #app>.top.evo-global-header{padding:0 9px!important}
+ #app>.top.evo-global-header .evo-header-main{
+  grid-template-columns:36px minmax(0,1fr) auto!important;
+  min-height:60px!important;height:auto!important;gap:5px!important;
+  align-items:center!important;overflow:hidden!important
+ }
+ #app>.top.evo-global-header .evo-header-left{width:36px;min-width:36px}
+ #app>.top.evo-global-header .evo-header-left .mobilemenu{
+  display:grid!important;place-items:center!important;width:34px!important;height:34px!important;
+  min-width:34px!important;flex:0 0 34px!important;padding:0!important;font-size:17px!important
+ }
+ #app>.top.evo-global-header .evo-header-branding{
+  justify-content:flex-start!important;min-width:0!important;max-width:100%!important;
+  overflow:hidden!important;gap:5px!important;padding:2px 0!important
+ }
+ #app>.top.evo-global-header .evo-header-eagle{
+  width:30px!important;height:34px!important;flex:0 0 30px!important;max-width:30px!important
+ }
+ #app>.top.evo-global-header .evo-header-brand-copy{min-width:0!important;max-width:100%!important;overflow:hidden!important}
+ #app>.top.evo-global-header .evo-header-brand-copy>b{
+  font-size:clamp(14px,3.9vw,17px)!important;letter-spacing:-.045em!important;
+  line-height:1.05!important;overflow:hidden!important;text-overflow:clip!important
+ }
+ #app>.top.evo-global-header .evo-header-brand-copy>small{
+  font-size:clamp(9px,2.6vw,11px)!important;line-height:1.1!important;margin-top:2px!important
+ }
+ #app>.top.evo-global-header .evo-header-actions{
+  display:flex!important;min-width:0!important;flex:0 0 auto!important;
+  justify-content:flex-end!important;gap:4px!important;overflow:visible!important
+ }
+ #app #rolepill.evo-header-greeting{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:30px!important;min-width:30px!important;max-width:30px!important;height:32px!important;
+  min-height:32px!important;padding:0!important;flex:0 0 30px!important;
+  font-size:0!important;overflow:hidden!important;border-radius:10px!important
+ }
+ #app #rolepill.evo-header-greeting:before{content:"♙"!important;font-size:17px!important;line-height:1!important}
+ #app #enablePushBtn.evo-notification-button{
+  display:inline-flex!important;width:32px!important;min-width:32px!important;height:32px!important;
+  flex:0 0 32px!important;border-radius:10px!important
+ }
+ #app>.top.evo-global-header .evo-header-breadcrumb{
+  min-height:23px!important;padding:2px 0 5px!important;gap:7px!important;
+  font-size:10px!important
+ }
+ #app>.top.evo-global-header .evo-header-breadcrumb>b{font-size:11px!important}
+}
+@media(max-width:390px){
+ #app>.top.evo-global-header{padding:0 7px!important}
+ #app>.top.evo-global-header .evo-header-main{grid-template-columns:32px minmax(0,1fr) auto!important;gap:4px!important}
+ #app>.top.evo-global-header .evo-header-left,
+ #app>.top.evo-global-header .evo-header-left .mobilemenu{width:32px!important;min-width:32px!important;flex-basis:32px!important}
+ #app>.top.evo-global-header .evo-header-left .mobilemenu{height:32px!important}
+ #app>.top.evo-global-header .evo-header-eagle{width:26px!important;height:30px!important;flex-basis:26px!important}
+ #app>.top.evo-global-header .evo-header-branding{gap:4px!important}
+ #app>.top.evo-global-header .evo-header-brand-copy>b{font-size:14px!important}
+ #app>.top.evo-global-header .evo-header-brand-copy>small{font-size:9px!important}
+ #app #rolepill.evo-header-greeting{width:28px!important;min-width:28px!important;flex-basis:28px!important}
+ #app #enablePushBtn.evo-notification-button{width:30px!important;min-width:30px!important;flex-basis:30px!important;height:30px!important}
+}
+
 </style><style id="evo-full-workspace-design">
 
 :root{--evo-red:#f21b36;--evo-green:#08a95b;--evo-blue:#079ce5;--evo-border:rgba(82,145,181,.34)}
