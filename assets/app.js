@@ -550,13 +550,14 @@ function installMapRecords(rows){
  const aliases={
   customer_name:["emri dhe mbiemri","emri mbiemri","emri i klientit","emri klientit","klienti","abonenti","customer name","customer","full name","name","emri"],
   address:["adresa e instalimit","adresa","address","rruga","lokacioni","installation address"],
-  area:["fshati","zona","qyteti","vendbanimi","area","region","municipality","komuna"],
+  area:["fshati","zona","zona qyteti","zona qyteti","qyteti","vendbanimi","area","region","municipality","komuna","zona / qyteti"],
   phone:["nr telefoni","nr tel","telefoni","telefon","phone","mobile","contact","kontakt","msisdn"],
-  external_order_no:["id e porosise","id porosise","nr porosise","numri i porosise","order id","order number","order no","external order no","reference"],
+  external_order_no:["id e porosise","id porosise","id e tiketes","id tiketes","id e ticket","ticket id","ticket number","nr porosise","numri i porosise","order id","order number","order no","external order no","reference"],
+  service_type:["sherbimi","lloji i sherbimit","service","service type","paketa","tarifa"],
   lc:["lc","lc code","kodi lc","kod lc","contract lc"],
   username:["username","user name","user","login","account username"],
   ott_username:["ott username","username ott","ott user","ott user name","ott login","ott account","ott email","email ott"],
-  ott_code:["kodi ott","ott code","ott password","password ott","password","pin","activation code","activation pin","kodi"],
+  ott_code:["kodi ott","ott code","ott password","password ott","pin","activation code","activation pin"],
   modem_code:["modemi","modem","modem code","serial modem","model modem","router code"]
  };
  const normalize=installNormalizeHeader;
@@ -666,7 +667,12 @@ async function installReadUpload(file){
  if(/\.(xlsx|xls)$/.test(name)){
   const XLSX=await installImportScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js","XLSX");
   const wb=XLSX.read(await file.arrayBuffer(),{type:"array",raw:true});
-  const parsed=wb.SheetNames.flatMap(n=>installParseTelekomSheet(wb.Sheets[n],XLSX));
+  // Prepared audit workbook: parse only the designated installation data sheet.
+  // Review, summary and manual-control sheets are intentionally never treated as orders.
+  const normSheet=installNormalizeHeader;
+  const preparedSheet=wb.SheetNames.find(n=>normSheet(n)==="41 instalime parapamje");
+  const sourceSheets=preparedSheet?[preparedSheet]:wb.SheetNames;
+  const parsed=sourceSheets.flatMap(n=>installParseTelekomSheet(wb.Sheets[n],XLSX));
   return parsed;
  }
  if(/\.csv$/.test(name))return installMapRecords(installParseCsv(await file.text()));
