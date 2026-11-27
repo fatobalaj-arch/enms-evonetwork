@@ -31,7 +31,7 @@ const prepareRows=(orders,batchId,uid,publishedAt)=>{
   if(row.customer_name.length<2)throw new Error("Çdo porosi duhet të ketë emrin e klientit.");
   row.identity_key=identityKey(row);
   const orderKey=clean(row.external_order_no,120).toLowerCase();
-  const ottKey=clean(row.ott_code,200).toUpperCase().replace(/\\s+/g,"");
+  const ottKey=clean(row.ott_code,200).toUpperCase().replace(/\s+/g,"");
   if(seen.has(row.identity_key)||(orderKey&&seenOrders.has(orderKey))||(ottKey.length>=4&&seenOtt.has(ottKey))){withinDuplicates.push(row.customer_name);continue}
   seen.add(row.identity_key);if(orderKey)seenOrders.add(orderKey);if(ottKey.length>=4)seenOtt.add(ottKey);rows.push(row);
  }
@@ -99,8 +99,8 @@ module.exports=async function handler(req,res){
    const existing=[...new Map(results.flatMap(x=>x.data||[]).map(x=>[x.id,x])).values()];
    const oldKeys=new Set(existing.map(x=>x.identity_key));
    const oldOrders=new Set(existing.map(x=>clean(x.external_order_no,120).toLowerCase()).filter(Boolean));
-   const oldOtt=new Set(existing.map(x=>clean(x.ott_code,200).toUpperCase().replace(/\\s+/g,"")).filter(x=>x.length>=4));
-   const fresh=prepared.rows.filter(x=>!oldKeys.has(x.identity_key)&&!(clean(x.external_order_no,120)&&oldOrders.has(clean(x.external_order_no,120).toLowerCase()))&&!(clean(x.ott_code,200).length>=4&&oldOtt.has(clean(x.ott_code,200).toUpperCase().replace(/\\s+/g,""))));
+   const oldOtt=new Set(existing.map(x=>clean(x.ott_code,200).toUpperCase().replace(/\s+/g,"")).filter(x=>x.length>=4));
+   const fresh=prepared.rows.filter(x=>!oldKeys.has(x.identity_key)&&!(clean(x.external_order_no,120)&&oldOrders.has(clean(x.external_order_no,120).toLowerCase()))&&!(clean(x.ott_code,200).length>=4&&oldOtt.has(clean(x.ott_code,200).toUpperCase().replace(/\s+/g,""))));
    const duplicateNames=[...prepared.withinDuplicates,...existing.filter(x=>prepared.rows.some(row=>row.identity_key===x.identity_key|| (row.external_order_no&&row.external_order_no===x.external_order_no)||(row.ott_code&&row.ott_code===x.ott_code))).map(x=>x.customer_name)];
    return send(res,200,{total:orders.length,new_count:fresh.length,duplicate_count:orders.length-fresh.length,duplicate_names:[...new Set(duplicateNames)]});
   }
@@ -121,8 +121,8 @@ module.exports=async function handler(req,res){
    const existing=[...new Map(results.flatMap(x=>x.data||[]).map(x=>[x.id,x])).values()];
    const existingKeys=new Set(existing.map(x=>x.identity_key));
    const existingOrders=new Set(existing.map(x=>clean(x.external_order_no,120).toLowerCase()).filter(Boolean));
-   const existingOtt=new Set(existing.map(x=>clean(x.ott_code,200).toUpperCase().replace(/\\s+/g,"")).filter(x=>x.length>=4));
-   const fresh=prepared.rows.filter(x=>!existingKeys.has(x.identity_key)&&!(clean(x.external_order_no,120)&&existingOrders.has(clean(x.external_order_no,120).toLowerCase()))&&!(clean(x.ott_code,200).length>=4&&existingOtt.has(clean(x.ott_code,200).toUpperCase().replace(/\\s+/g,""))));
+   const existingOtt=new Set(existing.map(x=>clean(x.ott_code,200).toUpperCase().replace(/\s+/g,"")).filter(x=>x.length>=4));
+   const fresh=prepared.rows.filter(x=>!existingKeys.has(x.identity_key)&&!(clean(x.external_order_no,120)&&existingOrders.has(clean(x.external_order_no,120).toLowerCase()))&&!(clean(x.ott_code,200).length>=4&&existingOtt.has(clean(x.ott_code,200).toUpperCase().replace(/\s+/g,""))));
    let inserted=[];
    if(fresh.length){
     const {data,error}=await db.from("evo_installations").upsert(fresh,{onConflict:"identity_key",ignoreDuplicates:true}).select("id,customer_name");
