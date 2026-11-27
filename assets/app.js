@@ -1,14 +1,22 @@
 
 window.evoLoginNow=()=>{
  const form=document.getElementById("loginform"),box=document.getElementById("authmsg"),button=document.getElementById("loginSubmit");
- if(!form)return;
+ if(!form){if(box)box.textContent="Formulari i hyrjes nuk u gjet.";return;}
  if(typeof form.onsubmit!=="function"||!window.supabase){
-  if(box)box.innerHTML='<div class="notice error">Shërbimi i hyrjes ende po inicializohet. Prit pak sekonda dhe provo përsëri. Nëse vazhdon, rifresko faqen.</div>';
+  if(box)box.innerHTML='<div class="notice error">Shërbimi i hyrjes ende nuk është gati. Prisni derisa të ngarkohet dhe provo sërish.</div>';
   return;
  }
  if(!form.reportValidity())return;
  if(button&&button.disabled)return;
- form.requestSubmit();
+ // Call the registered handler directly instead of requestSubmit. This avoids
+ // native submit interception swallowing a click before auth initialization.
+ const event={preventDefault(){},target:form,currentTarget:form,submitter:button};
+ try{
+  const result=form.onsubmit(event);
+  if(result&&typeof result.catch==="function")result.catch(error=>{
+   if(box)box.textContent="Gabim gjatë hyrjes: "+(error?.message||error);
+  });
+ }catch(error){if(box)box.textContent="Gabim gjatë nisjes së hyrjes: "+(error.message||error);}
 };
 const bootEvoApp=()=>{
  // Register the service worker for offline support and push notifications.
