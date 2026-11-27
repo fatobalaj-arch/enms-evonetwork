@@ -1885,7 +1885,7 @@ async function render(){
   if(rahovica)await openProjectWork(rahovica.id);
  }else if(page==="projects"){
   v.innerHTML=shell("Projektet","Të gjitha projektet menaxhohen në të njëjtën listë. GPON, instalimet dhe intervenimet janë kategori pune brenda projektit.",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
-   (admin()?'<div id="defaultContractSettings"></div><div id="projectform"></div>':"")+'<div class="card tablewrap">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
+   (admin()?'<div id="defaultContractSettings"></div><div id="projectform"></div>':"")+'<div class="evo-project-list">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
   if(admin())loadDefaultContractSettings();
  }else if(page==="positions"){
   v.innerHTML=shell("Katalogu i pozicioneve","Katalog qendror me kode, njësi dhe çmime të menaxhuara në sistem.",admin()?'<button class="primary" onclick="formPosition()">+ Shto pozicion</button>':"")+
