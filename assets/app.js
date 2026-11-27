@@ -1881,7 +1881,7 @@ async function render(){
   const rahovica=(cache.projects||[]).find(p=>p.id==="e047440d-f683-40c8-9922-662f6a185c93"||/^rahovica$/i.test(p.name||""));
   page="projects";
   try{const url=new URL(window.location.href);url.searchParams.set("page","projects");history.replaceState({evoPage:"projects"},"",url.pathname+url.search+url.hash)}catch(_){}
-  v.innerHTML=shell("Projektet","Rahovica është projekt i zakonshëm; evidenca GPON hapet brenda projektit.")+(admin()?'<div id="projectform"></div>':"")+'<div class="card tablewrap">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
+  v.innerHTML=shell("Projektet","Rahovica është projekt i zakonshëm; evidenca GPON hapet brenda projektit.")+(admin()?'<div id="projectform"></div>':"")+'<div class="evo-project-list">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
   if(rahovica)await openProjectWork(rahovica.id);
  }else if(page==="projects"){
   v.innerHTML=shell("Projektet","Të gjitha projektet menaxhohen në të njëjtën listë. GPON, instalimet dhe intervenimet janë kategori pune brenda projektit.",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
