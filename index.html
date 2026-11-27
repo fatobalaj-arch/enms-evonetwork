@@ -1313,6 +1313,25 @@ html[data-evo-theme="midnight"] .premium-status.pending{color:#ffb1b8!important}
   margin-top:0!important;align-self:stretch!important;
  }
 }
+
+/* Restore the original EVO desktop header from the approved reference image. */
+@media(min-width:851px){
+ #app>.top.evo-global-header{position:relative!important;top:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:0 30px!important;overflow:visible!important;border:0!important;border-bottom:2px solid #e3263a!important;background:linear-gradient(180deg,#09070b 0%,#10080d 58%,#050509 100%)!important;box-shadow:none!important;backdrop-filter:none!important}
+ #app>.top.evo-global-header:after{display:none!important}
+ .evo-header-main{min-height:158px!important;grid-template-columns:minmax(0,1fr) auto!important;gap:18px!important;align-items:center!important}
+ .evo-header-main:before{inset:0!important;background:repeating-linear-gradient(164deg,transparent 0 32px,rgba(225,12,39,.22) 35px,transparent 43px),radial-gradient(ellipse at 78% 45%,rgba(197,0,27,.25),transparent 48%)!important}
+ .evo-header-branding{justify-content:flex-end!important;justify-self:end!important;gap:18px!important;padding:12px 0!important}
+ .evo-header-eagle{width:82px!important;height:78px!important;flex-basis:82px!important;filter:brightness(0) invert(1)!important}
+ .evo-header-brand-copy>b{font-size:clamp(30px,3.1vw,48px)!important;line-height:1.05!important;color:#fff!important}
+ .evo-header-brand-copy>b strong{color:#f02b40!important}
+ .evo-header-brand-copy>small{font-size:clamp(16px,1.5vw,22px)!important;color:#f2e9ec!important}
+ .evo-header-brand-copy>small em{color:#f02b40!important;font-style:normal!important;font-weight:800!important}
+ .evo-header-actions{position:absolute!important;right:0!important;top:14px!important;display:flex!important;align-items:center!important;gap:8px!important}
+ .evo-header-breadcrumb{min-height:43px!important;padding:8px 0 12px!important;border-top:1px solid rgba(240,37,58,.2)!important;font-size:14px!important}
+ .evo-header-breadcrumb>b{font-size:17px!important}
+ .evo-header-respect{display:none!important}
+ #app>.top{margin-bottom:0!important}
+}
 </style><style id="evo-full-workspace-design">
 
 :root{--evo-red:#f21b36;--evo-green:#08a95b;--evo-blue:#079ce5;--evo-border:rgba(82,145,181,.34)}
