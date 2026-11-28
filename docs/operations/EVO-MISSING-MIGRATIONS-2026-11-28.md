@@ -7,6 +7,7 @@
 - Unique repository migration version IDs: 82
 - Applied versions matching repository files: 28
 - Applied versions without local SQL files: 176
+- Of those missing versions, 172 have SQL statements stored in live metadata; 4 have empty/missing statement arrays.
 - Repository migration files not present in live applied history (pending): 55
 - Duplicate version IDs in repository: 1
 
@@ -29,6 +30,17 @@ These are historical files already applied in production; they were restored to 
 - Recovery source commit `1bc9590726d9eb1b9276a906770b5be62fe6c27a` contains 18 migration files; 17 are already present in the repository. The one missing source-snapshot migration belongs to a feature now intentionally removed and is not restored.
 - Searched 14 relevant repository branches; exact SQL for the four installation migrations was not found there.
 - Live Supabase migration metadata stores `statements` and `rollback`, so the remaining missing SQL can be recovered from the database in controlled batches.
+
+## Missing SQL bodies in live metadata
+
+These four applied versions have no SQL statements stored in `supabase_migrations.schema_migrations`; exact bodies were not found in the repository commit history, 14 relevant branches, Library search, or prior conversation retrieval:
+
+- `20261120213200` — `restrict_worker_price_column_reads`
+- `20261120224000` — `hide_separate_installation_component_from_work_report_catalog`
+- `20261120225500` — `restore_contract_installation_positions_42_43`
+- `20261121000100` — `gpon_aerial_accessories_link_to_cable_contract`
+
+Do not invent no-op SQL for these. Recover the original statements from another source or reconcile their effects into a reviewed clean baseline.
 
 ## Pending version collision
 
