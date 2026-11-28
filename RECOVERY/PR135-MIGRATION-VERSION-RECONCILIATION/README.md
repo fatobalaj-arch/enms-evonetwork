@@ -5,10 +5,10 @@ Date: 2026-11-28
 ## Verified state
 
 - Live Supabase migration versions: **211 applied**.
-- Active migration files in the PR branch: **243**.
+- Active migration files in the PR branch: **216**.
 - Applied versions missing from the branch: **0**.
 - Duplicate active migration version IDs: **0**.
-- Migration files still pending: **32**. These are not considered release-ready; review and classify each before a clean replay or production release.
+- Migration files still pending: **5**. These are not considered release-ready; review and classify each before a clean replay or production release.
 
 ## Reconciled applied versions
 
@@ -40,7 +40,7 @@ The application code already selects safe worker columns and uses the admin view
 
 - This remains a draft PR.
 - No Production deployment or installation/report reset was performed.
-- The 32 pending migrations, full clean replay in a disposable project, browser/mobile smoke tests, and Vercel preview remain outstanding. Vercel is currently blocked by its daily deployment quota; GitHub Actions currently fails before step summaries/logs are exposed; a rerun was requested and still needs a successful result.
+- The 5 remaining active release migrations, full clean replay in a disposable project, browser/mobile smoke tests, and Vercel preview remain outstanding. Vercel is currently blocked by its daily deployment quota; GitHub Actions currently fails before step summaries/logs are exposed; a rerun was requested and still needs a successful result.
 
 
 ## Exact duplicate pending migrations archived
@@ -69,7 +69,7 @@ A content-SHA comparison against applied migration files found these 21 pending-
 - `20261122210000_evo_finance_fk_indexes.sql` — identical to applied `20261122191616_evo_finance_fk_indexes.sql`
 - `202611250001_evo_realtime_live_updates.sql` — identical to applied `20261125175016_evo_realtime_live_updates.sql`
 
-After archiving these exact duplicates, 32 distinct pending migration files remain for review. No SQL was executed by this archive operation.
+After archiving 21 exact duplicates and 27 superseded/review-required pending files, 5 distinct active release migrations remain. Their originals are preserved in the reconciliation archive. No SQL was executed by the archive operation.
 
 
 ## Clean-replay ordering blocker
@@ -95,3 +95,8 @@ Read-only live inspection found the old normalization migration hard-coded four 
 - Add regression guards for case-insensitive duplicate prevention and absence of the obsolete hard-coded catalog IDs.
 
 This correction is staged only in the draft PR. It has not been applied to live report rows.
+
+
+## Superseded pending migrations archived
+
+The exact originals of 26 superseded/redundant pending migration files and one GPS/RLS migration held for explicit review are preserved in `SUPERSEDED-PENDING-MIGRATIONS.md`. The active migration directory now contains 216 files: 211 applied versions and 5 pending release migrations. All 211 applied versions remain present with no duplicate active version IDs.
