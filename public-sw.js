@@ -1,7 +1,21 @@
-const CACHE_NAME="evo-shell-v14";
+const CACHE_NAME="evo-shell-v15";
 const APP_SHELL=["/"];
 const SUPABASE_SDK_URL="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js";
 const NAVIGATION_TIMEOUT_MS=8000;
+// Cache only the latest versioned URL for each same-origin asset path.
+// This prevents old ?v= JavaScript/CSS bundles from accumulating in PWA storage.
+async function cacheFreshAsset(cache,request,response){
+ await cache.put(request,response.clone());
+ const currentUrl=new URL(request.url);
+ const currentVersion=currentUrl.searchParams.get("v");
+ if(currentUrl.origin!==self.location.origin||!currentVersion)return;
+ const keys=await cache.keys();
+ await Promise.all(keys.filter(key=>{
+  const oldUrl=new URL(key.url);
+  const oldVersion=oldUrl.searchParams.get("v");
+  return oldUrl.origin===currentUrl.origin&&oldUrl.pathname===currentUrl.pathname&&oldVersion&&oldVersion!==currentVersion;
+ }).map(key=>cache.delete(key)));
+}
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE_NAME);
@@ -28,7 +42,7 @@ self.addEventListener("fetch",event=>{
    if(cached)return cached;
    try{
     const response=await fetch(request,{signal:AbortSignal.timeout(NAVIGATION_TIMEOUT_MS)});
-    if(response&&(response.ok||response.type==="opaque"))await cache.put(request,response.clone());
+    if(response&&(response.ok||response.type==="opaque"))await cacheFreshAsset(cache,request,response);
     return response;
    }catch(error){
     // Let the page's independent UNPKG fallback load the same pinned SDK.
@@ -47,7 +61,7 @@ self.addEventListener("fetch",event=>{
     const response=await fetch(request,{cache:"no-store"});
     if(response&&response.ok){
      const cache=await caches.open(CACHE_NAME);
-     await cache.put(request,response.clone());
+     await cacheFreshAsset(cache,request,response);
     }
     return response;
    }catch(error){
@@ -81,7 +95,7 @@ self.addEventListener("fetch",event=>{
    const response=await fetch(request);
    if(response&&response.ok){
     const cache=await caches.open(CACHE_NAME);
-    await cache.put(request,response.clone());
+    await cacheFreshAsset(cache,request,response);
    }
    return response;
   }catch(error){return cached||Response.error()}
