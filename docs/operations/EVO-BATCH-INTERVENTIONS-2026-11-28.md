@@ -21,6 +21,7 @@
 
 ### P1 — Financial integrity / permissions
 - [ ] Reconcile active contract price list against positions; flag missing prices rather than guessing.
+- [ ] Enforce unique client username at DB/API level; read-only audit found no current username duplicates but no unique username index.
 - [ ] Verify approved reports are counted once and calculations use contract prices.
 - [ ] Verify workers cannot read prices, finance, or other workers' restricted data.
 - [ ] Audit API authorization and RLS against admin/worker scenarios.
@@ -47,6 +48,7 @@
 - PR #133 and PR #134 remain separate and unmerged.
 
 ## Audit findings
+- Read-only production username audit: 44 installation rows, 41 non-empty usernames, 0 duplicate username groups after `lower(btrim(username))`, 0 duplicate OTT username groups. One modem-code group repeats across 6 rows (5 extra); do not add a unique modem constraint. The production table has unique `identity_key` but no unique `username` index, and current identity fallback includes customer name, so username uniqueness is not DB-enforced. Detailed proposal: `docs/operations/EVO-USERNAME-UNIQUENESS-AUDIT-2026-11-28.md`. No live schema/data changed.
 - Validation status for PR #135 head `737e2b4031b3a9b5bf0ca6425064ff3d51c7deec`: both GitHub Actions workflows ended `failure` and returned no step summaries; Vercel reports `build-rate-limit`. Therefore no CI or deployment validation is considered passed.
 - Financial/privacy code review: authenticated workers receive column-level SELECT on report quantities/descriptions only; price and contract-link columns are withheld. Admin finance reads use a checked admin RPC/view, and approval guard rejects missing/non-unique contract mappings or mismatched contract prices/units. Live admin/worker RLS tests remain pending.
 - Added regression guards in `scripts/check-regressions.cjs` requiring exactly one opening/closing `<style>` tag, one rebuilt header section, and no legacy header selectors or wrong-level selectors targeting `#app>.top.evo-global-header`.
@@ -66,7 +68,8 @@
 - 2026-11-28: Reviewed report-item column grants, checked admin finance RPC, and contract-mapping approval guard; live role/RLS tests remain pending.
 - 2026-11-28: Reviewed Service Worker cache/update strategy, monthly backup workflow scope, and schema snapshot workflow. No backup/restore or installed-device test was run; backup workflow and production data remain untouched.
 - 2026-11-28: Code-reviewed startup/authentication, intervention ownership/completion and installation append/deduplication paths; browser/database concurrency validation remains pending.
-- 2026-11-28: Compared production migration-history snapshot to repository migration files: 141 of 159 applied history IDs have no matching SQL file (79 files present). Added a complete missing-version inventory at `docs/operations/EVO-MISSING-MIGRATIONS-2026-11-28.md`. Installation identity/dedup/modem/extra-field gaps are included; this remains a clean-rebuild release blocker. No DB changes performed.
+- 2026-11-28: Compared production migration-history snapshot to repository migration files: 141 of 159 applied history IDs have no matching SQL file (79 files present). Added a complete missing-version inventory and recovery plan at `docs/operations/EVO-MISSING-MIGRATIONS-2026-11-28.md`. Exact SQL paths for four installation migrations were not found in commit history or selected installation/reliability branches. This remains a clean-rebuild release blocker. No DB changes performed.
+- 2026-11-28: Ran aggregate-only production username audit; documented the missing DB uniqueness guarantee and proposed partial unique index in `docs/operations/EVO-USERNAME-UNIQUENESS-AUDIT-2026-11-28.md`. Proposal not applied; no live schema/data changed.
 - 2026-11-28: Removed the old header redesign CSS layer (8,418 characters), duplicate-eagle pseudo-element override, and four selectors targeting the wrong DOM level. Rebuilt a single responsive header CSS section, retained the header HTML and unrelated app CSS, and guarded the cleanup in the regression script.
 - 2026-11-28: Created batch branch and register.
 - 2026-11-28: Consolidated the ENMS syntax/regression checks to avoid duplicate automatic run on `push` to `main`; manual `workflow_dispatch` remains.
