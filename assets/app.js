@@ -3072,7 +3072,7 @@ async function startSession(s){
   $("topUser").textContent="";
   $("rolepill").className="evo-header-greeting";
   $("rolepill").dataset.role=data.role;
-  $("rolepill").textContent=headerFirstName?"Mirë se erdhe, "+headerFirstName+"!":"Mirë se erdhe!";
+  $("rolepill").textContent=data.role==="worker"?(headerFirstName+" ⌄"):(headerFirstName?"Mirë se erdhe, "+headerFirstName+"!":"Mirë se erdhe!");
   $("enablePushBtn").classList.remove("hidden");
   $("evoContractShortcut")?.classList.toggle("hidden",!admin());
   $("adminnav").classList.toggle("hidden",!admin());$("positionsNav").classList.toggle("hidden",!admin());
