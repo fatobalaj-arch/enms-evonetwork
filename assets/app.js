@@ -11,6 +11,14 @@ window.evoLoginNow=()=>{
  if(button&&button.disabled)return;
  form.requestSubmit();
 };
+const ensureEvoServiceWorker=()=>{
+ if(!("serviceWorker" in navigator))throw new Error("Service worker nuk mbështetet.");
+ if(!window.__evoSwRegistrationPromise){
+  window.__evoSwRegistrationPromise=navigator.serviceWorker.register("/public-sw.js",{scope:"/",updateViaCache:"none"})
+   .catch(error=>{window.__evoSwRegistrationPromise=null;throw error;});
+ }
+ return window.__evoSwRegistrationPromise;
+};
 const bootEvoApp=()=>{
   if(window.__evoBootStarted)return;
   window.__evoBootStarted=true;
@@ -18,8 +26,7 @@ const bootEvoApp=()=>{
  // Version checks are not polled by the app; updates are picked up on a normal
  // user-initiated app load, without background refresh timers.
  if("serviceWorker" in navigator){
-  navigator.serviceWorker.register("/public-sw.js",{scope:"/",updateViaCache:"none"})
-   .catch(error=>console.warn("[EVO SW] Regjistrimi dështoi; aplikacioni vazhdon normalisht.",error));
+  ensureEvoServiceWorker().catch(error=>console.warn("[EVO SW] Regjistrimi dështoi; aplikacioni vazhdon normalisht.",error));
  }
 
  // Keep the login screen visible while the authentication library loads.
@@ -2981,7 +2988,7 @@ async function syncWorkerPush(){
  try{
   const keyResponse=await fetch("/api/push/subscribe",{cache:"no-store"});const keyData=await keyResponse.json();
   if(!keyResponse.ok||!keyData.publicKey)return;
-  const ready=await navigator.serviceWorker.ready;
+  await ensureEvoServiceWorker();const ready=await navigator.serviceWorker.ready;
   const decode=value=>{const padding="=".repeat((4-value.length%4)%4);const raw=atob((value+padding).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(raw,ch=>ch.charCodeAt(0))};
   let subscription=await ready.pushManager.getSubscription();
   if(!subscription)subscription=await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decode(keyData.publicKey)});
@@ -3000,7 +3007,7 @@ async function enablePushNotifications(){
   if(permission!=="granted")throw new Error("Lejo njoftimet për ENMS në cilësimet e telefonit.");
   const keyResponse=await fetch("/api/push/subscribe",{cache:"no-store"});const keyData=await keyResponse.json();
   if(!keyResponse.ok||!keyData.publicKey)throw new Error(keyData.error||"Çelësi publik i njoftimeve nuk është konfiguruar.");
-  const ready=await navigator.serviceWorker.ready;
+  await ensureEvoServiceWorker();const ready=await navigator.serviceWorker.ready;
   const decode=value=>{const padding="=".repeat((4-value.length%4)%4);const raw=atob((value+padding).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(raw,c=>c.charCodeAt(0))};
   let subscription=await ready.pushManager.getSubscription();
   if(!subscription)subscription=await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decode(keyData.publicKey)});
