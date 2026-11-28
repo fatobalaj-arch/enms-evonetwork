@@ -41,6 +41,12 @@ assert.ok(priorityClaimBootstrap.includes("create table if not exists public.evo
 assert.ok(priorityClaimBootstrap.includes("set search_path=\x27\x27"),
   "priority-task claim RPC must remain hardened even when the later applied hardening migration is skipped on upgrade");
 
+const rahovicaAnchorNormalization = read("supabase/migrations/20261114223000_normalize_rahovica_gpon_anchor_positions.sql");
+assert.ok(rahovicaAnchorNormalization.includes("upper(btrim(position_name))='FUNDORE'"),
+  "Rahovica anchor normalization must recognize existing Fundore aliases case-insensitively and avoid double-counting");
+assert.doesNotMatch(rahovicaAnchorNormalization, /a6fa09f9-08b7-4808-8c2d-4c16b2930f92|93bfa4dc-abd6-4165-a65f-fc4486e12493|18cb8710-a64a-4a7f-8b4b-efb5393f3ed5|9c45105f-5f3b-445e-ab91-3fcdd7aa6e88/i,
+  "Rahovica anchor normalization must resolve generated catalog IDs dynamically, not hard-code UUIDs");
+
 const app = read("assets/app.js");
 const installationApi = read("api/installations.js");
 const gponApi = read("api/gpon/reports.js");
