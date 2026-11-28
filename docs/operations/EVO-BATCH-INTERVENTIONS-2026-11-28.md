@@ -1,0 +1,50 @@
+# EVO — Batch Intervention Register (2026-11-28)
+
+## Release policy
+- Work is collected on `audit/evo-interventions-batch-20261128`.
+- No production deployment or merge to `main` until the batch is reviewed and all available checks pass.
+- Keep the approved production baseline and existing audit PRs #133/#134 intact.
+- Preserve user data: no Supabase reset, destructive migration, or data cleanup without a verified backup and explicit review.
+
+## Priority queue
+
+### P0 — Stability / access / mobile
+- [ ] Reproduce and fix initialization failures / blank screen; test normal, slow and failed CDN loading.
+- [ ] Verify admin and worker login; prevent native form reload and session loss.
+- [ ] Audit header and mobile navigation; retain approved header design and remove conflicting duplicate CSS only after visual comparison.
+- [ ] Verify application navigation and mobile layout at narrow phone width and desktop.
+
+### P0 — Field work
+- [ ] Interventions: list visibility, at least 10 items, red/open and green/fixed states, comments, close-day behavior.
+- [ ] Concurrent claim test: one intervention can be taken by only one worker.
+- [ ] Installations: append-only publishing, no duplicate entries, unique client credentials, claim ownership, status and export/reset cycle.
+
+### P1 — Financial integrity / permissions
+- [ ] Reconcile active contract price list against positions; flag missing prices rather than guessing.
+- [ ] Verify approved reports are counted once and calculations use contract prices.
+- [ ] Verify workers cannot read prices, finance, or other workers' restricted data.
+- [ ] Audit API authorization and RLS against admin/worker scenarios.
+
+### P1 — Database / recovery
+- [ ] Compare production migration history with repository migrations; no schema push/reset until reconciled.
+- [ ] Restore a backup into an isolated Supabase project and verify tables, reports, installations, profiles and storage.
+- [ ] Verify monthly backup workflow remains enabled and protected.
+
+### P1 — PWA / deployment
+- [ ] Verify Service Worker update/cache behavior on installed Android app.
+- [ ] Confirm deployment workflow and branch protection; keep release blocked while quotas/checks are unresolved.
+- [ ] Test clean deploy and rollback to approved baseline.
+
+### P2 — Maintainability
+- [ ] Modularize the large app entry file only after behavior tests are in place.
+- [ ] Add lockfile and repeatable dependency installation.
+- [ ] Add E2E coverage for login, reports, interventions, installations and financial privacy.
+
+## Current verified starting point
+- Batch branch starts at `851264e4cb2a36bbe3037e5b26169cbddb7b13aa` (current `main` at batch creation).
+- Existing approved mobile header change is included in this starting point.
+- Previous branch `evo-baseline-perfect-20261128` / commit `cbc956ec8395ae6de0346559ac0c88acd1a99eef` remains the recovery baseline.
+- PR #133 and PR #134 remain separate and unmerged.
+
+## Change log
+- 2026-11-28: Created batch branch and register. No application code or production data changed.
