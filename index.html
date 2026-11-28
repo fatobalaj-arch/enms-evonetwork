@@ -2,6 +2,7 @@
 <html lang="sq"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#020b20"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="EVO"><link rel="manifest" href="/manifest.json?v=2"><link rel="icon" href="/evo-icon-v2.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/evo-icon-v2.svg"><title>EVO | EvoNetwork</title>
 <style id="evo-consolidated-styles">
 
+
 :root{--bg:#07111f;--panel:rgba(12,25,43,.78);--panel2:rgba(20,36,58,.82);--line:#42516a;--text:#edf4fc;--muted:#c0ccda;--cyan:#29c7df;--blue:#4388ff;--green:#39c58b;--amber:#f3b84b;--red:#f16d6d}
 *{box-sizing:border-box}
 #app>*{position:relative;z-index:2}
@@ -937,8 +938,6 @@ body::after{opacity:.09!important;background-position:center 48%!important;backg
 #app .sidefoot .evo-side-secondary{background:#122236!important;border:1px solid rgba(91,134,169,.34)!important;color:#e5edf5!important}
 #app .sidefoot .evo-side-logout{border:1px solid rgba(242,27,54,.78)!important;background:linear-gradient(110deg,rgba(130,6,28,.5),rgba(25,13,24,.95))!important;color:#fff!important}
 #app>.main{min-width:0;display:flex;flex-direction:column;background:transparent}
-#app>.top.evo-global-header{position:sticky!important;top:0!important;z-index:40!important;display:block!important;height:auto!important;min-height:0!important;margin:0!important;padding:0 clamp(14px,2.2vw,30px)!important;overflow:visible!important;border:0!important;border-bottom:1px solid rgba(239,31,57,.68)!important;background:linear-gradient(180deg,rgba(4,5,9,.99),rgba(6,8,13,.97))!important;backdrop-filter:blur(18px);box-shadow:0 8px 28px rgba(0,0,0,.24)}
-#app>.top.evo-global-header:after{display:none!important}
 .evo-header-main{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(60px,1fr) minmax(280px,auto) minmax(240px,1fr);align-items:center;min-height:76px;gap:12px}
 .evo-header-main:before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 0%,rgba(197,0,27,.42),transparent 52%),repeating-linear-gradient(164deg,transparent 0 30px,rgba(225,12,39,.12) 33px,transparent 40px)}
 .evo-header-left{display:flex;align-items:center;min-width:0}.evo-header-left .mobilemenu{display:none;width:43px;height:43px;padding:0;border:1px solid rgba(88,133,165,.4);border-radius:12px;background:#081321;color:#fff;font-size:21px}
@@ -1005,11 +1004,10 @@ body::after{opacity:.09!important;background-position:center 48%!important;backg
 @media(max-width:480px){#app .content{padding-left:10px!important;padding-right:10px!important}#evoMobileNav button{font-size:8px}#app .evo-install-list-row{grid-template-columns:24px minmax(0,1fr) minmax(0,1fr);gap:6px}#app .evo-install-data-cell>b{font-size:10px}}
 html[data-evo-theme="light"] body{background:#f1f4f8!important;color:#182333!important}
 html[data-evo-theme="light"] #app>.side{background:linear-gradient(180deg,#fff,#f0f3f7)!important;border-right-color:#d6dee8!important}
-html[data-evo-theme="light"] #app>.top.evo-global-header{background:linear-gradient(180deg,#08090d,#151016)!important}
 html[data-evo-theme="light"] #app .card{background:linear-gradient(145deg,#fff,#f5f7fa)!important;color:#182333!important;border-color:#d6dee8!important}
 html[data-evo-theme="light"] #app .card h2,html[data-evo-theme="light"] #app .card h3{color:#1b2e43!important}html[data-evo-theme="light"] #app .card .muted{color:#536174!important}
 html[data-evo-theme="light"] #app input,html[data-evo-theme="light"] #app select,html[data-evo-theme="light"] #app textarea{background:#fff!important;color:#182333!important;border-color:#c8d3df!important}
-html[data-evo-theme="midnight"] #app>.side{background:linear-gradient(180deg,#04162a,#061b32)!important}html[data-evo-theme="midnight"] #app>.top.evo-global-header{background:linear-gradient(180deg,#041326,#07182a)!important}html[data-evo-theme="midnight"] #app .card{background:linear-gradient(145deg,#0b2037,#061426)!important;border-color:#287aa0!important}
+html[data-evo-theme="midnight"] #app>.side{background:linear-gradient(180deg,#04162a,#061b32)!important}html[data-evo-theme="midnight"] #app .card{background:linear-gradient(145deg,#0b2037,#061426)!important;border-color:#287aa0!important}
 
 
 
@@ -1259,6 +1257,7 @@ html[data-evo-theme="light"] #app>.main>header.evo-global-header{background:line
 #app #enablePushBtn.evo-notification-button:not(.hidden),#app #evoProfileButton.evo-profile-button{width:28px;min-width:28px;max-width:28px;height:28px;min-height:28px;flex-basis:28px}
 #app #enablePushBtn.evo-notification-button:not(.hidden){margin-right:31px}
 }
+
 
 
 </style>
