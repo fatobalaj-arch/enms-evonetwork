@@ -51,6 +51,11 @@ Version `20261107000200` is used by two repository files:
 
 Neither file's version is present in live migration history. These are both pending and must be assigned distinct CLI-generated versions before any migration push/replay.
 
+## Environment limitation
+
+- Supabase CLI, PostgreSQL server/client, and Docker are not installed in the working container; repository clone access is unavailable. No clean replay or disposable-database test was run.
+- Four recovered installation files were restored as historical files using their exact live metadata content. No new migration was authored or applied.
+
 ## Safe recovery plan
 
 1. Restore remaining applied migration SQL from live metadata in reviewed batches; redact/skip migrations for intentionally removed features as approved.
