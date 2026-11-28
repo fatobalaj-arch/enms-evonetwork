@@ -3,17 +3,19 @@
 ## Current counts (read-only comparison)
 
 - Live applied migration versions: 204
-- Repository migration SQL files: 83
-- Unique repository migration version IDs: 82
-- Applied versions matching repository files: 28
-- Applied versions without local SQL files: 176
-- Of those missing versions, 172 have SQL statements stored in live metadata; 4 have empty/missing statement arrays.
-- Repository migration files not present in live applied history (pending): 55
-- Duplicate version IDs in repository: 1
+- Repository migration SQL files: 256
+- Unique repository migration version IDs: 255
+- Applied versions matching repository files: 200
+- Applied versions without local SQL files: 4
+- The 172 applied migrations that had SQL statements missing from the repository have now been restored from live metadata and committed to this branch; four applied versions have empty/missing statement arrays.
+- Repository migration files not present in live applied history (pending): 56
+- Duplicate version IDs in repository: 1 (the duplicate ID is also pending)
 
 The file `supabase/baselines/production-44816361251/migration-history.csv` is an older snapshot (159 entries) and is not the current live history. Use `supabase_migrations.schema_migrations` for current counts.
 
 ## Exact historical files recovered
+
+- Recovered and restored 172 applied migration SQL files from `supabase_migrations.schema_migrations.statements` in reviewed small batches. Their content was written directly from the live statement arrays; no SQL was executed on production.
 
 The following four missing installation migrations were recovered from the live `statements` arrays and restored to `supabase/migrations`. Each restored file was compared against the original metadata statement and matched exactly:
 
@@ -31,9 +33,9 @@ These are historical files already applied in production; they were restored to 
 - Searched 14 relevant repository branches; exact SQL for the four installation migrations was not found there.
 - Live Supabase migration metadata stores `statements` and `rollback`, so the remaining missing SQL can be recovered from the database in controlled batches.
 
-## Missing SQL bodies in live metadata
+## Applied migrations with no SQL body in live metadata
 
-These four applied versions have no SQL statements stored in `supabase_migrations.schema_migrations`; exact bodies were not found in the repository commit history, 14 relevant branches, Library search, or prior conversation retrieval:
+These four applied versions have no SQL statements stored in `supabase_migrations.schema_migrations`. Their exact bodies were not found in repository commit history, the 14 relevant branches, Library search, or prior conversation retrieval:
 
 - `20261120213200` — `restrict_worker_price_column_reads`
 - `20261120224000` — `hide_separate_installation_component_from_work_report_catalog`
@@ -57,6 +59,8 @@ Neither file's version is present in live migration history. These are both pend
 - Four recovered installation files were restored as historical files using their exact live metadata content. No new migration was authored or applied.
 
 ## Safe recovery plan
+
+1. 172 missing applied SQL files have been restored from live metadata. Four applied versions have no SQL body in metadata and remain unresolved.
 
 1. Restore remaining applied migration SQL from live metadata in reviewed batches; redact/skip migrations for intentionally removed features as approved.
 2. Review the 55 pending repository files for duplicate/overlapping schema changes; do not push them blindly.
