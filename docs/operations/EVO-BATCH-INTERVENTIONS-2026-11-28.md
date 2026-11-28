@@ -11,7 +11,7 @@
 ### P0 — Stability / access / mobile
 - [ ] Reproduce and fix initialization failures / blank screen; test normal, slow and failed CDN loading.
 - [ ] Verify admin and worker login; prevent native form reload and session loss.
-- [x] Remove the five scattered style tags and rebuild the header as one authoritative CSS section inside the single consolidated style block. Removed the 8.4 KB legacy header redesign layer, obsolete duplicate-eagle override, and four selectors targeting the wrong DOM level. Added a regression guard; visual regression remains pending.
+- [x] Remove the five scattered style tags and rebuild the header as one authoritative CSS section inside the single consolidated style block. Removed the legacy header redesign layer, obsolete duplicate-eagle override, and four selectors targeting the wrong DOM level. Added a regression guard; visual regression remains pending.
 - [ ] Verify application navigation and mobile layout at narrow phone width and desktop.
 
 ### P0 — Field work
