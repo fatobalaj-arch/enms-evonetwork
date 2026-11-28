@@ -17,6 +17,16 @@ assert.match(indexHtml, /EVO HEADER — one clean source of truth/,
 assert.doesNotMatch(indexHtml, /header\.top\.evo-global-header|#app>\.top\.evo-global-header|evo-header-redesign-v1|evo-login-cleanup-fix-v1|Consolidated style block [1-5]/,
   "EVO must not reintroduce the legacy layered header CSS");
 const app = read("assets/app.js");
+assert.match(app, /async function exportCompletedInstallationsExcel/,
+  "admin must have a final completed-installations Excel export");
+assert.match(app, /id="exportCompletedInstallationsBtn"/,
+  "installation batch panel must expose the final Excel export");
+assert.match(app, /if\(completed<140\)/,
+  "installation cycle reset must require 140 completed installations");
+assert.match(app, /installationResetAck/,
+  "destructive installation reset must require explicit export acknowledgement");
+assert.match(app, /Instalime të kryera/,
+  "final installation workbook must include a completed-installations sheet");
 const migration = read("supabase/migrations/20261120121504_intervention_archive_and_fdb_piece_tariff.sql");
 const reconcile = read("supabase/migrations/20261120121558_reconcile_historical_fdb_intervention_position.sql");
 const fdbApproval = read("supabase/migrations/20261122195000_allow_intervention_fdb_legacy_tariff_approval.sql");
