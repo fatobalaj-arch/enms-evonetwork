@@ -9,7 +9,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
 const indexHtml = read("index.html");
 const reportItemPricePrivacy = read("supabase/migrations/20261128175949_revoke_work_report_item_price_reads_20261128.sql");
-const installationCatalogCleanup = read("supabase/migrations/20261128191000_deactivate_separate_installation_catalog_entries.sql");
+const installationCatalogCleanup = read("RECOVERY/PR135-MIGRATION-VERSION-RECONCILIATION/archived-superseded-pending-20261128191000_deactivate_separate_installation_catalog_entries.sql");
 assert.match(installationCatalogCleanup, /set is_active = false[\s\S]*?code in \('7', 'LOT4-43'\)/i,
   "standalone installation components must remain hidden from the worker work-report catalog");
 const rahovicaAccessoryLink = read("supabase/migrations/20261128192000_link_rahovica_aerial_accessories_to_cable_contract.sql");
