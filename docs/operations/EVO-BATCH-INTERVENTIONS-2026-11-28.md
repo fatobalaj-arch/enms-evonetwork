@@ -19,7 +19,8 @@
 - [ ] Add the requested worker **“Mbyll Ditën”** action with a persisted daily-close record and safe confirmation; exact button/flow is absent from current `assets/app.js`.
 - [ ] Complete intervention event history: atomically record claim and completion, not only creation/release.
 - [ ] Concurrent claim test: one intervention can be taken by only one worker.
-- [ ] Installations: append-only publishing, no duplicate entries, unique client credentials, claim ownership, status and export/reset cycle.
+- [x] Stage final installation Excel export and protected reset: completed sheet, uncompleted archive, materials/expenses and summary; require 140 completed, no claimed/in-progress rows and export acknowledgement in both UI/API. Browser tests remain pending.
+- [ ] Verify installations end-to-end: append-only publishing, no duplicate entries, unique client credentials, claim ownership, statuses, Excel download on Android/desktop and reset in a disposable database.
 
 ### P1 — Financial integrity / permissions
 - [ ] Reconcile active contract price list against positions; flag missing prices rather than guessing.
