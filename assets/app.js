@@ -1934,7 +1934,6 @@ function workerPremiumDashboardHtml(){
   '<section class="evo-approved-task-section"><div class="evo-approved-section-head"><div><h2><span aria-hidden="true">⚒</span> Detyrat dhe intervenimet</h2><p>Detyrat e tua dhe intervenimet që mund t’i marrësh përsipër.</p></div><button type="button" class="evo-approved-seeall" onclick="go(\'priorities\')">☷ <span>Shiko të gjitha</span></button></div>'+
   (tasksHtml?'<div class="evo-approved-task-list">'+tasksHtml+'</div>':'<div class="evo-approved-empty">Nuk ka detyra aktive për momentin.</div>')+
   '</section>'+
-  '<section class="evo-approved-report-shortcut"><div><h2>▤ Raporti ditor</h2><p>Regjistro pozicionet dhe punën e realizuar gjatë ditës.</p></div><button type="button" class="evo-approved-report-button" onclick="go(\'reports\')">+ Raport i ri</button></section>'+
  '</div>';
 }
 async function render(){
