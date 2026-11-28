@@ -61,8 +61,8 @@ begin
   values
     (v_period, v_report_count, v_item_count, v_admin, v_data);
 
-  delete from public.work_report_items;
-  delete from public.work_reports;
+  delete from public.work_report_items where true;
+  delete from public.work_reports where true;
 
   return jsonb_build_object(
     'ok', true,
