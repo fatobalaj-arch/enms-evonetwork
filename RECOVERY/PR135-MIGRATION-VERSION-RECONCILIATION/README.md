@@ -83,3 +83,15 @@ The live migration ledger and active filenames are aligned, but this is **not ye
 - Regression guard update (checks the applied price-privacy migration path and priority-task bootstrap/hardening): commit `7d88e3283203200f27a30292560a5ac8d6cfd733`.
 - The current branch head is checked separately in PR #135; all changes are committed, not uncommitted local edits.
 - No production merge, reset, or destructive SQL was executed.
+
+
+## Rahovica anchor normalization safety correction
+
+Read-only live inspection found the old normalization migration hard-coded four generated `project_positions` UUIDs that are absent from the current catalog. It also inserted an aggregate 20-piece `Fundore` row using a case-sensitive existence check, despite two existing `FUNDORE` source rows of 10 each. The migration was corrected in commit `323cb578e0564404dd722168d41d216ca14898b3`:
+
+- Resolve Kapse FLAT, XHUNT 72F, Fundore and anchor positions by project/name/unit, not generated UUIDs.
+- Canonicalize the existing `FUNDORE` rows while preserving their individual quantities.
+- Check aliases case-insensitively before inserting the 20-piece aggregate, preventing double-counting.
+- Add regression guards for case-insensitive duplicate prevention and absence of the obsolete hard-coded catalog IDs.
+
+This correction is staged only in the draft PR. It has not been applied to live report rows.
