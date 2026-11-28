@@ -9,6 +9,16 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
 const indexHtml = read("index.html");
 const reportItemPricePrivacy = read("supabase/migrations/20261128190000_revoke_work_report_item_price_reads.sql");
+const installationCatalogCleanup = read("supabase/migrations/20261128191000_deactivate_separate_installation_catalog_entries.sql");
+assert.match(installationCatalogCleanup, /set is_active = false[\s\S]*?code in \('7', 'LOT4-43'\)/i,
+  "standalone installation components must remain hidden from the worker work-report catalog");
+const rahovicaAccessoryLink = read("supabase/migrations/20261128192000_link_rahovica_aerial_accessories_to_cable_contract.sql");
+assert.match(rahovicaAccessoryLink, /ci\.item_code = '32\.0'[\s\S]*?ci\.unit = 'metër'/,
+  "Rahovica aerial accessories must be traceable to cable contract position 32.0");
+assert.match(rahovicaAccessoryLink, /unit_price = null,[\s\S]*?approved_unit_price = null/,
+  "included cable accessories must not receive a separate per-piece price");
+assert.match(rahovicaAccessoryLink, /'FUNDORE'[\s\S]*?'KAPSE FLAT'[\s\S]*?'PAJISJE ANKORUESE ADSS'[\s\S]*?'PAJISJE ANKORUESE PËR FLET'/,
+  "the accessory contract-link migration must cover the four approved Rahovica accessory positions");
 assert.match(reportItemPricePrivacy, /revoke select\s*\(unit_price, contract_item_id\)[\s\S]*?from anon, authenticated, public/i,
   "workers must not regain SELECT access to report-item prices or contract links");
 assert.match(reportItemPricePrivacy, /grant select\s*\([\s\S]*?quantity[\s\S]*?description[\s\S]*?created_at[\s\S]*?\) on table public\.work_report_items to authenticated/i,
