@@ -8,5 +8,8 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",
     "web-push": "^3.6.7"
+  },
+  "scripts": {
+    "check:release": "node scripts/check-evo-release.js && node --check assets/app.js && node --check public-sw.js"
   }
 }
