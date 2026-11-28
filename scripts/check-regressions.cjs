@@ -40,6 +40,10 @@ assert.match(app, /installationResetAck/,
   "destructive installation reset must require explicit export acknowledgement");
 assert.match(app, /Instalime të kryera/,
   "final installation workbook must include a completed-installations sheet");
+assert.ok(app.includes("contractLinkedItems=items.filter(i=>i.contract_item_id"),
+  "legacy report value fallback must only count contract-linked items");
+assert.ok(app.includes("Vlera e kontratës (snapshot)"),
+  "report list must label the stored contract snapshot value");
 const migration = read("supabase/migrations/20261120121504_intervention_archive_and_fdb_piece_tariff.sql");
 const reconcile = read("supabase/migrations/20261120121558_reconcile_historical_fdb_intervention_position.sql");
 const fdbApproval = read("supabase/migrations/20261122195000_allow_intervention_fdb_legacy_tariff_approval.sql");
