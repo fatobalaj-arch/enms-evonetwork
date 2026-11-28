@@ -3,13 +3,13 @@
 ## Current counts (read-only comparison)
 
 - Live applied migration versions: 204
-- Repository migration SQL files: 256
-- Unique repository migration version IDs: 255
+- Repository migration SQL files: 258
+- Unique repository migration version IDs: 257
 - Applied versions with local SQL files: 200
 - Applied versions still missing local SQL: 4
 - All 172 applied versions that had SQL statements available in Supabase metadata have been restored to local migration files on this branch.
 - The remaining 4 applied versions have empty/missing statement arrays in Supabase metadata.
-- Pending migration version IDs: 55 across 56 files (one version ID is duplicated).
+- Pending migration version IDs: 57 across 58 files (one version ID is duplicated).
 - Duplicate pending version: `20261107000200`.
 
 The file `supabase/baselines/production-44816361251/migration-history.csv` is an older 159-entry snapshot, not the live history. Use `supabase_migrations.schema_migrations` for current counts.
