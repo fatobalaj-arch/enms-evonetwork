@@ -1866,30 +1866,26 @@ function workerWelcomeHtml(){
 }
 
 function workerPremiumDashboardHtml(){
+ const fullName=String(profile?.full_name||"").trim();
+ const firstName=fullName.split(/\s+/)[0]||"Punëtor";
  const myId=profile?.id;
  const tasks=Array.isArray(cache.priorityTasks)?cache.priorityTasks:[];
- const mine=tasks.filter(t=>t.claimed_by===myId&&!t.is_active);
- const assigned=tasks.filter(t=>t.claimed_by===myId&&t.is_active);
- const available=tasks.filter(t=>!t.claimed_by&&t.is_active);
+ const activeTasks=tasks.filter(t=>t.is_active&&(t.claimed_by===myId||!t.claimed_by));
  const installations=Array.isArray(cache.installations)?cache.installations:[];
- const myInstallations=installations.filter(x=>x.claimed_by===myId||x.worker_id===myId||x.assigned_worker_id===myId);
- const pendingInstallations=myInstallations.filter(x=>!["completed","done","E kryer"].includes(String(x.status||"").toLowerCase()));
- const taskCards=[...assigned,...available].slice(0,4).map(t=>{
-  const mineTask=t.claimed_by===myId;
-  return '<article class="premium-task"><div class="row" style="justify-content:space-between;gap:8px"><h3>'+esc(t.title||"Detyrë")+'</h3><span class="premium-status '+(mineTask?"progress":"pending")+'">'+(mineTask?"Në proces":"Në pritje")+'</span></div><p><b>'+esc(t.location||"Lokacion i pacaktuar")+'</b></p><p>'+esc(t.description||"Detajet e detyrës shfaqen te rubrika e intervenimeve.")+'</p><div class="premium-task-actions"><button type="button" '+(mineTask?'onclick="go(\'priorities\')"':'onclick="go(\'priorities\')"')+'> '+(mineTask?"Hap detyrën":"Shiko dhe merr përsipër")+' </button></div></article>';
- }).join("");
- return '<div class="premium-dashboard">'+
-  '<div class="premium-dashboard-sections">'+
-  '<section class="premium-quick-grid">'+
-   '<button class="premium-tile" type="button" onclick="go(\'priorities\')"><span class="premium-icon">!</span><span><b>Detyrat e mia</b><small>'+assigned.length+' aktive</small></span></button>'+
-   '<button class="premium-tile" type="button" onclick="go(\'priorities\')"><span class="premium-icon">⌁</span><span><b>Intervenimet</b><small>'+available.length+' në dispozicion</small></span></button>'+
-   '<button class="premium-tile" type="button" onclick="go(\'reports\')"><span class="premium-icon">▤</span><span><b>Raporti ditor</b><small>Regjistro punën</small></span></button>'+
-   '<button class="premium-tile" type="button" onclick="go(\'installations\')"><span class="premium-icon">⌂</span><span><b>Instalimet</b><small>'+pendingInstallations.length+' të tuat aktive</small></span></button>'+
+ const installCount=installations.length;
+ const clipboardIcon='<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M21 10h22a5 5 0 0 1 5 5v4h6v36H10V19h6v-4a5 5 0 0 1 5-5Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24 10h16v10H24zM21 32h22M21 40h10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="m35 46 5 5 10-12" fill="none" stroke="#ff344b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ const routerIcon='<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 36h40a5 5 0 0 1 5 5v10H7V41a5 5 0 0 1 5-5Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M20 36V26m24 10V26M16 20q16-15 32 0M23 26q9-8 18 0" fill="none" stroke="#ff344b" stroke-width="4" stroke-linecap="round"/><circle cx="18" cy="44" r="2.5" fill="currentColor"/><circle cx="26" cy="44" r="2.5" fill="currentColor"/></svg>';
+ const reportIcon='<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 6h27l12 12v40H14z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M41 6v13h12M23 30h20M23 38h20" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M24 51v-6m9 6V39m9 12V34" fill="none" stroke="#ff344b" stroke-width="5" stroke-linecap="round"/></svg>';
+ return '<div class="evo-reference-dashboard">'+
+  '<section class="evo-reference-welcome" aria-label="Mirë se erdhe">'+
+   '<div class="evo-reference-welcome-copy"><h1><span>Mirë se erdhe,</span><strong>'+esc(firstName)+'!</strong></h1><p>Suksese në punën e sotme.</p></div>'+
+   '<img class="evo-reference-flag" src="/evo-dashboard-flag.svg" alt="" aria-hidden="true">'+
   '</section>'+
-  '<section class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">Detyrat dhe intervenimet</h3><p class="small muted" style="margin:5px 0 0">Detyrat e tua dhe intervenimet që mund t’i marrësh përsipër.</p></div><button type="button" onclick="go(\'priorities\')">Shiko të gjitha</button></div>'+
-   (taskCards?'<div class="premium-task-grid" style="margin-top:14px">'+taskCards+'</div>':'<div class="empty">Nuk ka detyra aktive për momentin.</div>')+
-  '</section>'+
-  '<section class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">Raporti ditor</h3><p class="small muted" style="margin:5px 0 0">Regjistro pozicionet dhe punën e realizuar gjatë ditës.</p></div><button class="primary" type="button" onclick="go(\'reports\')">+ Raport i ri</button></div></section>'+
+  '<div class="evo-reference-shortcuts">'+
+   '<button class="evo-reference-shortcut evo-reference-priority" type="button" onclick="go(\'priorities\')"><span class="evo-reference-icon">'+clipboardIcon+'</span><span class="evo-reference-copy"><b>Detyrat prioritare</b><small>Detyrat e publikuara nga drejtori.</small></span><span class="evo-reference-badge">'+activeTasks.length+'</span><span class="evo-reference-arrow" aria-hidden="true">›</span></button>'+
+   '<button class="evo-reference-shortcut evo-reference-install" type="button" onclick="go(\'installations\')"><span class="evo-reference-icon">'+routerIcon+'</span><span class="evo-reference-copy"><b>Instalimet</b><small>Lista e instalimeve, marrja në përgjegjësi dhe statusi.</small></span><span class="evo-reference-badge">'+installCount+'</span><span class="evo-reference-arrow" aria-hidden="true">›</span></button>'+
+   '<button class="evo-reference-shortcut evo-reference-report" type="button" onclick="go(\'reports\')"><span class="evo-reference-icon">'+reportIcon+'</span><span class="evo-reference-copy"><b>Raporti ditor</b><small>Regjistro punët e kryera gjatë ditës.</small></span><span class="evo-reference-arrow" aria-hidden="true">›</span></button>'+
+  '</div>'+
  '</div>';
 }
 
