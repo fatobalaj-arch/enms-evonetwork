@@ -18,3 +18,8 @@ Six reviewed migrations were applied through the Supabase migration tool. Their 
 - The monthly reset function was not executed; no report or installation data was reset. The work-report-item privilege correction changed grants only; no report rows were changed.
 - No prior migration history records were modified.
 - This branch remains a recovery branch and must pass application smoke tests before Production publication.
+
+
+## Clean replay caveat
+
+The 211/211 file-to-live-version reconciliation proves ledger alignment for deployment tracking; it does **not** prove a clean chronological replay. Six migrations applied through the Supabase migration tool have actual `202611281742xx` version prefixes. At least one dependency order needs review: `20261111134753_evo_priority_task_exclusive_claim.sql` alters `public.evo_priority_tasks`, while its reconciled base migration is `20261128174224_20261109000100_evo_priority_tasks.sql`, which sorts later. The recovery branch must not be treated as a validated clean-reset/replay baseline until this is resolved and tested in a disposable database.
