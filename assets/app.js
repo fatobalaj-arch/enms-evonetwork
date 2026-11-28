@@ -72,7 +72,7 @@ const bootEvoApp=()=>{
    clearLibraryTimer();
    if(!window.supabase){loader.remove();loadSupabaseLibrary();return;}
    appStarted=true;
-   try{startEnms();}catch(error){showLibraryError(error);}
+   try{startEnms();}catch(error){window.__evoAppInitStarted=false;appStarted=false;showLibraryError(error);}
   };
   loader.onerror=()=>{
    if(attempt!==libraryAttempt)return;
@@ -91,8 +91,8 @@ const bootEvoApp=()=>{
  };
 const startEnms=()=>{
   if(window.__evoAppInitStarted)return;
-  window.__evoAppInitStarted=true;
  if(!window.supabase){const box=document.getElementById("authmsg");if(box)box.innerHTML="<div class=\"notice error\">Shërbimi i hyrjes nuk u ngarkua. Kontrollo lidhjen dhe provo përsëri.</div>";return;}
+ window.__evoAppInitStarted=true;
 const SUPABASE_URL="https://nuuwdhqifawprtdcghkz.supabase.co";
 const SUPABASE_KEY="sb_publishable_-pYlC7eWmxmMNS1EBWa5DQ_2lWqHt8O";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
