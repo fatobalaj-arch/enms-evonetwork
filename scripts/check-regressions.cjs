@@ -8,6 +8,11 @@ const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
 const indexHtml = read("index.html");
+const reportItemPricePrivacy = read("supabase/migrations/20261128190000_revoke_work_report_item_price_reads.sql");
+assert.match(reportItemPricePrivacy, /revoke select\s*\(unit_price, contract_item_id\)[\s\S]*?from anon, authenticated, public/i,
+  "workers must not regain SELECT access to report-item prices or contract links");
+assert.match(reportItemPricePrivacy, /grant select\s*\([\s\S]*?quantity[\s\S]*?description[\s\S]*?created_at[\s\S]*?\) on table public\.work_report_items to authenticated/i,
+  "workers must retain only the safe report-item detail columns");
 assert.equal((indexHtml.match(/<style\b/gi) || []).length, 1,
   "EVO index.html must keep all CSS in one consolidated style block");
 assert.equal((indexHtml.match(/<\/style\s*>/gi) || []).length, 1,
