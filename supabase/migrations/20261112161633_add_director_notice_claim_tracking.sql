@@ -1,0 +1,1 @@
+alter table public.evo_director_daily_reports add column if not exists claimed_by uuid references public.profiles(id) on delete set null, add column if not exists claimed_at timestamptz; create index if not exists evo_director_daily_reports_claimed_by_idx on public.evo_director_daily_reports(claimed_by);
