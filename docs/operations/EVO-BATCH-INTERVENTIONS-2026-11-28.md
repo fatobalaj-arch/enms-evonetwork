@@ -47,6 +47,7 @@
 - PR #133 and PR #134 remain separate and unmerged.
 
 ## Audit findings
+- Validation status for PR #135 head `737e2b4031b3a9b5bf0ca6425064ff3d51c7deec`: both GitHub Actions workflows ended `failure` and returned no step summaries; Vercel reports `build-rate-limit`. Therefore no CI or deployment validation is considered passed.
 - Financial/privacy code review: authenticated workers receive column-level SELECT on report quantities/descriptions only; price and contract-link columns are withheld. Admin finance reads use a checked admin RPC/view, and approval guard rejects missing/non-unique contract mappings or mismatched contract prices/units. Live admin/worker RLS tests remain pending.
 - Added a regression guard in `scripts/check-regressions.cjs` that requires exactly one `<style>` tag in `index.html`, preventing the five-block header/workspace cascade from reappearing.
 - PWA code review: Service Worker uses a versioned shell cache, removes older `evo-shell-*` caches on activation, fetches same-origin assets network-first with cache fallback, and bypasses `/api/`. Offline navigation falls back to the cached shell or a clear reconnect screen. Installed Android update behavior still requires device testing.
@@ -60,6 +61,7 @@
 - `evo-icon.svg` was confirmed unreferenced in `index.html` and `manifest.json`; it was removed from this batch. `manifest.json` points to `/evo-icon-v2.svg`.
 
 ## Change log
+- 2026-11-28: Rechecked PR #135 after CSS consolidation and style guard; confirmed exactly one opening and closing style tag. GitHub Actions jobs failed without step summaries and Vercel is build-rate-limited; no test/deploy pass claimed.
 - 2026-11-28: Added a regression assertion that `index.html` contains exactly one consolidated CSS style block.
 - 2026-11-28: Reviewed report-item column grants, checked admin finance RPC, and contract-mapping approval guard; live role/RLS tests remain pending.
 - 2026-11-28: Reviewed Service Worker cache/update strategy, monthly backup workflow scope, and schema snapshot workflow. No backup/restore or installed-device test was run; backup workflow and production data remain untouched.
