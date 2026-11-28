@@ -47,4 +47,7 @@
 - PR #133 and PR #134 remain separate and unmerged.
 
 ## Change log
-- 2026-11-28: Created batch branch and register. No application code or production data changed.
+- 2026-11-28: Created batch branch and register.
+- 2026-11-28: Consolidated the ENMS syntax/regression checks to avoid duplicate automatic run on `push` to `main`; manual `workflow_dispatch` remains.
+- 2026-11-28: EVO quality gate now runs the full syntax/JSON/local-reference check, regression guards and whitespace check in one workflow. Monthly backup workflow is untouched.
+- Validation pending: GitHub Actions checks and Vercel deployment are blocked by current account limits. No production merge/deploy performed.
