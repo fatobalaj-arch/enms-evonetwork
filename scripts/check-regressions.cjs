@@ -18,6 +18,9 @@ assert.doesNotMatch(indexHtml, /header\.top\.evo-global-header|#app>\.top\.evo-g
   "EVO must not reintroduce the legacy layered header CSS");
 const app = read("assets/app.js");
 const installationApi = read("api/installations.js");
+const gponApi = read("api/gpon/reports.js");
+assert.ok(gponApi.includes('const key=normalizeItemKey(item.position_name)+"|"+normalizeItemKey(item.unit)'),
+  "GPON report must reject duplicate canonical position names across aliases");
 assert.ok(installationApi.includes("if(b.export_ack!==true)"),
   "installation reset API must require final-export acknowledgement");
 assert.ok(installationApi.includes("(completedCount||0)<140"),
