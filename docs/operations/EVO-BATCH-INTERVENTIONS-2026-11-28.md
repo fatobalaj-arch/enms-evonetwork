@@ -11,7 +11,7 @@
 ### P0 — Stability / access / mobile
 - [ ] Reproduce and fix initialization failures / blank screen; test normal, slow and failed CDN loading.
 - [ ] Verify admin and worker login; prevent native form reload and session loss.
-- [x] Consolidate all 5 CSS style blocks into one ordered `<style id="evo-consolidated-styles">` block. CSS declarations were concatenated in their original order to preserve cascade; visual regression remains pending.
+- [x] Remove the five scattered style tags and rebuild the header as one authoritative CSS section inside the single consolidated style block. Old header selectors and redundant mobile offsets were removed; visual regression remains pending.
 - [ ] Verify application navigation and mobile layout at narrow phone width and desktop.
 
 ### P0 — Field work
@@ -67,7 +67,7 @@
 - 2026-11-28: Reviewed Service Worker cache/update strategy, monthly backup workflow scope, and schema snapshot workflow. No backup/restore or installed-device test was run; backup workflow and production data remain untouched.
 - 2026-11-28: Code-reviewed startup/authentication, intervention ownership/completion and installation append/deduplication paths; browser/database concurrency validation remains pending.
 - 2026-11-28: Compared production migration-history snapshot to repository migration files: 141 of 159 applied history IDs have no matching SQL file (79 files present). Added a complete missing-version inventory at `docs/operations/EVO-MISSING-MIGRATIONS-2026-11-28.md`. Installation identity/dedup/modem/extra-field gaps are included; this remains a clean-rebuild release blocker. No DB changes performed.
-- 2026-11-28: Consolidated all five CSS style blocks into one style block in `index.html`, preserving their original order. Added regression checks for exactly one opening and closing style tag; visual regression remains pending.
+- 2026-11-28: Removed old header CSS layers and rebuilt the header rules as one clean responsive section. Preserved unrelated application CSS and HTML; removed stale block markers and duplicate mobile header offset.
 - 2026-11-28: Created batch branch and register.
 - 2026-11-28: Consolidated the ENMS syntax/regression checks to avoid duplicate automatic run on `push` to `main`; manual `workflow_dispatch` remains.
 - 2026-11-28: EVO quality gate now runs the full syntax/JSON/local-reference check, regression guards and whitespace check in one workflow. Monthly backup workflow is untouched.
