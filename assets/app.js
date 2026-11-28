@@ -1903,14 +1903,15 @@ function workerPremiumDashboardHtml(){
  const tasks=Array.isArray(cache.priorityTasks)?cache.priorityTasks:[];
  const assigned=tasks.filter(t=>t.claimed_by===myId&&t.is_active);
  const available=tasks.filter(t=>!t.claimed_by&&t.is_active);
- const allTasks=[...assigned,...available].slice(0,6);
+ const allTasks=[...assigned,...available].slice(0,4);
  const installations=Array.isArray(cache.installations)?cache.installations:[];
  const myInstallations=installations.filter(x=>x.claimed_by===myId||x.worker_id===myId||x.assigned_worker_id===myId);
  const pendingInstallations=myInstallations.filter(x=>!["completed","done","E kryer"].includes(String(x.status||"").toLowerCase()));
- const today=new Date().toLocaleDateString("en-CA");
+ const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const todayReports=(Array.isArray(cache.reports)?cache.reports:[]).filter(r=>{
   const owner=r.worker_id||r.user_id||r.created_by;
-  const date=String(r.report_date||r.work_date||r.created_at||"").slice(0,10);
+  const reportDate=r.report_date||r.work_date;
+  const date=reportDate?String(reportDate).slice(0,10):(r.created_at?new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(r.created_at)):"");
   return owner===myId&&date===today;
  });
  const tasksHtml=allTasks.map(t=>{
