@@ -29,6 +29,8 @@ assert.ok(installationApi.includes("(completedCount||0)<140"),
   "installation reset API must enforce the 140-completed threshold");
 assert.ok(installationApi.includes("(activeWork||0)>0"),
   "installation reset API must block while work is claimed or in progress");
+assert.ok(installationApi.includes('p_export_ack:true'),
+  "installation reset API must pass export acknowledgement to the atomic RPC");
 assert.ok(app.includes('book_append_sheet(wb,ars,"Të papërfunduara")'),
   "final workbook must preserve non-completed installations before reset");
 assert.match(app, /async function exportCompletedInstallationsExcel/,
