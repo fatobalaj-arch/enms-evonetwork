@@ -1901,29 +1901,32 @@ function workerWelcomeHtml(){
 function workerPremiumDashboardHtml(){
  const myId=profile?.id;
  const tasks=Array.isArray(cache.priorityTasks)?cache.priorityTasks:[];
- const mine=tasks.filter(t=>t.claimed_by===myId&&!t.is_active);
  const assigned=tasks.filter(t=>t.claimed_by===myId&&t.is_active);
  const available=tasks.filter(t=>!t.claimed_by&&t.is_active);
  const installations=Array.isArray(cache.installations)?cache.installations:[];
  const myInstallations=installations.filter(x=>x.claimed_by===myId||x.worker_id===myId||x.assigned_worker_id===myId);
- const pendingInstallations=myInstallations.filter(x=>!["completed","done","E kryer"].includes(String(x.status||"").toLowerCase()));
- const taskCards=[...assigned,...available].slice(0,4).map(t=>{
+ const pendingInstallations=myInstallations.filter(x=>!["completed","done","e kryer"].includes(String(x.status||"").toLowerCase()));
+ const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const myReports=(cache.reports||[]).filter(r=>r.worker_id===myId&&String(r.report_date||"").slice(0,10)===today);
+ const taskCount=assigned.length+available.length;
+ const list=[...assigned,...available].slice(0,6).map((t,i)=>{
   const mineTask=t.claimed_by===myId;
-  return '<article class="premium-task"><div class="row" style="justify-content:space-between;gap:8px"><h3>'+esc(t.title||"Detyrë")+'</h3><span class="premium-status '+(mineTask?"progress":"pending")+'">'+(mineTask?"Në proces":"Në pritje")+'</span></div><p><b>'+esc(t.location||"Lokacion i pacaktuar")+'</b></p><p>'+esc(t.description||"Detajet e detyrës shfaqen te rubrika e intervenimeve.")+'</p><div class="premium-task-actions"><button type="button" '+(mineTask?'onclick="go(\'priorities\')"':'onclick="go(\'priorities\')"')+'> '+(mineTask?"Hap detyrën":"Shiko dhe merr përsipër")+' </button></div></article>';
+  const status=mineTask?"Në proces":"Në pritje";
+  return '<article class="evo-worker-task-row"><span class="evo-worker-task-mark"></span><div class="evo-worker-task-title"><b>'+esc(t.title||"Intervenim")+'</b><small>⌖ '+esc(t.location||"Lokacioni nuk është caktuar")+'</small></div><p class="evo-worker-task-description">'+esc(t.description||"Detajet e detyrës shfaqen te rubrika e intervenimeve.")+'</p><span class="evo-worker-task-status '+(mineTask?"working":"waiting")+'">'+status+'</span><button type="button" class="evo-worker-task-open" onclick="go(\'priorities\')">'+(mineTask?"Hap detyrën":"Shiko dhe merr përsipër")+' <span aria-hidden="true">→</span></button></article>';
  }).join("");
- return '<div class="premium-dashboard">'+
-  '<div class="premium-dashboard-sections">'+
-  '<section class="premium-quick-grid">'+
-   '<button class="premium-tile" type="button" onclick="go(\'priorities\')"><span class="premium-icon">!</span><span><b>Detyrat e mia</b><small>'+assigned.length+' aktive</small></span></button>'+
-   '<button class="premium-tile" type="button" onclick="go(\'priorities\')"><span class="premium-icon">⌁</span><span><b>Intervenimet</b><small>'+available.length+' në dispozicion</small></span></button>'+
-   '<button class="premium-tile" type="button" onclick="go(\'reports\')"><span class="premium-icon">▤</span><span><b>Raporti ditor</b><small>Regjistro punën</small></span></button>'+
-   '<button class="premium-tile" type="button" onclick="go(\'installations\')"><span class="premium-icon">⌂</span><span><b>Instalimet</b><small>'+pendingInstallations.length+' të tuat aktive</small></span></button>'+
+ return '<section class="evo-worker-dashboard">'+
+  '<div class="evo-worker-dashboard-head"><div><h1>Mirë se erdhe, '+esc(String(profile?.full_name||"Punëtor").trim().split(/\\s+/)[0]||"Punëtor")+'!</h1><p>EVO / Paneli kryesor</p></div><button type="button" class="evo-worker-notify" onclick="go(\'priorities\')">♧ &nbsp; Aktivizo njoftimet</button></div>'+
+  '<div class="evo-worker-metrics">'+
+   '<button type="button" class="evo-worker-metric red" onclick="go(\'priorities\')"><span class="metric-icon">☑</span><span><b>'+assigned.length+'</b><small>Detyrat e mia</small></span></button>'+
+   '<button type="button" class="evo-worker-metric blue" onclick="go(\'priorities\')"><span class="metric-icon">⚒</span><span><b>'+taskCount+'</b><small>Intervenimet</small></span></button>'+
+   '<button type="button" class="evo-worker-metric green" onclick="go(\'reports\')"><span class="metric-icon">▤</span><span><b>'+myReports.length+'</b><small>Raporti ditor</small></span></button>'+
+   '<button type="button" class="evo-worker-metric orange" onclick="go(\'installations\')"><span class="metric-icon">⌂</span><span><b>'+pendingInstallations.length+'</b><small>Instalimet aktive</small></span></button>'+
+  '</div>'+
+  '<section class="evo-worker-task-section"><div class="evo-worker-task-section-head"><div><h2>Detyrat dhe intervenimet</h2><p>Detyrat e tua dhe intervenimet që mund t’i marrësh përsipër.</p></div><button type="button" onclick="go(\'priorities\')">☷ &nbsp; Shiko të gjitha</button></div>'+
+   (list||'<div class="evo-worker-task-empty">Nuk ka detyra ose intervenime aktive për momentin.</div>')+
   '</section>'+
-  '<section class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">Detyrat dhe intervenimet</h3><p class="small muted" style="margin:5px 0 0">Detyrat e tua dhe intervenimet që mund t’i marrësh përsipër.</p></div><button type="button" onclick="go(\'priorities\')">Shiko të gjitha</button></div>'+
-   (taskCards?'<div class="premium-task-grid" style="margin-top:14px">'+taskCards+'</div>':'<div class="empty">Nuk ka detyra aktive për momentin.</div>')+
-  '</section>'+
-  '<section class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">Raporti ditor</h3><p class="small muted" style="margin:5px 0 0">Regjistro pozicionet dhe punën e realizuar gjatë ditës.</p></div><button class="primary" type="button" onclick="go(\'reports\')">+ Raport i ri</button></div></section>'+
- '</div>';
+  '<section class="evo-worker-report-shortcut"><div><h2>Raporti ditor</h2><p>Regjistro pozicionet dhe punën e realizuar gjatë ditës.</p></div><button type="button" class="primary" onclick="go(\'reports\')">+ Raport i ri</button></section>'+
+ '</section>';
 }
 
 async function render(){
