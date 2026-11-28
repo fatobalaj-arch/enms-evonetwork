@@ -532,7 +532,7 @@ function confirmInstallationReset(){
   const modal=document.createElement("div");
   modal.id="installationResetConfirm";
   modal.style.cssText="position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.72)";
-  modal.innerHTML='<section role="alertdialog" aria-modal="true" aria-labelledby="installationResetTitle" aria-describedby="installationResetText" style="width:min(460px,100%);background:var(--card,#171717);color:var(--text,#fff);border:1px solid rgba(239,68,68,.55);border-radius:16px;padding:24px;box-shadow:0 24px 80px rgba(0,0,0,.5)"><h2 id="installationResetTitle" style="margin:0 0 12px;font-size:20px">A jeni të sigurt që dëshironi t’i hiqni instalimet?</h2><p id="installationResetText" style="margin:0 0 16px;line-height:1.55">Reset-i fshin instalimet, statuset, materialet/shpenzimet, batch-et dhe historikun nga EVO. Shkarko dhe ruaj Excel-in final para reset-it. Ky veprim nuk mund të zhbëhet.</p><label style="display:flex;align-items:flex-start;gap:10px;margin:0 0 18px;line-height:1.45;font-size:13px"><input type="checkbox" id="installationResetAck" style="margin-top:3px;flex:0 0 auto"> E kam shkarkuar dhe ruajtur Excel-in final të instalimeve të përfunduara.</label><div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap"><button type="button" id="installationResetNo" style="min-width:96px">JO</button><button type="button" id="installationResetYes" class="primary" disabled style="min-width:96px;background:#dc2626;border-color:#dc2626;opacity:.55">PO</button></div></section>';
+  modal.innerHTML='<section role="alertdialog" aria-modal="true" aria-labelledby="installationResetTitle" aria-describedby="installationResetText" style="width:min(460px,100%);background:var(--card,#171717);color:var(--text,#fff);border:1px solid rgba(239,68,68,.55);border-radius:16px;padding:24px;box-shadow:0 24px 80px rgba(0,0,0,.5)"><h2 id="installationResetTitle" style="margin:0 0 12px;font-size:20px">A jeni të sigurt që dëshironi t’i hiqni instalimet?</h2><p id="installationResetText" style="margin:0 0 16px;line-height:1.55">Reset-i fshin instalimet, statuset, materialet/shpenzimet, batch-et dhe historikun nga EVO. Eksporto dhe ruaj të gjitha fletët e ciklit para reset-it. Ky veprim nuk mund të zhbëhet.</p><label style="display:flex;align-items:flex-start;gap:10px;margin:0 0 18px;line-height:1.45;font-size:13px"><input type="checkbox" id="installationResetAck" style="margin-top:3px;flex:0 0 auto"> E kam shkarkuar dhe ruajtur eksportin final të ciklit (instalimet dhe materialet).</label><div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap"><button type="button" id="installationResetNo" style="min-width:96px">JO</button><button type="button" id="installationResetYes" class="primary" disabled style="min-width:96px;background:#dc2626;border-color:#dc2626;opacity:.55">PO</button></div></section>';
   const finish=value=>{modal.remove();document.removeEventListener("keydown",onKey);resolve(value)};
   const onKey=event=>{if(event.key==="Escape")finish(false)};
   modal.addEventListener("click",event=>{if(event.target===modal)finish(false)});
@@ -555,7 +555,7 @@ async function exportCompletedInstallationsExcel(){
   if(!completed.length)throw new Error("Nuk ka instalime të përfunduara për eksport.");
   const XLSX=await installImportScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js","XLSX");
   const workers=data.workers||cache.installationWorkers||[],entries=data.entries||cache.installationEntries||[];
-  const completedIds=new Set(completed.map(x=>x.id));
+  const orderMap=new Map(allOrders.map(x=>[x.id,x]));
   const completedRows=completed.map(order=>{
    const worker=workers.find(x=>x.id===order.claimed_by);
    return {
@@ -577,12 +577,13 @@ async function exportCompletedInstallationsExcel(){
     "Komenti":order.comment||""
    };
   });
-  const materialRows=entries.filter(x=>completedIds.has(x.installation_id)).map(item=>{
-   const order=completed.find(x=>x.id===item.installation_id);
+  const materialRows=entries.filter(x=>orderMap.has(x.installation_id)).map(item=>{
+   const order=orderMap.get(item.installation_id);
    return {
     "ID EVO":order?.id||"",
     "Klienti":order?.customer_name||"",
     "Nr. porosisë":order?.external_order_no||"",
+    "Statusi instalimit":order?.status||"",
     "Lloji":item.entry_type||"",
     "Pozicioni / materiali":item.description||"",
     "Sasia":item.quantity??"",
@@ -595,6 +596,14 @@ async function exportCompletedInstallationsExcel(){
   const ws=XLSX.utils.json_to_sheet(completedRows);
   ws["!cols"]=[{wch:38},{wch:18},{wch:26},{wch:18},{wch:20},{wch:34},{wch:22},{wch:20},{wch:24},{wch:20},{wch:18},{wch:24},{wch:14},{wch:24},{wch:24},{wch:38}];
   XLSX.utils.book_append_sheet(wb,ws,"Instalime të kryera");
+  const statusNames={available:"E lirë",claimed:"E marrë",in_progress:"Në proces",not_possible:"S’bëhet instalimi"};
+  const archiveRows=allOrders.filter(order=>order.status!=="completed").map(order=>{
+   const worker=workers.find(x=>x.id===order.claimed_by);
+   return {"ID EVO":order.id,"Nr. porosisë":order.external_order_no||"","Klienti":order.customer_name||"","Telefoni":order.phone||"","Zona":order.area||"","Adresa":order.address||"","Shërbimi":order.service_type||"","Modemi":order.modem_code||"","OTT Username":order.ott_username||"","Kodi OTT":order.ott_code||"","LC":order.lc||"","Username":order.username||"","Statusi":statusNames[order.status]||order.status,"Përgjegjësi":worker?.full_name||order.claimed_by||"","Data":order.updated_at||order.claimed_at||order.created_at||"","Komenti":order.comment||""};
+  });
+  const ars=XLSX.utils.json_to_sheet(archiveRows);
+  ars["!cols"]=ws["!cols"];
+  XLSX.utils.book_append_sheet(wb,ars,"Të papërfunduara");
   const ms=XLSX.utils.json_to_sheet(materialRows);
   ms["!cols"]=[{wch:38},{wch:26},{wch:18},{wch:16},{wch:36},{wch:12},{wch:14},{wch:14},{wch:24}];
   XLSX.utils.book_append_sheet(wb,ms,"Materiale & shpenzime");
@@ -602,6 +611,10 @@ async function exportCompletedInstallationsExcel(){
    {Përmbledhje:"Eksport final i EVO",Vlera:""},
    {Përmbledhje:"Data e eksportit",Vlera:new Date().toISOString()},
    {Përmbledhje:"Instalime të përfunduara",Vlera:completed.length},
+   {Përmbledhje:"Të papërfunduara",Vlera:archiveRows.length},
+   {Përmbledhje:"Të lira",Vlera:allOrders.filter(x=>x.status==="available").length},
+   {Përmbledhje:"Në proces / të marra",Vlera:allOrders.filter(x=>["claimed","in_progress"].includes(x.status)).length},
+   {Përmbledhje:"S’bëhet",Vlera:allOrders.filter(x=>x.status==="not_possible").length},
    {Përmbledhje:"Rreshta materialesh/shpenzimesh",Vlera:materialRows.length},
    {Përmbledhje:"Shuma e materialeve/shpenzimeve (€)",Vlera:materialRows.reduce((sum,x)=>sum+Number(x["Shuma (€)"]||0),0)}
   ]);
@@ -618,7 +631,9 @@ async function resetInstallationCycle(){
  try{fresh=await installationApi({action:"list"});cache.installations=fresh.orders||[];cache.installationBatches=fresh.batches||[];cache.installationEntries=fresh.entries||[];cache.installationWorkers=fresh.workers||[]}
  catch(error){alert("Para reset-it nuk u verifikua lista aktuale: "+(error?.message||"Gabim"));return}
  const completed=(cache.installations||[]).filter(x=>x.status==="completed").length;
- if(completed<140){alert("Reset-i i ciklit lejohet pasi të jenë përfunduar 140 instalime. Aktualisht: "+completed+"/140. Shkarko Excel-in final para reset-it.");return}
+ if(completed<140){alert("Reset-i i ciklit lejohet pasi të jenë përfunduar 140 instalime. Aktualisht: "+completed+"/140. Eksporto dhe ruaj Excel-in final para reset-it.");return}
+ const activeWork=(cache.installations||[]).filter(x=>["claimed","in_progress"].includes(x.status)).length;
+ if(activeWork){alert("Reset-i ndalohet derisa të zgjidhen "+activeWork+" instalime të marra ose në proces.");return}
  const confirmed=await confirmInstallationReset();
  if(!confirmed)return;
  const button=$("resetInstallationsBtn");
