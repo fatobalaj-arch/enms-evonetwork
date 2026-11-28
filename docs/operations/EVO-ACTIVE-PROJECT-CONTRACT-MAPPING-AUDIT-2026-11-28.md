@@ -31,9 +31,13 @@
 | Testim gypi F70 | infrastructure | m | Strong candidate item 26.1 (pipe test up to Ø70mm, €0.26/m); confirm F70 means diameter up to 70mm. |
 | Testim i splitterave primar | Testim | piece | No exact contract line found; possible OTDR position 45.0 is priced per fiber (€0.63/fiber), not per splitter. Scope/unit confirmation required. |
 
+## GPON quantity-only check
+
+The GPON report path accepts active project positions without contract links and records quantities separately. Live approved GPON reports show KAPSE FLAT, FUNDORE, ADSS/FLET anchoring devices, and primary splitter testing with no unit price and approved value €0. These should remain quantity/material records unless the contract owner explicitly approves a separate billable line. Do not force every unlinked project position into the contract.
+
 ## Safe next action
 
-1. Do not automatically assign prices to these 16 rows.
+1. Do not automatically assign prices to these 16 rows; some are intentionally quantity-only materials in GPON reports.
 2. Confirm the five clear scope candidates (pipe test, FTB splitter, existing FDB intervention, box type, 72F patch panel) with the contract owner.
 3. Classify reinforcement/accessory rows as included material or separate billable positions; avoid duplicate payment where contract items 32.0/44.0 already include anchors, accessories or secondary-network work.
 4. Once decisions are confirmed, create a reviewed migration using the supported Supabase CLI workflow and update only the active project mappings. Keep archived projects and report snapshots unchanged.
