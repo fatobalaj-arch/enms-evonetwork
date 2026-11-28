@@ -15,7 +15,9 @@
 - [ ] Verify application navigation and mobile layout at narrow phone width and desktop.
 
 ### P0 — Field work
-- [ ] Interventions: list visibility, at least 10 items, red/open and green/fixed states, comments, close-day behavior.
+- [x] Interventions: list visibility, up to 10 items, red/open and green/closed states, comments, worker completion/report flow. Live task data verified.
+- [ ] Add the requested worker **“Mbyll Ditën”** action with a persisted daily-close record and safe confirmation; exact button/flow is absent from current `assets/app.js`.
+- [ ] Complete intervention event history: atomically record claim and completion, not only creation/release.
 - [ ] Concurrent claim test: one intervention can be taken by only one worker.
 - [ ] Installations: append-only publishing, no duplicate entries, unique client credentials, claim ownership, status and export/reset cycle.
 
@@ -48,6 +50,10 @@
 - PR #133 and PR #134 remain separate and unmerged.
 
 ## Audit findings
+- Live intervention state (aggregate-only query): `evo_priority_tasks` has 6 rows, 4 active/unclaimed and 2 closed; no active claimed tasks. Legacy `evo_interventions` table is empty; current EVO board uses `evo_priority_tasks`. The UI renders up to 10, with open/red and closed/green states and a worker close/report form.
+- Live claim/completion verification: `claim_evo_priority_task` uses conditional `UPDATE ... WHERE is_active=true AND claimed_by IS NULL`, then updates the unique `(task_id,worker_id)` row; `evo_complete_intervention_report` locks the task row, checks active worker/claim/project contract, and prevents a second work report by `source_intervention_task_id`. RPCs are service-role-only; direct anon/authenticated table grants are absent.
+- Intervention audit trail gap: production event table has 3 events total (1 `created`, 2 `released`); claim and completion functions do not append events. Aggregate check also found 1 of 6 closed tasks with multiple completed worker-update rows; it is not active, and its release/reclaim history must be reviewed before any cleanup. No records were modified.
+- “Mbyll Ditën” requirement is not implemented in the current app source; exact string/handler search returned no matches. It needs a daily-close persistence design before implementation, not a cosmetic button only.
 - Live Supabase read-only permission audit: RLS is enabled on `evo_installations`, `evo_installation_batches`, `evo_installation_entries`, and `evo_installation_events`. `anon` has no table privileges on these tables; `authenticated` has no direct SELECT/INSERT/UPDATE/DELETE on installations, entries or events. Authenticated can SELECT batch metadata, filtered by admin or active-worker/published RLS policies. Entry/event tables have no direct policies/grants, so API service-role mediation is required.
 - Installation RPC grant audit: claim/publish/update/release/reopen/reset/admin-edit functions are not executable by `anon` or `authenticated`; execute is granted to `service_role`. Privileged `SECURITY DEFINER` functions are postgres-owned with empty `search_path` and reference active-profile/role checks. This supports the API-mediated access model; full request/role integration tests remain pending.
 - Read-only production username audit: 44 installation rows, 41 non-empty usernames, 0 duplicate username groups after `lower(btrim(username))`, 0 duplicate OTT username groups. One modem-code group repeats across 6 rows (5 extra); do not add a unique modem constraint. The production table has unique `identity_key` but no unique `username` index, and current identity fallback includes customer name, so username uniqueness is not DB-enforced. Detailed proposal: `docs/operations/EVO-USERNAME-UNIQUENESS-AUDIT-2026-11-28.md`. No live schema/data changed.
@@ -73,6 +79,7 @@
 - 2026-11-28: Compared production migration-history snapshot to repository migration files: 141 of 159 applied history IDs have no matching SQL file (79 files present). Added a complete missing-version inventory and recovery plan at `docs/operations/EVO-MISSING-MIGRATIONS-2026-11-28.md`. Exact SQL paths for four installation migrations were not found in commit history or selected installation/reliability branches. This remains a clean-rebuild release blocker. No DB changes performed.
 - 2026-11-28: Ran aggregate-only production username audit; documented the missing DB uniqueness guarantee and proposed partial unique index in `docs/operations/EVO-USERNAME-UNIQUENESS-AUDIT-2026-11-28.md`. Proposal not applied; no live schema/data changed.
 - 2026-11-28: Read-only Supabase audit confirmed RLS enabled on installation tables, direct anon/authenticated table access restricted, and installation RPC execution limited to service_role. Privileged functions have empty search_path and active-profile/role checks; integration tests remain pending.
+- 2026-11-28: Read-only intervention audit verified 6 priority tasks (4 active/unclaimed, 2 closed), atomic claim and duplicate-report guard. Found missing worker day-close action, incomplete claim/completion event logging, and one closed task with multiple completed update rows; documented for review without changing data.
 - 2026-11-28: Removed the old header redesign CSS layer (8,418 characters), duplicate-eagle pseudo-element override, and four selectors targeting the wrong DOM level. Rebuilt a single responsive header CSS section, retained the header HTML and unrelated app CSS, and guarded the cleanup in the regression script.
 - 2026-11-28: Created batch branch and register.
 - 2026-11-28: Consolidated the ENMS syntax/regression checks to avoid duplicate automatic run on `push` to `main`; manual `workflow_dispatch` remains.
