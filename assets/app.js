@@ -615,13 +615,13 @@ function renderInstallationCards(){
  const statusLabel={available:"E lirë",claimed:"E marrë përsipër",in_progress:"Në proces",completed:"E kryer",not_possible:"S’bëhet instalimi"};
  // Format phone for display only; never write back to the installation record.
  const localCustomerPhone=raw=>{
-  const digits=String(raw||"").replace(/\\D/g,"");
+  const digits=String(raw||"").replace(/\D/g,"");
   if(!digits)return null;
   let local=digits;
   if((digits.startsWith("383")||digits.startsWith("377"))&&digits.length===11)local="0"+digits.slice(3);
   else if(digits.length===8&&digits.startsWith("4"))local="0"+digits;
   if(!/^0[34][0-9]{7}$/.test(local))return {display:String(raw).trim(),dial:String(raw).trim().replace(/[^0-9+]/g,"")};
-  const display=local.replace(/^(\\d{3})(\\d{3})(\\d{3})$/,"$1 $2 $3");
+  const display=local.replace(/^(\d{3})(\d{3})(\d{3})$/,"$1 $2 $3");
   const dial="+383"+local.slice(1);
   return {display,dial};
  };
