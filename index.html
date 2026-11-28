@@ -1481,4 +1481,21 @@ html[data-evo-theme="midnight"] #app>.side{background:linear-gradient(180deg,#04
  html body #app>.top:after{content:none!important;display:none!important;background-image:none!important}
 }
 </style>
+
+<style id="evo-mobile-spacing-audit-v1">
+/* Compact, consistent mobile spacing for both administrator and worker views. */
+@media(max-width:850px){
+ html body #app>.main>.content{padding:14px 10px calc(100px + env(safe-area-inset-bottom))!important}
+ html body #app>.main>.content .pagehead{gap:10px;margin-bottom:14px}
+ html body #app>.main>.content .pagehead h1{font-size:24px;line-height:1.2;margin-bottom:4px}
+ html body #app>.main>.content .card{padding:14px;margin-bottom:12px;border-radius:14px}
+ html body #app>.main>.content .row{gap:8px}
+ html body #app>.main>.content .tablewrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ html body #app>.main>.content input,html body #app>.main>.content select,html body #app>.main>.content textarea{max-width:100%;min-width:0}
+}
+@media(max-width:380px){
+ html body #app>.main>.content{padding-left:8px!important;padding-right:8px!important}
+ html body #app>.main>.content .card{padding:12px}
+}
+</style>
 </body></html>
