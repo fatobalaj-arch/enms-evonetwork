@@ -2,6 +2,8 @@
 
 ## Verified counts
 
+- The project note from earlier review distinguished 65 active positions and 2 inactive positions under an archived project; the decision was to preserve all 67 contract line items. The contract-item table itself has no active/inactive flag, so do not delete two items based only on that count.
+
 - Source workbook `Lot4_Punet_Ndertimore_Profesionale(1).xlsx`: 67 contract line items, 48 main position numbers. The active contract in Supabase has 67 items and 67 catalog mappings.
 - `lot4_ferizaj_catalog`: 67 construction/professional-work rows and 121 material rows. The 121 material rows are a separate category; the app's contract catalog filters to construction/professional work. Do not delete material history.
 - Current active project: 49 active project-position rows; 33 have `contract_item_id`; 16 do not.
