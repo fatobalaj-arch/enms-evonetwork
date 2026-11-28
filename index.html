@@ -1675,7 +1675,7 @@ html[data-evo-theme="midnight"] #app>.side{background:linear-gradient(180deg,#04
  </main>
  <nav id="evoMobileNav" aria-label="Navigimi kryesor"><button data-page="dashboard" class="active"><span>⌂</span><span>Paneli</span></button><button data-page="installations"><span>⌁</span><span>Instalimet</span></button><button data-page="priorities"><span>⚒</span><span>Intervenimet</span></button><button data-page="reports"><span>▤</span><span>Raportet</span></button><button data-page="projects"><span>▣</span><span>Projektet</span></button><button type="button" id="evoMoreNav"><span>▦</span><span>Më shumë</span></button></nav>
 </div>
-<script src="/assets/app.js?v=60"></script>
+<script src="/assets/app.js?v=61"></script>
 <style id="evo-header-redesign-v1">
 /* EVO mobile header redesign: compact two-line hierarchy, red diagonal accents, readable account name. */
 @media(max-width:850px){
@@ -1757,6 +1757,22 @@ html[data-evo-theme="midnight"] #app>.side{background:linear-gradient(180deg,#04
  html body #app>.main>header.top.evo-global-header #enablePushBtn.evo-notification-button,
  html body #app>.main>header.top.evo-global-header #evoProfileButton.evo-profile-button{width:28px!important;min-width:28px!important;max-width:28px!important;height:28px!important;min-height:28px!important;flex-basis:28px!important}
  html body #app>.main>header.top.evo-global-header #enablePushBtn.evo-notification-button{margin-right:31px!important}
+}
+</style>
+
+<style id="evo-login-cleanup-fix-v1">
+/* Keep the login screen separate from the authenticated application shell. */
+@media(max-width:850px){
+ html body:has(#auth:not(.hidden)) #app{display:none!important;visibility:hidden!important}
+ html body:has(#auth:not(.hidden)) #evoMobileNav{display:none!important;visibility:hidden!important}
+ html body:has(#auth:not(.hidden)) #evo-flag-watermark,
+ html body:has(#auth:not(.hidden)) #evo-eagle-watermark{display:none!important}
+}
+/* Never render a second oversized eagle over the compact mobile header. */
+@media(max-width:850px){
+ html body #app>.main>header.top.evo-global-header:before,
+ html body #app>.main>header.top.evo-global-header:after,
+ html body #app>.top:after{content:none!important;display:none!important;background-image:none!important}
 }
 </style>
 </body></html>
