@@ -18,7 +18,7 @@ create or replace function public.evo_reset_work_reports(p_period_label text)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, auth
+set search_path = ''
 as $$
 declare
   v_admin uuid := auth.uid();
