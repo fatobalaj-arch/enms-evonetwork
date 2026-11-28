@@ -1313,44 +1313,6 @@ html[data-evo-theme="midnight"] .premium-status.pending{color:#ffb1b8!important}
   margin-top:0!important;align-self:stretch!important;
  }
 }
-
-/* EVO: restore compact, readable installation cards and the original single-line mobile header */
-#app .evo-install-list-row{display:grid!important;grid-template-columns:27px minmax(0,1fr)!important;align-items:start!important;gap:8px!important;padding:10px 8px!important}
-#app .evo-install-row-number{grid-column:1!important;grid-row:1!important;align-self:start!important;min-width:24px;text-align:center}
-#app .evo-install-fields{grid-column:2!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;min-width:0!important}
-#app .evo-install-field{display:grid!important;grid-template-columns:86px minmax(0,1fr)!important;align-items:baseline!important;gap:7px!important;min-width:0!important;padding:5px 0!important;border-bottom:1px solid rgba(91,137,163,.18)!important}
-#app .evo-install-field>small{color:#91a7ba!important;font-size:11px!important;font-weight:800!important;white-space:nowrap!important}
-#app .evo-install-field>b{min-width:0!important;color:#f1f5f9!important;font-size:13px!important;font-weight:650!important;line-height:1.35!important;overflow-wrap:anywhere!important;word-break:break-word!important}
-#app .evo-install-row-actions{grid-column:2!important;justify-content:flex-start!important;align-items:center!important;gap:7px!important;padding-top:8px!important;min-width:0!important}
-#app .evo-install-row-meta{grid-column:2!important;display:flex!important;flex-wrap:wrap!important;gap:8px!important;min-width:0!important;padding-top:7px!important}
-@media(max-width:480px){
- #app>.top.evo-global-header{padding:0 8px!important}
- .evo-header-main{grid-template-columns:32px minmax(0,1fr) auto!important;min-height:58px!important;gap:4px!important}
- .evo-header-breadcrumb{display:none!important}
- .evo-header-left .mobilemenu{display:grid!important;place-items:center!important;width:30px!important;height:30px!important;font-size:16px!important;border-radius:9px!important}
- .evo-header-branding{justify-content:flex-start!important;gap:4px!important;padding:0!important;min-width:0!important}
- .evo-header-eagle{width:26px!important;height:30px!important;flex:0 0 26px!important}
- .evo-header-brand-copy{gap:2px!important;min-width:0!important}
- .evo-header-brand-copy>b{font-size:clamp(14px,3.8vw,16px)!important;letter-spacing:-.045em!important}
- .evo-header-brand-copy>small{font-size:9px!important;line-height:1.1!important}
- .evo-header-actions{gap:4px!important;min-width:0!important}
- #app #rolepill.evo-header-greeting{display:inline-flex!important;max-width:clamp(76px,23vw,90px)!important;min-width:0!important;min-height:29px!important;padding:4px 5px!important;gap:3px!important;font-size:9px!important;line-height:1.1!important;border-radius:9px!important}
- #app #enablePushBtn.evo-notification-button{display:inline-flex!important;width:29px!important;height:29px!important;flex:0 0 29px!important;border-radius:9px!important;font-size:0!important}
- #app #evoProfileButton.evo-profile-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:29px!important;height:29px!important;flex:0 0 29px!important;padding:0!important;border-radius:50%!important}
- #app #evoProfileButton.evo-profile-button svg{width:17px!important;height:17px!important}
-}
-@media(max-width:360px){
- .evo-header-main{grid-template-columns:30px minmax(0,1fr) auto!important;gap:3px!important}
- .evo-header-eagle{width:23px!important;height:27px!important;flex-basis:23px!important}
- .evo-header-brand-copy>b{font-size:14px!important}
- .evo-header-brand-copy>small{font-size:8px!important}
- #app #rolepill.evo-header-greeting{max-width:76px!important;font-size:8px!important}
- #app #enablePushBtn.evo-notification-button,#app #evoProfileButton.evo-profile-button{width:27px!important;height:27px!important;flex-basis:27px!important}
-}
-
-/* Keep the Albanian eagle locally available and visible behind the compact brand */
-.evo-header-eagle{background-image:url("/evo-eagle.svg")!important}
-.evo-header-main:after{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:50%;width:min(180px,42vw);transform:translateX(-50%);background:url("/evo-eagle.svg") center/contain no-repeat;opacity:.12;pointer-events:none}
 </style><style id="evo-full-workspace-design">
 
 :root{--evo-red:#f21b36;--evo-green:#08a95b;--evo-blue:#079ce5;--evo-border:rgba(82,145,181,.34)}
@@ -1381,7 +1343,7 @@ body::after{opacity:.09!important;background-position:center 48%!important;backg
 .evo-header-main:before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 0%,rgba(197,0,27,.42),transparent 52%),repeating-linear-gradient(164deg,transparent 0 30px,rgba(225,12,39,.12) 33px,transparent 40px)}
 .evo-header-left{display:flex;align-items:center;min-width:0}.evo-header-left .mobilemenu{display:none;width:43px;height:43px;padding:0;border:1px solid rgba(88,133,165,.4);border-radius:12px;background:#081321;color:#fff;font-size:21px}
 .evo-header-branding{display:flex;align-items:center;justify-content:center;gap:14px;min-width:0;padding:4px 12px}
-.evo-header-eagle{display:block;width:70px;height:60px;flex:0 0 70px;background:url("/evo-eagle.svg") center/contain no-repeat;filter:brightness(0) invert(1)}
+.evo-header-eagle{display:block;width:70px;height:60px;flex:0 0 70px;background:url("https://upload.wikimedia.org/wikipedia/commons/b/b7/Albanian_Eagle.svg") center/contain no-repeat;filter:brightness(0) invert(1)}
 .evo-header-brand-copy{display:flex;flex-direction:column;gap:4px;min-width:0}.evo-header-brand-copy>b{font-size:clamp(22px,2.4vw,35px);font-weight:950;letter-spacing:-.045em;line-height:1;color:#fff;white-space:nowrap}.evo-header-brand-copy>b strong{color:#ff273f}
 .evo-header-brand-copy>small{font-family:"Segoe Script","Brush Script MT",cursive;font-size:clamp(14px,1.3vw,18px);font-style:italic;color:#f5f5f7;white-space:nowrap}.evo-header-brand-copy>small em{color:#ff3148;font-weight:750}
 .evo-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
@@ -1713,4 +1675,4 @@ html[data-evo-theme="midnight"] #app>.side{background:linear-gradient(180deg,#04
  </main>
  <nav id="evoMobileNav" aria-label="Navigimi kryesor"><button data-page="dashboard" class="active"><span>⌂</span><span>Paneli</span></button><button data-page="installations"><span>⌁</span><span>Instalimet</span></button><button data-page="priorities"><span>⚒</span><span>Intervenimet</span></button><button data-page="reports"><span>▤</span><span>Raportet</span></button><button data-page="projects"><span>▣</span><span>Projektet</span></button><button type="button" id="evoMoreNav"><span>▦</span><span>Më shumë</span></button></nav>
 </div>
-<script src="/assets/app.js?v=55"></script></body></html>
+<script src="/assets/app.js?v=54"></script></body></html>
