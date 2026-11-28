@@ -11,7 +11,7 @@
 ### P0 — Stability / access / mobile
 - [ ] Reproduce and fix initialization failures / blank screen; test normal, slow and failed CDN loading.
 - [ ] Verify admin and worker login; prevent native form reload and session loss.
-- [x] Remove the five scattered style tags and rebuild the header as one authoritative CSS section inside the single consolidated style block. Old header selectors and redundant mobile offsets were removed; visual regression remains pending.
+- [x] Remove the five scattered style tags and rebuild the header as one authoritative CSS section inside the single consolidated style block. Removed the 8.4 KB legacy header redesign layer, obsolete duplicate-eagle override, and four selectors targeting the wrong DOM level. Added a regression guard; visual regression remains pending.
 - [ ] Verify application navigation and mobile layout at narrow phone width and desktop.
 
 ### P0 — Field work
@@ -49,7 +49,7 @@
 ## Audit findings
 - Validation status for PR #135 head `737e2b4031b3a9b5bf0ca6425064ff3d51c7deec`: both GitHub Actions workflows ended `failure` and returned no step summaries; Vercel reports `build-rate-limit`. Therefore no CI or deployment validation is considered passed.
 - Financial/privacy code review: authenticated workers receive column-level SELECT on report quantities/descriptions only; price and contract-link columns are withheld. Admin finance reads use a checked admin RPC/view, and approval guard rejects missing/non-unique contract mappings or mismatched contract prices/units. Live admin/worker RLS tests remain pending.
-- Added a regression guard in `scripts/check-regressions.cjs` that requires exactly one `<style>` tag in `index.html`, preventing the five-block header/workspace cascade from reappearing.
+- Added regression guards in `scripts/check-regressions.cjs` requiring exactly one opening/closing `<style>` tag, one rebuilt header section, and no legacy header selectors or wrong-level selectors targeting `#app>.top.evo-global-header`.
 - PWA code review: Service Worker uses a versioned shell cache, removes older `evo-shell-*` caches on activation, fetches same-origin assets network-first with cache fallback, and bypasses `/api/`. Offline navigation falls back to the cached shell or a clear reconnect screen. Installed Android update behavior still requires device testing.
 - Backup workflow code review: monthly schedule is `00:15 UTC` on day 1; it exports PostgreSQL roles/schema/data, Auth user metadata, Storage buckets/objects, checksums, and a 90-day artifact, then emails the archive or Actions artifact link. Auth password hashes are not included. No backup run or restore test has been confirmed in this audit.
 - Schema baseline workflow is a read-only production schema snapshot and local clean-schema/security check; it does not include application data and is not a substitute for the missing migration history.
@@ -57,17 +57,17 @@
 - Intervention code review: dashboard shows up to 10 tasks; register separates waiting/in-progress/completed and retains comments/history. Claim calls a service-role-only RPC whose conditional `UPDATE ... claimed_by IS NULL` is atomic; API verifies JWT, active profile and worker role. Completion uses the atomic `evo_complete_intervention_report` RPC. Concurrent browser/database tests remain pending.
 - Installation code review: batch additions deduplicate within a payload and use `upsert(... onConflict: identity_key, ignoreDuplicates: true)`; publish RPC locks the batch and only stamps rows with `published_at IS NULL`, so republishing does not replace prior rows. Runtime/import/export/reset tests remain pending.
 - **Release blocker — migration history mismatch:** compared production `migration-history.csv` with `supabase/migrations`: 159 applied history entries vs 79 checked-in migration files; 141 history version IDs have no matching migration file. This includes installation deduplication/identity-key/modem/extra-field migrations. The production schema snapshot has `identity_key` (NOT NULL + unique index), `modem_code`, `lc`, and `username`, while the base installation migration does not create all of them. The migration chain is incomplete for a clean rebuild. Do not replay it on a fresh database or deploy migration changes until the missing SQL is recovered/reconstructed and reconciled against the production schema and history. No database was changed.
-- `index.html` now contains one consolidated CSS style block. The original five blocks were concatenated in their original order without intentionally removing declarations. Exactly one opening and closing style tag is verified by repository readback and guarded by `scripts/check-regressions.cjs`; visual regression at phone/desktop widths is still pending.
+- `index.html` now contains one CSS style tag. The original app/workspace/login CSS is retained; the legacy header-specific 8.4 KB block and obsolete duplicate-eagle/wrong-DOM overrides were removed. A single responsive header section was rebuilt for desktop, phones and <=390px. CSS braces/strings/comments are balanced by source scan; browser visual regression is still pending.
 - `evo-icon.svg` was confirmed unreferenced in `index.html` and `manifest.json`; it was removed from this batch. `manifest.json` points to `/evo-icon-v2.svg`.
 
 ## Change log
 - 2026-11-28: Rechecked PR #135 after CSS consolidation and style guard; confirmed exactly one opening and closing style tag. GitHub Actions jobs failed without step summaries and Vercel is build-rate-limited; no test/deploy pass claimed.
-- 2026-11-28: Added a regression assertion that `index.html` contains exactly one consolidated CSS style block.
+- 2026-11-28: Added regression assertions for a single CSS style tag, one authoritative header section, and no legacy header selector layers.
 - 2026-11-28: Reviewed report-item column grants, checked admin finance RPC, and contract-mapping approval guard; live role/RLS tests remain pending.
 - 2026-11-28: Reviewed Service Worker cache/update strategy, monthly backup workflow scope, and schema snapshot workflow. No backup/restore or installed-device test was run; backup workflow and production data remain untouched.
 - 2026-11-28: Code-reviewed startup/authentication, intervention ownership/completion and installation append/deduplication paths; browser/database concurrency validation remains pending.
 - 2026-11-28: Compared production migration-history snapshot to repository migration files: 141 of 159 applied history IDs have no matching SQL file (79 files present). Added a complete missing-version inventory at `docs/operations/EVO-MISSING-MIGRATIONS-2026-11-28.md`. Installation identity/dedup/modem/extra-field gaps are included; this remains a clean-rebuild release blocker. No DB changes performed.
-- 2026-11-28: Removed old header CSS layers and rebuilt the header rules as one clean responsive section. Preserved unrelated application CSS and HTML; removed stale block markers and duplicate mobile header offset.
+- 2026-11-28: Removed the old header redesign CSS layer (8,418 characters), duplicate-eagle pseudo-element override, and four selectors targeting the wrong DOM level. Rebuilt a single responsive header CSS section, retained the header HTML and unrelated app CSS, and guarded the cleanup in the regression script.
 - 2026-11-28: Created batch branch and register.
 - 2026-11-28: Consolidated the ENMS syntax/regression checks to avoid duplicate automatic run on `push` to `main`; manual `workflow_dispatch` remains.
 - 2026-11-28: EVO quality gate now runs the full syntax/JSON/local-reference check, regression guards and whitespace check in one workflow. Monthly backup workflow is untouched.
