@@ -57,6 +57,9 @@ module.exports=async function handler(req,res){
    const {count:completedCount,error:countError}=await db.from("evo_installations").select("id",{count:"exact",head:true}).eq("status","completed");
    if(countError)throw countError;
    if((completedCount||0)<140)return send(res,409,{error:"Reset-i lejohet vetëm pas 140 instalimeve të përfunduara. Aktualisht: "+(completedCount||0)+"/140."});
+   const {count:activeWork,error:activeError}=await db.from("evo_installations").select("id",{count:"exact",head:true}).in("status",["claimed","in_progress"]);
+   if(activeError)throw activeError;
+   if((activeWork||0)>0)return send(res,409,{error:"Reset-i ndalohet derisa të zgjidhen "+(activeWork||0)+" instalime të marra ose në proces."});
    const {data,error}=await db.rpc("evo_reset_installations_cycle",{p_admin_id:uid,p_confirmation:confirmation});
    if(error)throw error;
    return send(res,200,{reset:true,details:data||{}});
