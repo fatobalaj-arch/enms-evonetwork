@@ -20,7 +20,7 @@
 - [ ] Complete intervention event history: atomically record claim and completion, not only creation/release.
 - [ ] Concurrent claim test: one intervention can be taken by only one worker.
 - [x] Stage final installation Excel export and reset prechecks: completed sheet, uncompleted archive, materials/expenses and summary; UI/API require 140 completed, no claimed/in-progress rows and export acknowledgement.
-- [ ] Make reset checks atomic inside the destructive RPC with exclusive locks; current API prechecks have a race window. Design: `docs/operations/EVO-INSTALLATION-RESET-ATOMICITY-2026-11-28.md`.
+- [x] Stage atomic reset RPC migration with fixed-order exclusive locks, 140-completed threshold, no active-work check, and export acknowledgement; API now passes the acknowledgement to the new RPC signature. Not applied to production; disposable-DB/concurrency tests remain required. Design: `docs/operations/EVO-INSTALLATION-RESET-ATOMICITY-2026-11-28.md`.
 - [ ] Verify installations end-to-end: append-only publishing, no duplicate entries, unique client credentials, claim ownership, statuses, Excel download on Android/desktop and reset in a disposable database.
 
 ### P1 — Financial integrity / permissions
@@ -106,3 +106,5 @@
 - 2026-11-28: EVO quality gate now runs the full syntax/JSON/local-reference check, regression guards and whitespace check in one workflow. Monthly backup workflow is untouched.
 - 2026-11-28: Removed the unreferenced duplicate `evo-icon.svg`; kept the active v2 icon.
 - Validation pending: GitHub Actions checks and Vercel deployment are blocked by current account limits. No production merge/deploy performed.
+
+- 2026-11-28: Staged `20261128180000_evo_installation_reset_atomic_safety.sql`; reset API now passes `p_export_ack=true`. The RPC itself rechecks the 140-completed threshold and active-work count under fixed-order exclusive locks, and the old two-argument function is dropped to prevent bypass. Source review only; no production migration or reset performed, disposable-DB/concurrency tests pending.
