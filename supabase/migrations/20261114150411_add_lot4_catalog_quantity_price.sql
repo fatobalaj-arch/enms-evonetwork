@@ -1,0 +1,1 @@
+alter table public.lot4_ferizaj_catalog add column if not exists quantity numeric; alter table public.lot4_ferizaj_catalog add column if not exists price_with_vat numeric; alter table public.lot4_ferizaj_catalog add column if not exists sort_order integer;

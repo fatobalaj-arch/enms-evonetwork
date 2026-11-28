@@ -1,0 +1,1 @@
+alter table public.lot4_ferizaj_catalog drop constraint if exists lot4_ferizaj_catalog_code_key; alter table public.lot4_ferizaj_catalog add constraint lot4_ferizaj_catalog_category_code_unique unique (category, code);
