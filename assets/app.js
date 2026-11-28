@@ -1859,12 +1859,6 @@ function directorPremiumSummaryHtml(){
  '</section>';
 }
 
-function workerWelcomeHtml(){
- const fullName=String(profile?.full_name||"").trim();
- const firstName=fullName.split(/\s+/)[0]||"Punëtor";
- return '<section class="evo-worker-welcome" aria-label="Përshëndetja personale"><span class="evo-worker-welcome-label">PANELI PERSONAL</span><h2>Mirë se erdhe, '+esc(firstName)+'!</h2><p>Ky është paneli yt personal EVO.</p></section>';
-}
-
 function workerPremiumDashboardHtml(){
  const fullName=String(profile?.full_name||"").trim();
  const firstName=fullName.split(/\s+/)[0]||"Punëtor";
