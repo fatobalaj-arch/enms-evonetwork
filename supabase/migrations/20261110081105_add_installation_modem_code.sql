@@ -1,0 +1,1 @@
+alter table public.evo_installations add column if not exists modem_code text;
