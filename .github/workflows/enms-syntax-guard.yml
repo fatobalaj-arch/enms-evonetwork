@@ -3,8 +3,7 @@ name: ENMS quality gates
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,6 +12,7 @@ jobs:
   quality:
     name: JavaScript syntax and EVO regression guards
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
