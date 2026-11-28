@@ -109,3 +109,8 @@ The exact originals of 26 superseded/redundant pending migration files and one G
 - The four approved accessory names remain quantity/evidence only: `FUNDORE`, `KAPSE FLAT`, `PAJISJE ANKORUESE ADSS`, and `PAJISJE ANKORUESE PËR FLET`. Their per-piece unit and approved prices remain NULL.
 - Added regression assertions for dynamic contract lookup and no hard-coded UUID. These assertions have not yet passed a successful CI run; GitHub Actions currently fails before step summaries/logs are exposed.
 - Pending release migration count is now 6. No Supabase migration or Production deployment was performed.
+
+
+## Regression path correction — 2026-11-28
+
+The installation-catalog deactivation SQL was intentionally archived as superseded pending work. The regression guard now reads the exact preserved archive path rather than expecting the file in the active migration directory. The archived SQL was verified to exist. This corrects the test's missing-file reference without reactivating a superseded migration.
