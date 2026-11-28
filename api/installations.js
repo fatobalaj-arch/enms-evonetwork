@@ -60,7 +60,7 @@ module.exports=async function handler(req,res){
    const {count:activeWork,error:activeError}=await db.from("evo_installations").select("id",{count:"exact",head:true}).in("status",["claimed","in_progress"]);
    if(activeError)throw activeError;
    if((activeWork||0)>0)return send(res,409,{error:"Reset-i ndalohet derisa të zgjidhen "+(activeWork||0)+" instalime të marra ose në proces."});
-   const {data,error}=await db.rpc("evo_reset_installations_cycle",{p_admin_id:uid,p_confirmation:confirmation});
+   const {data,error}=await db.rpc("evo_reset_installations_cycle",{p_admin_id:uid,p_confirmation:confirmation,p_export_ack:true});
    if(error)throw error;
    return send(res,200,{reset:true,details:data||{}});
   }
