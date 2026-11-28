@@ -8,7 +8,7 @@ const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
 const indexHtml = read("index.html");
-const reportItemPricePrivacy = read("supabase/migrations/20261128190000_revoke_work_report_item_price_reads.sql");
+const reportItemPricePrivacy = read("supabase/migrations/20261128175949_revoke_work_report_item_price_reads_20261128.sql");
 const installationCatalogCleanup = read("supabase/migrations/20261128191000_deactivate_separate_installation_catalog_entries.sql");
 assert.match(installationCatalogCleanup, /set is_active = false[\s\S]*?code in \('7', 'LOT4-43'\)/i,
   "standalone installation components must remain hidden from the worker work-report catalog");
@@ -33,6 +33,14 @@ assert.match(indexHtml, /EVO HEADER — one clean source of truth/,
   "EVO must retain one rebuilt responsive header section");
 assert.doesNotMatch(indexHtml, /header\.top\.evo-global-header|#app>\.top\.evo-global-header|evo-header-redesign-v1|evo-login-cleanup-fix-v1|Consolidated style block [1-5]/,
   "EVO must not reintroduce the legacy layered header CSS");
+const priorityClaimBootstrap = read("supabase/migrations/20261111000100_evo_priority_task_exclusive_claim.sql");
+assert.ok(priorityClaimBootstrap.includes("create table if not exists public.evo_priority_tasks"),
+  "priority-task claim migration must bootstrap its base table before ALTER on clean replay");
+assert.ok(priorityClaimBootstrap.includes("create table if not exists public.evo_priority_task_updates"),
+  "priority-task claim migration must bootstrap worker assignment rows before claim RPC creation");
+assert.ok(priorityClaimBootstrap.includes("set search_path=\x27\x27"),
+  "priority-task claim RPC must remain hardened even when the later applied hardening migration is skipped on upgrade");
+
 const app = read("assets/app.js");
 const installationApi = read("api/installations.js");
 const gponApi = read("api/gpon/reports.js");
