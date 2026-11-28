@@ -45,7 +45,7 @@ The application code already selects safe worker columns and uses the admin view
 
 ## Exact duplicate pending migrations archived
 
-A content-SHA comparison against applied migration files found these 17 pending-version files with SQL byte-for-byte identical to an already-applied migration. They were moved out of the active migration directory and preserved as `archived-duplicate-pending-*` snapshots:
+A content-SHA comparison against applied migration files found these 21 pending-version files with SQL byte-for-byte identical to an already-applied migration. They were moved out of the active migration directory and preserved as `archived-duplicate-pending-*` snapshots:
 
 - `20261109220000_evo_installations.sql` — identical to applied `20261109211824_evo_installations.sql`
 - `20261110190000_atomic_installation_history_and_publish.sql` — identical to applied `20261110223125_atomic_installation_history_and_publish.sql`
@@ -69,4 +69,4 @@ A content-SHA comparison against applied migration files found these 17 pending-
 - `20261122210000_evo_finance_fk_indexes.sql` — identical to applied `20261122191616_evo_finance_fk_indexes.sql`
 - `202611250001_evo_realtime_live_updates.sql` — identical to applied `20261125175016_evo_realtime_live_updates.sql`
 
-After archiving these exact duplicates, 36 distinct pending migration files remain for review. No SQL was executed by this archive operation.
+After archiving these exact duplicates, 32 distinct pending migration files remain for review. No SQL was executed by this archive operation.
