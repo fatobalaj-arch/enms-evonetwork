@@ -624,7 +624,7 @@ async function resetInstallationCycle(){
  const button=$("resetInstallationsBtn");
  if(button){button.disabled=true;button.textContent="Duke fshirë ciklin…"}
  try{
-  const result=await installationApi({action:"reset_cycle",confirmation:"RESET INSTALIMET TELEKOM"});
+  const result=await installationApi({action:"reset_cycle",confirmation:"RESET INSTALIMET TELEKOM",export_ack:true});
   await refresh();go("installations");
   const d=result.details||{};
   alert("Cikli i Instalimeve Telekom u pastrua plotësisht nga EVO.\n\nInstalime të fshira: "+(d.deleted_installations??"—")+"\nLista të fshira: "+(d.deleted_batches??"—")+"\nHistorik i fshirë: "+(d.deleted_events??"—")+"\nMateriale/shpenzime të fshira: "+(d.deleted_entries??"—")+"\n\nTani mund të ngarkosh listën e re.");
