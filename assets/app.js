@@ -54,10 +54,26 @@ const bootEvoApp=()=>{
   console.error("[ENMS startup failure]",error||"Supabase library unavailable");
  };
  const loadSupabaseLibrary=()=>{
-  if(supabaseSource>=supabaseSources.length){showLibraryError();return;}
+  if(supabaseSource>=3){showLibraryError();return;}
   clearLibraryTimer();
   loader.onload=null;loader.onerror=null;
-  loader.src=supabaseSources[supabaseSource++];
+  const sourceIndex=supabaseSource++;
+  // Last fallback is an ESM bundle from an independent CDN. The two classic
+  // script CDNs can be blocked on some mobile networks/webviews; this keeps
+  // startup from depending on only those two hosts.
+  if(sourceIndex===2){
+   libraryTimer=setTimeout(()=>loadSupabaseLibrary(),loadTimeoutMs);
+   import("https://esm.sh/@supabase/supabase-js@2.119.0?bundle")
+    .then(module=>{
+     if(sourceIndex!==supabaseSource-1)return;
+     clearLibraryTimer();
+     window.supabase=module;
+     try{startEnms();}catch(error){showLibraryError(error);}
+    })
+    .catch(()=>{clearLibraryTimer();loadSupabaseLibrary();});
+   return;
+  }
+  loader.src=supabaseSources[sourceIndex];
   loader.onerror=()=>{clearLibraryTimer();loadSupabaseLibrary();};
   loader.onload=()=>{
    clearLibraryTimer();
