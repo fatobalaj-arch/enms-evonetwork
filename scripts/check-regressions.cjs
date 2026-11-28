@@ -14,7 +14,7 @@ assert.equal((indexHtml.match(/<\/style\s*>/gi) || []).length, 1,
   "EVO index.html must close its single consolidated style block");
 assert.match(indexHtml, /EVO HEADER — one clean source of truth/,
   "EVO must retain one rebuilt responsive header section");
-assert.doesNotMatch(indexHtml, /header\.top\.evo-global-header|evo-header-redesign-v1|evo-login-cleanup-fix-v1|Consolidated style block [1-5]/,
+assert.doesNotMatch(indexHtml, /header\.top\.evo-global-header|#app>\.top\.evo-global-header|evo-header-redesign-v1|evo-login-cleanup-fix-v1|Consolidated style block [1-5]/,
   "EVO must not reintroduce the legacy layered header CSS");
 const app = read("assets/app.js");
 const migration = read("supabase/migrations/20261120121504_intervention_archive_and_fdb_piece_tariff.sql");
