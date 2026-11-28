@@ -12,6 +12,8 @@ window.evoLoginNow=()=>{
  form.requestSubmit();
 };
 const bootEvoApp=()=>{
+  if(window.__evoBootStarted)return;
+  window.__evoBootStarted=true;
  // Register the service worker for offline support and push notifications.
  // Version checks are not polled by the app; updates are picked up on a normal
  // user-initiated app load, without background refresh timers.
@@ -35,11 +37,9 @@ const bootEvoApp=()=>{
   }
  };
  document.addEventListener("submit",loginFormGuard,true);
- const loader=document.createElement("script");
- loader.async=true;
- let supabaseSource=0, libraryTimer=null;
+ let supabaseSource=0, libraryTimer=null, libraryAttempt=0, appStarted=false;
  const clearLibraryTimer=()=>{if(libraryTimer){clearTimeout(libraryTimer);libraryTimer=null;}};
- const loadTimeoutMs=9000;
+ const loadTimeoutMs=6500;
  // Pinned Supabase SDK with an independent CDN fallback for mobile/office networks.
  // Both URLs serve the same official package version; no auth or app data is changed.
  const supabaseSources=[
@@ -56,22 +56,35 @@ const bootEvoApp=()=>{
  const loadSupabaseLibrary=()=>{
   if(supabaseSource>=supabaseSources.length){showLibraryError();return;}
   clearLibraryTimer();
-  loader.onload=null;loader.onerror=null;
+  const attempt=++libraryAttempt;
+  const loader=document.createElement("script");
+  loader.async=true;
   loader.src=supabaseSources[supabaseSource++];
-  loader.onerror=()=>{clearLibraryTimer();loadSupabaseLibrary();};
   loader.onload=()=>{
+   if(attempt!==libraryAttempt||appStarted)return;
    clearLibraryTimer();
-   if(!window.supabase){loadSupabaseLibrary();return;}
+   if(!window.supabase){loader.remove();loadSupabaseLibrary();return;}
+   appStarted=true;
    try{startEnms();}catch(error){showLibraryError(error);}
   };
+  loader.onerror=()=>{
+   if(attempt!==libraryAttempt)return;
+   clearLibraryTimer();
+   loader.remove();
+   loadSupabaseLibrary();
+  };
   libraryTimer=setTimeout(()=>{
-   // Keep the script element attached. Removing it here made the fallback
-   // CDN request run on a detached element and prevented the library loading.
+   if(attempt!==libraryAttempt)return;
+   clearLibraryTimer();
    loader.onload=null;loader.onerror=null;
+   loader.remove();
    loadSupabaseLibrary();
   },loadTimeoutMs);
+  document.head.appendChild(loader);
  };
- const startEnms=()=>{
+const startEnms=()=>{
+  if(window.__evoAppInitStarted)return;
+  window.__evoAppInitStarted=true;
  if(!window.supabase){const box=document.getElementById("authmsg");if(box)box.innerHTML="<div class=\"notice error\">Shërbimi i hyrjes nuk u ngarkua. Kontrollo lidhjen dhe provo përsëri.</div>";return;}
 const SUPABASE_URL="https://nuuwdhqifawprtdcghkz.supabase.co";
 const SUPABASE_KEY="sb_publishable_-pYlC7eWmxmMNS1EBWa5DQ_2lWqHt8O";
@@ -2968,7 +2981,7 @@ async function syncWorkerPush(){
  try{
   const keyResponse=await fetch("/api/push/subscribe",{cache:"no-store"});const keyData=await keyResponse.json();
   if(!keyResponse.ok||!keyData.publicKey)return;
-  await navigator.serviceWorker.register("/public-sw.js",{scope:"/"});const ready=await navigator.serviceWorker.ready;
+  const ready=await navigator.serviceWorker.ready;
   const decode=value=>{const padding="=".repeat((4-value.length%4)%4);const raw=atob((value+padding).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(raw,ch=>ch.charCodeAt(0))};
   let subscription=await ready.pushManager.getSubscription();
   if(!subscription)subscription=await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decode(keyData.publicKey)});
@@ -2987,7 +3000,7 @@ async function enablePushNotifications(){
   if(permission!=="granted")throw new Error("Lejo njoftimet për ENMS në cilësimet e telefonit.");
   const keyResponse=await fetch("/api/push/subscribe",{cache:"no-store"});const keyData=await keyResponse.json();
   if(!keyResponse.ok||!keyData.publicKey)throw new Error(keyData.error||"Çelësi publik i njoftimeve nuk është konfiguruar.");
-  await navigator.serviceWorker.register("/public-sw.js",{scope:"/"});const ready=await navigator.serviceWorker.ready;
+  const ready=await navigator.serviceWorker.ready;
   const decode=value=>{const padding="=".repeat((4-value.length%4)%4);const raw=atob((value+padding).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(raw,c=>c.charCodeAt(0))};
   let subscription=await ready.pushManager.getSubscription();
   if(!subscription)subscription=await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decode(keyData.publicKey)});
@@ -3137,8 +3150,7 @@ async function start(s){
   }else if(auth&&app&&app.classList.contains("hidden")&&!window.supabase&&box&&!box.textContent.trim()){
    box.innerHTML="<div class=\"notice error\">Biblioteka e hyrjes ende nuk u ngarkua. Kontrollo lidhjen dhe rifresko faqen.</div>";
   }
- },7000);
- document.head.appendChild(loader);
+ },16000);
  loadSupabaseLibrary();
 };
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bootEvoApp,{once:true});else bootEvoApp();
