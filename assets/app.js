@@ -532,7 +532,7 @@ function confirmInstallationReset(){
   const modal=document.createElement("div");
   modal.id="installationResetConfirm";
   modal.style.cssText="position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.72)";
-  modal.innerHTML='<section role="alertdialog" aria-modal="true" aria-labelledby="installationResetTitle" aria-describedby="installationResetText" style="width:min(460px,100%);background:var(--card,#171717);color:var(--text,#fff);border:1px solid rgba(239,68,68,.55);border-radius:16px;padding:24px;box-shadow:0 24px 80px rgba(0,0,0,.5)"><h2 id="installationResetTitle" style="margin:0 0 12px;font-size:20px">A jeni të sigurt që dëshironi t’i hiqni instalimet?</h2><p id="installationResetText" style="margin:0 0 22px;line-height:1.55">Ky veprim do t’i fshijë përgjithmonë instalimet e ciklit aktual nga EVO, bashkë me statuset, materialet/shpenzimet dhe historikun. Sigurohuni që raportin A4 e keni ruajtur në PC. Ky veprim nuk mund të zhbëhet.</p><div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap"><button type="button" id="installationResetNo" style="min-width:96px">JO</button><button type="button" id="installationResetYes" class="primary" style="min-width:96px;background:#dc2626;border-color:#dc2626">PO</button></div></section>';
+  modal.innerHTML='<section role="alertdialog" aria-modal="true" aria-labelledby="installationResetTitle" aria-describedby="installationResetText" style="width:min(460px,100%);background:var(--card,#171717);color:var(--text,#fff);border:1px solid rgba(239,68,68,.55);border-radius:16px;padding:24px;box-shadow:0 24px 80px rgba(0,0,0,.5)"><h2 id="installationResetTitle" style="margin:0 0 12px;font-size:20px">A jeni të sigurt që dëshironi t’i hiqni instalimet?</h2><p id="installationResetText" style="margin:0 0 16px;line-height:1.55">Reset-i fshin instalimet, statuset, materialet/shpenzimet, batch-et dhe historikun nga EVO. Eksporto dhe ruaj të gjitha fletët e ciklit para reset-it. Ky veprim nuk mund të zhbëhet.</p><label style="display:flex;align-items:flex-start;gap:10px;margin:0 0 18px;line-height:1.45;font-size:13px"><input type="checkbox" id="installationResetAck" style="margin-top:3px;flex:0 0 auto"> E kam shkarkuar dhe ruajtur eksportin final të ciklit (instalimet dhe materialet).</label><div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap"><button type="button" id="installationResetNo" style="min-width:96px">JO</button><button type="button" id="installationResetYes" class="primary" disabled style="min-width:96px;background:#dc2626;border-color:#dc2626;opacity:.55">PO</button></div></section>';
   const finish=value=>{modal.remove();document.removeEventListener("keydown",onKey);resolve(value)};
   const onKey=event=>{if(event.key==="Escape")finish(false)};
   modal.addEventListener("click",event=>{if(event.target===modal)finish(false)});
@@ -540,17 +540,106 @@ function confirmInstallationReset(){
   document.body.appendChild(modal);
   $("installationResetNo").addEventListener("click",()=>finish(false));
   $("installationResetYes").addEventListener("click",()=>finish(true));
+  const ack=$("installationResetAck"),yes=$("installationResetYes");
+  if(ack&&yes)ack.addEventListener("change",()=>{yes.disabled=!ack.checked;yes.style.opacity=ack.checked?"1":".55"});
   $("installationResetNo").focus();
  });
 }
+async function exportCompletedInstallationsExcel(){
+ if(!admin()){alert("Vetëm administratori mund të eksportojë instalimet.");return}
+ const button=$("exportCompletedInstallationsBtn"),original=button?.textContent||"⬇ Excel final";
+ if(button){button.disabled=true;button.textContent="Duke përgatitur Excel…"}
+ try{
+  const data=await installationApi({action:"list"});
+  const allOrders=data.orders||[],completed=allOrders.filter(x=>x.status==="completed");
+  if(!completed.length)throw new Error("Nuk ka instalime të përfunduara për eksport.");
+  const XLSX=await installImportScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js","XLSX");
+  const workers=data.workers||cache.installationWorkers||[],entries=data.entries||cache.installationEntries||[];
+  const orderMap=new Map(allOrders.map(x=>[x.id,x]));
+  const completedRows=completed.map(order=>{
+   const worker=workers.find(x=>x.id===order.claimed_by);
+   return {
+    "ID EVO":order.id,
+    "Nr. porosisë":order.external_order_no||"",
+    "Klienti":order.customer_name||"",
+    "Telefoni":order.phone||"",
+    "Zona":order.area||"",
+    "Adresa":order.address||"",
+    "Shërbimi":order.service_type||"",
+    "Modemi":order.modem_code||"",
+    "OTT Username":order.ott_username||"",
+    "Kodi OTT":order.ott_code||"",
+    "LC":order.lc||"",
+    "Username":order.username||"",
+    "Statusi":"E kryer",
+    "Përgjegjësi":worker?.full_name||order.claimed_by||"",
+    "Data e raportimit":order.updated_at||order.claimed_at||order.created_at||"",
+    "Komenti":order.comment||""
+   };
+  });
+  const materialRows=entries.filter(x=>orderMap.has(x.installation_id)).map(item=>{
+   const order=orderMap.get(item.installation_id);
+   return {
+    "ID EVO":order?.id||"",
+    "Klienti":order?.customer_name||"",
+    "Nr. porosisë":order?.external_order_no||"",
+    "Statusi instalimit":order?.status||"",
+    "Lloji":item.entry_type||"",
+    "Pozicioni / materiali":item.description||"",
+    "Sasia":item.quantity??"",
+    "Njësia":item.unit||"",
+    "Shuma (€)":item.amount??"",
+    "Data":item.created_at||""
+   };
+  });
+  const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.json_to_sheet(completedRows);
+  ws["!cols"]=[{wch:38},{wch:18},{wch:26},{wch:18},{wch:20},{wch:34},{wch:22},{wch:20},{wch:24},{wch:20},{wch:18},{wch:24},{wch:14},{wch:24},{wch:24},{wch:38}];
+  XLSX.utils.book_append_sheet(wb,ws,"Instalime të kryera");
+  const statusNames={available:"E lirë",claimed:"E marrë",in_progress:"Në proces",not_possible:"S’bëhet instalimi"};
+  const archiveRows=allOrders.filter(order=>order.status!=="completed").map(order=>{
+   const worker=workers.find(x=>x.id===order.claimed_by);
+   return {"ID EVO":order.id,"Nr. porosisë":order.external_order_no||"","Klienti":order.customer_name||"","Telefoni":order.phone||"","Zona":order.area||"","Adresa":order.address||"","Shërbimi":order.service_type||"","Modemi":order.modem_code||"","OTT Username":order.ott_username||"","Kodi OTT":order.ott_code||"","LC":order.lc||"","Username":order.username||"","Statusi":statusNames[order.status]||order.status,"Përgjegjësi":worker?.full_name||order.claimed_by||"","Data":order.updated_at||order.claimed_at||order.created_at||"","Komenti":order.comment||""};
+  });
+  const ars=XLSX.utils.json_to_sheet(archiveRows);
+  ars["!cols"]=ws["!cols"];
+  XLSX.utils.book_append_sheet(wb,ars,"Të papërfunduara");
+  const ms=XLSX.utils.json_to_sheet(materialRows);
+  ms["!cols"]=[{wch:38},{wch:26},{wch:18},{wch:16},{wch:36},{wch:12},{wch:14},{wch:14},{wch:24}];
+  XLSX.utils.book_append_sheet(wb,ms,"Materiale & shpenzime");
+  const summary=XLSX.utils.json_to_sheet([
+   {Përmbledhje:"Eksport final i EVO",Vlera:""},
+   {Përmbledhje:"Data e eksportit",Vlera:new Date().toISOString()},
+   {Përmbledhje:"Instalime të përfunduara",Vlera:completed.length},
+   {Përmbledhje:"Të papërfunduara",Vlera:archiveRows.length},
+   {Përmbledhje:"Të lira",Vlera:allOrders.filter(x=>x.status==="available").length},
+   {Përmbledhje:"Në proces / të marra",Vlera:allOrders.filter(x=>["claimed","in_progress"].includes(x.status)).length},
+   {Përmbledhje:"S’bëhet",Vlera:allOrders.filter(x=>x.status==="not_possible").length},
+   {Përmbledhje:"Rreshta materialesh/shpenzimesh",Vlera:materialRows.length},
+   {Përmbledhje:"Shuma e materialeve/shpenzimeve (€)",Vlera:materialRows.reduce((sum,x)=>sum+Number(x["Shuma (€)"]||0),0)}
+  ]);
+  XLSX.utils.book_append_sheet(wb,summary,"Përmbledhje");
+  const date=new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb,"EVO-Instalimet-Kryera-"+date+".xlsx");
+  alert("Excel final u përgatit: "+completed.length+" instalime të kryera.");
+ }catch(error){alert(error?.message||"Eksporti Excel dështoi. Instalimet nuk u ndryshuan.")}
+ finally{const b=$("exportCompletedInstallationsBtn");if(b){b.disabled=false;b.textContent=original}}
+}
 async function resetInstallationCycle(){
  if(!admin())return;
+ let fresh;
+ try{fresh=await installationApi({action:"list"});cache.installations=fresh.orders||[];cache.installationBatches=fresh.batches||[];cache.installationEntries=fresh.entries||[];cache.installationWorkers=fresh.workers||[]}
+ catch(error){alert("Para reset-it nuk u verifikua lista aktuale: "+(error?.message||"Gabim"));return}
+ const completed=(cache.installations||[]).filter(x=>x.status==="completed").length;
+ if(completed<140){alert("Reset-i i ciklit lejohet pasi të jenë përfunduar 140 instalime. Aktualisht: "+completed+"/140. Eksporto dhe ruaj Excel-in final para reset-it.");return}
+ const activeWork=(cache.installations||[]).filter(x=>["claimed","in_progress"].includes(x.status)).length;
+ if(activeWork){alert("Reset-i ndalohet derisa të zgjidhen "+activeWork+" instalime të marra ose në proces.");return}
  const confirmed=await confirmInstallationReset();
  if(!confirmed)return;
  const button=$("resetInstallationsBtn");
  if(button){button.disabled=true;button.textContent="Duke fshirë ciklin…"}
  try{
-  const result=await installationApi({action:"reset_cycle",confirmation:"RESET INSTALIMET TELEKOM"});
+  const result=await installationApi({action:"reset_cycle",confirmation:"RESET INSTALIMET TELEKOM",export_ack:true});
   await refresh();go("installations");
   const d=result.details||{};
   alert("Cikli i Instalimeve Telekom u pastrua plotësisht nga EVO.\n\nInstalime të fshira: "+(d.deleted_installations??"—")+"\nLista të fshira: "+(d.deleted_batches??"—")+"\nHistorik i fshirë: "+(d.deleted_events??"—")+"\nMateriale/shpenzime të fshira: "+(d.deleted_entries??"—")+"\n\nTani mund të ngarkosh listën e re.");
@@ -582,7 +671,8 @@ function renderInstallations(){
  if(resetButton)resetButton.addEventListener("click",resetInstallationCycle);
  if(isAdmin){
   const total=(cache.installations||[]).length,completed=(cache.installations||[]).filter(x=>x.status==="completed").length;
-  $("installationBatches").innerHTML='<div class="installation-batch-row"><div class="installation-batch-meta"><b>Instalimet Telekom</b><div class="small muted">'+total+' instalime në listën e vetme · '+completed+'/140 të përfunduara</div>'+(completed>=140?'<div class="pill green">✓ Cikli arriti 140 instalime të përfunduara — gati për mbyllje</div>':"")+'</div><div class="installation-batch-actions">'+(singleBatch?.is_published?'<span class="pill green">✓ Publikuar</span>':'<span class="pill">Lista nuk është publikuar</span>')+'<button type="button" onclick="showInstallationForm('+(singleBatch?"'"+singleBatch.id+"'":"null")+')">＋ Shto instalime</button></div></div>';
+  $("installationBatches").innerHTML='<div class="installation-batch-row"><div class="installation-batch-meta"><b>Instalimet Telekom</b><div class="small muted">'+total+' instalime në listën e vetme · '+completed+'/140 të përfunduara</div>'+(completed>=140?'<div class="pill green">✓ Cikli arriti 140 instalime të përfunduara — gati për mbyllje</div>':"")+'</div><div class="installation-batch-actions">'+(singleBatch?.is_published?'<span class="pill green">✓ Publikuar</span>':'<span class="pill">Lista nuk është publikuar</span>')+'<button type="button" id="exportCompletedInstallationsBtn" '+(completed>0?'':'disabled')+' style="white-space:normal">⬇ Excel final ('+completed+')</button><button type="button" onclick="showInstallationForm('+(singleBatch?"'"+singleBatch.id+"'":"null")+')">＋ Shto instalime</button></div></div>';
+  const exportBtn=$("exportCompletedInstallationsBtn");if(exportBtn)exportBtn.addEventListener("click",exportCompletedInstallationsExcel);
  }
  renderInstallationCards();
  const search=$("installationSearch"),filter=$("installationStatusFilter");
@@ -2535,8 +2625,12 @@ function reportTable(list){
   const items=cache.items.filter(i=>i.report_id===r.id);
   const project=cache.projects.find(p=>p.id===r.project_id);
   const worker=cache.profiles.find(p=>p.id===r.worker_id);
+  const contractLinkedItems=items.filter(i=>i.contract_item_id&&i.unit_price!==null&&i.unit_price!==undefined&&Number.isFinite(Number(i.unit_price)));
+  const contractLinkedValue=contractLinkedItems.reduce((sum,i)=>sum+Number(i.quantity||0)*Number(i.unit_price),0);
+  const storedValue=Number(r.calculated_total||0),reportValue=storedValue>0?storedValue:contractLinkedValue;
+  const showReportValue=admin()&&(storedValue>0||contractLinkedItems.length>0);
   const detail=items.map(i=>{const p=reportPosition(i.position_id);const rawName=p?.name||"Pozicion";const shownName=admin()?rawName:shortWorkerPositionName(rawName);return shownName+": "+i.quantity+" "+(i.unit||p?.unit||"");}).join("; ");
-  return '<tr class="report-row"><td data-label="Data">'+esc(r.report_date||"—")+'</td><td data-label="Punëtori">'+esc(worker?.full_name||worker?.email||"—")+'</td><td data-label="Projekti">'+esc(project?.name||"—")+'</td><td data-label="Përshkrimi / pozicionet" class="report-detail">'+esc(detail||r.description||"—")+(admin()&&r.calculated_total!=null?'<div class="small"><b>Vlera e kalkuluar: '+Number(r.calculated_total).toLocaleString("sq-AL",{style:"currency",currency:"EUR"})+'</b></div>':"")+'</td><td data-label="Statusi">'+pill(r.status||"pending")+'</td><td data-label="Veprime"><div class="actions">'+(admin()&&r.status==="pending"?'<button onclick="reviewReport(\''+r.id+'\',\'approved\')">Mirato</button><button class="danger" onclick="reviewReport(\''+r.id+'\',\'rejected\')">Refuzo</button>':"")+'</div></td></tr>';
+  return '<tr class="report-row"><td data-label="Data">'+esc(r.report_date||"—")+'</td><td data-label="Punëtori">'+esc(worker?.full_name||worker?.email||"—")+'</td><td data-label="Projekti">'+esc(project?.name||"—")+'</td><td data-label="Përshkrimi / pozicionet" class="report-detail">'+esc(detail||r.description||"—")+(showReportValue?'<div class="small"><b>Vlera e kontratës (snapshot): '+reportValue.toLocaleString("sq-AL",{style:"currency",currency:"EUR"})+'</b></div>':"")+'</td><td data-label="Statusi">'+pill(r.status||"pending")+'</td><td data-label="Veprime"><div class="actions">'+(admin()&&r.status==="pending"?'<button onclick="reviewReport(\''+r.id+'\',\'approved\')">Mirato</button><button class="danger" onclick="reviewReport(\''+r.id+'\',\'rejected\')">Refuzo</button>':"")+'</div></td></tr>';
  }).join("")+'</tbody></table></div>';
 }
 

@@ -53,7 +53,14 @@ module.exports=async function handler(req,res){
    if(!admin)return send(res,403,{error:"Vetëm drejtori mund të bëjë reset të ciklit."});
    const confirmation=clean(b.confirmation,40);
    if(confirmation!=="RESET INSTALIMET TELEKOM")return send(res,400,{error:"Konfirmimi i reset-it nuk është i saktë."});
-   const {data,error}=await db.rpc("evo_reset_installations_cycle",{p_admin_id:uid,p_confirmation:confirmation});
+   if(b.export_ack!==true)return send(res,400,{error:"Konfirmo që Excel-i final është shkarkuar dhe ruajtur para reset-it."});
+   const {count:completedCount,error:countError}=await db.from("evo_installations").select("id",{count:"exact",head:true}).eq("status","completed");
+   if(countError)throw countError;
+   if((completedCount||0)<140)return send(res,409,{error:"Reset-i lejohet vetëm pas 140 instalimeve të përfunduara. Aktualisht: "+(completedCount||0)+"/140."});
+   const {count:activeWork,error:activeError}=await db.from("evo_installations").select("id",{count:"exact",head:true}).in("status",["claimed","in_progress"]);
+   if(activeError)throw activeError;
+   if((activeWork||0)>0)return send(res,409,{error:"Reset-i ndalohet derisa të zgjidhen "+(activeWork||0)+" instalime të marra ose në proces."});
+   const {data,error}=await db.rpc("evo_reset_installations_cycle",{p_admin_id:uid,p_confirmation:confirmation,p_export_ack:true});
    if(error)throw error;
    return send(res,200,{reset:true,details:data||{}});
   }

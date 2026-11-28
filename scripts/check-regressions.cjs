@@ -6,7 +6,122 @@ const assert = require("node:assert/strict");
 
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+
+const indexHtml = read("index.html");
+const reportItemPricePrivacy = read("supabase/migrations/20261128175949_revoke_work_report_item_price_reads_20261128.sql");
+const installationCatalogCleanup = read("RECOVERY/PR135-MIGRATION-VERSION-RECONCILIATION/archived-superseded-pending-20261128191000_deactivate_separate_installation_catalog_entries.sql");
+assert.match(installationCatalogCleanup, /set is_active = false[\s\S]*?code in \('7', 'LOT4-43'\)/i,
+  "standalone installation components must remain hidden from the worker work-report catalog");
+const rahovicaAccessoryLink = read("supabase/migrations/20261128192000_link_rahovica_aerial_accessories_to_cable_contract.sql");
+assert.match(rahovicaAccessoryLink, /ci\.item_code = '32\.0'[\s\S]*?ci\.unit = 'metër'/,
+  "Rahovica aerial accessories must be traceable to cable contract position 32.0");
+assert.match(rahovicaAccessoryLink, /unit_price = null,[\s\S]*?approved_unit_price = null/,
+  "included cable accessories must not receive a separate per-piece price");
+assert.match(rahovicaAccessoryLink, /'FUNDORE'[\s\S]*?'KAPSE FLAT'[\s\S]*?'PAJISJE ANKORUESE ADSS'[\s\S]*?'PAJISJE ANKORUESE PËR FLET'/,
+  "the accessory contract-link migration must cover the four approved Rahovica accessory positions");
+assert.match(reportItemPricePrivacy, /revoke select on table public\.work_report_items[\s\S]*?from anon, authenticated, public/i,
+  "workers must not regain table-wide SELECT access to report items");
+assert.match(reportItemPricePrivacy, /revoke select\s*\(unit_price, contract_item_id\)[\s\S]*?from anon, authenticated, public/i,
+  "workers must not regain SELECT access to report-item prices or contract links");
+assert.match(reportItemPricePrivacy, /grant select\s*\([\s\S]*?quantity[\s\S]*?description[\s\S]*?created_at[\s\S]*?\) on table public\.work_report_items to authenticated/i,
+  "workers must retain only the safe report-item detail columns");
+assert.equal((indexHtml.match(/<style\b/gi) || []).length, 1,
+  "EVO index.html must keep all CSS in one consolidated style block");
+assert.equal((indexHtml.match(/<\/style\s*>/gi) || []).length, 1,
+  "EVO index.html must close its single consolidated style block");
+assert.match(indexHtml, /EVO HEADER — one clean source of truth/,
+  "EVO must retain one rebuilt responsive header section");
+assert.doesNotMatch(indexHtml, /header\.top\.evo-global-header|#app>\.top\.evo-global-header|evo-header-redesign-v1|evo-login-cleanup-fix-v1|Consolidated style block [1-5]/,
+  "EVO must not reintroduce the legacy layered header CSS");
+const priorityClaimBootstrap = read("supabase/migrations/20261111000100_evo_priority_task_exclusive_claim.sql");
+assert.ok(priorityClaimBootstrap.includes("create table if not exists public.evo_priority_tasks"),
+  "priority-task claim migration must bootstrap its base table before ALTER on clean replay");
+assert.ok(priorityClaimBootstrap.includes("create table if not exists public.evo_priority_task_updates"),
+  "priority-task claim migration must bootstrap worker assignment rows before claim RPC creation");
+assert.ok(priorityClaimBootstrap.includes("set search_path=\x27\x27"),
+  "priority-task claim RPC must remain hardened even when the later applied hardening migration is skipped on upgrade");
+
+const rahovicaAnchorNormalization = read("supabase/migrations/20261114223000_normalize_rahovica_gpon_anchor_positions.sql");
+assert.ok(rahovicaAnchorNormalization.includes("upper(btrim(position_name))='FUNDORE'"),
+  "Rahovica anchor normalization must recognize existing Fundore aliases case-insensitively and avoid double-counting");
+assert.doesNotMatch(rahovicaAnchorNormalization, /a6fa09f9-08b7-4808-8c2d-4c16b2930f92|93bfa4dc-abd6-4165-a65f-fc4486e12493|18cb8710-a64a-4a7f-8b4b-efb5393f3ed5|9c45105f-5f3b-445e-ab91-3fcdd7aa6e88/i,
+  "Rahovica anchor normalization must resolve generated catalog IDs dynamically, not hard-code UUIDs");
+
+const rahovicaAccessoryContractLink = read("supabase/migrations/20261128192000_link_rahovica_aerial_accessories_to_cable_contract.sql");
+assert.ok(rahovicaAccessoryContractLink.includes("ci.item_code = '32.0'") &&
+  rahovicaAccessoryContractLink.includes("unit_price = null") &&
+  rahovicaAccessoryContractLink.includes("approved_unit_price = null"),
+  "Rahovica aerial accessories must link to included contract item 32.0 without separate unit pricing");
+assert.ok(["FUNDORE","KAPSE FLAT","PAJISJE ANKORUESE ADSS","PAJISJE ANKORUESE PËR FLET"].every(name => rahovicaAccessoryContractLink.includes(name)),
+  "all four aerial accessory position types must receive the included contract mapping");
+
+const dynamicAccessoryPricing = read("supabase/migrations/20261128193000_resolve_included_aerial_accessories_by_project_contract.sql");
+assert.match(dynamicAccessoryPricing, /ci\\.contract_id = v_project_contract_id[\\s\\S]*?ci\\.item_code = '32\\.0'[\\s\\S]*?ci\\.unit/ ,
+  "included accessories must resolve item 32.0 from the project's assigned contract");
+assert.match(dynamicAccessoryPricing, /new\\.unit_price := null;[\\s\\S]*?new\\.approved_unit_price := null;/,
+  "included accessories must not receive a separate unit or approved price");
+assert.doesNotMatch(dynamicAccessoryPricing, /a40660b1-d9f6-461a-b1a1-9b201d3d577a/i,
+  "contract accessory inclusion must not depend on a generated contract-item UUID");
+
 const app = read("assets/app.js");
+const installationApi = read("api/installations.js");
+const gponApi = read("api/gpon/reports.js");
+assert.ok(gponApi.includes('const key=normalizeItemKey(item.position_name)+"|"+normalizeItemKey(item.unit)'),
+  "GPON report must reject duplicate canonical position names across aliases");
+assert.ok(gponApi.includes('replace(/[\\u0300-\\u036f]/g,"")')&&gponApi.includes('replace(/\\s+/g," ")'),
+  "GPON duplicate normalization must remove diacritics and collapse whitespace correctly");
+assert.ok(installationApi.includes("if(b.export_ack!==true)"),
+  "installation reset API must require final-export acknowledgement");
+assert.ok(installationApi.includes("(completedCount||0)<140"),
+  "installation reset API must enforce the 140-completed threshold");
+assert.ok(installationApi.includes("(activeWork||0)>0"),
+  "installation reset API must block while work is claimed or in progress");
+assert.ok(installationApi.includes('p_export_ack:true'),
+  "installation reset API must pass export acknowledgement to the atomic RPC");
+const atomicResetMigration = read("supabase/migrations/20261128180000_evo_installation_reset_atomic_safety.sql");
+assert.ok(atomicResetMigration.includes("drop function if exists public.evo_reset_installations_cycle(uuid, text);"),
+  "atomic reset migration must remove the unsafe legacy two-argument RPC");
+assert.ok(atomicResetMigration.includes("lock table\n    public.evo_installation_batches,\n    public.evo_installations,\n    public.evo_installation_entries,\n    public.evo_installation_events\n  in exclusive mode;"),
+  "atomic reset must lock batches, installations, entries and events in one transaction");
+assert.ok(atomicResetMigration.includes("if v_completed < 140 then"),
+  "atomic reset must recheck the 140-completed threshold under locks");
+assert.ok(atomicResetMigration.includes("where status in ('claimed', 'in_progress');"),
+  "atomic reset must reject active claimed or in-progress work under locks");
+assert.ok(atomicResetMigration.includes("if p_export_ack is distinct from true then"),
+  "atomic reset RPC must require the final export acknowledgement");
+
+const interventionEventMigration = read("supabase/migrations/20261128183000_evo_priority_task_claim_completion_event_log.sql");
+assert.ok(interventionEventMigration.includes("public.claim_evo_priority_task") &&
+  interventionEventMigration.includes("public.evo_priority_task_events") &&
+  interventionEventMigration.includes("'claimed',null"),
+  "priority-task claim must append its audit event atomically");
+assert.ok(interventionEventMigration.includes("public.evo_complete_intervention_report") &&
+  interventionEventMigration.includes("'completed','active'"),
+  "priority-task completion must append its audit event atomically");
+assert.ok(interventionEventMigration.includes("grant execute on function public.claim_evo_priority_task(uuid, uuid) to service_role") &&
+  interventionEventMigration.includes("grant execute on function public.evo_complete_intervention_report(uuid, uuid, uuid, text, jsonb) to service_role"),
+  "claim and completion RPCs must remain service-role-only");
+
+assert.ok(app.includes('book_append_sheet(wb,ars,"Të papërfunduara")'),
+  "final workbook must preserve non-completed installations before reset");
+assert.match(app, /async function exportCompletedInstallationsExcel/,
+  "admin must have a final completed-installations Excel export");
+assert.match(app, /id="exportCompletedInstallationsBtn"/,
+  "installation batch panel must expose the final Excel export");
+assert.match(app, /if\(completed<140\)/,
+  "installation cycle reset must require 140 completed installations");
+assert.match(app, /if\(activeWork\)/,
+  "installation reset must block while active work remains");
+assert.ok(app.includes("export_ack:true"),
+  "installation reset request must send the export acknowledgement");
+assert.match(app, /installationResetAck/,
+  "destructive installation reset must require explicit export acknowledgement");
+assert.match(app, /Instalime të kryera/,
+  "final installation workbook must include a completed-installations sheet");
+assert.ok(app.includes("contractLinkedItems=items.filter(i=>i.contract_item_id"),
+  "legacy report value fallback must only count contract-linked items");
+assert.ok(app.includes("Vlera e kontratës (snapshot)"),
+  "report list must label the stored contract snapshot value");
 const migration = read("supabase/migrations/20261120121504_intervention_archive_and_fdb_piece_tariff.sql");
 const reconcile = read("supabase/migrations/20261120121558_reconcile_historical_fdb_intervention_position.sql");
 const fdbApproval = read("supabase/migrations/20261122195000_allow_intervention_fdb_legacy_tariff_approval.sql");

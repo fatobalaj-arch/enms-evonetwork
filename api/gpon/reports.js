@@ -115,8 +115,9 @@ module.exports=async function(req,res){
     clean.push({position_id:positionId,position_code:String(x.position_code||selected?.code||"").slice(0,50)||null,position_name:canonical.position_name,category:canonical.category||selected?.category||null,unit:canonical.unit||unit,quantity:qty,note:String(x.note||"").slice(0,1000)||null});
    }
    const itemKeys=new Set();
+   const normalizeItemKey=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/\s+/g," ").trim();
    for(const item of clean){
-    const key=item.position_id?"id:"+item.position_id:"name:"+item.position_name.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/\\s+/g," ").trim()+"|"+item.unit.toLocaleLowerCase("sq-AL");
+    const key=normalizeItemKey(item.position_name)+"|"+normalizeItemKey(item.unit);
     if(itemKeys.has(key))return res.status(400).json({error:"I njëjti pozicion është përsëritur në raportin GPON. Bashko sasitë në një rresht."});
     itemKeys.add(key);
    }

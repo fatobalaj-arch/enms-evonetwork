@@ -1,0 +1,2 @@
+alter table public.evo_installations add column if not exists identity_key text;
+create unique index if not exists evo_installations_identity_key_uidx on public.evo_installations (identity_key) where identity_key is not null;
