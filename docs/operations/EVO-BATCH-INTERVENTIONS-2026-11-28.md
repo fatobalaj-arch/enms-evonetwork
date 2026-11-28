@@ -46,8 +46,13 @@
 - Previous branch `evo-baseline-perfect-20261128` / commit `cbc956ec8395ae6de0346559ac0c88acd1a99eef` remains the recovery baseline.
 - PR #133 and PR #134 remain separate and unmerged.
 
+## Audit findings
+- `index.html` contains 5 CSS style blocks; the later workspace/header/login blocks overlap selectors with earlier CSS. Do not remove these blocks wholesale: their cascade may be intentional. Consolidation needs selector/declaration comparison plus visual regression checks.
+- `evo-icon.svg` was confirmed unreferenced in `index.html` and `manifest.json`; it was removed from this batch. `manifest.json` points to `/evo-icon-v2.svg`.
+
 ## Change log
 - 2026-11-28: Created batch branch and register.
 - 2026-11-28: Consolidated the ENMS syntax/regression checks to avoid duplicate automatic run on `push` to `main`; manual `workflow_dispatch` remains.
 - 2026-11-28: EVO quality gate now runs the full syntax/JSON/local-reference check, regression guards and whitespace check in one workflow. Monthly backup workflow is untouched.
+- 2026-11-28: Removed the unreferenced duplicate `evo-icon.svg`; kept the active v2 icon.
 - Validation pending: GitHub Actions checks and Vercel deployment are blocked by current account limits. No production merge/deploy performed.
