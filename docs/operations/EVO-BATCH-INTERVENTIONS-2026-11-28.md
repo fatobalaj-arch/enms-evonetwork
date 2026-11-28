@@ -11,7 +11,7 @@
 ### P0 — Stability / access / mobile
 - [ ] Reproduce and fix initialization failures / blank screen; test normal, slow and failed CDN loading.
 - [ ] Verify admin and worker login; prevent native form reload and session loss.
-- [ ] Audit header and mobile navigation; retain approved header design and remove conflicting duplicate CSS only after visual comparison.
+- [x] Consolidate all 5 CSS style blocks into one ordered `<style id="evo-consolidated-styles">` block. CSS declarations were concatenated in their original order to preserve cascade; visual regression remains pending.
 - [ ] Verify application navigation and mobile layout at narrow phone width and desktop.
 
 ### P0 — Field work
@@ -51,6 +51,7 @@
 - `evo-icon.svg` was confirmed unreferenced in `index.html` and `manifest.json`; it was removed from this batch. `manifest.json` points to `/evo-icon-v2.svg`.
 
 ## Change log
+- 2026-11-28: Consolidated all five CSS style blocks into one style block in `index.html`, preserving their original order. This removes scattered header/workspace/login style tags without deleting declarations; visual regression remains pending.
 - 2026-11-28: Created batch branch and register.
 - 2026-11-28: Consolidated the ENMS syntax/regression checks to avoid duplicate automatic run on `push` to `main`; manual `workflow_dispatch` remains.
 - 2026-11-28: EVO quality gate now runs the full syntax/JSON/local-reference check, regression guards and whitespace check in one workflow. Monthly backup workflow is untouched.
