@@ -5,10 +5,10 @@ Date: 2026-11-28
 ## Verified state
 
 - Live Supabase migration versions: **211 applied**.
-- Active migration files in the PR branch: **216**.
+- Active migration files in the PR branch: **217**.
 - Applied versions missing from the branch: **0**.
 - Duplicate active migration version IDs: **0**.
-- Migration files still pending: **5**. These are not considered release-ready; review and classify each before a clean replay or production release.
+- Migration files still pending: **6**. These are not considered release-ready; review and classify each before a clean replay or production release.
 
 ## Reconciled applied versions
 
@@ -99,4 +99,13 @@ This correction is staged only in the draft PR. It has not been applied to live 
 
 ## Superseded pending migrations archived
 
-The exact originals of 26 superseded/redundant pending migration files and one GPS/RLS migration held for explicit review are preserved in `SUPERSEDED-PENDING-MIGRATIONS.md`. The active migration directory now contains 216 files: 211 applied versions and 5 pending release migrations. All 211 applied versions remain present with no duplicate active version IDs.
+The exact originals of 26 superseded/redundant pending migration files and one GPS/RLS migration held for explicit review are preserved in `SUPERSEDED-PENDING-MIGRATIONS.md`. The active migration directory now contains 217 files: 211 applied versions and 6 pending release migrations. All 211 applied versions remain present with no duplicate active version IDs.
+
+
+## Included aerial accessory contract mapping — 2026-11-28
+
+- Added pending migration `20261128193000_resolve_included_aerial_accessories_by_project_contract.sql`.
+- Included accessory detection now resolves item code `32.0` and meter unit within the project's assigned contract, rather than comparing against a generated contract-item UUID.
+- The four approved accessory names remain quantity/evidence only: `FUNDORE`, `KAPSE FLAT`, `PAJISJE ANKORUESE ADSS`, and `PAJISJE ANKORUESE PËR FLET`. Their per-piece unit and approved prices remain NULL.
+- Added regression assertions for dynamic contract lookup and no hard-coded UUID. These assertions have not yet passed a successful CI run; GitHub Actions currently fails before step summaries/logs are exposed.
+- Pending release migration count is now 6. No Supabase migration or Production deployment was performed.
