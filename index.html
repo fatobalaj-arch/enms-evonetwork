@@ -1424,12 +1424,17 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
 @media(min-width:851px){#app[data-role="worker"] #evoMobileNav{display:none!important}}
 
 
+#app[data-role="worker"] .evo-header-branding{position:relative;justify-content:flex-start;gap:18px;overflow:visible}
 #app[data-role="worker"] .evo-header-logo{display:grid;place-items:center;flex:0 0 68px;width:68px;height:68px;border:2px solid #ed1025;border-radius:17px;background:#07080d;box-shadow:0 0 18px rgba(237,16,37,.25);overflow:hidden}
 #app[data-role="worker"] .evo-header-logo img{width:100%;height:100%;object-fit:contain}
-#app[data-role="worker"] .evo-header-branding{gap:18px}
+#app[data-role="worker"] .evo-header-brand-copy{position:relative;z-index:1}
+#app[data-role="worker"] .evo-header-eagle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:210px;height:80px;flex:0 0 210px;opacity:.95;filter:brightness(0) saturate(100%) invert(9%) sepia(98%) saturate(7028%) hue-rotate(345deg) brightness(91%) contrast(112%);pointer-events:none;z-index:0}
 @media(max-width:850px){
  #app[data-role="worker"] .evo-header-logo{flex-basis:40px;width:40px;height:40px;border-radius:11px}
  #app[data-role="worker"] .evo-header-branding{gap:7px}
+ #app[data-role="worker"] .evo-header-eagle{width:78px;height:38px;left:61%;opacity:.55}
+ #app[data-role="worker"] .evo-header-brand-copy>b{font-size:19px}
+ #app[data-role="worker"] .evo-header-brand-copy>small{font-size:10px}
 }
 
 </style>
@@ -1499,7 +1504,7 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
   <header class="top evo-global-header">
    <div class="evo-header-main">
     <div class="evo-header-left"><button class="mobilemenu" id="menuBtn" type="button" aria-label="Hap menynë">☰</button></div>
-    <div class="evo-header-branding" aria-label="EvoNetwork 05"><span class="evo-header-logo"><img src="/evo-icon-v2.svg" alt="EvoNetwork"></span><span class="evo-header-eagle" aria-hidden="true"></span><span class="evo-header-brand-copy"><b>EvoNetwork <strong>05</strong></b><small>Me Respekt: <em>Fatos Balaj</em></small></span></div>
+    <div class="evo-header-branding" aria-label="EvoNetwork 05"><span class="evo-header-logo"><img src="/evo-icon-v2.svg" alt="EvoNetwork"></span><span class="evo-header-brand-copy"><b>EvoNetwork <strong>05</strong></b><small>Me Respekt: <em>Fatos Balaj</em></small></span><span class="evo-header-eagle" aria-hidden="true"></span></div>
     <div class="evo-header-right">
      <div class="evo-header-icons">
       <button id="enablePushBtn" type="button" class="evo-notification-button hidden" aria-label="Aktivizo njoftimet" title="Aktivizo njoftimet" onclick="enablePushNotifications()">🔔 Aktivizo njoftimet</button>
