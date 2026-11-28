@@ -47,6 +47,9 @@
 - PR #133 and PR #134 remain separate and unmerged.
 
 ## Audit findings
+- PWA code review: Service Worker uses a versioned shell cache, removes older `evo-shell-*` caches on activation, fetches same-origin assets network-first with cache fallback, and bypasses `/api/`. Offline navigation falls back to the cached shell or a clear reconnect screen. Installed Android update behavior still requires device testing.
+- Backup workflow code review: monthly schedule is `00:15 UTC` on day 1; it exports PostgreSQL roles/schema/data, Auth user metadata, Storage buckets/objects, checksums, and a 90-day artifact, then emails the archive or Actions artifact link. Auth password hashes are not included. No backup run or restore test has been confirmed in this audit.
+- Schema baseline workflow is a read-only production schema snapshot and local clean-schema/security check; it does not include application data and is not a substitute for the missing migration history.
 - Startup code review: login form is guarded against native reload; Supabase SDK has two CDN sources, a 6.5-second timeout per source, and a 16-second startup failsafe. This is code inspection only; slow/offline browser testing remains pending.
 - Intervention code review: dashboard shows up to 10 tasks; register separates waiting/in-progress/completed and retains comments/history. Claim calls a service-role-only RPC whose conditional `UPDATE ... claimed_by IS NULL` is atomic; API verifies JWT, active profile and worker role. Completion uses the atomic `evo_complete_intervention_report` RPC. Concurrent browser/database tests remain pending.
 - Installation code review: batch additions deduplicate within a payload and use `upsert(... onConflict: identity_key, ignoreDuplicates: true)`; publish RPC locks the batch and only stamps rows with `published_at IS NULL`, so republishing does not replace prior rows. Runtime/import/export/reset tests remain pending.
@@ -55,6 +58,7 @@
 - `evo-icon.svg` was confirmed unreferenced in `index.html` and `manifest.json`; it was removed from this batch. `manifest.json` points to `/evo-icon-v2.svg`.
 
 ## Change log
+- 2026-11-28: Reviewed Service Worker cache/update strategy, monthly backup workflow scope, and schema snapshot workflow. No backup/restore or installed-device test was run; backup workflow and production data remain untouched.
 - 2026-11-28: Code-reviewed startup/authentication, intervention ownership/completion and installation append/deduplication paths; browser/database concurrency validation remains pending.
 - 2026-11-28: Found compared the production migration-history snapshot to repository migration files: 141 of 159 applied history IDs have no matching SQL file (79 files present). Installation identity/dedup/modem/extra-field gaps are among them; added as a clean-rebuild release blocker, no DB changes performed.
 - 2026-11-28: Consolidated all five CSS style blocks into one style block in `index.html`, preserving their original order. This removes scattered header/workspace/login style tags without deleting declarations; visual regression remains pending.
