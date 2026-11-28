@@ -1,4 +1,4 @@
-const CACHE_NAME="evo-shell-v15";
+const CACHE_NAME="evo-shell-v16";
 const APP_SHELL=["/"];
 const SUPABASE_SDK_URL="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js";
 const NAVIGATION_TIMEOUT_MS=8000;
@@ -55,7 +55,7 @@ self.addEventListener("fetch",event=>{
  if(url.pathname.startsWith("/api/"))return;
  // Always request current same-origin application assets first. The cache is
  // only a fallback for offline use, so installed PWAs cannot stay on stale JS.
- if(url.pathname.startsWith("/assets/")||/\\.(?:js|css|json|svg|png|webp|ico|woff2?)$/i.test(url.pathname)){
+ if(url.pathname.startsWith("/assets/")||/\.(?:js|css|json|svg|png|webp|ico|woff2?)$/i.test(url.pathname)){
   event.respondWith((async()=>{
    try{
     const response=await fetch(request,{cache:"no-store"});
