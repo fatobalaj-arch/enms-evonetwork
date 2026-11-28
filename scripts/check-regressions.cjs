@@ -10,6 +10,8 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const indexHtml = read("index.html");
 assert.equal((indexHtml.match(/<style\b/gi) || []).length, 1,
   "EVO index.html must keep all CSS in one consolidated style block");
+assert.equal((indexHtml.match(/<\/style\s*>/gi) || []).length, 1,
+  "EVO index.html must close its single consolidated style block");
 const app = read("assets/app.js");
 const migration = read("supabase/migrations/20261120121504_intervention_archive_and_fdb_piece_tariff.sql");
 const reconcile = read("supabase/migrations/20261120121558_reconcile_historical_fdb_intervention_position.sql");
