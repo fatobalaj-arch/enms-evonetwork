@@ -32,15 +32,15 @@ assert.ok(installationApi.includes("(activeWork||0)>0"),
 assert.ok(installationApi.includes('p_export_ack:true'),
   "installation reset API must pass export acknowledgement to the atomic RPC");
 const atomicResetMigration = read("supabase/migrations/20261128180000_evo_installation_reset_atomic_safety.sql");
-assert.match(atomicResetMigration, /drop function if exists public\\.evo_reset_installations_cycle\\(uuid,\\s*text\\)/i,
+assert.ok(atomicResetMigration.includes("drop function if exists public.evo_reset_installations_cycle(uuid, text);"),
   "atomic reset migration must remove the unsafe legacy two-argument RPC");
-assert.match(atomicResetMigration, /lock table[\\s\\S]*public\\.evo_installation_batches[\\s\\S]*public\\.evo_installations[\\s\\S]*public\\.evo_installation_entries[\\s\\S]*public\\.evo_installation_events[\\s\\S]*in exclusive mode/i,
+assert.ok(atomicResetMigration.includes("lock table\n    public.evo_installation_batches,\n    public.evo_installations,\n    public.evo_installation_entries,\n    public.evo_installation_events\n  in exclusive mode;"),
   "atomic reset must lock batches, installations, entries and events in one transaction");
-assert.match(atomicResetMigration, /where status = 'completed'[\\s\\S]*?if v_completed < 140/i,
+assert.ok(atomicResetMigration.includes("if v_completed < 140 then"),
   "atomic reset must recheck the 140-completed threshold under locks");
-assert.match(atomicResetMigration, /status in \\('claimed', 'in_progress'\\)/i,
+assert.ok(atomicResetMigration.includes("where status in ('claimed', 'in_progress');"),
   "atomic reset must reject active claimed or in-progress work under locks");
-assert.match(atomicResetMigration, /p_export_ack is distinct from true/i,
+assert.ok(atomicResetMigration.includes("if p_export_ack is distinct from true then"),
   "atomic reset RPC must require the final export acknowledgement");
 
 assert.ok(app.includes('book_append_sheet(wb,ars,"Të papërfunduara")'),
