@@ -613,6 +613,18 @@ function renderInstallationCards(){
  if(summary)summary.innerHTML=summaryItems.map(([label,count,icon,tone])=>'<div class="evo-install-kpi '+tone+'"><span class="evo-kpi-icon">'+icon+'</span><span><small>'+label+'</small><b>'+count+'</b></span></div>').join("");
  if(counters)counters.textContent="Duke shfaqur "+orders.length+" nga "+total+" instalime të disponueshme për këtë llogari."+(cache.installationError?" Të dhënat mund të mos jenë të përditësuara.":"");
  const statusLabel={available:"E lirë",claimed:"E marrë përsipër",in_progress:"Në proces",completed:"E kryer",not_possible:"S’bëhet instalimi"};
+ // Format phone for display only; never write back to the installation record.
+ const localCustomerPhone=raw=>{
+  const digits=String(raw||"").replace(/\\D/g,"");
+  if(!digits)return null;
+  let local=digits;
+  if((digits.startsWith("383")||digits.startsWith("377"))&&digits.length===11)local="0"+digits.slice(3);
+  else if(digits.length===8&&digits.startsWith("4"))local="0"+digits;
+  if(!/^0[34][0-9]{7}$/.test(local))return {display:String(raw).trim(),dial:String(raw).trim().replace(/[^0-9+]/g,"")};
+  const display=local.replace(/^(\\d{3})(\\d{3})(\\d{3})$/,"$1 $2 $3");
+  const dial="+383"+local.slice(1);
+  return {display,dial};
+ };
  const card=order=>{
   const own=order.claimed_by===userId,worker=(cache.installationWorkers||[]).find(x=>x.id===order.claimed_by),project=(cache.projects||[]).find(x=>x.id===order.project_id);
   const entries=(cache.installationEntries||[]).filter(x=>x.installation_id===order.id);
@@ -623,11 +635,13 @@ function renderInstallationCards(){
    ?'<button type="button" onclick="editInstall(\''+order.id+'\')">✎ Ndrysho</button>'+((order.status==="claimed"||order.status==="in_progress")?'<button class="danger" type="button" onclick="releaseInstall(\''+order.id+'\')">Liro</button>':((order.status==="completed"||order.status==="not_possible")?'<button type="button" onclick="reopenInstall(\''+order.id+'\')">Rikthe në listë</button>':""))
    :(order.status==="available"?'<button type="button" class="primary evo-install-claim" onclick="claimInstall(\''+order.id+'\')">✓ Merr përsipër</button>':own&&!["completed","not_possible"].includes(order.status)?(order.status==="claimed"?'<button type="button" class="evo-action-blue" onclick="setInstallStatus(\''+order.id+'\',\'in_progress\')">▶ Fillo punën</button>':"")+'<button type="button" class="primary" onclick="setInstallStatus(\''+order.id+'\',\'completed\')">✓ E kryer</button><button type="button" class="danger" onclick="setInstallStatus(\''+order.id+'\',\'not_possible\')">S’bëhet</button><button type="button" onclick="addInstallEntry(\''+order.id+'\')">＋ Material</button>':"");
   const place=[order.area,order.address].filter(Boolean).map(esc).join(" · ");
+  const phone=localCustomerPhone(order.phone);
+  const phoneMarkup=phone?'<a href="tel:'+esc(phone.dial)+'" aria-label="Thirr klientin '+esc(phone.display)+'" style="color:inherit;text-decoration:underline;text-decoration-color:rgba(148,163,184,.45);text-underline-offset:3px;display:inline-block;min-height:28px;padding:3px 0;touch-action:manipulation">'+esc(phone.display)+'</a>':"Pa telefon";
   const footer=(entries.length?'<details><summary>Materialet / shpenzimet ('+entries.length+')</summary><ul>'+entries.map(item=>'<li>'+esc(item.description)+' — '+esc(item.quantity)+' '+esc(item.unit)+(item.amount!=null?' · '+esc(item.amount)+' €':"")+'</li>').join("")+'</ul></details>':'<span class="small muted">Materialet / shpenzimet: 0</span>')+
    (order.comment?'<div class="notice evo-install-comment">'+esc(order.comment)+'</div>':"")+
    (project?'<span class="small muted">Projekti: '+esc(project.name)+'</span>':"")+
    (worker?'<span class="small muted">E marrë nga: '+esc(worker.full_name||"punëtor")+'</span>':"");
-  return '<article class="evo-install-list-row"><span class="evo-install-row-number"></span><div class="evo-install-customer"><span class="evo-install-person-icon">♙</span><span class="evo-install-customer-main"><b>'+esc(order.customer_name||"Klient pa emër")+'</b><small>'+ (place||"Lokacioni nuk është shënuar")+'</small></span></div><div class="evo-install-phone">'+esc(order.phone||"Pa telefon")+'</div>'+dataItem("MODEMI",order.modem_code)+dataItem("USERNAME",order.ott_username)+dataItem("KODI OTT",order.ott_code)+'<div class="evo-install-row-actions">'+statusChip+action+'</div><div class="evo-install-row-meta">'+footer+'</div></article>';
+  return '<article class="evo-install-list-row"><span class="evo-install-row-number"></span><div class="evo-install-customer"><span class="evo-install-person-icon">♙</span><span class="evo-install-customer-main"><b>'+esc(order.customer_name||"Klient pa emër")+'</b><small>'+ (place||"Lokacioni nuk është shënuar")+'</small></span></div><div class="evo-install-phone">'+phoneMarkup+'</div>'+dataItem("MODEMI",order.modem_code)+dataItem("USERNAME",order.ott_username)+dataItem("KODI OTT",order.ott_code)+'<div class="evo-install-row-actions">'+statusChip+action+'</div><div class="evo-install-row-meta">'+footer+'</div></article>';
  };
  const group=(key,title,icon,className,items)=>{
   if(statusFilter!=="all"&&items.every(item=>!matchesStatus(item)))return "";
