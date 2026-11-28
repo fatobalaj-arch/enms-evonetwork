@@ -32,6 +32,10 @@ assert.match(app, /id="exportCompletedInstallationsBtn"/,
   "installation batch panel must expose the final Excel export");
 assert.match(app, /if\(completed<140\)/,
   "installation cycle reset must require 140 completed installations");
+assert.match(app, /if\(activeWork\)/,
+  "installation reset must block while active work remains");
+assert.ok(app.includes("export_ack:true"),
+  "installation reset request must send the export acknowledgement");
 assert.match(app, /installationResetAck/,
   "destructive installation reset must require explicit export acknowledgement");
 assert.match(app, /Instalime të kryera/,
