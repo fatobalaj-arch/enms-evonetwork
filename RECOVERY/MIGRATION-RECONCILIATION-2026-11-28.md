@@ -5,8 +5,8 @@
 - Applied versions now represented by local migration files: 204/204.
 - SQL recovered from Supabase metadata: 176 migrations.
 - Applied migrations without retained SQL: 4; represented by documentation-only placeholders, not executable schema recovery.
-- Existing local pending migrations retained: 55.
-- Total migration files in this recovery branch: 259.
+- Pending migrations retained after reconciliation: 6.
+- Total active migration files in this recovery branch: 210.
 - Unique migration version identifiers: 259; duplicate version identifiers: 0.
 
 ## Duplicate version resolved
@@ -24,6 +24,8 @@ The following applied records have no retained statements in Supabase metadata:
 Their files are explicitly marked documentation-only. They do not recreate the original database changes and must not be treated as a fresh-database restore.
 
 ## Safety
+- 49 superseded or unsafe pending SQL snapshots were moved to RECOVERY/ARCHIVED-SUPERSEDED-MIGRATIONS/ and preserved verbatim.
+- Active migration directory now contains 210 files: 204 applied versions plus 6 reviewed pending versions, with no duplicate version identifiers.
 - No SQL was applied to the production database during this reconciliation.
 - No production migration history records were modified.
 - The 55 pending migrations remain pending and must be reviewed separately before any deployment or migration push.
