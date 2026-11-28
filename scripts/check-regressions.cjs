@@ -47,6 +47,14 @@ assert.ok(rahovicaAnchorNormalization.includes("upper(btrim(position_name))='FUN
 assert.doesNotMatch(rahovicaAnchorNormalization, /a6fa09f9-08b7-4808-8c2d-4c16b2930f92|93bfa4dc-abd6-4165-a65f-fc4486e12493|18cb8710-a64a-4a7f-8b4b-efb5393f3ed5|9c45105f-5f3b-445e-ab91-3fcdd7aa6e88/i,
   "Rahovica anchor normalization must resolve generated catalog IDs dynamically, not hard-code UUIDs");
 
+const rahovicaAccessoryContractLink = read("supabase/migrations/20261128192000_link_rahovica_aerial_accessories_to_cable_contract.sql");
+assert.ok(rahovicaAccessoryContractLink.includes("ci.item_code = '32.0'") &&
+  rahovicaAccessoryContractLink.includes("unit_price = null") &&
+  rahovicaAccessoryContractLink.includes("approved_unit_price = null"),
+  "Rahovica aerial accessories must link to included contract item 32.0 without separate unit pricing");
+assert.ok(["FUNDORE","KAPSE FLAT","PAJISJE ANKORUESE ADSS","PAJISJE ANKORUESE PËR FLET"].every(name => rahovicaAccessoryContractLink.includes(name)),
+  "all four aerial accessory position types must receive the included contract mapping");
+
 const app = read("assets/app.js");
 const installationApi = read("api/installations.js");
 const gponApi = read("api/gpon/reports.js");
