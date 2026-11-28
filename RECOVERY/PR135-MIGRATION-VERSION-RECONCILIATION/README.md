@@ -70,3 +70,8 @@ A content-SHA comparison against applied migration files found these 21 pending-
 - `202611250001_evo_realtime_live_updates.sql` — identical to applied `20261125175016_evo_realtime_live_updates.sql`
 
 After archiving these exact duplicates, 32 distinct pending migration files remain for review. No SQL was executed by this archive operation.
+
+
+## Clean-replay ordering blocker
+
+The live migration ledger and active filenames are now aligned, but this is **not yet proof of a clean chronological replay**. Six reconciled applied files have actual recorded prefixes in the `202611281742xx` range. For example, the applied base priority-task migration is `20261128174224_20261109000100_evo_priority_tasks.sql`, while `20261111134753_evo_priority_task_exclusive_claim.sql` runs earlier by filename and alters `public.evo_priority_tasks`. A clean replay may therefore fail on dependency order unless an earlier active migration creates that table. This must be tested and resolved in a disposable database before treating the recovery branch as a replay baseline or publishing the batch.
