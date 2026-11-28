@@ -98,7 +98,7 @@ const SUPABASE_KEY="sb_publishable_-pYlC7eWmxmMNS1EBWa5DQ_2lWqHt8O";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let session=null,profile=null,page="dashboard";
 let cache={projects:[],positions:[],historyPositions:[],prices:[],profiles:[],reports:[],items:[],priorityTasks:[],priorityUpdates:[],priorityWorkers:[],installations:[],installationBatches:[],installationEntries:[],installationWorkers:[],installationError:null};
-const applyEvoTheme=()=>{document.documentElement.dataset.evoTheme="midnight";try{localStorage.setItem("evo-theme","midnight")}catch(_){}};
+const applyEvoTheme=()=>{document.documentElement.dataset.evoTheme="midnight";document.querySelector('meta[name="theme-color"]')?.setAttribute("content","#050608");try{localStorage.setItem("evo-theme","midnight")}catch(_){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const admin=()=>profile?.role==="admin";
