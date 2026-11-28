@@ -19,6 +19,8 @@ assert.match(rahovicaAccessoryLink, /unit_price = null,[\s\S]*?approved_unit_pri
   "included cable accessories must not receive a separate per-piece price");
 assert.match(rahovicaAccessoryLink, /'FUNDORE'[\s\S]*?'KAPSE FLAT'[\s\S]*?'PAJISJE ANKORUESE ADSS'[\s\S]*?'PAJISJE ANKORUESE PËR FLET'/,
   "the accessory contract-link migration must cover the four approved Rahovica accessory positions");
+assert.match(reportItemPricePrivacy, /revoke select on table public\.work_report_items[\s\S]*?from anon, authenticated, public/i,
+  "workers must not regain table-wide SELECT access to report items");
 assert.match(reportItemPricePrivacy, /revoke select\s*\(unit_price, contract_item_id\)[\s\S]*?from anon, authenticated, public/i,
   "workers must not regain SELECT access to report-item prices or contract links");
 assert.match(reportItemPricePrivacy, /grant select\s*\([\s\S]*?quantity[\s\S]*?description[\s\S]*?created_at[\s\S]*?\) on table public\.work_report_items to authenticated/i,
