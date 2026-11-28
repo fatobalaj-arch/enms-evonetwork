@@ -55,6 +55,14 @@ assert.ok(rahovicaAccessoryContractLink.includes("ci.item_code = '32.0'") &&
 assert.ok(["FUNDORE","KAPSE FLAT","PAJISJE ANKORUESE ADSS","PAJISJE ANKORUESE PËR FLET"].every(name => rahovicaAccessoryContractLink.includes(name)),
   "all four aerial accessory position types must receive the included contract mapping");
 
+const dynamicAccessoryPricing = read("supabase/migrations/20261128193000_resolve_included_aerial_accessories_by_project_contract.sql");
+assert.match(dynamicAccessoryPricing, /ci\\.contract_id = v_project_contract_id[\\s\\S]*?ci\\.item_code = '32\\.0'[\\s\\S]*?ci\\.unit/ ,
+  "included accessories must resolve item 32.0 from the project's assigned contract");
+assert.match(dynamicAccessoryPricing, /new\\.unit_price := null;[\\s\\S]*?new\\.approved_unit_price := null;/,
+  "included accessories must not receive a separate unit or approved price");
+assert.doesNotMatch(dynamicAccessoryPricing, /a40660b1-d9f6-461a-b1a1-9b201d3d577a/i,
+  "contract accessory inclusion must not depend on a generated contract-item UUID");
+
 const app = read("assets/app.js");
 const installationApi = read("api/installations.js");
 const gponApi = read("api/gpon/reports.js");
