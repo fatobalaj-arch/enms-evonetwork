@@ -1347,6 +1347,10 @@ html[data-evo-theme="midnight"] .premium-status.pending{color:#ffb1b8!important}
  #app #rolepill.evo-header-greeting{max-width:76px!important;font-size:8px!important}
  #app #enablePushBtn.evo-notification-button,#app #evoProfileButton.evo-profile-button{width:27px!important;height:27px!important;flex-basis:27px!important}
 }
+
+/* Keep the Albanian eagle locally available and visible behind the compact brand */
+.evo-header-eagle{background-image:url("/evo-eagle.svg")!important}
+.evo-header-main:after{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:50%;width:min(180px,42vw);transform:translateX(-50%);background:url("/evo-eagle.svg") center/contain no-repeat;opacity:.12;pointer-events:none}
 </style><style id="evo-full-workspace-design">
 
 :root{--evo-red:#f21b36;--evo-green:#08a95b;--evo-blue:#079ce5;--evo-border:rgba(82,145,181,.34)}
@@ -1377,7 +1381,7 @@ body::after{opacity:.09!important;background-position:center 48%!important;backg
 .evo-header-main:before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 0%,rgba(197,0,27,.42),transparent 52%),repeating-linear-gradient(164deg,transparent 0 30px,rgba(225,12,39,.12) 33px,transparent 40px)}
 .evo-header-left{display:flex;align-items:center;min-width:0}.evo-header-left .mobilemenu{display:none;width:43px;height:43px;padding:0;border:1px solid rgba(88,133,165,.4);border-radius:12px;background:#081321;color:#fff;font-size:21px}
 .evo-header-branding{display:flex;align-items:center;justify-content:center;gap:14px;min-width:0;padding:4px 12px}
-.evo-header-eagle{display:block;width:70px;height:60px;flex:0 0 70px;background:url("https://upload.wikimedia.org/wikipedia/commons/b/b7/Albanian_Eagle.svg") center/contain no-repeat;filter:brightness(0) invert(1)}
+.evo-header-eagle{display:block;width:70px;height:60px;flex:0 0 70px;background:url("/evo-eagle.svg") center/contain no-repeat;filter:brightness(0) invert(1)}
 .evo-header-brand-copy{display:flex;flex-direction:column;gap:4px;min-width:0}.evo-header-brand-copy>b{font-size:clamp(22px,2.4vw,35px);font-weight:950;letter-spacing:-.045em;line-height:1;color:#fff;white-space:nowrap}.evo-header-brand-copy>b strong{color:#ff273f}
 .evo-header-brand-copy>small{font-family:"Segoe Script","Brush Script MT",cursive;font-size:clamp(14px,1.3vw,18px);font-style:italic;color:#f5f5f7;white-space:nowrap}.evo-header-brand-copy>small em{color:#ff3148;font-weight:750}
 .evo-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
