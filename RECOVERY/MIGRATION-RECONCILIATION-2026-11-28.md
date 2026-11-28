@@ -12,7 +12,7 @@
 ## Duplicate version resolved
 The two pending local migrations previously shared version `20261107000200`.
 - `20261107000200_evo_monthly_work_reset_archive.sql` retains its original version.
-- `push_report_reminders` was moved to `20261128181000_push_report_reminders.sql` to give it a unique version. Its SQL content was preserved.
+- `push_report_reminders` was moved to `20261107000201_push_report_reminders.sql` to give it a unique version. Its SQL content was preserved.
 
 ## Four migrations with no stored SQL
 The following applied records have no retained statements in Supabase metadata:
