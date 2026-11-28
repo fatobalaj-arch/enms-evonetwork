@@ -18,21 +18,17 @@ Production indexes on `public.evo_installations` include the primary key and a u
 
 A client's username must be stored only for that client and must not be copied/reused for another client. The database should enforce this as well as the form/API.
 
-## Candidate database safeguard — proposal only
+## Required enforcement design — proposal only
 
-After the migration-history recovery/rebaseline is resolved and this is tested in an isolated database, consider a case-insensitive unique partial index:
+The requirement is **one username per distinct client; never share/copy a username between different clients**. The installation table stores service orders, and the previous discussion did not explicitly decide whether the same client may have multiple orders using the same username. Therefore, a unique index on `username` alone may be too strict if one client can have multiple installation rows.
 
-```sql
-CREATE UNIQUE INDEX evo_installations_username_norm_uidx
-ON public.evo_installations (lower(btrim(username)))
-WHERE username IS NOT NULL AND btrim(username) <> '';
-```
+Before implementing:
+1. Confirm whether one `evo_installations` row always represents one distinct client, or whether a client can have multiple service orders.
+2. If each row is one client, a case-insensitive partial unique index on `lower(btrim(username))` may be suitable.
+3. If clients can have multiple orders, enforce username-to-client ownership through a stable `client_id`/client-account record (or a reviewed transactional trigger/RPC). Repeated orders for the same client should resolve to the same client identity; a different client must not be allowed to claim that username.
+4. Normalize and validate usernames in import and admin-edit flows; return a clear duplicate-client error and never auto-copy a username.
+5. Generate the actual migration through the supported Supabase CLI workflow and test concurrent imports/edits in a disposable project.
 
-This SQL is a proposal only. It has **not** been applied to production or committed as a migration. Before adopting it:
-1. Confirm whether username uniqueness is global across all installation history, including completed/reset cycles.
-2. Confirm the intended normalization (case and whitespace only, or a stronger username normalization).
-3. Validate all existing rows and test concurrent imports/edits in a disposable Supabase project.
-4. Add matching user-facing duplicate error handling in import and admin edit flows.
-5. Generate the migration through the supported Supabase CLI workflow and include it in the staged release batch.
+No username constraint or client identity schema has been applied or committed as a migration. Current aggregate data has no duplicate username groups, so no existing username cleanup is needed.
 
 Do not add a unique constraint to modem code: production currently has a repeated modem-code group, and modem is not safe to treat as globally unique without understanding those records.
