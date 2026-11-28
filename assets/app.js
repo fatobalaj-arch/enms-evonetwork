@@ -1867,7 +1867,7 @@ function workerWelcomeHtml(){
 
 function workerPremiumDashboardHtml(){
  const fullName=String(profile?.full_name||"").trim();
- const firstName=fullName.split(/\\s+/)[0]||"Punëtor";
+ const firstName=fullName.split(/\s+/)[0]||"Punëtor";
  const myId=profile?.id;
  const tasks=Array.isArray(cache.priorityTasks)?cache.priorityTasks:[];
  const activeTasks=tasks.filter(t=>t.is_active&&(t.claimed_by===myId||!t.claimed_by));
@@ -1882,9 +1882,9 @@ function workerPremiumDashboardHtml(){
    '<img class="evo-reference-flag" src="/evo-dashboard-flag.svg" alt="" aria-hidden="true">'+
   '</section>'+
   '<div class="evo-reference-shortcuts">'+
-   '<button class="evo-reference-shortcut evo-reference-priority" type="button" onclick="go(\\'priorities\\')"><span class="evo-reference-icon">'+clipboardIcon+'</span><span class="evo-reference-copy"><b>Detyrat prioritare</b><small>Detyrat e publikuara nga drejtori.</small></span><span class="evo-reference-badge">'+activeTasks.length+'</span><span class="evo-reference-arrow" aria-hidden="true">›</span></button>'+
-   '<button class="evo-reference-shortcut evo-reference-install" type="button" onclick="go(\\'installations\\')"><span class="evo-reference-icon">'+routerIcon+'</span><span class="evo-reference-copy"><b>Instalimet</b><small>Lista e instalimeve, marrja në përgjegjësi dhe statusi.</small></span><span class="evo-reference-badge">'+installCount+'</span><span class="evo-reference-arrow" aria-hidden="true">›</span></button>'+
-   '<button class="evo-reference-shortcut evo-reference-report" type="button" onclick="go(\\'reports\\')"><span class="evo-reference-icon">'+reportIcon+'</span><span class="evo-reference-copy"><b>Raporti ditor</b><small>Regjistro punët e kryera gjatë ditës.</small></span><span class="evo-reference-arrow" aria-hidden="true">›</span></button>'+
+   '<button class="evo-reference-shortcut evo-reference-priority" type="button" onclick="go(\'priorities\')"><span class="evo-reference-icon">'+clipboardIcon+'</span><span class="evo-reference-copy"><b>Detyrat prioritare</b><small>Detyrat e publikuara nga drejtori.</small></span><span class="evo-reference-badge">'+activeTasks.length+'</span><span class="evo-reference-arrow" aria-hidden="true">›</span></button>'+
+   '<button class="evo-reference-shortcut evo-reference-install" type="button" onclick="go(\'installations\')"><span class="evo-reference-icon">'+routerIcon+'</span><span class="evo-reference-copy"><b>Instalimet</b><small>Lista e instalimeve, marrja në përgjegjësi dhe statusi.</small></span><span class="evo-reference-badge">'+installCount+'</span><span class="evo-reference-arrow" aria-hidden="true">›</span></button>'+
+   '<button class="evo-reference-shortcut evo-reference-report" type="button" onclick="go(\'reports\')"><span class="evo-reference-icon">'+reportIcon+'</span><span class="evo-reference-copy"><b>Raporti ditor</b><small>Regjistro punët e kryera gjatë ditës.</small></span><span class="evo-reference-arrow" aria-hidden="true">›</span></button>'+
   '</div>'+
  '</div>';
 }
