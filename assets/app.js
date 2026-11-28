@@ -1859,40 +1859,39 @@ function directorPremiumSummaryHtml(){
  '</section>';
 }
 
-function workerWelcomeHtml(){
+function workerPremiumDashboardHtml(){
  const fullName=String(profile?.full_name||"").trim();
  const firstName=fullName.split(/\s+/)[0]||"Punëtor";
- return '<section class="evo-worker-welcome" aria-label="Përshëndetja personale"><span class="evo-worker-welcome-label">PANELI PERSONAL</span><h2>Mirë se erdhe, '+esc(firstName)+'!</h2><p>Ky është paneli yt personal EVO.</p></section>';
-}
-
-function workerPremiumDashboardHtml(){
  const myId=profile?.id;
  const tasks=Array.isArray(cache.priorityTasks)?cache.priorityTasks:[];
- const mine=tasks.filter(t=>t.claimed_by===myId&&!t.is_active);
- const assigned=tasks.filter(t=>t.claimed_by===myId&&t.is_active);
- const available=tasks.filter(t=>!t.claimed_by&&t.is_active);
+ const activeTasks=tasks.filter(t=>t.is_active);
  const installations=Array.isArray(cache.installations)?cache.installations:[];
- const myInstallations=installations.filter(x=>x.claimed_by===myId||x.worker_id===myId||x.assigned_worker_id===myId);
- const pendingInstallations=myInstallations.filter(x=>!["completed","done","E kryer"].includes(String(x.status||"").toLowerCase()));
- const taskCards=[...assigned,...available].slice(0,4).map(t=>{
-  const mineTask=t.claimed_by===myId;
-  return '<article class="premium-task"><div class="row" style="justify-content:space-between;gap:8px"><h3>'+esc(t.title||"Detyrë")+'</h3><span class="premium-status '+(mineTask?"progress":"pending")+'">'+(mineTask?"Në proces":"Në pritje")+'</span></div><p><b>'+esc(t.location||"Lokacion i pacaktuar")+'</b></p><p>'+esc(t.description||"Detajet e detyrës shfaqen te rubrika e intervenimeve.")+'</p><div class="premium-task-actions"><button type="button" '+(mineTask?'onclick="go(\'priorities\')"':'onclick="go(\'priorities\')"')+'> '+(mineTask?"Hap detyrën":"Shiko dhe merr përsipër")+' </button></div></article>';
- }).join("");
- return '<div class="premium-dashboard">'+
-  '<div class="premium-dashboard-sections">'+
-  '<section class="premium-quick-grid">'+
-   '<button class="premium-tile" type="button" onclick="go(\'priorities\')"><span class="premium-icon">!</span><span><b>Detyrat e mia</b><small>'+assigned.length+' aktive</small></span></button>'+
-   '<button class="premium-tile" type="button" onclick="go(\'priorities\')"><span class="premium-icon">⌁</span><span><b>Intervenimet</b><small>'+available.length+' në dispozicion</small></span></button>'+
-   '<button class="premium-tile" type="button" onclick="go(\'reports\')"><span class="premium-icon">▤</span><span><b>Raporti ditor</b><small>Regjistro punën</small></span></button>'+
-   '<button class="premium-tile" type="button" onclick="go(\'installations\')"><span class="premium-icon">⌂</span><span><b>Instalimet</b><small>'+pendingInstallations.length+' të tuat aktive</small></span></button>'+
+ const priorityCount=activeTasks.length;
+ const installationCount=installations.length;
+ return '<section class="evo-reference-worker-dashboard" aria-label="Paneli personal EVO">'+
+  '<section class="evo-ref-welcome" aria-label="Mirë se erdhe">'+
+   '<div class="evo-ref-welcome-copy"><h1>Mirë se erdhe,<br><span>'+esc(firstName)+'!</span></h1><p>Suksese në punën e sotme.</p></div>'+
+   '<img class="evo-ref-welcome-art" src="/assets/evo-albanian-flag.svg" alt="" aria-hidden="true">'+
   '</section>'+
-  '<section class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">Detyrat dhe intervenimet</h3><p class="small muted" style="margin:5px 0 0">Detyrat e tua dhe intervenimet që mund t’i marrësh përsipër.</p></div><button type="button" onclick="go(\'priorities\')">Shiko të gjitha</button></div>'+
-   (taskCards?'<div class="premium-task-grid" style="margin-top:14px">'+taskCards+'</div>':'<div class="empty">Nuk ka detyra aktive për momentin.</div>')+
-  '</section>'+
-  '<section class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">Raporti ditor</h3><p class="small muted" style="margin:5px 0 0">Regjistro pozicionet dhe punën e realizuar gjatë ditës.</p></div><button class="primary" type="button" onclick="go(\'reports\')">+ Raport i ri</button></div></section>'+
- '</div>';
+  '<div class="evo-ref-dashboard-cards">'+
+   '<button type="button" class="evo-ref-dashboard-card priority" onclick="go(\'priorities\')" aria-label="Hap detyrat prioritare">'+
+    '<span class="evo-ref-card-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 11h28a4 4 0 0 1 4 4v42H14V15a4 4 0 0 1 4-4Z"/><path d="M24 8h16v10H24zM23 29h18M23 37h18M23 45h10"/><path d="m37 47 5 5 9-11"/></svg></span>'+
+    '<span class="evo-ref-card-copy"><b>Detyrat prioritare</b><small>Detyrat e publikuara nga drejtori.</small></span>'+
+    '<span class="evo-ref-card-badge">'+priorityCount+'</span><span class="evo-ref-card-arrow">›</span>'+
+   '</button>'+
+   '<button type="button" class="evo-ref-dashboard-card installation" onclick="go(\'installations\')" aria-label="Hap instalimet">'+
+    '<span class="evo-ref-card-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 34h48v18H8zM13 34v-5a4 4 0 0 1 4-4h30a4 4 0 0 1 4 4v5M19 43h7M38 43h7"/><path class="signal" d="M22 17a14 14 0 0 1 20 0M27 22a7 7 0 0 1 10 0M31 27h2"/></svg></span>'+
+    '<span class="evo-ref-card-copy"><b>Instalimet</b><small>Lista e instalimeve, marrja në përgjegjësi dhe statusi.</small></span>'+
+    '<span class="evo-ref-card-badge">'+installationCount+'</span><span class="evo-ref-card-arrow">›</span>'+
+   '</button>'+
+   '<button type="button" class="evo-ref-dashboard-card report" onclick="go(\'reports\')" aria-label="Hap raportin ditor">'+
+    '<span class="evo-ref-card-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 6h27l12 12v40H14zM41 6v13h12M23 28h20M23 36h20"/><path class="bars" d="M24 49v-6M33 49V38M42 49V32"/></svg></span>'+
+    '<span class="evo-ref-card-copy"><b>Raporti ditor</b><small>Regjistro punët e kryera gjatë ditës.</small></span>'+
+    '<span class="evo-ref-card-arrow">›</span>'+
+   '</button>'+
+  '</div>'+
+ '</section>';
 }
-
 async function render(){
  if(!profile)return;const v=$("view");
  if(page==="dashboard"){
