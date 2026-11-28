@@ -47,6 +47,8 @@
 - PR #133 and PR #134 remain separate and unmerged.
 
 ## Audit findings
+- Financial/privacy code review: authenticated workers receive column-level SELECT on report quantities/descriptions only; price and contract-link columns are withheld. Admin finance reads use a checked admin RPC/view, and approval guard rejects missing/non-unique contract mappings or mismatched contract prices/units. Live admin/worker RLS tests remain pending.
+- Added a regression guard in `scripts/check-regressions.cjs` that requires exactly one `<style>` tag in `index.html`, preventing the five-block header/workspace cascade from reappearing.
 - PWA code review: Service Worker uses a versioned shell cache, removes older `evo-shell-*` caches on activation, fetches same-origin assets network-first with cache fallback, and bypasses `/api/`. Offline navigation falls back to the cached shell or a clear reconnect screen. Installed Android update behavior still requires device testing.
 - Backup workflow code review: monthly schedule is `00:15 UTC` on day 1; it exports PostgreSQL roles/schema/data, Auth user metadata, Storage buckets/objects, checksums, and a 90-day artifact, then emails the archive or Actions artifact link. Auth password hashes are not included. No backup run or restore test has been confirmed in this audit.
 - Schema baseline workflow is a read-only production schema snapshot and local clean-schema/security check; it does not include application data and is not a substitute for the missing migration history.
@@ -58,6 +60,8 @@
 - `evo-icon.svg` was confirmed unreferenced in `index.html` and `manifest.json`; it was removed from this batch. `manifest.json` points to `/evo-icon-v2.svg`.
 
 ## Change log
+- 2026-11-28: Added a regression assertion that `index.html` contains exactly one consolidated CSS style block.
+- 2026-11-28: Reviewed report-item column grants, checked admin finance RPC, and contract-mapping approval guard; live role/RLS tests remain pending.
 - 2026-11-28: Reviewed Service Worker cache/update strategy, monthly backup workflow scope, and schema snapshot workflow. No backup/restore or installed-device test was run; backup workflow and production data remain untouched.
 - 2026-11-28: Code-reviewed startup/authentication, intervention ownership/completion and installation append/deduplication paths; browser/database concurrency validation remains pending.
 - 2026-11-28: Found compared the production migration-history snapshot to repository migration files: 141 of 159 applied history IDs have no matching SQL file (79 files present). Installation identity/dedup/modem/extra-field gaps are among them; added as a clean-rebuild release blocker, no DB changes performed.
