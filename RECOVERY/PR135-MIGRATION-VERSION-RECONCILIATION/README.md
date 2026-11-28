@@ -5,10 +5,10 @@ Date: 2026-11-28
 ## Verified state
 
 - Live Supabase migration versions: **211 applied**.
-- Active migration files in the PR branch: **264**.
+- Active migration files in the PR branch: **243**.
 - Applied versions missing from the branch: **0**.
 - Duplicate active migration version IDs: **0**.
-- Migration files still pending: **53**. These are not considered release-ready; review and classify each before a clean replay or production release.
+- Migration files still pending: **32**. These are not considered release-ready; review and classify each before a clean replay or production release.
 
 ## Reconciled applied versions
 
@@ -40,7 +40,7 @@ The application code already selects safe worker columns and uses the admin view
 
 - This remains a draft PR.
 - No Production deployment or installation/report reset was performed.
-- The 53 pending migrations, full clean replay in a disposable project, browser/mobile smoke tests, and Vercel preview remain outstanding. Vercel is currently blocked by its daily deployment quota; GitHub Actions runs are failing before any job steps/runner logs are available.
+- The 32 pending migrations, full clean replay in a disposable project, browser/mobile smoke tests, and Vercel preview remain outstanding. Vercel is currently blocked by its daily deployment quota; GitHub Actions currently fails before step summaries/logs are exposed; a rerun was requested and still needs a successful result.
 
 
 ## Exact duplicate pending migrations archived
@@ -74,4 +74,12 @@ After archiving these exact duplicates, 32 distinct pending migration files rema
 
 ## Clean-replay ordering blocker
 
-The live migration ledger and active filenames are now aligned, but this is **not yet proof of a clean chronological replay**. Six reconciled applied files have actual recorded prefixes in the `202611281742xx` range. For example, the applied base priority-task migration is `20261128174224_20261109000100_evo_priority_tasks.sql`, while `20261111134753_evo_priority_task_exclusive_claim.sql` runs earlier by filename and alters `public.evo_priority_tasks`. A clean replay may therefore fail on dependency order unless an earlier active migration creates that table. This must be tested and resolved in a disposable database before treating the recovery branch as a replay baseline or publishing the batch.
+The live migration ledger and active filenames are aligned, but this is **not yet proof of a clean chronological replay**. Six reconciled applied files have actual recorded prefixes in the `202611281742xx` range. The known priority-task dependency is now addressed in the PR branch: `20261111000100_evo_priority_task_exclusive_claim.sql` idempotently creates the base task/worker-assignment tables before ALTER/function work and defines the claim RPC with `search_path=''`. The later applied hardening migration is already recorded in Supabase and would not rerun during upgrade, so the earlier pending claim migration now retains the hardened function itself. This resolves the identified dependency in code, but the entire chronological replay still must pass in a disposable database before release.
+
+
+## Latest preservation and regression checkpoint
+
+- Priority-task replay/hardening correction: commit `82da140e6d831886ecc3d602e25746c40fb9d72e`.
+- Regression guard update (checks the applied price-privacy migration path and priority-task bootstrap/hardening): commit `7d88e3283203200f27a30292560a5ac8d6cfd733`.
+- The current branch head is checked separately in PR #135; all changes are committed, not uncommitted local edits.
+- No production merge, reset, or destructive SQL was executed.
