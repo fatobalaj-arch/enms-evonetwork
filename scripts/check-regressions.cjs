@@ -21,6 +21,8 @@ const installationApi = read("api/installations.js");
 const gponApi = read("api/gpon/reports.js");
 assert.ok(gponApi.includes('const key=normalizeItemKey(item.position_name)+"|"+normalizeItemKey(item.unit)'),
   "GPON report must reject duplicate canonical position names across aliases");
+assert.ok(gponApi.includes('replace(/[\\u0300-\\u036f]/g,"")')&&gponApi.includes('replace(/\\s+/g," ")'),
+  "GPON duplicate normalization must remove diacritics and collapse whitespace correctly");
 assert.ok(installationApi.includes("if(b.export_ack!==true)"),
   "installation reset API must require final-export acknowledgement");
 assert.ok(installationApi.includes("(completedCount||0)<140"),
