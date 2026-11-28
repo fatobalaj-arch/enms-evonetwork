@@ -17,6 +17,15 @@ assert.match(indexHtml, /EVO HEADER — one clean source of truth/,
 assert.doesNotMatch(indexHtml, /header\.top\.evo-global-header|#app>\.top\.evo-global-header|evo-header-redesign-v1|evo-login-cleanup-fix-v1|Consolidated style block [1-5]/,
   "EVO must not reintroduce the legacy layered header CSS");
 const app = read("assets/app.js");
+const installationApi = read("api/installations.js");
+assert.ok(installationApi.includes("if(b.export_ack!==true)"),
+  "installation reset API must require final-export acknowledgement");
+assert.ok(installationApi.includes("(completedCount||0)<140"),
+  "installation reset API must enforce the 140-completed threshold");
+assert.ok(installationApi.includes("(activeWork||0)>0"),
+  "installation reset API must block while work is claimed or in progress");
+assert.ok(app.includes('book_append_sheet(wb,ars,"Të papërfunduara")'),
+  "final workbook must preserve non-completed installations before reset");
 assert.match(app, /async function exportCompletedInstallationsExcel/,
   "admin must have a final completed-installations Excel export");
 assert.match(app, /id="exportCompletedInstallationsBtn"/,
