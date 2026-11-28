@@ -1,0 +1,4 @@
+-- RECOVERY NOTE: Supabase confirms this migration version is applied, but the original SQL statements are not retained.
+-- Documentation-only placeholder to reconcile migration history.
+-- This does NOT recreate the original schema/data changes. Do not rely on it for fresh database restoration.
+-- Original migration name: restrict_worker_price_column_reads
