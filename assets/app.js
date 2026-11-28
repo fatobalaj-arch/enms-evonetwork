@@ -2607,7 +2607,7 @@ async function startSession(s){
   }else{$("app").classList.add("hidden");$("auth").classList.remove("hidden");authMessage("Gabim gjatë hapjes së profilit: "+String(err?.message||err||"Gabim i panjohur")+". Të dhënat nuk janë prekur. Provo përsëri.",true);}
  }
 }
-let activeStartupToken=null,activeStartupPromise=null,completedStartupToken=null;
+var activeStartupToken=null,activeStartupPromise=null,completedStartupToken=null;
 async function start(s){
  if(!s){activeStartupToken=null;activeStartupPromise=null;completedStartupToken=null;return startSession(null)}
  const token=s.access_token;
