@@ -41,3 +41,32 @@ The application code already selects safe worker columns and uses the admin view
 - This remains a draft PR.
 - No Production deployment or installation/report reset was performed.
 - The 53 pending migrations, full clean replay in a disposable project, browser/mobile smoke tests, and Vercel preview remain outstanding. Vercel is currently blocked by its daily deployment quota; GitHub Actions runs are failing before any job steps/runner logs are available.
+
+
+## Exact duplicate pending migrations archived
+
+A content-SHA comparison against applied migration files found these 17 pending-version files with SQL byte-for-byte identical to an already-applied migration. They were moved out of the active migration directory and preserved as `archived-duplicate-pending-*` snapshots:
+
+- `20261109220000_evo_installations.sql` — identical to applied `20261109211824_evo_installations.sql`
+- `20261110190000_atomic_installation_history_and_publish.sql` — identical to applied `20261110223125_atomic_installation_history_and_publish.sql`
+- `20261113224500_verified_evonetwork_tariff_corrections.sql` — identical to applied `20261113224523_verified_evonetwork_tariff_corrections.sql`
+- `20261114200000_gpon_collation_offered_quantities_and_prices.sql` — identical to applied `20261114173438_20261114200000_gpon_collation_offered_quantities_and_prices.sql`
+- `20261118090000_installation_billing_42_43.sql` — identical to applied `20261117232443_installation_billing_42_43.sql`
+- `20261118180000_intervention_expense_reports.sql` — identical to applied `20261118212853_intervention_expense_reports.sql`
+- `20261118183000_close_intervention_without_expenses.sql` — identical to applied `20261118212857_close_intervention_without_expenses.sql`
+- `20261118190000_review_intervention_expense_reports.sql` — identical to applied `20261118212859_review_intervention_expense_reports.sql`
+- `20261118220000_evo_global_work_report_contract_link.sql` — identical to applied `20261118212901_global_work_report_contract_link.sql`
+- `20261118224000_worker_financial_column_privileges.sql` — identical to applied `20261118221833_worker_financial_column_privileges_20261118.sql`
+- `20261118231000_intervention_review_backfill_missing_tariff.sql` — identical to applied `20261118214811_intervention_review_backfill_missing_tariff.sql`
+- `20261118232000_fix_intervention_billing_generated_total.sql` — identical to applied `20261118214907_fix_intervention_billing_generated_total.sql`
+- `20261119191500_enforce_contract_mapping_for_report_approval.sql` — identical to applied `20261119192124_enforce_contract_mapping_for_report_approval.sql`
+- `20261119194000_allow_active_workers_to_claim_open_interventions.sql` — identical to applied `20261119192952_allow_active_workers_to_claim_open_interventions.sql`
+- `20261119211600_add_worker_safe_gpon_report_items_view.sql` — identical to applied `20261119201923_add_worker_safe_gpon_report_items_view.sql`
+- `20261120194500_remove_daily_team_vehicle_planning.sql` — identical to applied `20261120191143_remove_daily_team_vehicle_planning_20261120.sql`
+- `20261122150000_use_base_contract_for_intervention_finance.sql` — identical to applied `20261122183954_use_base_contract_for_intervention_finance.sql`
+- `20261122195000_allow_intervention_fdb_legacy_tariff_approval.sql` — identical to applied `20261122185212_allow_intervention_fdb_legacy_tariff_approval.sql`
+- `20261122200000_project_closeout_historical_billing_sync.sql` — identical to applied `20261122191230_project_closeout_historical_billing_sync.sql`
+- `20261122210000_evo_finance_fk_indexes.sql` — identical to applied `20261122191616_evo_finance_fk_indexes.sql`
+- `202611250001_evo_realtime_live_updates.sql` — identical to applied `20261125175016_evo_realtime_live_updates.sql`
+
+After archiving these exact duplicates, 36 distinct pending migration files remain for review. No SQL was executed by this archive operation.
