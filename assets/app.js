@@ -68,6 +68,8 @@ const bootEvoApp=()=>{
      if(sourceIndex!==supabaseSource-1)return;
      clearLibraryTimer();
      window.supabase=module;
+     const startupBox=document.getElementById("authmsg");
+     if(startupBox&&startupBox.textContent.includes("EVO-STARTUP"))startupBox.innerHTML="";
      try{startEnms();}catch(error){showLibraryError(error);}
     })
     .catch(()=>{clearLibraryTimer();loadSupabaseLibrary();});
@@ -78,6 +80,8 @@ const bootEvoApp=()=>{
   loader.onload=()=>{
    clearLibraryTimer();
    if(!window.supabase){loadSupabaseLibrary();return;}
+   const startupBox=document.getElementById("authmsg");
+   if(startupBox&&startupBox.textContent.includes("EVO-STARTUP"))startupBox.innerHTML="";
    try{startEnms();}catch(error){showLibraryError(error);}
   };
   libraryTimer=setTimeout(()=>{
@@ -2668,7 +2672,7 @@ async function start(s){
   }else if(auth&&app&&app.classList.contains("hidden")&&!window.supabase&&box&&!box.textContent.trim()){
    box.innerHTML="<div class=\"notice error\">Biblioteka e hyrjes ende nuk u ngarkua. Kontrollo lidhjen dhe rifresko faqen.</div>";
   }
- },7000);
+ },28000);
  document.head.appendChild(loader);
  loadSupabaseLibrary();
 };
