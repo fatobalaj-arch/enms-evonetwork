@@ -48,6 +48,18 @@ assert.ok(atomicResetMigration.includes("where status in ('claimed', 'in_progres
 assert.ok(atomicResetMigration.includes("if p_export_ack is distinct from true then"),
   "atomic reset RPC must require the final export acknowledgement");
 
+const interventionEventMigration = read("supabase/migrations/20261128183000_evo_priority_task_claim_completion_event_log.sql");
+assert.ok(interventionEventMigration.includes("public.claim_evo_priority_task") &&
+  interventionEventMigration.includes("public.evo_priority_task_events") &&
+  interventionEventMigration.includes("'claimed',null"),
+  "priority-task claim must append its audit event atomically");
+assert.ok(interventionEventMigration.includes("public.evo_complete_intervention_report") &&
+  interventionEventMigration.includes("'completed','active'"),
+  "priority-task completion must append its audit event atomically");
+assert.ok(interventionEventMigration.includes("grant execute on function public.claim_evo_priority_task(uuid, uuid) to service_role") &&
+  interventionEventMigration.includes("grant execute on function public.evo_complete_intervention_report(uuid, uuid, uuid, text, jsonb) to service_role"),
+  "claim and completion RPCs must remain service-role-only");
+
 assert.ok(app.includes('book_append_sheet(wb,ars,"Të papërfunduara")'),
   "final workbook must preserve non-completed installations before reset");
 assert.match(app, /async function exportCompletedInstallationsExcel/,
