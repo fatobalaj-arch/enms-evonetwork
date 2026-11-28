@@ -1,0 +1,1 @@
+drop policy if exists lot4_catalog_authenticated_read on public.lot4_ferizaj_catalog; create policy lot4_catalog_admin_read on public.lot4_ferizaj_catalog for select to authenticated using ((select public.is_admin()));
