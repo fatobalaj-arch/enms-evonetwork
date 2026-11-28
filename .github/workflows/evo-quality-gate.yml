@@ -32,21 +32,8 @@ jobs:
         with:
           node-version: 22
 
-      - name: Validate JSON configuration
-        run: |
-          set -euo pipefail
-          node -e "for (const f of ['package.json','manifest.json','vercel.json']) { JSON.parse(require('fs').readFileSync(f,'utf8')); console.log('Valid JSON:', f); }"
-
-      - name: Check API JavaScript syntax
-        run: |
-          set -euo pipefail
-          find api -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
-
-      - name: Check browser JavaScript syntax
-        run: node --check assets/app.js
-
-      - name: Check service worker JavaScript syntax
-        run: node --check public-sw.js
+      - name: Check JavaScript, JSON, and local HTML references
+        run: node scripts/check-syntax.cjs
 
       - name: Run EVO regression guards
         run: node scripts/check-regressions.cjs
