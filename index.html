@@ -1745,6 +1745,15 @@ body{background:#050506!important;color:#f6f6f8!important}
  #app .content,#app #view{padding-left:12px!important;padding-right:12px!important}
 }
 
+
+/* Preview safeguard: keep the login surface visible while auth initializes */
+html,body{min-height:100%;background:#050506!important}
+#auth:not(.hidden){display:grid!important;visibility:visible!important;opacity:1!important;min-height:100vh!important;position:relative!important;z-index:100!important}
+#auth:not(.hidden)>.authbox{display:grid!important;visibility:visible!important;opacity:1!important;min-height:460px!important;position:relative!important;z-index:101!important}
+#auth:not(.hidden) .auth-brand-panel,#auth:not(.hidden) .auth-form-panel{display:flex!important;visibility:visible!important;opacity:1!important;min-width:0!important}
+#auth:not(.hidden) .auth-form-panel{flex-direction:column!important}
+#auth:not(.hidden) #loginform,#auth:not(.hidden) #loginSubmit,#auth:not(.hidden) #email,#auth:not(.hidden) #password{visibility:visible!important;opacity:1!important}
+
 </style>
 </head><body>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
