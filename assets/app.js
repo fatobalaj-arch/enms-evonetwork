@@ -1860,7 +1860,7 @@ function dashboardProjectsHtml(){
 
 function ensureAdminDashboardStyles(){
  if(document.getElementById("evoAdminDashboardStyles"))return;
- const link=document.createElement("link");link.id="evoAdminDashboardStyles";link.rel="stylesheet";link.href="/assets/admin-dashboard.css?v=1";document.head.appendChild(link);
+ const link=document.createElement("link");link.id="evoAdminDashboardStyles";link.rel="stylesheet";link.href="/assets/admin-dashboard.css?v=3";document.head.appendChild(link);
  const app=document.getElementById("app");if(app)app.classList.add("evo-admin-redesign");
 }
 function directorPremiumSummaryHtml(){
