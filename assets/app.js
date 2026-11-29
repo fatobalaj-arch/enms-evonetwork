@@ -3065,7 +3065,7 @@ async function startSession(s){
   setupEvoRealtime();
   $("app").dataset.role=data.role;
   try{localStorage.setItem("evo_cached_profile_v1:"+s.user.id,JSON.stringify({id:data.id,role:data.role,full_name:data.full_name,is_active:data.is_active}))}catch(_){}
-  $("auth").classList.add("hidden");$("app").classList.remove("hidden");
+  $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("app").dataset.role=profile?.role==="worker"?"worker":"admin";
   $("who").textContent=admin()?s.user.email:"";
   const headerName=String(data.full_name||(admin()?s.user.email:"")).trim();
   const headerFirstName=headerName.split(/\s+/)[0]||"";
@@ -3085,7 +3085,7 @@ async function startSession(s){
    try{savedProfile=JSON.parse(localStorage.getItem("evo_cached_profile_v1:"+s.user.id)||"null");savedOptions=JSON.parse(localStorage.getItem("evo_report_options_v1:"+s.user.id)||"null")}catch(_){}
    if(savedProfile?.id===s.user.id&&savedProfile.role==="worker"&&savedProfile.is_active!==false&&Array.isArray(savedOptions?.projects)&&Array.isArray(savedOptions?.positions)){
     profile=savedProfile;cache.projects=savedOptions.projects;cache.positions=savedOptions.positions;setupEvoRealtime();
-    $("auth").classList.add("hidden");$("app").classList.remove("hidden");
+    $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("app").dataset.role=profile?.role==="worker"?"worker":"admin";
     const offlineFirstName=String(profile.full_name||"").trim().split(/\s+/)[0]||"";
     $("topUser").textContent="";$("rolepill").className="evo-header-greeting";$("rolepill").dataset.role="worker";$("rolepill").textContent=offlineFirstName?"Mirë se erdhe, "+offlineFirstName+"!":"Mirë se erdhe!";
     $("adminnav").classList.add("hidden");$("positionsNav").classList.add("hidden");
@@ -3094,7 +3094,7 @@ async function startSession(s){
    }
   }
   if(profile){
-   $("auth").classList.add("hidden");$("app").classList.remove("hidden");
+   $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("app").dataset.role=profile?.role==="worker"?"worker":"admin";
    const view=$("view");
    if(view)view.innerHTML='<section class="card"><h2>Gabim gjatë hapjes së EVO</h2><p class="muted">Hyrja u verifikua, por paneli hasi një gabim. Sesioni dhe të dhënat nuk janë fshirë.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;color:#fca5a5">'+esc(err?.message||String(err))+'</pre><button class="primary" type="button" onclick="refresh().then(()=>go(page))">Provo përsëri</button></section>';
   }else{$("app").classList.add("hidden");$("auth").classList.remove("hidden");authMessage("Gabim gjatë hapjes së profilit: "+String(err?.message||err||"Gabim i panjohur")+". Të dhënat nuk janë prekur. Provo përsëri.",true);}
