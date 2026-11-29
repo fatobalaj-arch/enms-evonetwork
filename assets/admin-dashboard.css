@@ -130,3 +130,37 @@
  #app.evo-admin-redesign[data-role="admin"] .evo-admin-status-card{padding:9px!important;gap:7px!important}
  #app.evo-admin-redesign[data-role="admin"] .evo-admin-status-card b{font-size:22px!important}
 }
+
+
+/* Admin mobile corrections from the screenshot review */
+@media(max-width:850px){
+ #app.evo-admin-redesign[data-role="admin"] .main>header.evo-global-header #rolepill.evo-header-greeting{display:none!important}
+ #app.evo-admin-redesign[data-role="admin"] #evoMobileNav{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important;padding-left:10px!important;padding-right:10px!important}
+ #app.evo-admin-redesign[data-role="admin"] #evoMobileNav button[data-page="projects"]{display:none!important}
+ #app.evo-admin-redesign[data-role="admin"] #evoMobileNav button{min-height:52px!important;padding:4px 2px!important;font-size:10px!important}
+ #app.evo-admin-redesign[data-role="admin"] #evoMobileNav button span:first-child{font-size:19px!important}
+ #app.evo-admin-redesign[data-role="admin"] .content{padding-top:10px!important;padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
+ #app.evo-admin-redesign[data-role="admin"] .evo-admin-dashboard{gap:9px!important}
+ #app.evo-admin-redesign[data-role="admin"] .evo-admin-welcome{min-height:126px!important;height:126px!important;padding:14px 16px!important;border-radius:16px!important}
+ #app.evo-admin-redesign[data-role="admin"] .evo-admin-welcome-copy{max-width:70%!important}
+ #app.evo-admin-redesign[data-role="admin"] .evo-admin-eyebrow{font-size:8px!important;letter-spacing:1px!important;margin-bottom:5px!important}
+ #app.evo-admin-redesign[data-role="admin"] .evo-admin-welcome h1{font-size:clamp(22px,5.5vw,28px)!important;line-height:1.05!important}
+ #app.evo-admin-redesign[data-role="admin"] .evo-admin-welcome p{font-size:11px!important;margin-top:7px!important}
+ #app.evo-admin-redesign[data-role="admin"] .evo-admin-flag{right:0!important;top:0!important;bottom:0!important;width:43%!important;min-width:0!important;opacity:.9!important;transform:rotate(-4deg)!important;clip-path:polygon(0 4%,100% 0,95% 35%,100% 70%,0 100%,5% 50%)!important;background-image:url("https://upload.wikimedia.org/wikipedia/commons/b/b7/Albanian_Eagle.svg"),linear-gradient(125deg,#a9001b,#f21c3b 48%,#940018)!important;background-size:72% 72%,100% 100%!important;background-position:center,center!important;background-repeat:no-repeat!important;filter:none!important}
+ #app.evo-admin-redesign[data-role="admin"] .evo-admin-date{font-size:10px!important;margin:0!important;padding:0 3px 2px!important}
+ #app.evo-admin-redesign[data-role="admin"] .evo-admin-quickcards{gap:8px!important}
+ #app.evo-admin-redesign[data-role="admin"] .evo-admin-quick-card{min-height:86px!important;padding:11px!important;border-radius:13px!important}
+ #app.evo-admin-redesign[data-role="admin"] .evo-admin-quick-icon{width:40px!important;height:40px!important;flex-basis:40px!important;font-size:22px!important;border-radius:11px!important}
+ #app.evo-admin-redesign[data-role="admin"] .evo-admin-quick-copy b{font-size:14px!important}
+ #app.evo-admin-redesign[data-role="admin"] .evo-admin-quick-copy small{font-size:10px!important;line-height:1.3!important;margin-top:4px!important}
+ #app.evo-admin-redesign[data-role="admin"] .evo-admin-quick-count{top:7px!important;right:31px!important;min-width:23px!important;height:23px!important;font-size:10px!important}
+ #app.evo-admin-redesign[data-role="admin"] .evo-admin-quick-arrow{right:9px!important;font-size:22px!important}
+}
+@media(max-width:390px){
+ #app.evo-admin-redesign[data-role="admin"] .evo-admin-welcome{height:118px!important;min-height:118px!important;padding:12px!important}
+ #app.evo-admin-redesign[data-role="admin"] .evo-admin-welcome h1{font-size:22px!important}
+ #app.evo-admin-redesign[data-role="admin"] .evo-admin-quick-card{min-height:80px!important;padding:9px!important;gap:7px!important}
+ #app.evo-admin-redesign[data-role="admin"] .evo-admin-quick-icon{width:36px!important;height:36px!important;flex-basis:36px!important;font-size:20px!important}
+ #app.evo-admin-redesign[data-role="admin"] .evo-admin-quick-copy b{font-size:13px!important}
+ #app.evo-admin-redesign[data-role="admin"] .evo-admin-quick-copy small{font-size:9px!important}
+}
