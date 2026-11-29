@@ -903,7 +903,7 @@ html[data-evo-theme="light"] body::after{opacity:.035;filter:grayscale(1)}
 html,body{min-height:100%;background:#030508}
 body::before{background:radial-gradient(ellipse at 52% -8%,rgba(180,0,25,.20),transparent 47%),linear-gradient(180deg,#020304,#060910 62%,#020304)!important}
 body::after{opacity:.09!important;background-position:center 48%!important;background-size:min(66vw,820px) auto!important}
-#app{display:grid!important;grid-template-columns:258px minmax(0,1fr)!important;min-height:100dvh;background:transparent!important}
+#app:not(.hidden){display:grid!important;grid-template-columns:258px minmax(0,1fr)!important;min-height:100dvh;background:transparent!important}
 #app>.side{position:sticky!important;top:0!important;height:100dvh!important;min-height:100dvh;overflow-y:auto!important;padding:22px 13px 16px!important;gap:9px!important;background:linear-gradient(180deg,#030d1b,#020811)!important;border-right:1px solid rgba(34,105,145,.38)!important;box-shadow:8px 0 32px rgba(0,0,0,.16)}
 #app .side-brand{padding:0 7px 19px!important;margin-bottom:4px;border-bottom:1px solid rgba(106,136,160,.22)}
 #app .side-brand .logo{width:52px;height:52px;flex:0 0 52px;border-radius:15px;overflow:hidden;background:#050a12!important;border:1px solid rgba(242,27,54,.82)}
