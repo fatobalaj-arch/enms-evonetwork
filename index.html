@@ -1755,7 +1755,7 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
       <button id="evoProfileButton" class="evo-profile-button" type="button" aria-label="Hap menynë e profilit" title="Hap menynë e profilit" aria-haspopup="true" aria-controls="evoProfileMenu" aria-expanded="false" onclick="const m=document.getElementById('evoProfileMenu');const open=m.classList.contains('hidden');m.classList.toggle('hidden',!open);this.setAttribute('aria-expanded',String(open))"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0M12 12a4.2 4.2 0 1 0 0-8.4A4.2 4.2 0 0 0 12 12Z"/></svg></button>
       <div id="evoProfileMenu" class="evo-profile-menu hidden" role="menu" aria-label="Menyja e profilit">
        <div class="evo-profile-menu-title">Llogaria ime</div>
-       <button type="button" role="menuitem" onclick="document.getElementById('evoProfileMenu').classList.add('hidden');document.getElementById('logout').click()">⏻ Dil nga llogaria</button>
+       <button type="button" role="menuitem" onclick=evoLogoutFromProfile()"document.getElementById('evoProfileMenu').classList.add('hidden');document.getElementById('logout').click()">⏻ Dil nga llogaria</button>
       </div>
      </div>
      <div class="evo-header-meta">
