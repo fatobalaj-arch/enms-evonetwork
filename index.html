@@ -1613,6 +1613,57 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
 }
 
 
+
+/* EVO administrator mobile: keep the Albanian eagle as a restrained background mark,
+   never a dominant logo behind the working dashboard. */
+@media(max-width:850px){
+ body:has(#app[data-role="admin"]) #evo-flag-watermark{
+  background-size: min(54vw,230px) auto!important;
+  background-position: center 32%!important;
+  opacity:.035!important;
+ }
+ #app[data-role="admin"] .evo-director-dashboard:before{
+  content:none!important;
+  display:none!important;
+ }
+ #app[data-role="admin"] .evo-dashboard-greeting{
+  align-items:flex-start!important;
+  gap:10px!important;
+  padding:12px!important;
+  border-radius:14px!important;
+ }
+ #app[data-role="admin"] .evo-dashboard-greeting h1{
+  font-size:clamp(16px,4.4vw,20px)!important;
+  line-height:1.2!important;
+  white-space:normal!important;
+ }
+ #app[data-role="admin"] .evo-dashboard-greeting p{
+  font-size:11px!important;
+  line-height:1.35!important;
+ }
+ #app[data-role="admin"] .evo-date-chip{
+  flex:0 0 auto!important;
+  font-size:9px!important;
+  padding:7px!important;
+ }
+}
+@media(max-width:420px){
+ body:has(#app[data-role="admin"]) #evo-flag-watermark{
+  background-size: min(48vw,190px) auto!important;
+  opacity:.025!important;
+ }
+ #app[data-role="admin"] .evo-dashboard-greeting{
+  padding:10px!important;
+ }
+ #app[data-role="admin"] .evo-dashboard-greeting h1{
+  font-size:16px!important;
+ }
+ #app[data-role="admin"] .evo-date-chip{
+  max-width:112px!important;
+  white-space:nowrap!important;
+ }
+}
+
 </style>
 </head><body>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
