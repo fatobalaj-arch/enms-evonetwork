@@ -1619,6 +1619,20 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
 
 
 
+
+/* Admin dashboard visual correction: remove oversized decorative watermark only.
+   Keep the admin layout, sidebar, header, buttons and dashboard content intact. */
+#app[data-role="admin"] #evo-flag-watermark,
+#app[data-role="admin"] #evo-eagle-watermark{
+ display:none!important;
+}
+#app[data-role="admin"] .evo-director-dashboard:before{
+ content:none!important;
+ display:none!important;
+}
+#app[data-role="admin"] .main{
+ background-image:none!important;
+}
 </style>
 </head><body>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
