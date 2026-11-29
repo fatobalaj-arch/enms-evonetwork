@@ -1677,6 +1677,74 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
 }
 
 
+
+/* EVO Dark Premium concept v1 — isolated preview; UI only, preserve app behavior */
+:root{
+ --bg:#070709;--panel:#111114;--panel2:#18181d;--line:#34343b;
+ --text:#f6f6f8;--muted:#b7b7c0;--cyan:#ff263b;--blue:#ed1c2e;
+ --green:#12b84a;--amber:#ffb84d;--red:#ff263b
+}
+html[data-evo-theme="midnight"]{
+ --bg:#070709;--panel:#111114;--panel2:#18181d;--line:#34343b;
+ --text:#f6f6f8;--muted:#b7b7c0;--cyan:#ff263b;--blue:#ed1c2e;
+ --green:#12b84a;--amber:#ffb84d;--red:#ff263b
+}
+body{background:#050506!important;color:#f6f6f8!important}
+#evo-flag-watermark{opacity:.07!important;filter:grayscale(1) contrast(1.2)!important}
+#app{background:radial-gradient(ellipse at 50% 0%,rgba(160,0,20,.14),transparent 42%),#070709!important;color:#f6f6f8!important}
+#app>.side{background:linear-gradient(180deg,#0a0a0d,#08080a)!important;border-right:1px solid #29292f!important}
+#app>.side .brand .logo{background:linear-gradient(135deg,#f21d32,#7d0817)!important;border:1px solid #ff3c4f!important;box-shadow:0 0 22px rgba(230,20,44,.18)!important}
+#app>.side .nav button{color:#c6c6ce!important;border-radius:12px!important}
+#app>.side .nav button.active,#app>.side .nav button:hover{background:linear-gradient(90deg,rgba(237,28,46,.22),rgba(237,28,46,.04))!important;box-shadow:inset 3px 0 #f21d32!important;color:#fff!important}
+#app>.side .nav button .navicon{background:#251116!important;color:#ff3448!important;border:1px solid rgba(255,44,66,.25)!important}
+#app>.main>header.evo-global-header{background:linear-gradient(110deg,#08080a 0%,#151014 55%,#27070d 100%)!important;border-bottom:1px solid rgba(240,30,50,.42)!important;box-shadow:0 8px 28px rgba(0,0,0,.28)!important;color:#fff!important}
+#app .evo-header-brand-copy>b,#app .evo-header-brand-copy>small{color:#f6f6f8!important}
+#app .evo-header-brand-copy>b strong,#app .evo-header-brand-copy>small em{color:#ff293e!important}
+#app .evo-header-eagle{filter:drop-shadow(0 0 10px rgba(230,20,44,.22))!important}
+#app .content,#app #view{color:#f6f6f8!important}
+#app .card,#app .authbox,#app .premium-dashboard .card,#app .premium-task{
+ background:linear-gradient(145deg,#151519,#0e0e12)!important;
+ border:1px solid #33333a!important;border-radius:16px!important;
+ box-shadow:0 8px 26px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.025)!important
+}
+#app h1,#app h2,#app h3,#app .pagehead h1{color:#f6f6f8!important;text-shadow:none!important}
+#app .statlabel,#app .muted,#app label{color:#b7b7c0!important}
+#app button{background:#1b1b20!important;border:1px solid #3b3b43!important;color:#f6f6f8!important;border-radius:11px!important;box-shadow:none!important}
+#app button.primary,#app .premium-task-actions button.primary,#app .login-submit{
+ background:linear-gradient(135deg,#f52239,#b80d24)!important;border-color:#ff3b50!important;color:#fff!important
+}
+#app button.danger{background:linear-gradient(135deg,#8f1023,#4a0b15)!important;border-color:#c61b32!important}
+#app input,#app select,#app textarea{background:#0b0b0f!important;border:1px solid #383840!important;color:#f6f6f8!important;border-radius:11px!important}
+#app input:focus,#app select:focus,#app textarea:focus{border-color:#f52a40!important;box-shadow:0 0 0 3px rgba(245,42,64,.12)!important}
+#app .pill{background:#251116!important;color:#ffdce0!important;border:1px solid rgba(255,44,66,.22)!important}
+#app .pill.green{background:#10351d!important;color:#a8f6bd!important;border-color:#1d6a36!important}
+#app .pill.amber{background:#38280f!important;color:#ffdb9b!important}
+#app .pill.red{background:#3a1119!important;color:#ffb6c0!important}
+#app .premium-tile{background:linear-gradient(145deg,#19191e,#101014)!important;border:1px solid #34343b!important;border-radius:15px!important;box-shadow:0 6px 18px rgba(0,0,0,.22)!important;color:#fff!important}
+#app .premium-icon{background:linear-gradient(135deg,#f4263d,#8f0d20)!important;color:#fff!important;border:1px solid rgba(255,75,93,.32)!important;box-shadow:0 0 16px rgba(238,25,48,.12)!important}
+#app .premium-task{background:#111115!important;border-color:#35353c!important}
+#app .premium-task-actions button{border-radius:10px!important}
+#app .recent-report{background:#121216!important;border-color:#33333a!important}
+#app .recent-report-detail{color:#d5d5dc!important}
+#app .notice{background:#171217!important;border-color:#4a222b!important;color:#f5f5f7!important}
+#app #evoMobileNav{background:rgba(9,9,12,.98)!important;border-top:1px solid rgba(240,30,50,.36)!important;box-shadow:0 -8px 26px rgba(0,0,0,.42)!important}
+#app #evoMobileNav button{background:transparent!important;border:1px solid transparent!important;color:#aeadb6!important}
+#app #evoMobileNav button.active,#app #evoMobileNav button[aria-current="page"]{background:linear-gradient(135deg,#f3233a,#9e0c21)!important;color:#fff!important;border-color:#ff3c50!important}
+#auth.auth:not(.hidden){background:radial-gradient(ellipse at 50% 0%,rgba(184,10,31,.25),transparent 45%),#050506!important}
+#auth .authbox{background:linear-gradient(145deg,#151519,#0a0a0d)!important;border-color:#38383e!important;box-shadow:0 22px 70px rgba(0,0,0,.52)!important}
+#auth .auth-brand-panel{background:radial-gradient(ellipse at 20% 15%,rgba(226,18,39,.2),transparent 60%),linear-gradient(145deg,#151014,#08080a)!important}
+#auth .auth-eyebrow{color:#ff4356!important}
+#auth .auth-form-heading h1{color:#fff!important}
+#auth .login-submit{background:linear-gradient(135deg,#f52239,#b80d24)!important;border:1px solid #ff3b50!important}
+@media(max-width:850px){
+ #app>.main>header.evo-global-header{background:linear-gradient(110deg,#08080a,#1b090e)!important}
+ #app>.side.open{background:#09090c!important}
+ #app>.side .nav button.active{background:linear-gradient(90deg,rgba(237,28,46,.24),rgba(237,28,46,.05))!important}
+ #app .premium-quick-grid{gap:9px!important}
+ #app .premium-tile{min-height:82px!important}
+ #app .content,#app #view{padding-left:12px!important;padding-right:12px!important}
+}
+
 </style>
 </head><body>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
