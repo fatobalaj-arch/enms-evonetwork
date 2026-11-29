@@ -1497,27 +1497,7 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
  #app[data-role="worker"] #enablePushBtn.evo-notification-button{width:34px;height:36px}
 }
 
-/* EVO APPROVED CLEAN DASHBOARD — isolated presentation overrides */
-#app>.main>header.evo-global-header{position:sticky!important;top:0!important;z-index:100!important;display:block!important;width:100%!important;padding:12px 22px 0!important;overflow:visible!important;background:rgba(8,7,9,.97)!important;border-bottom:1px solid rgba(229,29,57,.35)!important;box-shadow:0 5px 20px rgba(0,0,0,.24)!important}
-#app .evo-header-main{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto!important;align-items:center!important;gap:18px!important;min-height:58px!important;width:100%!important;overflow:visible!important}
-#app .evo-header-left{display:none!important}
-#app .evo-header-branding{grid-column:1!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;min-width:0!important;margin:0!important;padding:0!important;overflow:hidden!important}
-#app .evo-header-eagle{width:44px!important;height:44px!important;min-width:44px!important;flex:0 0 44px!important;background:url("/evo-icon-v2.svg") center/contain no-repeat!important;border:1px solid rgba(229,29,57,.45)!important;border-radius:12px!important;filter:none!important}
-#app .evo-header-brand-copy{display:flex!important;flex-direction:column!important;gap:4px!important;min-width:0!important;max-width:100%!important;overflow:hidden!important}
-#app .evo-header-brand-copy>b{font-size:clamp(19px,2vw,27px)!important;line-height:1.05!important;letter-spacing:-.035em!important;white-space:nowrap!important}
-#app .evo-header-brand-copy>small{font-family:inherit!important;font-size:12px!important;line-height:1.1!important;color:#c5b8bd!important;white-space:nowrap!important}
-#app .evo-header-right{grid-column:2!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:12px!important;min-width:0!important}
-#app .evo-header-icons{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;min-width:0!important}
-#app #enablePushBtn.evo-notification-button:not(.hidden){display:inline-flex!important;align-items:center!important;justify-content:center!important;width:auto!important;min-width:42px!important;height:42px!important;min-height:42px!important;padding:0 14px!important;flex:0 0 auto!important;border:1px solid rgba(229,29,57,.55)!important;border-radius:12px!important;background:#160a0e!important;font-size:13px!important;font-weight:750!important;white-space:nowrap!important}
-#app #enablePushBtn.evo-notification-button:before{font-size:17px!important;margin-right:8px!important}
-#app #evoProfileButton.evo-profile-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;flex:0 0 42px!important;border:1px solid #34343a!important;border-radius:12px!important;background:#151519!important}
-#app #evoProfileButton.evo-profile-button svg{width:20px!important;height:20px!important}
-#app .evo-header-meta{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;min-width:0!important}
-#app #rolepill.evo-header-greeting{display:inline-flex!important;align-items:center!important;gap:7px!important;max-width:230px!important;min-width:0!important;min-height:42px!important;padding:9px 13px!important;border:1px solid #34343a!important;border-radius:12px!important;background:#151519!important;color:#f7f3f5!important;font-size:13px!important;font-weight:750!important;line-height:1.15!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
-#app #rolepill.evo-header-greeting:before{font-size:16px!important;color:#ff4058!important}
-#app #evoContractShortcut:not(.hidden){display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:42px!important;padding:9px 12px!important;border:1px solid rgba(229,29,57,.45)!important;border-radius:12px!important;background:#160a0e!important;color:#fff!important;font-size:12px!important;font-weight:750!important;white-space:nowrap!important}
-#app .evo-header-breadcrumb{display:flex!important;align-items:center!important;gap:8px!important;min-height:32px!important;margin:10px 0 0!important;padding:7px 0 9px!important;border-top:1px solid rgba(255,255,255,.055)!important;font-size:12px!important;color:#aaa2a7!important}
-#app .evo-header-breadcrumb>b{font-size:12px!important;color:#f4eef1!important;font-weight:750!important}
+/* Header visual overrides removed; retain original header markup and action buttons. */
 #app .premium-dashboard{display:grid!important;gap:20px!important;max-width:1320px!important;margin:0 auto!important;padding:8px 0 96px!important}
 #app .premium-dashboard-sections{display:grid!important;gap:20px!important;min-width:0!important}
 #app .premium-quick-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important;min-width:0!important}
@@ -1556,25 +1536,6 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
  #app .premium-task-actions button{min-width:150px!important}
 }
 @media(max-width:850px){
- #app>.main>header.evo-global-header{padding:9px 12px 0!important}
- #app .evo-header-main{grid-template-columns:34px minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;gap:8px 7px!important;min-height:0!important}
- #app .evo-header-left{display:flex!important;grid-column:1!important;grid-row:1!important;width:34px!important;min-width:34px!important}
- #app .evo-header-left .mobilemenu{display:flex!important;align-items:center!important;justify-content:center!important;width:34px!important;height:34px!important;min-width:34px!important;flex:0 0 34px!important;margin:0!important;padding:0!important;border:1px solid #38343a!important;border-radius:10px!important;background:#151519!important;color:#fff!important;font-size:18px!important}
- #app .evo-header-branding{grid-column:2!important;grid-row:1!important;gap:7px!important}
- #app .evo-header-eagle{width:32px!important;height:32px!important;min-width:32px!important;flex-basis:32px!important;border-radius:9px!important}
- #app .evo-header-brand-copy>b{font-size:clamp(14px,3.5vw,18px)!important}
- #app .evo-header-brand-copy>small{font-size:9px!important}
- #app .evo-header-right{display:contents!important}
- #app .evo-header-icons{grid-column:3!important;grid-row:1!important;gap:5px!important}
- #app #enablePushBtn.evo-notification-button:not(.hidden){width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;padding:0!important;font-size:0!important;border-radius:10px!important}
- #app #enablePushBtn.evo-notification-button:before{font-size:15px!important;margin:0!important}
- #app #evoProfileButton.evo-profile-button{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;flex-basis:34px!important;border-radius:10px!important}
- #app .evo-header-meta{grid-column:2/4!important;grid-row:2!important;display:flex!important;justify-content:flex-start!important;gap:6px!important;min-width:0!important}
- #app #rolepill.evo-header-greeting{min-height:28px!important;height:28px!important;max-width:none!important;padding:5px 8px!important;border-radius:9px!important;font-size:10px!important}
- #app #rolepill.evo-header-greeting:before{font-size:12px!important}
- #app #evoContractShortcut:not(.hidden){min-height:28px!important;height:28px!important;padding:5px 8px!important;font-size:10px!important;border-radius:9px!important}
- #app .evo-header-breadcrumb{min-height:26px!important;margin-top:7px!important;padding:6px 0 8px!important;font-size:10px!important}
- #app .evo-header-breadcrumb>b{font-size:10px!important}
  #app .premium-dashboard{gap:12px!important;padding:4px 0 90px!important}
  #app .premium-dashboard-sections{gap:12px!important}
  #app .premium-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
@@ -1597,14 +1558,6 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
  #app .premium-task-actions button{width:100%!important;min-width:0!important;min-height:38px!important;font-size:11px!important}
 }
 @media(max-width:420px){
- #app>.main>header.evo-global-header{padding:8px 9px 0!important}
- #app .evo-header-main{grid-template-columns:30px minmax(0,1fr) auto!important;gap:6px!important}
- #app .evo-header-left,#app .evo-header-left .mobilemenu{width:30px!important;min-width:30px!important;max-width:30px!important;flex-basis:30px!important;height:30px!important}
- #app .evo-header-eagle{width:28px!important;height:28px!important;min-width:28px!important;flex-basis:28px!important}
- #app .evo-header-brand-copy>b{font-size:13px!important}
- #app .evo-header-brand-copy>small{font-size:8px!important}
- #app .evo-header-icons{gap:3px!important}
- #app #enablePushBtn.evo-notification-button:not(.hidden),#app #evoProfileButton.evo-profile-button{width:29px!important;height:29px!important;min-width:29px!important;min-height:29px!important;flex-basis:29px!important}
  #app .premium-quick-grid{gap:7px!important}
  #app .premium-tile{padding:8px!important;gap:7px!important}
  #app .premium-icon{width:29px!important;height:29px!important;min-width:29px!important;flex-basis:29px!important;font-size:16px!important}
@@ -1666,20 +1619,6 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
 
 
 
-/* Admin mobile header: remove the added header styling/branding, keep existing action buttons. */
-@media(max-width:850px){
- #app[data-role="admin"]>.main>header.evo-global-header{position:static!important;display:block!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;overflow:visible!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important}
- #app[data-role="admin"] .evo-header-main{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
- #app[data-role="admin"] .evo-header-main:before{display:none!important;content:none!important}
- #app[data-role="admin"] .evo-header-left{display:none!important}
- #app[data-role="admin"] .evo-header-branding,#app[data-role="admin"] .evo-header-brand-copy,#app[data-role="admin"] .evo-header-logo,#app[data-role="admin"] .evo-header-meta,#app[data-role="admin"] .evo-header-breadcrumb{display:none!important}
- #app[data-role="admin"] .evo-header-right{display:flex!important;align-items:center!important;justify-content:flex-start!important;position:static!important;transform:none!important;width:auto!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
- #app[data-role="admin"] .evo-header-icons{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;width:auto!important;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
- #app[data-role="admin"] .evo-header-icons button{flex:0 0 auto!important}
- #app[data-role="admin"]>.main>.content{padding-top:10px!important}
- body:has(#app[data-role="admin"]) #evo-flag-watermark{display:none!important}
- #app[data-role="admin"] .evo-director-dashboard:before{display:none!important;content:none!important}
-}
 </style>
 </head><body>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
