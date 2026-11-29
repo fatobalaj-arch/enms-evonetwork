@@ -1217,6 +1217,12 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
 #app #enablePushBtn.evo-notification-button:before{content:"🔔";font-size:18px;line-height:1}
 #app #enablePushBtn.evo-notification-button:after{content:"";position:absolute;right:5px;top:5px;width:7px;height:7px;border-radius:50%;background:#e8ae42;box-shadow:0 0 0 2px #13090d}
 #app #enablePushBtn.evo-notification-button[data-push-active="true"]:after{background:#26b879}
+#app .evo-header-icons{position:relative!important}
+#app .evo-profile-menu{position:absolute!important;z-index:10050!important;top:calc(100% + 10px)!important;right:0!important;width:min(245px,calc(100vw - 32px))!important;padding:10px!important;border:1px solid rgba(229,29,57,.55)!important;border-radius:14px!important;background:#10090d!important;box-shadow:0 16px 40px rgba(0,0,0,.55)!important}
+#app .evo-profile-menu.hidden{display:none!important}
+#app .evo-profile-menu-title{padding:7px 10px 10px!important;color:#b6b3bc!important;font-size:12px!important;font-weight:700!important}
+#app .evo-profile-menu button{display:flex!important;align-items:center!important;width:100%!important;min-height:48px!important;padding:10px 12px!important;border:1px solid rgba(229,29,57,.38)!important;border-radius:10px!important;background:#1a0b10!important;color:#fff!important;font-size:15px!important;font-weight:750!important;text-align:left!important}
+#app .evo-profile-menu button:active{background:#321018!important}
 #app #evoProfileButton.evo-profile-button{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;flex:0 0 38px;padding:0!important;border:1px solid rgba(229,29,57,.42)!important;border-radius:11px!important;background:#13090d!important;color:#fff!important}
 #app #evoProfileButton.evo-profile-button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .evo-header-breadcrumb{display:flex;align-items:center;gap:8px;min-width:0;min-height:28px;padding:5px 1px 8px;border-top:1px solid rgba(229,29,57,.12);color:#a99ba1;font-size:11px}
@@ -1746,7 +1752,11 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
     <div class="evo-header-right">
      <div class="evo-header-icons">
       <button id="enablePushBtn" type="button" class="evo-notification-button hidden" aria-label="Aktivizo njoftimet" title="Aktivizo njoftimet" onclick="enablePushNotifications()">🔔 Aktivizo njoftimet</button>
-      <button id="evoProfileButton" class="evo-profile-button" type="button" aria-label="Hap menynë e profilit" title="Hap menynë" onclick="document.getElementById('menuBtn').click()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0M12 12a4.2 4.2 0 1 0 0-8.4A4.2 4.2 0 0 0 12 12Z"/></svg></button>
+      <button id="evoProfileButton" class="evo-profile-button" type="button" aria-label="Hap menynë e profilit" title="Hap menynë e profilit" aria-haspopup="true" aria-controls="evoProfileMenu" aria-expanded="false" onclick="const m=document.getElementById('evoProfileMenu');const open=m.classList.contains('hidden');m.classList.toggle('hidden',!open);this.setAttribute('aria-expanded',String(open))"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0M12 12a4.2 4.2 0 1 0 0-8.4A4.2 4.2 0 0 0 12 12Z"/></svg></button>
+      <div id="evoProfileMenu" class="evo-profile-menu hidden" role="menu" aria-label="Menyja e profilit">
+       <div class="evo-profile-menu-title">Llogaria ime</div>
+       <button type="button" role="menuitem" onclick="document.getElementById('evoProfileMenu').classList.add('hidden');document.getElementById('logout').click()">⏻ Dil nga llogaria</button>
+      </div>
      </div>
      <div class="evo-header-meta">
       <span id="rolepill" class="evo-header-greeting"></span><span id="topUser" class="evo-top-user-compat" aria-hidden="true"></span>
