@@ -721,12 +721,6 @@ html[data-evo-theme="midnight"] #app .card{background:linear-gradient(145deg,rgb
 .evo-intervention-meta>*{flex:0 0 auto!important}
 .evo-intervention-status{display:inline-block!important;font-size:9px!important;padding:5px 7px!important}
 .evo-intervention-arrow{font-size:20px!important}
-#evoMobileNav{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:2px!important;
-  padding:5px 6px calc(5px + env(safe-area-inset-bottom))!important;
-  background:rgba(3,12,22,.98)!important;border-top:1px solid #31536a!important}
-#evoMobileNav button{min-height:54px!important;height:54px!important;padding:3px 1px!important;
-  font-size:9px!important;gap:2px!important;white-space:nowrap!important;border-radius:10px!important}
-#evoMobileNav button span:first-child{font-size:19px!important}
 }
 @media(max-width:390px){
 .evo-status-card{gap:4px!important;padding:5px!important}
@@ -764,15 +758,6 @@ html, body, #app{max-width:100%;overflow-x:hidden!important}
 #app .content th, #app .content td{white-space:nowrap!important;padding:10px!important}
 #app .content pre, #app .content code{max-width:100%!important;overflow-x:auto!important}
 #app .content img, #app .content svg{max-width:100%!important}
-#evoMobileNav{box-sizing:border-box!important;position:fixed!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;z-index:1200!important;
-  grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:3px!important;
-  padding:6px 7px calc(6px + env(safe-area-inset-bottom))!important;
-  background:rgba(3,12,22,.98)!important;border-top:1px solid #31536a!important}
-#evoMobileNav button{box-sizing:border-box!important;min-width:0!important;width:100%!important;height:56px!important;min-height:56px!important;
-  padding:3px 1px!important;font-size:clamp(8px,2.5vw,10px)!important;line-height:1.1!important;gap:3px!important;
-  white-space:normal!important;overflow-wrap:anywhere!important;border-radius:10px!important}
-#evoMobileNav button span:first-child{font-size:20px!important;line-height:1!important}
-#evoMobileNav button span:last-child{display:block!important;max-width:100%!important}
 }
 @media(max-width:420px){
 #app .content .grid{gap:7px!important}
@@ -1135,7 +1120,6 @@ html[data-evo-theme="midnight"] #app>.side{background:linear-gradient(180deg,#04
 /* Keep the login screen separate from the authenticated application shell. */
 @media(max-width:850px){
  html body:has(#auth:not(.hidden)) #app{display:none!important;visibility:hidden!important}
- html body:has(#auth:not(.hidden)) #evoMobileNav{display:none!important;visibility:hidden!important}
  html body:has(#auth:not(.hidden)) #evo-flag-watermark,
  html body:has(#auth:not(.hidden)) #evo-eagle-watermark{display:none!important}
 }
