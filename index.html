@@ -1702,6 +1702,16 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
  #app[data-role="admin"] .evo-header-meta{grid-column:1/4!important;grid-row:2!important}
 }
 
+
+/* Admin mobile: remove the entire top header area, not just its logo.
+   Keep the bottom navigation as the mobile entry point; its More/Profile action
+   still opens the existing sidebar through the retained menuBtn handler. */
+@media(max-width:850px){
+ #app[data-role="admin"]>.main>header.evo-global-header{display:none!important}
+ #app[data-role="admin"]>.main>.content{padding-top:10px!important}
+ body:has(#app[data-role="admin"]) #evo-flag-watermark{display:none!important}
+ #app[data-role="admin"] .evo-director-dashboard:before{display:none!important;content:none!important}
+}
 </style>
 </head><body>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
