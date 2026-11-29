@@ -1867,33 +1867,24 @@ function directorPremiumSummaryHtml(){
  const done=tasks.filter(t=>!t.is_active).length;
  const total=tasks.length;
  const date=new Date().toLocaleDateString("sq-AL",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});
- const rows=tasks.slice().sort((a,b)=>(a.is_active===b.is_active?0:a.is_active?-1:1)).map((t,i)=>{
+ const rows=tasks.slice().sort((a,b)=>(a.is_active===b.is_active?0:a.is_active?-1:1)).slice(0,8).map((t,i)=>{
   const closed=!t.is_active,claimed=!!t.claimed_by,person=claimed?cache.priorityWorkers.find(x=>x.id===t.claimed_by):null;
-  const label=closed?"Të përfunduara":claimed?"Në proces":"Në pritje";
+  const label=closed?"PËRFUNDUAR":claimed?"NË PROCES":"NË PRITJE";
   const tone=closed?"done":claimed?"progress":"pending";
-  const d=t.due_date?String(t.due_date).slice(0,10):"—";
-  return '<button type="button" class="evo-intervention-row '+tone+'" onclick="go(\'priorities\')" aria-label="Hap intervenimin '+esc(t.title||"")+'"><span class="evo-intervention-accent"></span><span class="evo-intervention-main"><b>'+(i+1)+'. '+esc(t.title||"Intervenim")+'</b><span class="evo-intervention-meta"><span>⌖ '+esc(t.location||"Lokacioni nuk është caktuar")+'</span><span>▦ '+esc(d)+'</span><span>♙ '+esc(person?.full_name||"Pa përgjegjës")+'</span></span></div><span class="evo-intervention-status">'+label+'</span><span class="evo-intervention-arrow">›</span></button>';
+  const d=t.due_date?String(t.due_date).slice(0,10):"Pa afat";
+  return '<button type="button" class="evo-command-task '+tone+'" onclick="go(\'priorities\')" aria-label="Hap intervenimin '+esc(t.title||"")+'"><span class="evo-command-task-index">'+String(i+1).padStart(2,"0")+'</span><span class="evo-command-task-content"><b>'+esc(t.title||"Intervenim")+'</b><small>'+esc(t.location||"Lokacion i pacaktuar")+' <i>·</i> '+esc(d)+' <i>·</i> '+esc(person?.full_name||"Pa përgjegjës")+'</small></span><span class="evo-command-task-state">'+label+'</span><span class="evo-command-task-arrow">↗</span></button>';
  }).join("");
- return '<section class="evo-director-dashboard">'+
-  '<div class="evo-dashboard-greeting"><div class="evo-greeting-person"><span class="evo-user-outline">♙</span><div><h1>Përmbledhja e EVO Network</h1><p>Paneli i menaxhimit dhe gjendja e punëve</p></div></div><span class="evo-date-chip">▦ &nbsp;'+date+'</span></div>'+
-  '<div class="evo-status-grid">'+
-   '<div class="evo-status-card pending"><span class="evo-status-icon">⚒</span><span><small>Në pritje</small><b>'+pending+'</b></span></div>'+
-   '<div class="evo-status-card progress"><span class="evo-status-icon">⚙</span><span><small>Në proces</small><b>'+progress+'</b></span></div>'+
-   '<div class="evo-status-card done"><span class="evo-status-icon">✓</span><span><small>Të përfunduara</small><b>'+done+'</b></span></div>'+
-   '<div class="evo-status-card total"><span class="evo-status-icon">▱</span><span><small>Totali</small><b>'+total+'</b></span></div>'+
-  '</div>'+
-  '<div class="evo-dashboard-actions">'+
-   '<button class="evo-action-primary" type="button" onclick="go(\'priorities\')"><span>＋</span>Cakto intervenim</button>'+
-   '<button type="button" onclick="go(\'installations\')"><span>⚒</span>Instalimet</button>'+
-   '<button type="button" onclick="go(\'reports\')"><span>▤</span>Raportet</button>'+
-   '<button type="button" onclick="openEvoContractSettings()"><span>▱</span>Kontratat &amp; Çmimet</button>'+
-  '</div>'+
-  '<section class="evo-interventions-section"><div class="evo-interventions-heading"><h2>Intervenimet</h2><button type="button" onclick="go(\'priorities\')">Të gjitha statuset⌄</button></div>'+
-   (rows||'<div class="evo-empty-interventions">Nuk ka intervenime të regjistruara.</div>')+
-  '</section>'+
- '</section>';
+ const firstName=String(profile?.full_name||"Drejtor").trim().split(/\s+/)[0]||"Drejtor";
+ return '<div class="evo-command-dashboard">'+
+  '<header class="evo-command-top"><div class="evo-command-brandmark">E<span>V</span>O</div><div class="evo-command-title"><small>EVONETWORK / OPERATIONS</small><h1>Mirë se erdhe, '+esc(firstName)+'.</h1><p>Qendra e kontrollit të punëve në terren</p></div><div class="evo-command-date"><span>DATA</span><b>'+esc(date)+'</b></div></header>'+
+  '<section class="evo-command-hero"><div class="evo-command-hero-copy"><span class="evo-command-eyebrow"><i></i> PANELI I DREJTORIT</span><h2>Gjithçka nën<br><em>kontroll.</em></h2><p>Menaxho punët, ekipet dhe raportet nga një vend i vetëm.</p></div><div class="evo-command-hero-actions"><button class="evo-command-primary" type="button" onclick="go(\'priorities\')"><span>＋</span> Cakto intervenim <b>↗</b></button><div class="evo-command-shortcuts"><button type="button" onclick="go(\'installations\')"><span>⌁</span> Instalimet</button><button type="button" onclick="go(\'reports\')"><span>▤</span> Raportet</button><button type="button" onclick="openEvoContractSettings()"><span>◈</span> Kontratat</button></div></div><div class="evo-command-hero-watermark">EVO</div></section>'+
+  '<section class="evo-command-metrics" aria-label="Gjendja e punëve"><div class="evo-command-metric"><span class="evo-command-metric-dot pending"></span><small>NË PRITJE</small><b>'+pending.toString().padStart(2,"0")+'</b></div><div class="evo-command-metric"><span class="evo-command-metric-dot progress"></span><small>NË PROCES</small><b>'+progress.toString().padStart(2,"0")+'</b></div><div class="evo-command-metric"><span class="evo-command-metric-dot done"></span><small>PËRFUNDUARA</small><b>'+done.toString().padStart(2,"0")+'</b></div><div class="evo-command-metric total"><small>TOTALI I PUNËVE</small><b>'+total.toString().padStart(2,"0")+'</b></div></section>'+
+  '<section class="evo-command-work"><div class="evo-command-work-head"><div><small>LIVE WORK QUEUE</small><h2>Intervenimet <span>'+String(tasks.length).padStart(2,"0")+'</span></h2></div><button type="button" onclick="go(\'priorities\')">Hap listën e plotë <b>↗</b></button></div>'+
+  (rows?'<div class="evo-command-task-list">'+rows+'</div>':'<div class="evo-command-empty"><span>✓</span><b>Asnjë intervenim aktiv</b><p>Kur të caktohen punë të reja, do të shfaqen këtu.</p><button type="button" onclick="go(\'priorities\')">Cakto intervenim</button></div>')+
+  (tasks.length>8?'<button class="evo-command-more" type="button" onclick="go(\'priorities\')">Shfaq edhe '+(tasks.length-8)+' intervenime <span>↓</span></button>':'')+
+  '</section><footer class="evo-command-footer"><span><i></i> EVO FIELD OPERATIONS</span><span>SECURE MANAGEMENT INTERFACE</span></footer>'+
+ '</div>';
 }
-
 function workerWelcomeHtml(){
  const fullName=String(profile?.full_name||"").trim();
  const firstName=fullName.split(/\s+/)[0]||"Punëtor";
