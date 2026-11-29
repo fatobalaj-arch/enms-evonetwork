@@ -1703,11 +1703,16 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
 }
 
 
-/* Admin mobile: remove the entire top header area, not just its logo.
-   Keep the bottom navigation as the mobile entry point; its More/Profile action
-   still opens the existing sidebar through the retained menuBtn handler. */
+
+/* Admin mobile: clear the header's added visual shell and branding; retain all buttons. */
 @media(max-width:850px){
- #app[data-role="admin"]>.main>header.evo-global-header{display:none!important}
+ #app[data-role="admin"]>.main>header.evo-global-header{display:block!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;min-height:0!important}
+ #app[data-role="admin"] .evo-header-main{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;min-height:0!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+ #app[data-role="admin"] .evo-header-left,#app[data-role="admin"] .evo-header-branding,#app[data-role="admin"] .evo-header-meta,#app[data-role="admin"] .evo-header-breadcrumb{display:none!important}
+ #app[data-role="admin"] .evo-header-right{display:flex!important;align-items:center!important;justify-content:flex-start!important;width:100%!important;min-width:0!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+ #app[data-role="admin"] .evo-header-icons{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;width:auto!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+ #app[data-role="admin"] .evo-header-icons button{flex:0 0 auto!important}
+ #app[data-role="admin"] .evo-header-meta{display:none!important}
  #app[data-role="admin"]>.main>.content{padding-top:10px!important}
  body:has(#app[data-role="admin"]) #evo-flag-watermark{display:none!important}
  #app[data-role="admin"] .evo-director-dashboard:before{display:none!important;content:none!important}
