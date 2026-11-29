@@ -1940,9 +1940,9 @@ async function render(){
  if(!profile)return;const v=$("view");
  if(page==="dashboard"){
   if(admin()){
-   v.innerHTML=directorPremiumSummaryHtml();
+   v.innerHTML='<section class="clean-dashboard"><h1>EVO</h1><p>Pamja e re po përgatitet. Punimet dhe të dhënat mbeten në sistem.</p></section>';
   }else{
-   v.innerHTML=workerPremiumDashboardHtml();
+   v.innerHTML='<section class="clean-dashboard"><h1>EVO</h1><p>Pamja e re po përgatitet. Punimet dhe të dhënat mbeten në sistem.</p></section>';
   }
   // No background dashboard refresh: data changes only when the user requests a refresh
   // or performs an action that explicitly reloads the relevant section.
