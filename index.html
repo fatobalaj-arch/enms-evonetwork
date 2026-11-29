@@ -1665,54 +1665,17 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
 }
 
 
-/* Actual cause: admin header's inline SVG logo had no bounded dimensions on mobile.
-   Place the menu and a fixed-size logo in separate grid cells; hide the redundant
-   centered eagle lockup on admin mobile to prevent overlap and oversized branding. */
+
+/* Admin mobile header: remove the added header styling/branding, keep existing action buttons. */
 @media(max-width:850px){
- #app[data-role="admin"] .evo-header-main{
-  grid-template-columns:34px minmax(0,1fr) auto!important;
-  grid-template-rows:38px 28px!important;
-  min-height:66px!important;
-  gap:0 7px!important;
- }
- #app[data-role="admin"] .evo-header-left{display:contents!important}
- #app[data-role="admin"] .evo-header-left .mobilemenu{
-  grid-column:1!important;grid-row:1!important;
-  width:32px!important;height:32px!important;min-width:32px!important;
-  max-width:32px!important;flex:0 0 32px!important;
- }
- #app[data-role="admin"] .evo-header-left .evo-header-logo{
-  display:grid!important;place-items:center!important;
-  grid-column:2!important;grid-row:1!important;
-  width:30px!important;height:30px!important;
-  min-width:30px!important;max-width:30px!important;
-  min-height:30px!important;max-height:30px!important;
-  flex:0 0 30px!important;margin:0!important;padding:3px!important;
-  box-sizing:border-box!important;overflow:hidden!important;
-  border-radius:9px!important;background:#08090d!important;
-  border:1px solid rgba(226,28,43,.6)!important;
- }
- #app[data-role="admin"] .evo-header-left .evo-header-logo img{
-  display:block!important;width:100%!important;height:100%!important;
-  max-width:100%!important;max-height:100%!important;object-fit:contain!important;
- }
- #app[data-role="admin"] .evo-header-left .evo-header-brand-copy{display:none!important}
- #app[data-role="admin"] .evo-header-branding{display:none!important}
- #app[data-role="admin"] .evo-header-icons{grid-column:3!important;grid-row:1!important}
- #app[data-role="admin"] .evo-header-meta{grid-column:1/4!important;grid-row:2!important}
-}
-
-
-
-/* Admin mobile: clear the header's added visual shell and branding; retain all buttons. */
-@media(max-width:850px){
- #app[data-role="admin"]>.main>header.evo-global-header{display:block!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;min-height:0!important}
- #app[data-role="admin"] .evo-header-main{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;min-height:0!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
- #app[data-role="admin"] .evo-header-left,#app[data-role="admin"] .evo-header-branding,#app[data-role="admin"] .evo-header-meta,#app[data-role="admin"] .evo-header-breadcrumb{display:none!important}
- #app[data-role="admin"] .evo-header-right{display:flex!important;align-items:center!important;justify-content:flex-start!important;width:100%!important;min-width:0!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
- #app[data-role="admin"] .evo-header-icons{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;width:auto!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+ #app[data-role="admin"]>.main>header.evo-global-header{position:static!important;display:block!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;overflow:visible!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important}
+ #app[data-role="admin"] .evo-header-main{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+ #app[data-role="admin"] .evo-header-main:before{display:none!important;content:none!important}
+ #app[data-role="admin"] .evo-header-left{display:none!important}
+ #app[data-role="admin"] .evo-header-branding,#app[data-role="admin"] .evo-header-brand-copy,#app[data-role="admin"] .evo-header-logo,#app[data-role="admin"] .evo-header-meta,#app[data-role="admin"] .evo-header-breadcrumb{display:none!important}
+ #app[data-role="admin"] .evo-header-right{display:flex!important;align-items:center!important;justify-content:flex-start!important;position:static!important;transform:none!important;width:auto!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+ #app[data-role="admin"] .evo-header-icons{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;width:auto!important;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
  #app[data-role="admin"] .evo-header-icons button{flex:0 0 auto!important}
- #app[data-role="admin"] .evo-header-meta{display:none!important}
  #app[data-role="admin"]>.main>.content{padding-top:10px!important}
  body:has(#app[data-role="admin"]) #evo-flag-watermark{display:none!important}
  #app[data-role="admin"] .evo-director-dashboard:before{display:none!important;content:none!important}
