@@ -1905,7 +1905,6 @@ function ensureWorkerDashboardStyles(){
  const nav=document.getElementById("evoMobileNav");
  if(nav&&app&&app.dataset.role==="worker"){
   nav.innerHTML='<button data-page="dashboard" class="active"><span>⌂</span><span>Kryesore</span></button><button data-page="reports"><span>▤</span><span>Raporti</span></button><button data-page="installations"><span>⌁</span><span>Instalimet</span></button><button data-page="priorities"><span>⚒</span><span>Intervenimet</span></button><button type="button" id="evoMoreNav"><span>♙</span><span>Profili</span></button>';
-  const more=nav.querySelector("#evoMoreNav");if(more)more.addEventListener("click",()=>document.getElementById("menuBtn")?.click());
  }
 }
 function workerPremiumDashboardHtml(){
