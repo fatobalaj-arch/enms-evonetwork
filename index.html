@@ -1629,7 +1629,8 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
  #app[data-role="worker"] #evoMobileNav button span:last-child{display:block!important;max-width:100%!important;overflow-wrap:anywhere!important;text-align:center!important}
 
  /* Login mobile layout: compact brand lockup + single-column form. */
- #auth.auth{display:grid!important;place-items:start center!important;min-height:100svh!important;padding:12px!important}
+ #auth.auth:not(.hidden){display:grid!important;place-items:start center!important;min-height:100svh!important;padding:12px!important}
+ #auth.auth.hidden{display:none!important;visibility:hidden!important}
  #auth .authbox{display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:min(520px,100%)!important;min-width:0!important;min-height:0!important;max-height:none!important;margin:0 auto!important;border-radius:18px!important}
  #auth .auth-brand-panel{display:block!important;min-width:0!important;min-height:0!important;padding:14px 16px!important}
  #auth .auth-brand-copy{display:none!important}
