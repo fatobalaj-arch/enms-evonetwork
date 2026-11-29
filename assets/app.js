@@ -1900,7 +1900,7 @@ function workerWelcomeHtml(){
 
 function ensureWorkerDashboardStyles(){
  if(document.getElementById("evoWorkerDashboardRebuildStyles"))return;
- const link=document.createElement("link");link.id="evoWorkerDashboardRebuildStyles";link.rel="stylesheet";link.href="/assets/worker-dashboard.css?v=2";document.head.appendChild(link);
+ const link=document.createElement("link");link.id="evoWorkerDashboardRebuildStyles";link.rel="stylesheet";link.href="/assets/worker-dashboard.css?v=3";document.head.appendChild(link);
  const app=document.getElementById("app");if(app)app.classList.add("evo-worker-redesign");
  const nav=document.getElementById("evoMobileNav");
  if(nav&&app&&app.dataset.role==="worker"){
