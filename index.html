@@ -1119,11 +1119,12 @@ html[data-evo-theme="midnight"] #app>.side{background:linear-gradient(180deg,#04
 
 
 
-/* Keep the login screen separate from the authenticated application shell. */
-@media(max-width:850px){
- html body:has(#auth:not(.hidden)) #app{display:none!important;visibility:hidden!important}
- html body:has(#auth:not(.hidden)) #evoMobileNav{display:none!important;visibility:hidden!important}
-}
+/* AUTH / APP mutual exclusion: never render login and dashboard together.
+   Keep existing desktop/mobile auth layout and breakpoints unchanged. */
+html body:has(#auth:not(.hidden)) #app{display:none!important;visibility:hidden!important}
+html body:has(#auth:not(.hidden)) #evoMobileNav{display:none!important;visibility:hidden!important}
+html body:has(#auth.hidden) #app.hidden{display:none!important;visibility:hidden!important}
+html body:has(#app:not(.hidden)) #auth.hidden{display:none!important;visibility:hidden!important}
 
 
 /* EVO PROFESSIONAL — unified single-theme design and responsive shell */
