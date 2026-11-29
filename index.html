@@ -1664,6 +1664,44 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
  }
 }
 
+
+/* Actual cause: admin header's inline SVG logo had no bounded dimensions on mobile.
+   Place the menu and a fixed-size logo in separate grid cells; hide the redundant
+   centered eagle lockup on admin mobile to prevent overlap and oversized branding. */
+@media(max-width:850px){
+ #app[data-role="admin"] .evo-header-main{
+  grid-template-columns:34px minmax(0,1fr) auto!important;
+  grid-template-rows:38px 28px!important;
+  min-height:66px!important;
+  gap:0 7px!important;
+ }
+ #app[data-role="admin"] .evo-header-left{display:contents!important}
+ #app[data-role="admin"] .evo-header-left .mobilemenu{
+  grid-column:1!important;grid-row:1!important;
+  width:32px!important;height:32px!important;min-width:32px!important;
+  max-width:32px!important;flex:0 0 32px!important;
+ }
+ #app[data-role="admin"] .evo-header-left .evo-header-logo{
+  display:grid!important;place-items:center!important;
+  grid-column:2!important;grid-row:1!important;
+  width:30px!important;height:30px!important;
+  min-width:30px!important;max-width:30px!important;
+  min-height:30px!important;max-height:30px!important;
+  flex:0 0 30px!important;margin:0!important;padding:3px!important;
+  box-sizing:border-box!important;overflow:hidden!important;
+  border-radius:9px!important;background:#08090d!important;
+  border:1px solid rgba(226,28,43,.6)!important;
+ }
+ #app[data-role="admin"] .evo-header-left .evo-header-logo img{
+  display:block!important;width:100%!important;height:100%!important;
+  max-width:100%!important;max-height:100%!important;object-fit:contain!important;
+ }
+ #app[data-role="admin"] .evo-header-left .evo-header-brand-copy{display:none!important}
+ #app[data-role="admin"] .evo-header-branding{display:none!important}
+ #app[data-role="admin"] .evo-header-icons{grid-column:3!important;grid-row:1!important}
+ #app[data-role="admin"] .evo-header-meta{grid-column:1/4!important;grid-row:2!important}
+}
+
 </style>
 </head><body>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
