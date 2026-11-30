@@ -84,6 +84,7 @@ module.exports = async function handler(req, res) {
     const userClient=createClient(url,key,{global:{headers:{Authorization:"Bearer "+token},fetch:supabaseFetch(12000)},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
     const {data:userData,error:userError}=await userClient.auth.getUser(token);
     if(userError||!userData.user) return res.status(401).json({error:"Sesioni nuk është i vlefshëm."});
+    if(body.action==="verify_session") return res.status(200).json({user:userData.user});
     if(body.action==="get_my_profile") {
       // The JWT is verified above with Supabase Auth. Use the server-side
       // service-role client for the profile lookup so login is not blocked by
