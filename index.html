@@ -1714,6 +1714,31 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
 #app .main header.top.evo-global-header .evo-header-breadcrumb{display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important}
 @media(max-width:390px){#app .main header.top.evo-global-header{padding:6px 7px 4px!important}#app .main header.top.evo-global-header .evo-header-main{gap:5px!important}#app .main header.top.evo-global-header .evo-header-left{gap:5px!important}#app .main header.top.evo-global-header .evo-header-left .mobilemenu{flex-basis:30px!important;width:30px!important;min-width:30px!important;max-width:30px!important;height:30px!important}#app .main header.top.evo-global-header .evo-header-left .evo-header-brand-copy{max-width:clamp(94px,34vw,130px)!important}#app .main header.top.evo-global-header .evo-header-left .evo-header-brand-copy>b{font-size:13px!important}#app .main header.top.evo-global-header .evo-header-left .evo-header-brand-copy>small{font-size:8px!important}#app .main header.top.evo-global-header #enablePushBtn.evo-notification-button{flex-basis:30px!important;width:30px!important;min-width:30px!important;max-width:30px!important;height:30px!important}#app .main header.top.evo-global-header #evoContractShortcut:not(.hidden){max-width:66px!important;height:30px!important;min-height:30px!important;padding:4px 5px!important;font-size:9px!important}}
 </style>
+<style id="evo-mobile-drawer-scroll-fix">
+@media(max-width:850px){
+ #app>.side{
+  display:none!important;position:fixed!important;inset:0 auto 0 0!important;
+  width:min(290px,86vw)!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;
+  box-sizing:border-box!important;flex-direction:column!important;overflow:hidden!important;
+  padding:calc(12px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom))!important;
+  z-index:1400!important;background:#07080d!important;
+ }
+ #app>.side.open{display:flex!important}
+ #app>.side .side-brand{display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;padding:6px 4px 14px!important;margin:0 0 4px!important;border-bottom:1px solid rgba(229,29,57,.24)!important}
+ #app>.side .side-brand-copy{min-width:0!important}
+ #app>.side .side-brand-copy b{display:block!important;font-size:15px!important;letter-spacing:-.2px!important}
+ #app>.side .side-brand-copy small{font-size:10px!important;letter-spacing:.3px!important}
+ #app>.side .side-close{display:grid!important;place-items:center!important;flex:0 0 32px!important;width:32px!important;height:32px!important;min-width:32px!important;padding:0!important;border:1px solid rgba(229,29,57,.5)!important;border-radius:9px!important;background:#160a0e!important;color:#fff!important;font-size:22px!important;line-height:1!important}
+ #app>.side>.navlabel{flex:0 0 auto!important}
+ #app>.side>.nav{display:block!important;flex:1 1 auto!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;padding:0 2px 12px!important;scrollbar-width:thin!important}
+ #app>.side>.nav .navlabel{padding-top:12px!important}
+ #app>.side>.sidefoot{display:block!important;flex:0 0 auto!important;min-height:max-content!important;margin:8px 0 0!important;padding:10px 2px 4px!important;border-top:1px solid rgba(229,29,57,.28)!important;background:#07080d!important}
+ #app>.side>.sidefoot #who{display:block!important;max-height:48px!important;overflow:auto!important;overflow-wrap:anywhere!important}
+ #app>.side>.sidefoot button{display:block!important;width:100%!important;min-height:46px!important;margin:7px 0 0!important}
+ #app>.side>.sidefoot #logout{min-height:50px!important}
+ #app.menu-open #evoMobileNav{display:none!important;visibility:hidden!important;pointer-events:none!important}
+}
+</style>
 </head><body>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
 <div id="auth" class="auth">
@@ -1756,7 +1781,7 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
 </div>
 <div id="app" class="app hidden">
  <aside id="sidebar" class="side">
-  <div class="brand side-brand"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg" alt="Logo EvoNetwork"></div><div><b><span style="color:#fff">EvoNetwork</span> <span class="evo-brand-red">05</span></b><small>Fatos Balaj</small></div></div>
+  <div class="brand side-brand"><div class="side-brand-copy"><b><span style="color:#fff">EvoNetwork</span> <span class="evo-brand-red">05</span></b><small>Fatos Balaj</small></div><button type="button" id="closeSidebarBtn" class="side-close" aria-label="Mbyll menynë">×</button></div>
   <div class="navlabel">PUNA</div>
   <nav class="nav" id="nav">
    <button data-page="dashboard"><i class="navicon">⌂</i><span>Paneli kryesor</span></button>
@@ -1802,7 +1827,7 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
  </main>
  <nav id="evoMobileNav" aria-label="Navigimi kryesor"><button data-page="dashboard" class="active"><span>⌂</span><span>Paneli</span></button><button data-page="installations"><span>⌁</span><span>Instalimet</span></button><button data-page="priorities"><span>⚒</span><span>Intervenimet</span></button><button data-page="reports"><span>▤</span><span>Raportet</span></button><button data-page="projects"><span>▣</span><span>Projektet</span></button><button type="button" id="evoMoreNav"><span>▦</span><span>Më shumë</span></button></nav>
 </div>
-<script src="/assets/app.js?v=69"></script>
+<script src="/assets/app.js?v=70"></script>
 
 
 
