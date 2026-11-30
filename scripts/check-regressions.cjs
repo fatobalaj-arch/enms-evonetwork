@@ -188,6 +188,12 @@ assert.match(reportsApi, /profile\.is_active === false/,
 const workerManagementApi = read("api/workers/manage.js");
 assert.match(workerManagementApi, /userClient\.auth\.getUser\(token\)/,
   "worker account management must verify the current session");
+assert.match(workerManagementApi, /body\.action==="verify_session"\) return res\.status\(200\)\.json\(\{user:userData\.user\}\)/,
+  "mobile session verification must validate the JWT on the server and return the verified user");
+assert.match(app, /const evoAuthFetch=async\(input,init=\{\}\)=>/,
+  "Supabase session initialization must use the same-origin auth verification proxy");
+assert.match(app, /requestUrl\.includes\("\/auth\/v1\/user"\)/,
+  "only the Auth user verification request should be proxied");
 assert.match(workerManagementApi, /profile\.role!=="admin"/,
   "worker account administration must remain restricted to an active administrator");
 
