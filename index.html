@@ -1687,6 +1687,37 @@ body:has(#auth:not(.hidden)) #evo-eagle-watermark{display:none!important;visibil
 }
 </style>
 
+<style id="evo-auth-overlay-final-v1">
+/* Login is a full-screen state, never a second page above the authenticated app. */
+html:has(#auth:not(.hidden)),
+body:has(#auth:not(.hidden)){height:100%!important;overflow:hidden!important;overscroll-behavior:none!important}
+html body:has(#auth:not(.hidden)) #app,
+html body:has(#auth:not(.hidden)) #evoMobileNav{display:none!important;visibility:hidden!important;pointer-events:none!important}
+html body:has(#auth:not(.hidden)) #auth:not(.hidden){
+ display:grid!important;visibility:visible!important;opacity:1!important;
+ position:fixed!important;inset:0!important;z-index:10000!important;
+ width:100vw!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;
+ margin:0!important;padding:calc(20px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom))!important;
+ box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;
+ place-items:center!important;background:#050608!important;isolation:isolate!important
+}
+html body:has(#auth:not(.hidden)) #auth:not(.hidden)::before{
+ content:""!important;position:fixed!important;inset:0!important;z-index:-1!important;
+ pointer-events:none!important;background:radial-gradient(ellipse at 50% 48%,rgba(95,8,22,.28),#050608 72%)!important
+}
+html body:has(#auth:not(.hidden)) #auth .authbox{
+ position:relative!important;z-index:1!important;width:min(440px,100%)!important;
+ max-width:100%!important;max-height:none!important;margin:auto!important;
+ box-sizing:border-box!important
+}
+html body:has(#auth:not(.hidden)) #evo-flag-watermark,
+html body:has(#auth:not(.hidden)) #evo-eagle-watermark{display:none!important;visibility:hidden!important}
+@media(max-width:480px){
+ html body:has(#auth:not(.hidden)) #auth:not(.hidden){padding:calc(14px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom))!important}
+ html body:has(#auth:not(.hidden)) #auth .authbox{padding:22px 18px!important;border-radius:16px!important}
+}
+</style>
+
 </head><body>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
 <div id="auth" class="auth">
