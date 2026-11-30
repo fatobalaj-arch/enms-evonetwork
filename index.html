@@ -1714,6 +1714,28 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
 #app .main header.top.evo-global-header .evo-header-breadcrumb{display:none!important;visibility:hidden!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important}
 @media(max-width:390px){#app .main header.top.evo-global-header{padding:6px 7px 4px!important}#app .main header.top.evo-global-header .evo-header-main{gap:5px!important}#app .main header.top.evo-global-header .evo-header-left{gap:5px!important}#app .main header.top.evo-global-header .evo-header-left .mobilemenu{flex-basis:30px!important;width:30px!important;min-width:30px!important;max-width:30px!important;height:30px!important}#app .main header.top.evo-global-header .evo-header-left .evo-header-brand-copy{max-width:clamp(94px,34vw,130px)!important}#app .main header.top.evo-global-header .evo-header-left .evo-header-brand-copy>b{font-size:13px!important}#app .main header.top.evo-global-header .evo-header-left .evo-header-brand-copy>small{font-size:8px!important}#app .main header.top.evo-global-header #enablePushBtn.evo-notification-button{flex-basis:30px!important;width:30px!important;min-width:30px!important;max-width:30px!important;height:30px!important}#app .main header.top.evo-global-header #evoContractShortcut:not(.hidden){max-width:66px!important;height:30px!important;min-height:30px!important;padding:4px 5px!important;font-size:9px!important}}
 </style>
+<style id="evo-mobile-drawer-final-fix">
+/* Final mobile drawer correction: consistent viewport sizing, readable overlay and accessible logout icon. */
+@media (max-width:850px){
+ #app>.side{
+  position:fixed!important;inset:0 auto 0 0!important;
+  width:min(320px,calc(100vw - 40px))!important;max-width:calc(100vw - 40px)!important;
+  height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;
+  box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))!important;
+  background:#08080c!important;border-right:1px solid rgba(226,28,43,.55)!important;
+  transform:translateX(-105%)!important;transition:transform .22s ease!important;
+  z-index:1300!important;box-shadow:none!important;
+ }
+ #app>.side.open{display:flex!important;transform:translateX(0)!important;z-index:1300!important;box-shadow:10px 0 26px rgba(0,0,0,.34)!important}
+ #app.menu-open::after{content:""!important;position:fixed!important;inset:0!important;background:rgba(0,0,0,.40)!important;z-index:1290!important;pointer-events:auto!important}
+ #app>.side .sidefoot{margin-top:auto!important;width:100%!important;padding:14px 3px calc(8px + env(safe-area-inset-bottom))!important;border-top:1px solid rgba(226,28,43,.24)!important;background:#08080c!important}
+ #app>.side .sidefoot button{display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%!important;min-width:0!important;min-height:48px!important;height:auto!important;margin:8px 0 0!important;padding:12px 14px!important;white-space:normal!important;line-height:1.25!important;text-align:center!important;box-sizing:border-box!important}
+ #app>.side .sidefoot #logout .evo-logout-icon{display:block!important;flex:0 0 20px!important;width:20px!important;height:20px!important;fill:none!important;stroke:currentColor!important;stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+ #app>.side .sidefoot #logout span{display:block!important;min-width:0!important}
+}
+</style>
 </head><body>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
 <div id="auth" class="auth">
@@ -1773,7 +1795,7 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
   </nav>
   <div class="sidefoot"><div id="who" class="small muted"></div>
    <button type="button" id="changePasswordNav" class="evo-side-secondary" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button>
-   <button id="logout" class="evo-side-logout" type="button">⏻ Dil nga llogaria</button>
+   <button id="logout" class="evo-side-logout" type="button" aria-label="Dil nga llogaria"><svg class="evo-logout-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M16 16l5-4-5-4M21 12H9"/></svg><span>Dil nga llogaria</span></button>
   </div>
  </aside>
  <main class="main">
