@@ -1,0 +1,1 @@
+begin; drop table if exists public.evo_daily_report_locations; commit;
