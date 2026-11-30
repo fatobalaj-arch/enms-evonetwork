@@ -1643,6 +1643,51 @@ body, #app{background:#050608!important;color:#f6f2f3!important}
 @media(min-width:851px){#app>.main>header.evo-global-header{padding:9px 20px 0}#app .evo-header-main{min-height:46px}#app .evo-header-left .mobilemenu{flex-basis:36px;width:36px;min-width:36px;height:36px}#app .evo-header-brand-copy>b{font-size:20px}#app .evo-header-brand-copy>small{font-size:11px}#app .evo-header-right{gap:10px}#app #enablePushBtn.evo-notification-button,#app #evoProfileButton.evo-profile-button{flex-basis:38px;width:38px;min-width:38px;height:38px}#app #evoContractShortcut:not(.hidden){max-width:120px;height:36px;min-height:36px;font-size:11px}#app .evo-header-breadcrumb{min-height:27px;font-size:11px}}
 @media(max-width:390px){#app>.main>header.evo-global-header{padding:6px 7px 0}#app .evo-header-main{gap:5px}#app .evo-header-left{gap:6px}#app .evo-header-left .mobilemenu{flex-basis:30px;width:30px;min-width:30px;height:30px;font-size:16px}#app .evo-header-brand-copy>b{font-size:13px}#app .evo-header-brand-copy>small{font-size:8px}#app .evo-header-right{gap:4px}#app .evo-header-icons{gap:3px}#app #enablePushBtn.evo-notification-button,#app #evoProfileButton.evo-profile-button{flex-basis:29px;width:29px;min-width:29px;height:29px}#app #evoContractShortcut:not(.hidden){max-width:68px;height:29px;min-height:29px;padding:4px 5px;font-size:8px}#app .evo-header-breadcrumb{min-height:23px;margin-top:4px;padding:4px 0 6px}}
 </style>
+<style id="evo-mobile-drawer-scroll-fix">
+@media(max-width:850px){
+ #app>.side{
+  display:none!important;
+  position:fixed!important;
+  inset:0 auto 0 0!important;
+  width:min(290px,86vw)!important;
+  height:100dvh!important;
+  min-height:100dvh!important;
+  max-height:100dvh!important;
+  box-sizing:border-box!important;
+  flex-direction:column!important;
+  overflow:hidden!important;
+  padding:calc(12px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom))!important;
+  z-index:1400!important;
+ }
+ #app>.side.open{display:flex!important}
+ #app>.side .side-brand,
+ #app>.side>.navlabel{flex:0 0 auto!important}
+ #app>.side>.nav{
+  display:block!important;
+  flex:1 1 auto!important;
+  min-height:0!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  padding:0 2px 12px!important;
+  scrollbar-width:thin!important;
+ }
+ #app>.side>.nav .navlabel{padding-top:12px!important}
+ #app>.side>.sidefoot{
+  flex:0 0 auto!important;
+  min-height:max-content!important;
+  margin:8px 0 0!important;
+  padding:10px 2px 4px!important;
+  border-top:1px solid rgba(229,29,57,.28)!important;
+  background:#07080d!important;
+ }
+ #app>.side>.sidefoot #who{display:block!important;max-height:48px!important;overflow:auto!important}
+ #app>.side>.sidefoot button{display:block!important;width:100%!important;min-height:46px!important;margin:7px 0 0!important}
+ #app>.side>.sidefoot #logout{min-height:50px!important}
+ #app.menu-open #evoMobileNav{display:none!important;visibility:hidden!important;pointer-events:none!important}
+}
+</style>
 </head><body>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
 <div id="auth" class="auth">
@@ -1729,7 +1774,7 @@ body, #app{background:#050608!important;color:#f6f2f3!important}
  </main>
  <nav id="evoMobileNav" aria-label="Navigimi kryesor"><button data-page="dashboard" class="active"><span>⌂</span><span>Paneli</span></button><button data-page="installations"><span>⌁</span><span>Instalimet</span></button><button data-page="priorities"><span>⚒</span><span>Intervenimet</span></button><button data-page="reports"><span>▤</span><span>Raportet</span></button><button data-page="projects"><span>▣</span><span>Projektet</span></button><button type="button" id="evoMoreNav"><span>▦</span><span>Më shumë</span></button></nav>
 </div>
-<script src="/assets/app.js?v=71"></script>
+<script src="/assets/app.js?v=72"></script>
 
 
 
