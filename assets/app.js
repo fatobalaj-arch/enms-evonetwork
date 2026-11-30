@@ -92,6 +92,7 @@ const bootEvoApp=()=>{
 const startEnms=()=>{
   if(window.__evoAppInitStarted)return;
   window.__evoAppInitStarted=true;
+ let completedStartupToken=null,activeStartupToken=null,activeStartupPromise=null;
  if(!window.supabase){const box=document.getElementById("authmsg");if(box)box.innerHTML="<div class=\"notice error\">Shërbimi i hyrjes nuk u ngarkua. Kontrollo lidhjen dhe provo përsëri.</div>";return;}
 const SUPABASE_URL="https://nuuwdhqifawprtdcghkz.supabase.co";
 const SUPABASE_KEY="sb_publishable_-pYlC7eWmxmMNS1EBWa5DQ_2lWqHt8O";
@@ -3120,8 +3121,7 @@ async function startSession(s){
   }else{$("app").classList.add("hidden");$("auth").classList.remove("hidden");authMessage("Gabim gjatë hapjes së profilit: "+String(err?.message||err||"Gabim i panjohur")+". Të dhënat nuk janë prekur. Provo përsëri.",true);}
  }
 }
-let completedStartupToken=null;
-let activeStartupToken=null,activeStartupPromise=null;
+
 async function start(s){
  if(!s){activeStartupToken=null;activeStartupPromise=null;completedStartupToken=null;return startSession(null)}
  const token=s.access_token;
