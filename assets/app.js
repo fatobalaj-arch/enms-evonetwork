@@ -900,7 +900,24 @@ async function editInstall(id){
  modal.querySelector("#evoEdit_customer_name").focus();
 }
 async function claimInstall(id){try{await installationApi({action:"claim",installation_id:id});await refresh();go("installations")}catch(e){alert(e.message);await refresh();go("installations")}}
-async function setInstallStatus(id,status){const comment=prompt(status==="in_progress"?"Koment / shënim për punën në proces (opsional):":status==="completed"?"Koment për instalimin (opsional):":"Arsyeja pse nuk bëhet instalimi:","");if(comment===null)return;if(status==="not_possible"&&!comment.trim()){alert("Arsyeja është e detyrueshme.");return}try{await installationApi({action:"update_status",installation_id:id,status,comment});await refresh();go("installations")}catch(e){alert(e.message)}}
+function openInstallUpdate(id){
+ const existing=$("evoInstallUpdateModal");if(existing)existing.remove();
+ const modal=document.createElement("div");modal.id="evoInstallUpdateModal";
+ modal.style.cssText="position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.72)";
+ modal.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="evoInstallUpdateTitle" style="width:min(480px,100%);max-height:90dvh;overflow:auto;background:var(--card,#102238);color:var(--text,#fff);border:1px solid rgba(148,163,184,.28);border-radius:18px;padding:20px;box-shadow:0 24px 80px rgba(0,0,0,.45)"><h2 id="evoInstallUpdateTitle" style="margin:0 0 8px;font-size:21px">Koment / Përditëso statusin</h2><p style="margin:0 0 14px;color:var(--muted,#aab8c8);line-height:1.5">Shkruaj koment ose arsyen, pastaj zgjidh si do ta dërgosh.</p><label for="evoInstallUpdateComment" style="display:block;font-weight:600;margin-bottom:7px">Koment / Arsyeja</label><textarea id="evoInstallUpdateComment" rows="4" placeholder="Shkruaj çfarë ndodhi te klienti…" style="box-sizing:border-box;width:100%;resize:vertical;min-height:110px;padding:12px;border-radius:12px;border:1px solid rgba(148,163,184,.35);background:var(--input,#080f1a);color:inherit;font:inherit;margin-bottom:14px"></textarea><div style="display:grid;grid-template-columns:1fr;gap:9px"><button type="button" data-install-update="in_progress" class="evo-action-blue" style="min-height:46px">▶ Në proces</button><button type="button" data-install-update="completed" class="primary" style="min-height:46px">✓ U kry</button><button type="button" data-install-update="not_possible" class="danger" style="min-height:46px">✕ Nuk kryhet</button><button type="button" id="evoInstallUpdateCancel" style="min-height:42px">Anulo</button></div></section>';
+ document.body.appendChild(modal);
+ const textarea=modal.querySelector("#evoInstallUpdateComment");
+ modal.querySelector("#evoInstallUpdateCancel").addEventListener("click",()=>modal.remove());
+ modal.addEventListener("click",event=>{if(event.target===modal)modal.remove()});
+ modal.querySelectorAll("[data-install-update]").forEach(button=>button.addEventListener("click",async()=>{
+  const status=button.dataset.installUpdate,comment=textarea.value.trim();
+  if(status==="not_possible"&&!comment){textarea.focus();textarea.style.borderColor="#ef4444";textarea.placeholder="Shkruaj arsyen pse instalimi nuk kryhet…";return}
+  modal.querySelectorAll("button").forEach(item=>item.disabled=true);button.textContent="Duke dërguar…";
+  try{await installationApi({action:"update_status",installation_id:id,status,comment});modal.remove();await refresh();go("installations")}
+  catch(error){modal.querySelectorAll("button").forEach(item=>item.disabled=false);button.textContent=status==="in_progress"?"▶ Në proces":status==="completed"?"✓ U kry":"✕ Nuk kryhet";alert(error.message||"Komenti/statusi nuk u ruajt.")}
+ }));
+ textarea.focus();
+}
 async function addInstallEntry(id){const description=prompt("Materiali / puna / shpenzimi (p.sh. Drop 150m, pigtail, splicing):");if(description===null)return;const quantity=prompt("Sasia:","1");if(quantity===null)return;const unit=prompt("Njësia:","m");if(unit===null)return;const type=prompt("Lloji: material, work ose expense","material");if(type===null)return;const amount=type==="expense"?prompt("Shuma në euro:","0"):null;try{await installationApi({action:"add_entry",installation_id:id,description,quantity,unit,entry_type:type,amount});await refresh();go("installations")}catch(e){alert(e.message)}}
 async function reopenInstall(id){if(!confirm("Riktheje instalimin në listën e lirë?"))return;try{await installationApi({action:"reopen",installation_id:id});await refresh();go("installations")}catch(e){alert(e.message)}}
 async function releaseInstall(id){if(!admin())return;if(!confirm("Liroje këtë instalim dhe ktheje te lista e lirë për të gjithë punëtorët? Punëtori aktual hiqet nga caktimi, ndërsa historiku ruhet."))return;try{await installationApi({action:"release",installation_id:id,note:"Drejtori e liroi instalimin nga paneli i instalimeve."});await refresh();go("installations");alert("Instalimi u lirua dhe është përsëri i disponueshëm.")}catch(e){alert(e.message||"Instalimi nuk u lirua.")}}
