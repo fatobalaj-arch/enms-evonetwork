@@ -196,3 +196,24 @@ Testet u kryen me `SET LOCAL ROLE authenticated` dhe pretendimin e identitetit n
 - Inventari i funksioneve SECURITY DEFINER nuk gjeti asnjë funksion publik të ekzekutueshëm nga `PUBLIC`, `anon` ose `authenticated`.
 
 Këto janë prova SQL të RLS/privilegjeve dhe jo testim real të hyrjes në aplikacion nga telefoni. Testi E2E me kredenciale të ndara admin/worker mbetet i hapur.
+
+
+## Kontroll pas ndryshimit – menuja mobil (2026-11-30)
+
+### Ndryshimi
+- Branch: `hardening/phase1-mobile-menu-audit`.
+- Commit: `65c1de40de55c1c264d94dda550a5b2481e984ea`.
+- Preview deployment: `dpl_9rAuLb42ohybejYRDyPqQDEBAHxc` (READY; target preview).
+- Menuja anësore në mobile përdor container të kufizuar në lartësinë e viewport-it; navigimi brenda saj ka scroll të pavarur; footer me ndryshim fjalëkalimi/dalje mbahet jashtë scroll-it të listës.
+- Asset version u rrit në `app.js?v=72`; service-worker cache u rrit në `evo-shell-v20`.
+
+### Kontrollet statike pas ndryshimit
+- HTML IDs të dyfishta: 0.
+- JavaScript syntax: PASS.
+- CSS brace balance: 0.
+- Header markup: 1; mobile navigation markup: 1.
+- Dublikatë e butonit të dytë “Shto instalime”: nuk u gjet.
+- HTML, bundle JS dhe service worker të Preview u verifikuan se shërbejnë versionin e ri.
+
+### Kufizimi i verifikimit
+Preview build u shënua READY dhe përmbajtja e deployment u kontrollua me HTTP fetch. Testimi vizual/interaktiv në telefon me sesion admin/worker nuk u krye nga kjo seancë. Kërkohet verifikim i menusë deri në fund dhe veprimit të daljes në pajisjen reale para merge ose Production. Ky kontroll nuk është audit i plotë E2E apo i sigurisë.
