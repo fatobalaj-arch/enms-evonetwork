@@ -208,3 +208,8 @@ Këto janë prova SQL të RLS/privilegjeve dhe jo testim real të hyrjes në apl
 - Frontend asset version: `app.js?v=70`; service-worker cache: `evo-shell-v18`.
 - Static checks performed after edits: no duplicate HTML IDs; JavaScript syntax passes; CSS braces balance; header and mobile navigation markup each occur once; duplicate add button markup absent.
 - Deployment build and served-source verification must be recorded before this change is considered ready. Real mobile admin/worker interaction remains a required manual test before merge/production.
+
+
+### Regression guard maintenance (2026-11-30)
+
+During the post-change audit, the existing regression script was found to contain three stale/incorrect assertions: the old dashboard-route expectation, a unit-key regex missing a literal plus, and case-sensitive/incorrect SQL matching (including unescaped function parentheses). These were corrected to match the current role-based dashboard and actual SQL source without weakening the underlying safety checks. The source-backed regression assertions were then executed against 15 repository fixtures; all nine regression sections passed. GitHub Actions reruns on the PR commit must also pass before merge.
