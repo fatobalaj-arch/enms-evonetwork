@@ -35,40 +35,48 @@ module.exports = async function handler(req, res) {
       const identity=String(body.identity||"").trim().replace(/\s+/g," ");
       const password=String(body.password||"");
       if(!identity||!password) return res.status(400).json({error:"Plotëso emrin/emailin dhe fjalëkalimin."});
+      const loginStartedAt=Date.now();
+      const loginRequestId=randomUUID().slice(0,8);
+      const identityType=identity.includes("@")?"email":"name";
+      console.info("[EVO login start]",{requestId:loginRequestId,identityType});
       let email=identity.toLowerCase();
       if(!identity.includes("@")) {
-        const adminClient=createClient(url,secret,{global:{fetch:supabaseFetch(18000)},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+        const adminClient=createClient(url,secret,{global:{fetch:supabaseFetch(12000)},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+        const profileLookupStartedAt=Date.now();
         const {data:matches,error:lookupError}=await adminClient.from("profiles")
           .select("email,is_active,role")
           .ilike("full_name",identity)
           .in("role",["admin","worker"])
           .limit(2);
         if(lookupError) {
-          console.error("[EVO login profile lookup]",{code:lookupError.code,message:lookupError.message});
+          console.error("[EVO login profile lookup failed]",{requestId:loginRequestId,code:lookupError.code||"PROFILE_LOOKUP",elapsedMs:Date.now()-profileLookupStartedAt});
           return res.status(500).json({error:"Nuk u verifikua emri në databazë. Provo përsëri.",diagnostic_code:lookupError.code||"PROFILE_LOOKUP"});
         }
+        console.info("[EVO login profile lookup completed]",{requestId:loginRequestId,elapsedMs:Date.now()-profileLookupStartedAt,matchCount:matches?.length||0});
         if(!matches||matches.length!==1||matches[0].is_active===false||!matches[0].email) {
           return res.status(401).json({error:"Emri ose fjalëkalimi nuk përputhet me llogarinë."});
         }
         email=String(matches[0].email).trim().toLowerCase();
       }
       const loginClient=createClient(url,key,{
-        global:{fetch:supabaseFetch(12000)},
+        global:{fetch:supabaseFetch(15000)},
         auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}
       });
-      const loginStartedAt=Date.now();
+      const authStartedAt=Date.now();
       let loginData=null,loginError=null;
       try {
         const result=await loginClient.auth.signInWithPassword({email,password});
         loginData=result.data;loginError=result.error;
       } catch(authRequestError) {
-        console.error("[EVO login auth request failed]",{name:authRequestError?.name||"Error",message:authRequestError?.message||String(authRequestError),elapsedMs:Date.now()-loginStartedAt});
+        console.error("[EVO login auth request failed]",{requestId:loginRequestId,name:authRequestError?.name||"Error",elapsedMs:Date.now()-authStartedAt,totalElapsedMs:Date.now()-loginStartedAt});
         return res.status(503).json({error:"Shërbimi i autentikimit nuk u përgjigj. Provo përsëri pas pak."});
       }
+      console.info("[EVO login auth completed]",{requestId:loginRequestId,elapsedMs:Date.now()-authStartedAt,totalElapsedMs:Date.now()-loginStartedAt,hasSession:!!loginData?.session,errorCode:loginError?.code||loginError?.status||null});
       if(loginError||!loginData?.session) {
-        console.warn("[EVO login rejected]",{code:loginError?.code||loginError?.status||"NO_SESSION",message:loginError?.message||"Auth returned no session"});
+        console.warn("[EVO login rejected]",{requestId:loginRequestId,code:loginError?.code||loginError?.status||"NO_SESSION",elapsedMs:Date.now()-loginStartedAt});
         return res.status(401).json({error:"Emri/emaili ose fjalëkalimi nuk përputhet me llogarinë."});
       }
+      console.info("[EVO login success]",{requestId:loginRequestId,totalElapsedMs:Date.now()-loginStartedAt});
       return res.status(200).json({session:loginData.session});
     }
     const token=(req.headers.authorization||"").replace(/^Bearer /,"");
