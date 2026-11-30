@@ -1718,6 +1718,84 @@ html body:has(#auth:not(.hidden)) #evo-eagle-watermark{display:none!important;vi
 }
 </style>
 
+<style id="evo-design-system-v1">
+/* EVO design system v1: one responsive visual hierarchy; preserve page markup and behavior. */
+:root{--evo-bg:#070608;--evo-panel:#100c10;--evo-panel-raised:#171016;--evo-line:rgba(225,30,54,.28);--evo-line-strong:rgba(225,30,54,.52);--evo-red:#e51e38;--evo-red-soft:#ff4057;--evo-text:#f7f3f5;--evo-muted:#b3a7ad;--evo-radius:16px;--evo-gap:16px}
+html,body{min-height:100%;background:var(--evo-bg);color:var(--evo-text)}
+/* Critical visibility contract: the hidden app must never override the login screen. */
+#app.app.hidden{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+#auth.hidden{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+html body:has(#auth:not(.hidden)){overflow:hidden!important}
+html body:has(#auth:not(.hidden)) #auth:not(.hidden){display:grid!important;position:fixed!important;inset:0!important;z-index:10000!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;margin:0!important;padding:clamp(12px,3vw,32px)!important;box-sizing:border-box!important;overflow:auto!important;place-items:center!important;background:#050608!important}
+html body:has(#auth:not(.hidden)) #app{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#auth:not(.hidden) .authbox{width:min(100%,980px)!important;max-width:980px!important;min-width:0!important;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,.9fr)!important;gap:clamp(20px,3vw,44px)!important;align-items:center!important;margin:auto!important;padding:clamp(22px,3vw,42px)!important;border:1px solid var(--evo-line-strong)!important;border-radius:24px!important;background:linear-gradient(145deg,#110b10,#08070a 70%)!important;box-shadow:0 24px 80px rgba(0,0,0,.45)!important}
+#auth:not(.hidden) .auth-brand-panel,#auth:not(.hidden) .auth-form-panel{min-width:0!important}
+#auth:not(.hidden) .auth-brand-copy{display:block!important;margin:clamp(22px,3vw,42px) 0!important}
+#auth:not(.hidden) .auth-brand-copy h2{font-size:clamp(26px,3vw,42px)!important;line-height:1.12!important}
+#auth:not(.hidden) .auth-form-heading h1{font-size:clamp(24px,2.5vw,34px)!important;line-height:1.15!important}
+#auth:not(.hidden) .auth-form-panel{padding:0!important}
+#auth:not(.hidden) .auth-form-foot{display:flex!important;flex-wrap:wrap!important;gap:8px 16px!important}
+#app:not(.hidden){display:grid!important;grid-template-columns:267px minmax(0,1fr)!important;align-items:start!important;min-width:0!important;background:var(--evo-bg)!important}
+#app:not(.hidden)>.main{min-width:0!important;width:100%!important;max-width:none!important}
+#app:not(.hidden)>.main>.content{width:100%!important;max-width:1600px!important;margin:0 auto!important;padding:clamp(14px,1.8vw,28px)!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;gap:var(--evo-gap)!important}
+#app .pagehead{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;flex-wrap:wrap!important;margin:0 0 4px!important;padding:0 0 14px!important;border-bottom:1px solid var(--evo-line)!important}
+#app .pagehead h1{margin:0!important;font-size:clamp(22px,2vw,30px)!important;line-height:1.2!important;font-weight:850!important;letter-spacing:-.035em!important;color:#fff!important}
+#app .pagehead p,#app .pagehead .muted{margin:5px 0 0!important;color:var(--evo-muted)!important;font-size:13px!important;line-height:1.5!important}
+#app .grid{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))!important;gap:14px!important;align-items:stretch!important}
+#app .card,#app .panel,#app .section-card{min-width:0!important;padding:clamp(14px,1.4vw,20px)!important;border:1px solid var(--evo-line)!important;border-radius:var(--evo-radius)!important;background:linear-gradient(145deg,rgba(20,13,18,.98),rgba(10,8,11,.98))!important;box-shadow:0 8px 24px rgba(0,0,0,.16)!important}
+#app .card h2,#app .card h3,#app .panel h2,#app .panel h3{margin-top:0!important;margin-bottom:12px!important;font-size:clamp(15px,1.2vw,18px)!important;line-height:1.3!important;font-weight:800!important;color:#fff!important}
+#app .stat-card,#app .premium-tile{min-width:0!important;min-height:84px!important;padding:16px!important;border:1px solid var(--evo-line)!important;border-radius:14px!important;background:linear-gradient(145deg,#171016,#0c090d)!important;box-shadow:none!important}
+#app .stat-card strong,#app .stat-card b{font-size:clamp(22px,2vw,30px)!important;line-height:1.1!important;font-weight:900!important;color:#fff!important;font-variant-numeric:tabular-nums!important}
+#app .stat-card small,#app .stat-card .muted{color:var(--evo-muted)!important;font-size:12px!important;line-height:1.35!important}
+#app .premium-dashboard{gap:18px!important}
+#app .premium-dashboard-head{margin:0!important;padding-bottom:12px!important;border-bottom:1px solid var(--evo-line)!important}
+#app .premium-quick-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))!important;gap:12px!important}
+#app .premium-tile{min-height:76px!important;gap:10px!important;padding:14px!important;text-decoration:none!important}
+#app button,#app input,#app select,#app textarea{font:inherit}
+#app button{max-width:100%!important;min-height:38px!important;border-radius:10px!important;font-weight:750!important;line-height:1.25!important;white-space:normal!important}
+#app button.primary,#app .primary{background:linear-gradient(135deg,#e51e38,#b70e27)!important;border:1px solid #ff4057!important;color:#fff!important;box-shadow:0 5px 14px rgba(229,30,56,.14)!important}
+#app button:not(.primary):not([data-page]){border-color:var(--evo-line-strong)!important}
+#app .field{min-width:0!important;margin-bottom:12px!important}
+#app .field label{display:block!important;margin-bottom:6px!important;color:#d6cbd0!important;font-size:12px!important;font-weight:750!important;line-height:1.4!important}
+#app .field input,#app .field select,#app .field textarea,#app input:not([type=checkbox]):not([type=radio]),#app select,#app textarea{width:100%!important;min-width:0!important;min-height:42px!important;padding:10px 12px!important;box-sizing:border-box!important;border:1px solid rgba(225,30,54,.32)!important;border-radius:10px!important;background:#09070a!important;color:#f7f3f5!important;outline:none!important}
+#app .field input:focus,#app .field select:focus,#app .field textarea:focus,#app input:focus,#app select:focus,#app textarea:focus{border-color:var(--evo-red-soft)!important;box-shadow:0 0 0 3px rgba(229,30,56,.12)!important}
+#app table{width:100%!important;border-collapse:separate!important;border-spacing:0!important;font-size:13px!important}
+#app table th{padding:11px 12px!important;background:#171016!important;color:#f5eaf0!important;font-size:11px!important;font-weight:850!important;letter-spacing:.03em!important;text-align:left!important;border-bottom:1px solid var(--evo-line-strong)!important}
+#app table td{padding:11px 12px!important;border-bottom:1px solid rgba(225,30,54,.13)!important;color:#e9e1e5!important;vertical-align:middle!important}
+#app table tr:hover td{background:rgba(229,30,56,.035)!important}
+#app .table-wrap,#app .table-responsive,#app [style*="overflow-x:auto"]{max-width:100%!important;overflow-x:auto!important;overscroll-behavior-x:contain!important}
+#app .notice{border-radius:12px!important;line-height:1.5!important}
+#app .badge,#app .pill,.evo-status-pill{border-radius:999px!important;font-weight:800!important;letter-spacing:.01em!important}
+#app .empty-state{padding:24px!important;border:1px dashed var(--evo-line-strong)!important;border-radius:14px!important;background:rgba(18,10,14,.45)!important;color:var(--evo-muted)!important;text-align:center!important}
+@media(max-width:1100px){
+ #app:not(.hidden)>.main>.content{padding:16px!important}
+ #app .premium-quick-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))!important}
+}
+@media(max-width:850px){
+ #auth:not(.hidden) .authbox{grid-template-columns:minmax(0,1fr)!important;width:min(100%,560px)!important;gap:18px!important;padding:22px!important;border-radius:18px!important}
+ #auth:not(.hidden) .auth-brand-copy{display:none!important}
+ #auth:not(.hidden) .auth-brand-footer{display:none!important}
+ #auth:not(.hidden) .auth-brand-panel{padding:0!important}
+ #auth:not(.hidden) .auth-form-panel{width:100%!important}
+ #app:not(.hidden){grid-template-columns:minmax(0,1fr)!important}
+ #app:not(.hidden)>.main>.content{padding:12px!important;gap:12px!important}
+ #app .pagehead{align-items:flex-start!important}
+ #app .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))!important}
+}
+@media(max-width:520px){
+ #auth:not(.hidden){padding:12px!important}
+ #auth:not(.hidden) .authbox{padding:18px!important;gap:14px!important}
+ #auth:not(.hidden) .auth-brand-lockup .logo{width:42px!important;height:42px!important;flex-basis:42px!important}
+ #auth:not(.hidden) .auth-brand-lockup b{font-size:17px!important}
+ #auth:not(.hidden) .auth-form-heading h1{font-size:25px!important}
+ #app:not(.hidden)>.main>.content{padding:10px!important}
+ #app .grid{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+ #app .card,#app .panel,#app .section-card{padding:14px!important;border-radius:13px!important}
+ #app .premium-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ #app .premium-tile{min-height:66px!important;padding:10px!important}
+ #app table{min-width:640px!important}
+}
+</style>
 </head><body>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
 <div id="auth" class="auth">
@@ -1801,7 +1879,7 @@ html body:has(#auth:not(.hidden)) #evo-eagle-watermark{display:none!important;vi
  </main>
  <nav id="evoMobileNav" aria-label="Navigimi kryesor"><button data-page="dashboard" class="active"><span>⌂</span><span>Paneli</span></button><button data-page="installations"><span>⌁</span><span>Instalimet</span></button><button data-page="priorities"><span>⚒</span><span>Intervenimet</span></button><button data-page="reports"><span>▤</span><span>Raportet</span></button><button data-page="projects"><span>▣</span><span>Projektet</span></button><button type="button" id="evoMoreNav"><span>▦</span><span>Më shumë</span></button></nav>
 </div>
-<script src="/assets/app.js?v=71"></script>
+<script src="/assets/app.js?v=72"></script>
 
 
 
