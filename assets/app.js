@@ -628,7 +628,7 @@ function renderInstallationCards(){
   ["Të kryera",counts.completed,"✓","completed"],
   ["S’bëhet",counts.not_possible,"×","notpossible"]
  ];
- if(summary)summary.innerHTML=summaryItems.map(([label,count,icon,tone])=>'<div class="evo-install-kpi '+tone+'"><span class="evo-kpi-icon">'+icon+'</span><span><small>'+label+'</small><b>'+count+'</b></span></div>').join("");
+ if(summary){const statusForTone={total:"all",available:"available",progress:"taken_progress",completed:"completed",notpossible:"not_possible"};summary.innerHTML=summaryItems.map(([label,count,icon,tone])=>'<div class="evo-install-kpi '+tone+'" role="button" tabindex="0" data-install-status="'+statusForTone[tone]+'" aria-label="Shfaq instalimet: '+esc(label)+'" title="Shtyp për të parë instalimet"><span class="evo-kpi-icon">'+icon+'</span><span><small>'+label+'</small><b>'+count+'</b></span></div>').join("");summary.querySelectorAll("[data-install-status]").forEach(tile=>{const activate=()=>{const select=$("installationStatusFilter");if(select){select.value=tile.dataset.installStatus;renderInstallationCards();$("installationCards")?.scrollIntoView({behavior:"smooth",block:"start"});}};tile.addEventListener("click",activate);tile.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();activate();}});});}
  if(counters)counters.textContent="Duke shfaqur "+orders.length+" nga "+total+" instalime të disponueshme për këtë llogari."+(cache.installationError?" Të dhënat mund të mos jenë të përditësuara.":"");
  const statusLabel={available:"E lirë",claimed:"E marrë përsipër",in_progress:"Në proces",completed:"E kryer",not_possible:"S’bëhet instalimi"};
  // Format phone for display only; never write back to the installation record.
@@ -658,7 +658,7 @@ function renderInstallationCards(){
   const footer=(entries.length?'<details><summary>Materialet / shpenzimet ('+entries.length+')</summary><ul>'+entries.map(item=>'<li>'+esc(item.description)+' — '+esc(item.quantity)+' '+esc(item.unit)+(item.amount!=null?' · '+esc(item.amount)+' €':"")+'</li>').join("")+'</ul></details>':'<span class="small muted">Materialet / shpenzimet: 0</span>')+
    (order.comment?'<div class="notice evo-install-comment">'+esc(order.comment)+'</div>':"")+
    (project?'<span class="small muted">Projekti: '+esc(project.name)+'</span>':"")+
-   (worker?'<span class="small muted">E marrë nga: '+esc(worker.full_name||"punëtor")+'</span>':"");
+   (worker?'<div class="evo-install-claimed-by" style="padding:8px 10px;border:1px solid rgba(34,197,94,.35);border-radius:9px;background:rgba(34,197,94,.08);color:#8ee5bd">👤 E mori përsipër: <b>'+esc(worker.full_name||"Punëtor")+'</b></div>':(order.status==="claimed"||order.status==="in_progress"?'<span class="small muted">Përgjegjësi nuk u ngarkua.</span>':""));
   return '<article class="evo-install-list-row"><span class="evo-install-row-number"></span><div class="evo-install-customer"><span class="evo-install-person-icon">♙</span><span class="evo-install-customer-main"><b>'+esc(order.customer_name||"Klient pa emër")+'</b><small>'+ (place||"Lokacioni nuk është shënuar")+'</small></span></div><div class="evo-install-phone">'+phoneMarkup+'</div>'+dataItem("MODEMI",order.modem_code)+dataItem("USERNAME",order.ott_username)+dataItem("KODI OTT",order.ott_code)+'<div class="evo-install-row-actions">'+statusChip+action+'</div><div class="evo-install-row-meta">'+footer+'</div></article>';
  };
  const group=(key,title,icon,className,items)=>{
@@ -672,8 +672,8 @@ function renderInstallationCards(){
  const inProgress=allOrders.filter(x=>x.status==="claimed"||x.status==="in_progress");
  const completed=allOrders.filter(x=>x.status==="completed");
  const notPossible=allOrders.filter(x=>x.status==="not_possible");
- const html=group("available","Të lira për marrje","◉","is-available",available)
-  +group("progress","Të marra / në proces","▶","is-progress",inProgress)
+ const html=group("progress","Të marra / në proces","▶","is-progress",inProgress)
+  +group("available","Të lira për marrje","◉","is-available",available)
   +group("completed","Të kryera","✓","is-completed",completed)
   +group("notpossible","S’bëhet instalimi","×","is-notpossible",notPossible);
  root.innerHTML=html||empty("Nuk ka instalime që përputhen me filtrat.");
