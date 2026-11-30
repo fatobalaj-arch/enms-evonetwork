@@ -1,3 +1,4 @@
+let activeStartupToken=null,activeStartupPromise=null,completedStartupToken=null;
 
 document.addEventListener("click",e=>{const button=e.target.closest("#loginSubmit");if(!button)return;e.preventDefault();if(typeof window.evoLoginNow==="function")window.evoLoginNow();},true);
 window.evoLoginNow=()=>{
@@ -3117,7 +3118,6 @@ async function startSession(s){
   }else{$("app").classList.add("hidden");$("auth").classList.remove("hidden");authMessage("Gabim gjatë hapjes së profilit: "+String(err?.message||err||"Gabim i panjohur")+". Të dhënat nuk janë prekur. Provo përsëri.",true);}
  }
 }
-let activeStartupToken=null,activeStartupPromise=null,completedStartupToken=null;
 async function start(s){
  if(!s){activeStartupToken=null;activeStartupPromise=null;completedStartupToken=null;return startSession(null)}
  const token=s.access_token;
