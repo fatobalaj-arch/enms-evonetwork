@@ -196,3 +196,15 @@ Testet u kryen me `SET LOCAL ROLE authenticated` dhe pretendimin e identitetit n
 - Inventari i funksioneve SECURITY DEFINER nuk gjeti asnjë funksion publik të ekzekutueshëm nga `PUBLIC`, `anon` ose `authenticated`.
 
 Këto janë prova SQL të RLS/privilegjeve dhe jo testim real të hyrjes në aplikacion nga telefoni. Testi E2E me kredenciale të ndara admin/worker mbetet i hapur.
+
+
+## Mobile drawer scroll/footer correction (2026-11-30)
+
+- Clean branch based on current `main` commit `d36e75216cd17ebc72e1d66f73d03979b76f1f86`: `fix/mobile-drawer-scroll-footer`.
+- Sidebar brand image was replaced by a compact text brand with a close control.
+- Mobile sidebar uses viewport-bounded height; navigation list scrolls independently; footer and logout remain flex-fixed and visible.
+- Added close behavior for the drawer button, Escape key, and overlay.
+- Removed duplicate admin “Shto instalime” action and repeated explanatory copy on the installation page; preserved the primary add form, refresh, and cycle reset actions.
+- Frontend asset version: `app.js?v=70`; service-worker cache: `evo-shell-v18`.
+- Static checks performed after edits: no duplicate HTML IDs; JavaScript syntax passes; CSS braces balance; header and mobile navigation markup each occur once; duplicate add button markup absent.
+- Deployment build and served-source verification must be recorded before this change is considered ready. Real mobile admin/worker interaction remains a required manual test before merge/production.
