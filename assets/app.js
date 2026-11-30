@@ -58,7 +58,9 @@ const bootEvoApp=()=>{
   const auth=document.getElementById("auth"),app=document.getElementById("app"),box=document.getElementById("authmsg");
   if(app)app.classList.add("hidden");
   if(auth)auth.classList.remove("hidden");
-  if(box)box.innerHTML="<div class=\"notice error\">Aplikacioni nuk arriti të inicializohet. Rifresko faqen; nëse problemi vazhdon, njofto administratorin. Kodi: EVO-STARTUP</div>";
+  const detail=error?(error.stack||((error.name||"Error")+": "+(error.message||String(error)))):"Supabase SDK nuk u ngarkua nga asnjëri CDN.";
+  const safeDetail=String(detail).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  if(box)box.innerHTML='<div class="notice error">Aplikacioni nuk arriti të inicializohet. Kodi: EVO-STARTUP</div><details open class="card"><summary>Detajet teknike të gabimit</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+safeDetail+'</pre><button type="button" onclick="location.reload()">Rifresko aplikacionin</button></details>';
   console.error("[ENMS startup failure]",error||"Supabase library unavailable");
  };
  const loadSupabaseLibrary=()=>{
