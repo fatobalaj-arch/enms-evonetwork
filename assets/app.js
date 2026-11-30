@@ -112,7 +112,20 @@ $("backLogin").onclick=()=>{$("signupform").classList.add("hidden");$("loginform
 $("loginform").onsubmit=async e=>{e.preventDefault();const btn=$("loginform").querySelector("button[type=submit],button:not([type])");const identity=$("email").value.trim();const password=$("password").value;authMessage("Po kontaktoj shërbimin e hyrjes…");if(btn){btn.disabled=true;btn.textContent="Duke verifikuar..."}try{const loginController=new AbortController(),loginTimeout=setTimeout(()=>loginController.abort(),25000);let response;try{response=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Cache-Control":"no-cache"},cache:"no-store",signal:loginController.signal,body:JSON.stringify({action:"login",identity,password})})}catch(networkError){if(networkError?.name==="AbortError")throw new Error("Serveri i hyrjes nuk u përgjigj brenda 25 sekondave. Kontrollo internetin dhe provo përsëri.");throw new Error("Nuk u lidhëm me serverin e hyrjes. Kontrollo internetin dhe provo përsëri.")}finally{clearTimeout(loginTimeout)}let result={};try{result=await response.json()}catch(_){}if(!response.ok||!result.session)throw new Error(result.error||("Hyrja dështoi (HTTP "+response.status+")."));const {data:sessionData,error}=await db.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});if(error)throw new Error("Sesioni nuk u aktivizua: "+error.message);if(!sessionData?.session)throw new Error("Supabase nuk ktheu sesion aktiv pas hyrjes.");await start(sessionData.session);if(!profile){const existingMessage=$("authmsg").textContent.trim();if(!existingMessage)authMessage("Hyrja u verifikua, por profili nuk u hap. Rifresko faqen dhe provo përsëri.",true);}}catch(err){authMessage(err.message||"Hyrja dështoi. Provo përsëri.",true);$("email").value=identity;$("password").value=password}finally{if(btn){btn.disabled=false;btn.textContent="Hyr në sistem"}}};
 // Login button click is handled by the early document-level listener above, including while the auth SDK is loading.
 $("signupform").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signUp({email:$("newemail").value.trim().toLowerCase(),password:$("newpass").value});if(error)authMessage(error.message,true);else authMessage("Regjistrimi u krye. Nëse kërkohet, konfirmo emailin dhe pastaj hyr në sistem.")};
-$("logout").onclick=()=>db.auth.signOut();
+$("logout").onclick=async()=>{
+ const button=$("logout");if(!button||button.disabled)return;
+ button.disabled=true;button.setAttribute("aria-busy","true");
+ try{
+  const {error}=await db.auth.signOut({scope:"local"});
+  if(error)throw error;
+  session=null;profile=null;clearEvoRealtime();
+  await start(null);
+ }catch(error){
+  alert("Nuk u çkyçe nga llogaria: "+(error?.message||"Gabim i panjohur")+". Provo përsëri.");
+ }finally{
+  button.disabled=false;button.removeAttribute("aria-busy");
+ }
+};
 $("menuBtn").onclick=()=>{const open=$("sidebar").classList.toggle("open");$("app").classList.toggle("menu-open",open);if(open){$("sidebar").scrollTop=0;document.body.style.overflow="hidden"}else{document.body.style.overflow=""}};$("app").addEventListener("click",e=>{if(e.target===$("app")&&$("app").classList.contains("menu-open")){$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow=""}});
 const closeEvoMobileDrawer=()=>{const app=$("app"),side=$("sidebar");if(!app||!side)return;side.classList.remove("open");app.classList.remove("menu-open");document.body.style.overflow="";};
 document.addEventListener("click",e=>{const app=$("app"),side=$("sidebar"),menu=$("menuBtn"),profile=$("evoProfileButton");if(!app||!side||!app.classList.contains("menu-open"))return;if(side.contains(e.target)||menu?.contains(e.target)||profile?.contains(e.target))return;closeEvoMobileDrawer();});
