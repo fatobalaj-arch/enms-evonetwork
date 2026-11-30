@@ -1,0 +1,12 @@
+begin;
+drop policy if exists teams_read on public.teams;
+drop policy if exists teams_admin on public.teams;
+drop policy if exists vehicles_read on public.vehicles;
+drop policy if exists vehicles_admin on public.vehicles;
+drop policy if exists members_read on public.team_members;
+drop policy if exists members_admin on public.team_members;
+alter table public.work_reports drop column if exists team_id, drop column if exists vehicle_id;
+drop table if exists public.team_members;
+drop table if exists public.teams;
+drop table if exists public.vehicles;
+commit;
