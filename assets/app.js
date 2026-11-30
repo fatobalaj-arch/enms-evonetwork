@@ -111,6 +111,9 @@ $("loginform").onsubmit=async e=>{e.preventDefault();const btn=$("loginform").qu
 $("signupform").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signUp({email:$("newemail").value.trim().toLowerCase(),password:$("newpass").value});if(error)authMessage(error.message,true);else authMessage("Regjistrimi u krye. Nëse kërkohet, konfirmo emailin dhe pastaj hyr në sistem.")};
 $("logout").onclick=()=>db.auth.signOut();
 $("menuBtn").onclick=()=>{const open=$("sidebar").classList.toggle("open");$("app").classList.toggle("menu-open",open);if(open){$("sidebar").scrollTop=0;document.body.style.overflow="hidden"}else{document.body.style.overflow=""}};$("app").addEventListener("click",e=>{if(e.target===$("app")&&$("app").classList.contains("menu-open")){$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow=""}});
+const closeEvoMobileDrawer=()=>{const app=$("app"),side=$("sidebar");if(!app||!side)return;side.classList.remove("open");app.classList.remove("menu-open");document.body.style.overflow="";};
+document.addEventListener("click",e=>{const app=$("app"),side=$("sidebar"),menu=$("menuBtn"),profile=$("evoProfileButton");if(!app||!side||!app.classList.contains("menu-open"))return;if(side.contains(e.target)||menu?.contains(e.target)||profile?.contains(e.target))return;closeEvoMobileDrawer();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("app")?.classList.contains("menu-open"))closeEvoMobileDrawer();});
 applyEvoTheme();
 $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dataset.page)};
 const mobileNav=$("evoMobileNav");
