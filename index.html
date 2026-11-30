@@ -90,7 +90,7 @@ th, td{border-bottom-color:rgba(226,28,43,.6)}
 /* Keep the mobile drawer above the page instead of letting it push the page down. */
 #app>.side{position:fixed;inset:0 auto 0 0;width:min(calc(100vw - 56px),280px);height:100dvh;max-height:100dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;z-index:20;padding:18px 14px calc(18px + env(safe-area-inset-bottom));gap:10px;background:#090b10;border-right:1px solid rgba(226,28,43,.5);box-shadow:18px 0 44px rgba(0,0,0,.5)}
 #app>.side:not(.open){display:none}
-#app>.side .brand{padding:6px 8px 16px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:4px}
+#app>.side .brand{padding:6px 4px 14px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:4px}#app>.side .side-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}#app>.side .side-brand-copy{min-width:0}#app>.side .side-brand-copy b{font-size:15px;letter-spacing:-.2px}#app>.side .side-brand-copy small{font-size:10px;letter-spacing:.3px}#app>.side .side-close{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;min-width:32px;padding:0;border:1px solid rgba(229,29,57,.5);border-radius:9px;background:#160a0e;color:#fff;font-size:22px;line-height:1}
 #app>.side .brand .logo{background:#e21c2b;color:#fff;border-radius:12px}
 #app>.side .navlabel{padding:12px 12px 6px;color:#8994a6;font-size:11px}
 #app>.side .nav button{min-height:50px;padding:11px 12px;margin:3px 0;border-radius:12px;font-size:15px;font-weight:650;letter-spacing:.1px}
@@ -1685,7 +1685,7 @@ body, #app{background:#050608!important;color:#f6f2f3!important}
 </div>
 <div id="app" class="app hidden">
  <aside id="sidebar" class="side">
-  <div class="brand side-brand"><div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg" alt="Logo EvoNetwork"></div><div><b><span style="color:#fff">EvoNetwork</span> <span class="evo-brand-red">05</span></b><small>Fatos Balaj</small></div></div>
+  <div class="brand side-brand"><div class="side-brand-copy"><b><span style="color:#fff">EvoNetwork</span> <span class="evo-brand-red">05</span></b><small>Fatos Balaj</small></div><button type="button" id="closeSidebarBtn" class="side-close" aria-label="Mbyll menynë">×</button></div>
   <div class="navlabel">PUNA</div>
   <nav class="nav" id="nav">
    <button data-page="dashboard"><i class="navicon">⌂</i><span>Paneli kryesor</span></button>
@@ -1729,7 +1729,7 @@ body, #app{background:#050608!important;color:#f6f2f3!important}
  </main>
  <nav id="evoMobileNav" aria-label="Navigimi kryesor"><button data-page="dashboard" class="active"><span>⌂</span><span>Paneli</span></button><button data-page="installations"><span>⌁</span><span>Instalimet</span></button><button data-page="priorities"><span>⚒</span><span>Intervenimet</span></button><button data-page="reports"><span>▤</span><span>Raportet</span></button><button data-page="projects"><span>▣</span><span>Projektet</span></button><button type="button" id="evoMoreNav"><span>▦</span><span>Më shumë</span></button></nav>
 </div>
-<script src="/assets/app.js?v=70"></script>
+<script src="/assets/app.js?v=71"></script>
 
 
 
