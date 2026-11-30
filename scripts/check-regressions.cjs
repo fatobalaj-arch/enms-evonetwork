@@ -224,7 +224,7 @@ assert.match(closeoutMigration, /r\.status\s+in\s+\('pending','review_required'\
   "projects cannot close while an intervention expense report needs review");
 assert.match(closeoutMigration, /s.status = 'ready'[\s\S]*?s.refreshed_revision = s.source_revision/,
   "projects cannot close until their current closeout snapshot is ready");
-assert.match(closeoutMigration, /REVOKE ALL ON FUNCTION public.evo_closeout_mark_billing_entry() FROM PUBLIC, anon, authenticated/i,
+assert.match(closeoutMigration, /REVOKE ALL ON FUNCTION public\.evo_closeout_mark_billing_entry\(\) FROM PUBLIC, anon, authenticated/i,
   "closeout trigger functions must not be executable by anon or authenticated users");
 
 console.log("PASS closeout migration regression guards (source invalidation, review blockers, readiness gate, restricted trigger functions).");
