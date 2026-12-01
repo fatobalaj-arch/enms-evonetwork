@@ -1123,7 +1123,7 @@ async function renderProjectKolaudim(root,eur){
     db.from("evo_billing_entries").select("source_record_id,source_line_key,contract_item_id,item_code,description_snapshot,unit_snapshot,quantity,unit_price_snapshot").eq("project_id",projectId).eq("source_module","work_report").eq("billing_status","posted"),
     db.from("evo_gpon_reports").select("*").in("project_id",projectIds).eq("status","approved"),
     db.from("evo_admin_gpon_report_items").select("*"),
-    db.from("work_positions").select("id,name,unit,code,qualification_position_id"),
+    db.from("work_positions").select("id,name,unit,code,qualification_position_id,is_active"),
     db.from("evo_contract_items").select("*").order("item_code"),
     db.from("evo_installation_batches").select("*").in("project_id",projectIds),
     db.from("evo_installations").select("*"),
@@ -2961,7 +2961,7 @@ async function formReport(){
    "36":"splitter spliter ndarës optik","37":"mbajtës rezervë kabllo","38":"prizë optike pigtail","39":"fdb kuti degëzuese","40":"odf dollap optik kabinet xhunta","41":"spajs splajs splicing xhunt fusion","45":"otdr matje optike"};
   return [p.code,p.name,p.description,aliases[code]||""].filter(Boolean).join(" ");
  };
- const reportPositionOptions=projectId=>pos.filter(p=>p.id!==residentialCassettePositionId||projectId===residentialProjectId).map(p=>{
+ const reportPositionOptions=projectId=>pos.filter(p=>p.is_active!==false&&(p.id!==residentialCassettePositionId||projectId===residentialProjectId)).map(p=>{
   const label=admin()?(p.code?p.code+" — ":"")+p.name:(p.id===residentialCassettePositionId?"KASETAT SPAJUSE NË KATE":workerPositionLabel(p));
   return '<option value="'+p.id+'" data-unit="'+esc(p.unit||"")+'" data-search="'+esc(admin()?p.code+" "+p.name:workerPositionSearch(p))+'">'+esc(label)+'</option>';
  }).join("");
@@ -2971,7 +2971,7 @@ async function formReport(){
  const parseReportDescription=description=>{
   const parsed=[];
   const lines=String(description||"").split(/[\n;]+|,(?=\s*\d)|\b(?:dhe|edhe)\s+(?=(?:mont|shtr|fut|terheq|fry|spaj|instal|vendos|mat|kemi|pun|realiz))/i).map(x=>x.trim()).filter(Boolean);
-  const byCode=code=>pos.find(p=>String(p.code||"").replace(/^LOT4-/i,"")===code);
+  const byCode=code=>pos.find(p=>p.is_active!==false&&String(p.code||"").replace(/^LOT4-/i,"")===code);
   const countFibers=text=>{const m=text.match(/\b(1\d|[2-9]\d|\d{3})\s*(?:fije|fij[eë]|f)\b/i);return m?Number(m[1]):null};
   const fiberTier=n=>n&&n<=12?"1":n&&n<=60?"2":n&&n<=144?"3":null;
   const item=(p,q,line)=>p?{position_id:p.id,quantity:q,unit:p.unit||"m",label:workerPositionLabel(p),source_line:line}:null;
@@ -3004,7 +3004,7 @@ async function formReport(){
    if(uncertain){const n=countFibers(normalized),tier=fiberTier(n),candidates=[byCode(tier?"29."+tier:null),byCode(tier?"31."+tier:null),byCode("32")].filter(Boolean);parsed.push({ambiguous:true,quantity:q,unit:"m",candidateIds:candidates.map(x=>x.id),label:"Zgjidh mënyrën e shtrirjes"});continue}
    const action=/\b(mont|shtr|fut|terheq|fry|spaj|instal|vendos|mat|hap|mih|ripar|ngrit|heq|pastr)\w*/.test(normalized);
    const tokens=normalized.split(" ").filter(w=>w.length>=4&&!["montu","montim","shtrir","shtrirje","realiz","punet","pune","jane","kemi","metra","meter","kabllo","kabllos","kabllon"].includes(w));
-   const ranked=pos.map(x=>{const text=normalizeReportText([x.name,x.description].filter(Boolean).join(" "));return{x,n:tokens.filter(w=>text.includes(w)).length}}).sort((a,b)=>b.n-a.n);
+   const ranked=pos.filter(x=>x.is_active!==false).map(x=>{const text=normalizeReportText([x.name,x.description].filter(Boolean).join(" "));return{x,n:tokens.filter(w=>text.includes(w)).length}}).sort((a,b)=>b.n-a.n);
    if(action&&ranked[0]?.n>=2&&ranked[0].n-(ranked[1]?.n||0)>=2){const r=item(ranked[0].x,q,line);if(r)parsed.push(r)}
   }
   return parsed;
