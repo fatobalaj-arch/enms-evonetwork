@@ -668,16 +668,9 @@ html[data-evo-theme="midnight"] #app .card{background:linear-gradient(145deg,rgb
  filter:none!important
 }
 .evo-director-dashboard{position:relative;isolation:isolate}
-.evo-director-dashboard:before{
- content:"";position:absolute;z-index:-1;pointer-events:none;
- width:min(82vw,560px);height:min(82vw,560px);left:50%;top:42%;
- transform:translate(-50%,-50%);
- background-image:url("https://upload.wikimedia.org/wikipedia/commons/3/36/Flag_of_Albania.svg");
- background-repeat:no-repeat;background-position:center;background-size:contain;
- opacity:.075;filter:none
-}
+
 @media(max-width:850px){
-.evo-director-dashboard:before{top:44%;width:min(90vw,500px);height:min(90vw,500px);opacity:.07}
+
 }
 /* Mobile header: one compact fixed row; preserve left EVO logo and center eagle. */
 /* Screenshot-matched mobile dashboard correction: compact cards/actions, readable intervention rows, safe bottom nav. */
