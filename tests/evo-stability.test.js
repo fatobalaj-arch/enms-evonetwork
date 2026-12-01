@@ -48,11 +48,14 @@ test("service worker fetches versioned app assets before using offline cache", (
 test("mobile global header stays compact and preserves hidden notification state", () => {
   assert.match(html, /<header class="top evo-global-header">/);
   assert.match(html, /evo-header-brand-copy/);
-  assert.match(css, /@media\(max-width:650px\)\{[\s\S]*?\.evo-header-main\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) auto!important/);
-  assert.match(css, /#enablePushBtn\.evo-notification-button:not\(\.hidden\)/);
+  assert.match(css, /@media\\(max-width:650px\\)\\{[\\s\\S]*?\\.evo-header-main\\{[\\s\\S]*?grid-template-columns:minmax\\(0,1fr\\) auto!important/);
+  assert.match(css, /#enablePushBtn\\.evo-notification-button:not\\(\\.hidden\\)/);
   assert.match(css, /#evoProfileButton/);
-  assert.match(css, /#app>.main>header\.evo-global-header #rolepill\{display:none!important\}/);\n  assert.match(css, /#app>.main>header\.evo-global-header #topUser,[\s\S]*?display:none!important/);\n  assert.match(css, /EVO global header — single source of truth/);\n  assert.doesNotMatch(css, /Worker header rebuilt from the approved reference/);
-  assert.match(html, /\/assets\/evo\.css\?v=4/);
-  assert.match(html, /\/assets\/app\.js\?v=75/);
+  assert.match(css, /#app>\\.main>header\\.evo-global-header #rolepill\\{display:none!important\\}/);
+  assert.match(css, /#app>\\.main>header\\.evo-global-header #topUser,[\\s\\S]*?display:none!important/);
+  assert.match(css, /EVO global header — single source of truth/);
+  assert.doesNotMatch(css, /Worker header rebuilt from the approved reference/);
+  assert.match(html, /\\/assets\\/evo\\.css\\?v=5/);
+  assert.match(html, /\\/assets\\/app\\.js\\?v=75/);
   assert.match(sw, /evo-shell-v21/);
 });
