@@ -50,6 +50,7 @@ const bootEvoApp=()=>{
  // Pinned Supabase SDK with an independent CDN fallback for mobile/office networks.
  // Both URLs serve the same official package version; no auth or app data is changed.
  const supabaseSources=[
+  "/vendor/supabase.js",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js",
   "https://unpkg.com/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"
  ];
