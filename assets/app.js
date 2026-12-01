@@ -1076,6 +1076,7 @@ let selectedFinanceMonth=new Date().toISOString().slice(0,7);
 function setFinanceMonth(value){if(/^\d{4}-\d{2}$/.test(value)){selectedFinanceMonth=value;render()}}
 
 let financeSection="overview";
+ let financeRenderGeneration=0;
 
 async function ensureEvoXlsx(){
  if(window.XLSX)return window.XLSX;
@@ -1322,11 +1323,13 @@ async function renderFinanceManagement(){
  const opts=activeProjects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("");
  const workers=cache.profiles.filter(p=>p.role==="worker"&&p.is_active!==false).map(p=>'<option value="'+esc(p.id)+'">'+esc(workerName(p.id))+'</option>').join("");
  const tabs=v.querySelectorAll("[data-fin-tab]");tabs.forEach(b=>b.classList.toggle("primary",b.dataset.finTab===financeSection));
- if(financeSection==="settlement"){await renderProjectKolaudim(root,eur);return;}else if(financeSection==="overview"){
+ if(financeSection==="settlement"){if(renderGeneration!==financeRenderGeneration)return;await renderProjectKolaudim(root,eur);return;}else if(financeSection==="overview"){
   const settingsResult=await db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle();
+  if(renderGeneration!==financeRenderGeneration)return;
   if(settingsResult.error){root.innerHTML=financeWarning+msg("Cilësimet e kontratës nuk u lexuan: "+settingsResult.error.message,"error");return}
   const defaultContractId=settingsResult.data?.default_contract_id||null;
   let contractResult=defaultContractId?await db.from("evo_contracts").select("*").eq("id",defaultContractId).maybeSingle():await db.from("evo_contracts").select("*").eq("status","active").order("created_at",{ascending:false}).limit(1).maybeSingle();
+  if(renderGeneration!==financeRenderGeneration)return;
   if(contractResult.error){root.innerHTML=financeWarning+msg("Kontrata qendrore nuk u lexua: "+contractResult.error.message,"error");return}
   const contract=contractResult.data;
   // Project-position finance is a live derived summary: every admin add/edit/deactivate
