@@ -1944,8 +1944,8 @@ function workerPremiumDashboardHtml(){
   return '<article class="evo-approved-task">'+
    '<div class="evo-approved-task-main"><h3>'+esc(t.title||"Detyrë")+'</h3><div class="evo-approved-location"><span aria-hidden="true">📍</span>'+esc(t.location||"Lokacion i pacaktuar")+'</div></div>'+
    '<p class="evo-approved-description">'+esc(t.description||"Detajet e detyrës shfaqen te rubrika e intervenimeve.")+'</p>'+
-   '<span class="evo-approved-status '+(mine?"inprogress":"waiting")+'">'+(mine?"Në proces":"Në pritje")+'</span>'+
-   '<button class="evo-approved-task-action" type="button" onclick="go(\'priorities\')">'+(mine?"Hap detyrën":"Shiko dhe merr përsipër")+' <span aria-hidden="true">→</span></button>'+
+   '<div class="evo-approved-task-footer"><span class="evo-approved-status '+(mine?"inprogress":"waiting")+'">'+(mine?"Në proces":"Në pritje")+'</span>'+
+   '<button class="evo-approved-task-action" type="button" onclick="go(\\'priorities\\')">'+(mine?"Hap detyrën":"Shiko dhe merr përsipër")+' <span aria-hidden="true">→</span></button></div>'+
   '</article>';
  }).join("");
  return '<div class="evo-approved-dashboard">'+
