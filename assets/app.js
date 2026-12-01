@@ -1532,6 +1532,7 @@ async function renderFinanceManagement(){
   root.innerHTML=financeWarning+'<p class="muted">Duke ngarkuar raportet e shpenzimeve...</p>';
   try{
    const data=await interventionExpenseApi({action:"list"});
+   if(renderGeneration!==financeRenderGeneration)return;
    const reports=data.reports||[],items=data.items||[],tasks=data.tasks||[],workers=data.workers||[],positions=data.positions||[];
    const taskMap=new Map(tasks.map(x=>[x.id,x])),workerMap=new Map(workers.map(x=>[x.id,x.full_name||"Punëtor"])),positionMap=new Map(positions.map(x=>[x.id,x.name]));
    const rows=reports.map(report=>{
