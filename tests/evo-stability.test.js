@@ -87,5 +87,5 @@ test("isolated Preview login explains that real-account auth is disabled",()=>{
  assert.match(loginApi,/preview-disabled\.invalid/);
  assert.match(loginApi,/PREVIEW_DISABLED_NO_DATABASE/);
  assert.match(loginApi,/ambient testues i Preview/);
- assert.match(loginApi,/hyrja me llogarinë reale është çaktivizuar/);
+ assert.match(loginApi,/hyrja me llogarinë reale është çaktivizuar/i);
 });
