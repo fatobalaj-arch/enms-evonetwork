@@ -43,3 +43,16 @@ test("service worker fetches versioned app assets before using offline cache", (
   assert.doesNotMatch(html, /<style\b/i);
   assert.ok(css.length > 200000, "external stylesheet should contain the preserved EVO styles");
 });
+
+
+test("mobile global header stays compact and preserves hidden notification state", () => {
+  assert.match(html, /<header class="top evo-global-header">/);
+  assert.match(html, /evo-header-brand-copy/);
+  assert.match(css, /@media\(max-width:650px\)\{[\s\S]*?\.evo-header-main\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) auto!important/);
+  assert.match(css, /#enablePushBtn\.evo-notification-button:not\(\.hidden\)/);
+  assert.match(css, /#evoProfileButton/);
+  assert.match(css, /#rolepill,[\s\S]*?#topUser\{display:none!important\}/);
+  assert.match(html, /\/assets\/evo\.css\?v=4/);
+  assert.match(html, /\/assets\/app\.js\?v=75/);
+  assert.match(sw, /evo-shell-v20/);
+});
