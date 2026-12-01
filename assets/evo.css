@@ -2044,3 +2044,27 @@ body::before,body::after,#app::before,#app::after,
  }
  #app>.main>header.evo-global-header .evo-header-breadcrumb{margin-top:7px!important;font-size:12px!important}
 }
+
+
+/* FINAL MOBILE/SCROLL BACKGROUND REMOVAL — last rule wins.
+   Keep EVO black/red UI surfaces; remove all large decorative eagle/flag layers. */
+html,body,#app,#app>.main,#app>.content{
+ background-image:none!important;
+}
+body::before,body::after,
+#app::before,#app::after,
+#app>.main::before,#app>.main::after,
+#app .content::before,#app .content::after,
+#evo-flag-watermark,#evo-eagle-watermark,
+.evo-watermark,.evo-flag-watermark,.evo-eagle-watermark,
+.evo-director-dashboard::before,.evo-director-dashboard::after,
+.evo-worker-dashboard::before,.evo-worker-dashboard::after{
+ content:none!important;
+ display:none!important;
+ visibility:hidden!important;
+ opacity:0!important;
+ background:none!important;
+ background-image:none!important;
+ box-shadow:none!important;
+ filter:none!important;
+}
