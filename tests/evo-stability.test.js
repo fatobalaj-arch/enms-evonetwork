@@ -81,3 +81,11 @@ test("worker catalog uses clear contract meanings and safe product matching",()=
  assert.match(app,/const normalizeSearch=value=>String\(value\|\|\"\"\)/);
  assert.match(app,/nuk e zgjodhi pozicionin e kabllit/);
 });
+
+test("isolated Preview login explains that real-account auth is disabled",()=>{
+ const loginApi=fs.readFileSync("api/workers/manage.js","utf8");
+ assert.match(loginApi,/preview-disabled\\.invalid/);
+ assert.match(loginApi,/PREVIEW_DISABLED_NO_DATABASE/);
+ assert.match(loginApi,/ambient testues i Preview/);
+ assert.match(loginApi,/hyrja me llogarinë reale është çaktivizuar/);
+});
