@@ -2035,3 +2035,9 @@ body::before,body::after,
  box-shadow:none!important;
  filter:none!important;
 }
+
+/* EVO mobile: reserve enough space below page content for the fixed six-item navigation. */
+@media(max-width:850px){
+ #app>.main{padding-bottom:calc(150px + env(safe-area-inset-bottom))!important}
+ #app>.main>.content{padding-bottom:28px!important}
+}
