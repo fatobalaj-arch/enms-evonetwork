@@ -2767,10 +2767,10 @@ function filterReportPosition(input){
  const field=input.parentElement,select=field.querySelector(".ri-position");
  let results=field.querySelector(".ri-search-results");
  if(!results){results=document.createElement("div");results.className="ri-search-results";results.style.cssText="display:none;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px;background:#10131d;position:relative;z-index:4";input.insertAdjacentElement("afterend",results);}
- if(!select._allOptions)select._allOptions=[...select.options].map(o=>({value:o.value,label:o.textContent,unit:o.dataset.unit||""}));
- const q=input.value.trim().toLocaleLowerCase("sq");
+ if(!select._allOptions)select._allOptions=[...select.options].map(o=>({value:o.value,label:o.textContent,unit:o.dataset.unit||"",search:o.dataset.search||""}));
+ const q=normalizeReportText(input.value);
  results.replaceChildren();
- const matches=select._allOptions.filter((o,i)=>i>0&&(!q||o.label.toLocaleLowerCase("sq").includes(q)));
+ const matches=select._allOptions.filter((o,i)=>i>0&&(!q||normalizeReportText(o.label+" "+(o.search||"")).includes(q)));
  if(!matches.length){const empty=document.createElement("div");empty.textContent=q?"Nuk u gjet pozicion me këtë kërkim.":"Shkruaj për të kërkuar pozicionin.";empty.style.cssText="padding:12px;color:#c7c8ce;font-size:14px";results.appendChild(empty);}
  else matches.slice(0,60).forEach(item=>{
   const button=document.createElement("button");button.type="button";button.textContent=item.label;
@@ -2910,33 +2910,75 @@ async function formReport(){
  const projectOpts=projects.map(p=>'<option value="'+p.id+'">'+esc(p.name)+(p.location?" — "+esc(p.location):"")+'</option>').join("");
  const residentialCassettePositionId="52be6fb6-f7ac-410e-8312-59f9e463719f";
  const residentialProjectId="e380332b-917e-4ceb-8391-b05b2b582f69";
- const reportPositionOptions=projectId=>pos.filter(p=>p.id!==residentialCassettePositionId||projectId===residentialProjectId).map(p=>'<option value="'+p.id+'" data-unit="'+esc(p.unit||"")+'">'+esc(p.code?p.code+" — ":"")+esc(p.id===residentialCassettePositionId?"KASETAT SPAJUSE NË KATE":(admin()?p.name:shortWorkerPositionName(p.name)))+'</option>').join("");
+ const workerPositionLabel=p=>{
+  const code=String(p.code||"").replace(/^LOT4-/i,"");
+  const names={
+   "19.1":"Montimi i kanaletave plastike — 1.6 × 1.6 cm","19.2":"Montimi i kanaletave plastike — 4 × 2.5 cm","19.3":"Montimi i kanaletave plastike — 4 × 4 cm",
+   "29.1":"Futja e kabllit optik me tërheqje në gypa — 1–12 fije","29.2":"Futja e kabllit optik me tërheqje në gypa — 24–60 fije","29.3":"Futja e kabllit optik me tërheqje në gypa — 72–144 fije",
+   "30.1":"Futja e kabllit optik me fryrje në gypa — 1–12 fije","30.2":"Futja e kabllit optik me fryrje në gypa — 24–60 fije","30.3":"Futja e kabllit optik me fryrje në gypa — 72–144 fije",
+   "31.1":"Shtrirja e kabllit optik brenda/galeri, pa gyp — 1–12 fije","31.2":"Shtrirja e kabllit optik brenda/galeri, pa gyp — 24–60 fije","31.3":"Shtrirja e kabllit optik brenda/galeri, pa gyp — 72–144 fije",
+   "32":"Shtrirja e kabllit optik ajror në shtylla — deri 72 fije","33.1":"Montimi i ODF 19” — 48 fije","33.2":"Montimi i ODF 19” — 72 fije",
+   "34.1":"Montimi i Patch Panel — 12 fije","34.2":"Montimi i Patch Panel — 24 fije","35.1":"Montimi i rack-ut 19” — 18U","35.2":"Montimi i rack-ut 19” — 28U",
+   "36":"Montimi i splitterit optik","37":"Montimi i mbajtësit të rezervës së kabllit","38":"Montimi i prizës optike","39":"Montimi i kutisë degëzuese — FDB","40":"Montimi i dollapit optik/kutisë shpërndarëse/xhuntës","41":"Spajsimi i fijeve optike","45":"Matja e fijeve optike me OTDR"
+  };
+  if(names[code])return names[code];
+  const name=String(p.name||"").trim();
+  return name.length>110?name.slice(0,107).replace(/[\\s,;:.\\-]+$/,"")+"…":name;
+ };
+ const workerPositionSearch=p=>{
+  const code=String(p.code||"").replace(/^LOT4-/i,"");
+  const aliases={"19.1":"kanaleta kanalete kanal plastik 1.6x1.6","19.2":"kanaleta kanalete kanal plastik 4x2.5","19.3":"kanaleta kanalete kanal plastik 4x4",
+   "29.1":"flet adss kabllo optike futje terheqje gyp kanalizim 12f","29.2":"flet adss kabllo optike futje terheqje gyp kanalizim 24f 48f","29.3":"flet adss kabllo optike futje terheqje gyp kanalizim 72f 96f 144f",
+   "30.1":"kabllo optike fryrje presion gyp","30.2":"kabllo optike fryrje presion gyp 24f 48f","30.3":"kabllo optike fryrje presion gyp 72f 96f 144f",
+   "31.1":"flet adss kabllo optike shtrirje brenda galeri horizontal vertikal pa gyp","31.2":"flet adss kabllo optike shtrirje brenda galeri pa gyp 24f 48f","31.3":"flet adss kabllo optike shtrirje brenda galeri pa gyp 72f 96f 144f",
+   "32":"flet adss kabllo optike shtrirje ajror shtylla","33.1":"odf optik 48 fije","33.2":"odf optik 72 fije","34.1":"patch panel 12 fije","34.2":"patch panel 24 fije","35.1":"rack kabinet orman 18u","35.2":"rack kabinet orman 28u",
+   "36":"splitter spliter ndarës optik","37":"mbajtës rezervë kabllo","38":"prizë optike pigtail","39":"fdb kuti degëzuese","40":"odf dollap optik kabinet xhunta","41":"spajs splajs splicing xhunt fusion","45":"otdr matje optike"};
+  return [p.code,p.name,p.description,aliases[code]||""].filter(Boolean).join(" ");
+ };
+ const reportPositionOptions=projectId=>pos.filter(p=>p.id!==residentialCassettePositionId||projectId===residentialProjectId).map(p=>{
+  const label=admin()?(p.code?p.code+" — ":"")+p.name:(p.id===residentialCassettePositionId?"KASETAT SPAJUSE NË KATE":workerPositionLabel(p));
+  return '<option value="'+p.id+'" data-unit="'+esc(p.unit||"")+'" data-search="'+esc(admin()?p.code+" "+p.name:workerPositionSearch(p))+'">'+esc(label)+'</option>';
+ }).join("");
 
 
  const normalizeReportText=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq").replace(/[^a-z0-9]+/g," ").trim();
  const parseReportDescription=description=>{
   const parsed=[];
-  const lines=String(description||"").split(/[\n;]+|,(?=\\s*\\d)/).map(x=>x.trim()).filter(Boolean);
+  const lines=String(description||"").split(/[\n;]+|,(?=\s*\d)|\b(?:dhe|edhe)\s+(?=(?:mont|shtr|fut|terheq|fry|spaj|instal|vendos|mat|kemi|pun|realiz))/i).map(x=>x.trim()).filter(Boolean);
+  const byCode=code=>pos.find(p=>String(p.code||"").replace(/^LOT4-/i,"")===code);
+  const countFibers=text=>{const m=text.match(/\b(1\d|[2-9]\d|\d{3})\s*(?:fije|fij[eë]|f)\b/i);return m?Number(m[1]):null};
+  const fiberTier=n=>n&&n<=12?"1":n&&n<=60?"2":n&&n<=144?"3":null;
+  const item=(p,q,line)=>p?{position_id:p.id,quantity:q,unit:p.unit||"m",label:workerPositionLabel(p),source_line:line}:null;
   for(const line of lines){
-   const quantityMatch=line.match(/(\d+(?:[.,]\d+)?)\s*(m|metra?|meter|meters|ml|km|cope|copë|pcs?)\b/i);
-   if(!quantityMatch)continue;
-   const quantity=Number(quantityMatch[1].replace(",","."));
-   if(!Number.isFinite(quantity)||quantity<=0)continue;
-   const unitRaw=quantityMatch[2].toLocaleLowerCase("sq");
-   const unit=/^(m|met|metra|meter|meters|ml)$/i.test(unitRaw)?"m":(/^(km)$/i.test(unitRaw)?"km":"copë");
-   const phrase=normalizeReportText(line.replace(quantityMatch[0]," "));
-   const words=phrase.split(" ").filter(w=>w.length>1&&!["jan","jane","eshte","shtrir","shtrirr","shtrire","shtrirje","montu","montuar","realizuar","kryer","kabllo","kabllos","kabllon","gjatesi","distance","pun","pune"].includes(w));
-   const catalog=pos.map(p=>{
-    const label=normalizeReportText([p.code,p.name,p.category,p.description].filter(Boolean).join(" "));
-    const meaningful=words.filter(w=>label.includes(w));
-    let score=meaningful.length;
-    if(words.length&&label.includes(words.join(" ")))score+=3;
-    return {p,label,score,matched:meaningful.length};
-   }).sort((a,b)=>b.score-a.score);
-   const best=catalog[0];
-   const next=catalog[1];
-   if(!best||best.matched<1||(next&&best.score-next.score<0.5))continue;
-   parsed.push({position_id:best.p.id,quantity,unit:best.p.unit||unit,label:(best.p.code?best.p.code+" — ":"")+best.p.name,source_line:line});
+   const m=line.match(/(\d+(?:[.,]\d+)?)\s*(m(?:2|3)?|m²|m³|metra?|meter|meters|ml|km|m2|m3|cop[eë]|cope|pcs?|fije|fij[eë])\b/i);
+   if(!m)continue;
+   const q=Number(m[1].replace(",","."));if(!Number.isFinite(q)||q<=0)continue;
+   const normalized=normalizeReportText(line),dimension=line.match(/(\d+(?:[.,]\d+)?)\s*x\s*(\d+(?:[.,]\d+)?)/i);
+   let p=null,uncertain=false;
+   if(/kanalet|kanaleta|kanalete|kanal plastik/.test(normalized)&&dimension){
+    const a=Number(dimension[1].replace(",",".")),b=Number(dimension[2].replace(",","."));
+    const key=a===4&&b===4?"19.3":(a===4&&b===2.5)||(a===2.5&&b===4)?"19.2":a===1.6&&b===1.6?"19.1":null;p=key?byCode(key):null;
+   }else if(/patch panel|patchpanel/.test(normalized)){const n=countFibers(normalized);p=byCode(n&&n<=12?"34.1":n&&n<=24?"34.2":null)}
+   else if(/\bfdb\b|kuti degëzuese|kuti degëzuese/.test(normalized))p=byCode("39");
+   else if(/\b(odf|dollap optik)\b/.test(normalized)){const n=countFibers(normalized);p=byCode(n&&n<=48?"33.1":n&&n<=72?"33.2":null)}
+   else if(/\b(rack|orman)\b/.test(normalized))p=byCode(/28\s*u/.test(normalized)?"35.2":/18\s*u/.test(normalized)?"35.1":null);
+   else if(/\b(splitter|spliter)\b/.test(normalized))p=byCode("36");
+   else if(/\b(otdr|matje optike)\b/.test(normalized))p=byCode("45");
+   else if(/\b(spajs|splajs|splicing|xhunt|fusion)\b/.test(normalized))p=byCode("41");
+   else if(/\b(kabllo|kabll|flet|adss|fiber|fib[eë]r optik)\b/.test(normalized)){
+    const tier=fiberTier(countFibers(normalized));
+    if(/\b(ajror|shtyll)\b/.test(normalized))p=byCode("32");
+    else if(/\b(fryrje|fryr|presion|blow)\b/.test(normalized))p=byCode(tier?"30."+tier:null);
+    else if(/\b(futje|fut|terheqje|terheq|gyp|kanalizim|duct)\b/.test(normalized))p=byCode(tier?"29."+tier:null);
+    else if(/\b(brenda|galeri|tavan|horizontal|vertikal|pa gyp|pa kanaleta)\b/.test(normalized))p=byCode(tier?"31."+tier:null);
+    else uncertain=true;
+   }
+   if(p){const r=item(p,q,line);if(r)parsed.push(r);continue}
+   if(uncertain){parsed.push({ambiguous:true,quantity:q,unit:"m",label:"Sasia u kuptua; mënyra e shtrirjes së kabllit duhet zgjedhur"});continue}
+   const action=/\b(mont|shtr|fut|terheq|fry|spaj|instal|vendos|mat|hap|mih|ripar|ngrit|heq|pastr)\w*/.test(normalized);
+   const tokens=normalized.split(" ").filter(w=>w.length>=4&&!["montu","montim","shtrir","shtrirje","realiz","punet","pune","jane","kemi","metra","meter","kabllo","kabllos","kabllon"].includes(w));
+   const ranked=pos.map(x=>{const text=normalizeReportText([x.name,x.description].filter(Boolean).join(" "));return{x,n:tokens.filter(w=>text.includes(w)).length}}).sort((a,b)=>b.n-a.n);
+   if(action&&ranked[0]?.n>=2&&ranked[0].n-(ranked[1]?.n||0)>=2){const r=item(ranked[0].x,q,line);if(r)parsed.push(r)}
   }
   return parsed;
  };
@@ -2954,14 +2996,14 @@ async function formReport(){
    if(!row){root.insertAdjacentHTML("beforeend",itemRow);row=root.lastElementChild}
    row.dataset.autoParsed="true";
    const select=row.querySelector(".ri-position"),quantity=row.querySelector(".ri-quantity"),unit=row.querySelector(".ri-unit"),search=row.querySelector(".ri-search");
-   if(select){select.value=item.position_id;select.dispatchEvent(new Event("change",{bubbles:true}))}
+   if(select){select.value=item.position_id||"";select.dispatchEvent(new Event("change",{bubbles:true}))}
    if(quantity)quantity.value=String(item.quantity);
-   if(unit)unit.value=item.unit;
-   if(search)search.value=item.label;
+   if(unit){unit.value=item.unit||"";if(!item.position_id)unit.readOnly=false}
+   if(search)search.value=item.label||"";
    targetIndex++;
   }
   saveReportDraft();
-  if(parsed.length)showFeedback("EVO identifikoi "+parsed.length+" pozicion(e) nga përshkrimi dhe plotësoi sasinë/njësinë. Kontrolloji para dërgimit.",false);
+  const unresolved=parsed.some(item=>item.ambiguous);\n  if(parsed.length)showFeedback(unresolved?"EVO plotësoi sasinë, por nuk e zgjodhi pozicionin e kabllit sepse mungon mënyra e shtrirjes. Zgjidh pozicionin e saktë nga emri i qartë.":"EVO identifikoi "+parsed.length+" pozicion(e) nga përshkrimi dhe plotësoi sasinë/njësinë. Kontrolloji para dërgimit.",unresolved);
  };
  const itemRow='<div class="row reportitem" style="align-items:end;margin-bottom:10px"><div class="field"><label>Pozicioni *</label><input class="ri-search" type="search" placeholder="Kërko pozicionin..." oninput="filterReportPosition(this)" onfocus="filterReportPosition(this)" autocomplete="off"><select class="ri-position" required><option value="">Zgjidh pozicionin</option>'+reportPositionOptions("")+'</select></div><div class="field"><label>Sasia *</label><input class="ri-quantity" type="number" min="0.001" step="0.001" inputmode="decimal" placeholder="0" required></div><div class="field"><label>Njësia *</label><input class="ri-unit" maxlength="40" placeholder="Automatike" required></div><button type="button" class="ri-remove" onclick="this.closest(\'.reportitem\').remove()">Hiq</button></div>';
  $("reportform").innerHTML='<div class="card"><h3>Raport i ri i punës</h3><p class="small muted">Mund të krijosh disa raporte edhe për të njëjtën ditë. Çdo raport ruhet veçmas dhe nuk kufizohet nga raportet e mëparshme. Plotëso projektin, datën dhe pozicionet e realizuara.</p><form id="fr" class="formgrid" novalidate><div class="field full"><label>Projekti *</label><select name="project_id" required><option value="">Zgjidh projektin</option>'+projectOpts+'</select><small class="muted">Zgjedh projektin ku është kryer puna.</small></div><div class="field"><label>Data e punës *</label><input type="date" name="report_date" value="'+today+'" required></div><div class="field full"><label>Përshkrimi i përgjithshëm</label><textarea name="description" maxlength="5000" placeholder="Shënime për realizimin e ditës..."></textarea></div><div class="field full"><label>Pozicionet e realizuara</label><div id="reportitems">'+itemRow+'</div><button type="button" id="addReportItem">+ Shto pozicion tjetër</button></div><div id="reportFeedback" class="field full" role="status" aria-live="polite"></div><div class="field full"><button class="primary" type="submit" id="submitWorkReport">Mbyll raportin ditor dhe dërgo për miratim</button></div></form></div>';
