@@ -2916,7 +2916,7 @@ async function formReport(){
  const normalizeReportText=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq").replace(/[^a-z0-9]+/g," ").trim();
  const parseReportDescription=description=>{
   const parsed=[];
-  const lines=String(description||"").split(/[\n;]+/).map(x=>x.trim()).filter(Boolean);
+  const lines=String(description||"").split(/[\n;]+|,(?=\\s*\\d)/).map(x=>x.trim()).filter(Boolean);
   for(const line of lines){
    const quantityMatch=line.match(/(\d+(?:[.,]\d+)?)\s*(m|metra?|meter|meters|ml|km|cope|copë|pcs?)\b/i);
    if(!quantityMatch)continue;
@@ -2925,7 +2925,7 @@ async function formReport(){
    const unitRaw=quantityMatch[2].toLocaleLowerCase("sq");
    const unit=/^(m|met|metra|meter|meters|ml)$/i.test(unitRaw)?"m":(/^(km)$/i.test(unitRaw)?"km":"copë");
    const phrase=normalizeReportText(line.replace(quantityMatch[0]," "));
-   const words=phrase.split(" ").filter(w=>w.length>1&&!["jan","jane","eshte","shtrir","shtrirr","shtrire","shtrirje","montu","montuar","realizuar","kryer","flet","kabllo","kabllos","kabllon","gjatesi","distance","pun","pune"].includes(w));
+   const words=phrase.split(" ").filter(w=>w.length>1&&!["jan","jane","eshte","shtrir","shtrirr","shtrire","shtrirje","montu","montuar","realizuar","kryer","kabllo","kabllos","kabllon","gjatesi","distance","pun","pune"].includes(w));
    const catalog=pos.map(p=>{
     const label=normalizeReportText([p.code,p.name,p.category,p.description].filter(Boolean).join(" "));
     const meaningful=words.filter(w=>label.includes(w));
