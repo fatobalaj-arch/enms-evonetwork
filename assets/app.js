@@ -186,7 +186,9 @@ function setupEvoRealtime(){
  window.__evoRealtimeChannel=channel;
  channel.subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("[EVO realtime]",status)});
 }
+let refreshGeneration=0;
 async function refresh(){
+ const currentRefresh=++refreshGeneration;
  // Administratori po shkruan njoftim: mos e rifresko/rindërto dashboard-in dhe mos humb draftin.
  if(page==="dashboard"&&$("directorNoticeCreate"))return;
  try{
@@ -195,6 +197,7 @@ async function refresh(){
   const baseResults=await Promise.allSettled([
    rows("projects"),rows("work_positions","name"),rows("work_reports","created_at"),rows("work_report_items")
   ]);
+  if(currentRefresh!==refreshGeneration)return;
   const [projectsResult,positionsResult,reportsResult,itemsResult]=baseResults;
   // Projects are the primary navigation data. A failure in a secondary report
   // table must never make existing projects disappear from a worker's panel.
@@ -213,6 +216,7 @@ async function refresh(){
   if(admin()){
    try{
     const officialCatalog=await db.from("lot4_ferizaj_catalog").select("id").eq("category","Punët ndërtimore dhe profesionale");
+    if(currentRefresh!==refreshGeneration)return;
     if(officialCatalog.error)throw officialCatalog.error;
     const officialCatalogIds=new Set((officialCatalog.data||[]).map(x=>x.id));
     positions=allPositions.filter(p=>p.is_active!==false&&p.source_catalog_id&&officialCatalogIds.has(p.source_catalog_id));
@@ -230,12 +234,14 @@ async function refresh(){
   if(profile?.role==="worker"){try{localStorage.setItem("evo_report_options_v1:"+session.user.id,JSON.stringify({projects:projects.filter(p=>p.status==="active"),positions,saved_at:new Date().toISOString()}))}catch(_){} }
   if(admin()){
    const {data:authSession}=await db.auth.getSession();
+   if(currentRefresh!==refreshGeneration)return;
    if(!authSession?.session?.access_token)throw new Error("Sesioni i administratorit skadoi. Hyr përsëri.");
    const headers={"Content-Type":"application/json","Authorization":"Bearer "+authSession.session.access_token};
    const [contractSettingsResult,workerResponse]=await Promise.all([
     db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle(),
     fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers,body:JSON.stringify({action:"list_workers"})})
    ]);
+   if(currentRefresh!==refreshGeneration)return;
    if(contractSettingsResult.error)throw contractSettingsResult.error;
    let workerResult={};try{workerResult=await workerResponse.json()}catch(_){}
    if(!workerResponse.ok)throw new Error(workerResult.error||"Lista e punëtorëve nuk u lexua.");
@@ -248,10 +254,12 @@ async function refresh(){
    const contractPriceByCatalog=new Map();
    if(defaultContractId&&sourceCatalogIds.length){
     const {data:mappings,error:mappingError}=await db.from("evo_catalog_contract_mappings").select("catalog_item_id,contract_item_id").eq("contract_id",defaultContractId).in("catalog_item_id",sourceCatalogIds);
+    if(currentRefresh!==refreshGeneration)return;
     if(mappingError)throw mappingError;
     const contractItemIds=[...new Set((mappings||[]).map(m=>m.contract_item_id).filter(Boolean))];
     if(contractItemIds.length){
      const {data:contractItems,error:contractItemsError}=await db.from("evo_contract_items").select("id,unit_price").eq("contract_id",defaultContractId).in("id",contractItemIds);
+     if(currentRefresh!==refreshGeneration)return;
      if(contractItemsError)throw contractItemsError;
      const pricesById=new Map((contractItems||[]).map(item=>[item.id,Number(item.unit_price)]));
      for(const mapping of mappings||[])contractPriceByCatalog.set(mapping.catalog_item_id,pricesById.has(mapping.contract_item_id)?pricesById.get(mapping.contract_item_id):null);
@@ -262,7 +270,7 @@ async function refresh(){
    cache.profiles=profile?[profile]:[];cache.prices=[];
   }
   try{const pd=await priorityApi({action:"list"});if(currentRefresh!==refreshGeneration)return;cache.priorityTasks=pd.tasks||[];cache.priorityUpdates=pd.updates||[];cache.priorityWorkers=pd.workers||[];cache.priorityError=null}catch(pe){if(currentRefresh!==refreshGeneration)return;cache.priorityError=pe.message||"Intervenimet nuk u lexuan.";console.error("[EVO priority refresh]",pe)}
-  try{const x=await installationApi({action:"list"});if(currentRefresh!==refreshGeneration)return;cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationError=null}catch(x){cache.installationError=x.message||"Gabim";console.error("[EVO installations]",x)}
+  try{const x=await installationApi({action:"list"});if(currentRefresh!==refreshGeneration)return;cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationError=null}catch(x){if(currentRefresh!==refreshGeneration)return;cache.installationError=x.message||"Gabim";console.error("[EVO installations]",x)}
   if(currentRefresh!==refreshGeneration)return;
   if(!(page==="dashboard"&&$("directorNoticeCreate")))await render();
  }catch(e){
