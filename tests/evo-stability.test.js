@@ -63,7 +63,7 @@ test("mobile global header stays compact and preserves hidden notification state
   assert.ok(css.includes("body::before,body::after"));
   assert.ok(css.includes("#evo-flag-watermark,#evo-eagle-watermark"));
   assert.ok(!css.includes("Worker header rebuilt from the approved reference"));
-  assert.ok(html.includes("/assets/evo.css?v=7"));
-  assert.ok(html.includes("/assets/app.js?v=75"));
-  assert.ok(sw.includes("evo-shell-v23"));
+  assert.ok(html.includes("/assets/evo.css?v=8"));
+  assert.ok(html.includes("/assets/app.js?v=76"));
+  assert.ok(sw.includes("evo-shell-v24"));
 });
