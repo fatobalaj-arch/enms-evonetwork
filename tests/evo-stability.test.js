@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const app = fs.readFileSync("assets/app.js", "utf8");
 const sw = fs.readFileSync("public-sw.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
+const css = fs.readFileSync("assets/evo.css", "utf8");
 
 test("refresh drops stale responses before mutating the shared cache", () => {
   assert.match(app, /let refreshGeneration=0,refreshPromise=null,refreshRequested=false;/);
@@ -38,4 +39,7 @@ test("service worker fetches versioned app assets before using offline cache", (
   assert.match(sw, /fetch\(request,\{cache:"no-store"\}\)/);
   assert.match(sw, /return cached\|\|Response\.error\(\)/);
   assert.match(html, /\/assets\/app\.js\?v=\d+/);
+  assert.match(html, /\/assets\/evo\.css\?v=\d+/);
+  assert.doesNotMatch(html, /<style\b/i);
+  assert.ok(css.length > 200000, "external stylesheet should contain the preserved EVO styles");
 });
