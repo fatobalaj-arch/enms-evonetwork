@@ -2982,7 +2982,8 @@ async function formReport(){
  try{const saved=JSON.parse(localStorage.getItem(reportDraftKey)||"null");if(saved&&typeof saved==="object"){const form=$("fr");if(saved.project_id)form.elements.namedItem("project_id").value=saved.project_id;if(saved.report_date)form.elements.namedItem("report_date").value=saved.report_date;if(typeof saved.description==="string")form.elements.namedItem("description").value=saved.description;if(Array.isArray(saved.items)&&saved.items.length){const root=$("reportitems");root.innerHTML="";for(const item of saved.items){root.insertAdjacentHTML("beforeend",itemRow);const row=root.lastElementChild;row.querySelector(".ri-position").value=item.position_id||"";row.querySelector(".ri-quantity").value=item.quantity||"";row.querySelector(".ri-unit").value=item.unit||""}}showFeedback("U rikthye drafti i fundit i raportit nga kjo pajisje. Mund të vazhdosh plotësimin.",false)}}catch(error){console.warn("[EVO report draft restore]",error)}
  applyReportProjectPositionScope();
  $("fr").elements.namedItem("project_id").addEventListener("change",()=>{applyReportProjectPositionScope();saveReportDraft()});
- $("fr").addEventListener("input",saveReportDraft);\n $("fr").elements.namedItem("description").addEventListener("input",applyDescriptionPositions);
+ $("fr").addEventListener("input",saveReportDraft);
+ $("fr").elements.namedItem("description").addEventListener("input",applyDescriptionPositions);
  $("fr").addEventListener("change",saveReportDraft);
  $("reportitems").addEventListener("click",e=>{if(e.target.closest(".ri-remove"))queueMicrotask(saveReportDraft)});
  $("addReportItem").onclick=()=>{$("reportitems").insertAdjacentHTML("beforeend",itemRow);applyReportProjectPositionScope();saveReportDraft()};
