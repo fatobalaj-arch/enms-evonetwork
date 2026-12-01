@@ -175,6 +175,7 @@ test("description parser does not guess cable installation method from FLET 12f 
  assert.ok(result[0].candidateIds.includes("inside"));
  assert.ok(result[0].candidateIds.includes("aerial"));
  assert.ok(!result[0].candidateIds.includes("patch"));
+ assert.match(app,/if\(item\.ambiguous&&item\.candidateIds\?\.length\)\{row\.dataset\.candidateIds=item\.candidateIds\.join\(","\);if\(search\)filterReportPosition\(search\)\}/);
 });
 
 test("Supabase profile GET retries a transient network failure once",async()=>{
