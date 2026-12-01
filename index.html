@@ -1859,6 +1859,11 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
 @media(min-width:901px) and (max-width:1250px){
  #app[data-role="worker"] .evo-approved-task{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(175px,.8fr);gap:10px;padding:13px 13px 13px 18px}
 }
+
+/* Ensure task card is actually a grid even when legacy worker styles reset display. */
+#app[data-role="worker"] .evo-approved-task{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(190px,.78fr);align-items:start}
+@media(max-width:900px){#app[data-role="worker"] .evo-approved-task{display:grid!important;grid-template-columns:minmax(0,1fr)}}
+@media(min-width:901px) and (max-width:1250px){#app[data-role="worker"] .evo-approved-task{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(175px,.8fr)}}
 </style>
 </head><body>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
