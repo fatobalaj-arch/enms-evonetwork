@@ -2916,17 +2916,40 @@ async function formReport(){
  const workerPositionLabel=p=>{
   const code=String(p.code||"").replace(/^LOT4-/i,"");
   const names={
+   "1":"Mihja dhe mbulimi i kanalit — tokë II–III","2":"Mihja dhe mbulimi i kanalit — tokë IV–V",
+   "3":"Prerja dhe mihja e kanalit në asfalt/beton/zhavor","4":"Rërë e imët për shtrat dhe mbulim të gypit/kabllit",
+   "5":"Furnizim dhe shtrirje zhavorri 16–32 mm","6":"Furnizim dhe hedhje betoni MB30",
+   "7":"Prerje dhe rrënim betoni/asfalti","8":"Furnizim dhe shtrirje asfalti",
+   "9":"Furnizim dhe vendosje armature e brinjëzuar","10":"Heqje dhe rivendosje kubëzash/pllakash",
+   "11":"Heqje dhe rivendosje skajorësh","12":"Shpim muri deri 40 cm + gyp/kanaletë",
+   "13":"Shpim betoni/betonarme deri 50 cm","14":"Shpim nën rrugë + gyp PE Ø110–125 mm",
+   "15":"Montim pusetë betoni prefabrikuar Ø1000","16":"Montim shtyllë druri 8 m",
+   "17":"Montim shtyllë betoni 9 m + bazament","18":"Montim gyp FeZn në ura/ndërtesa",
    "19.1":"Montimi i kanaletave plastike — 1.6 × 1.6 cm","19.2":"Montimi i kanaletave plastike — 4 × 2.5 cm","19.3":"Montimi i kanaletave plastike — 4 × 4 cm",
+   "20.1":"Montim kanaletë metalike U — e ngjyrosur 6.3 × 10 cm","20.2":"Montim kanaletë metalike U — e zinkuar 6.3 × 13 cm",
+   "21":"Kapak pusetë + ngritje/ulje fyti","22":"Bartje dheu i tepërt në depo",
+   "23.1":"Shtrirje gyp PEHD Ø32/3","23.2":"Shtrirje gyp PEHD Ø50/3.7","23.4":"Shtrirje 2×gyp PEHD Ø50/3.7",
+   "24.1":"Shtrirje gyp fleksibël Ø16 mm","24.2":"Shtrirje gyp fleksibël Ø32 mm",
+   "25":"Pastrimi i pusetës","26.1":"Test depërtueshmërie gyp Ø10–70 mm","26.2":"Test depërtueshmërie gyp Ø71–200 mm",
+   "27.1":"Nxjerrje kabllo bakri/optike deri 40×4","27.2":"Nxjerrje kabllo bakri 40×4–150×4 / gyp PEHD","27.3":"Nxjerrje kabllo bakri 150×4–600×4",
+   "28":"Riparim sipërfaqe deri 0.04 m²",
    "29.1":"Futja e kabllit optik me tërheqje në gypa — 1–12 fije","29.2":"Futja e kabllit optik me tërheqje në gypa — 24–60 fije","29.3":"Futja e kabllit optik me tërheqje në gypa — 72–144 fije",
    "30.1":"Futja e kabllit optik me fryrje në gypa — 1–12 fije","30.2":"Futja e kabllit optik me fryrje në gypa — 24–60 fije","30.3":"Futja e kabllit optik me fryrje në gypa — 72–144 fije",
    "31.1":"Shtrirja e kabllit optik brenda/galeri, pa gyp — 1–12 fije","31.2":"Shtrirja e kabllit optik brenda/galeri, pa gyp — 24–60 fije","31.3":"Shtrirja e kabllit optik brenda/galeri, pa gyp — 72–144 fije",
-   "32":"Shtrirja e kabllit optik ajror në shtylla — deri 72 fije","33.1":"Montimi i ODF 19” — 48 fije","33.2":"Montimi i ODF 19” — 72 fije",
-   "34.1":"Montimi i Patch Panel — 12 fije","34.2":"Montimi i Patch Panel — 24 fije","35.1":"Montimi i rack-ut 19” — 18U","35.2":"Montimi i rack-ut 19” — 28U",
-   "36":"Montimi i splitterit optik","37":"Montimi i mbajtësit të rezervës së kabllit","38":"Montimi i prizës optike","39":"Montimi i kutisë degëzuese — FDB","40":"Montimi i dollapit optik/kutisë shpërndarëse/xhuntës","41":"Spajsimi i fijeve optike","45":"Matja e fijeve optike me OTDR"
+   "32":"Shtrirja e kabllit optik ajror në shtylla — deri 72 fije",
+   "33.1":"Montimi i ODF 19” — 48 fije","33.2":"Montimi i ODF 19” — 72 fije",
+   "34.1":"Montimi i Patch Panel — 12 fije","34.2":"Montimi i Patch Panel — 24 fije",
+   "35.1":"Montimi i rack-ut 19” — 18U","35.2":"Montimi i rack-ut 19” — 28U",
+   "36":"Montimi i splitterit optik","37":"Montimi i mbajtësit të rezervës së kabllit",
+   "38":"Montimi i prizës optike","39":"Montimi i kutisë degëzuese — FDB",
+   "40":"Montimi i dollapit optik/kutisë shpërndarëse/xhuntës","41":"Spajsimi i fijeve optike",
+   "42":"Instalim klienti brenda objektit — kabllo 2f + prizë",
+   "44":"Instalim klienti ajror — drop + prizë","45":"Matja e fijeve optike me OTDR",
+   "46":"Dokumentacion teknik / skemë e trasës",
+   "48.1":"Punë e kualifikuar — inxhinier/udhëheqës","48.2":"Punë e pakualifikuar — teknik/bagerist"
   };
-  if(names[code])return names[code];
   const name=String(p.name||"").trim();
-  return name.length>110?name.slice(0,107).replace(/[\\s,;:.\\-]+$/,"")+"…":name;
+  return names[code]||name.slice(0,67).replace(/[\\s,;:.\\-]+$/,"")+"…";
  };
  const workerPositionSearch=p=>{
   const code=String(p.code||"").replace(/^LOT4-/i,"");
