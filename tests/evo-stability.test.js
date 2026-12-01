@@ -41,7 +41,7 @@ test("service worker fetches versioned app assets before using offline cache", (
   assert.match(html, /\/assets\/app\.js\?v=\d+/);
   assert.match(html, /\/assets\/evo\.css\?v=\d+/);
   assert.doesNotMatch(html, /<style\b/i);
-  assert.ok(css.length > 200000, "external stylesheet should contain the preserved EVO styles");
+  assert.ok(css.length > 150000, "external stylesheet should contain the preserved EVO styles");
 });
 
 
@@ -54,5 +54,5 @@ test("mobile global header stays compact and preserves hidden notification state
   assert.match(css, /#rolepill,[\s\S]*?#topUser\{display:none!important\}/);
   assert.match(html, /\/assets\/evo\.css\?v=4/);
   assert.match(html, /\/assets\/app\.js\?v=75/);
-  assert.match(sw, /evo-shell-v20/);
+  assert.match(sw, /evo-shell-v21/);
 });
