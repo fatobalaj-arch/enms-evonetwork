@@ -1872,20 +1872,15 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
  #app .evo-exec-task{scroll-margin-bottom:calc(150px + env(safe-area-inset-bottom))}
 }
 
-
-
-/* Remove all decorative eagle/flag watermarks and fixed background overlays.
-   Keep the EVO black/red surfaces, cards, controls and operational layout intact. */
-#evo-flag-watermark,
-#evo-eagle-watermark{
- display:none!important;
- background-image:none!important;
- opacity:0!important;
-}
-.evo-director-dashboard::before,
-body::before,
-body::after{
+/* EVO background cleanup: one consolidated final override. */
+html,body{background:#030304!important}
+#evo-flag-watermark,#evo-eagle-watermark,
+body::before,body::after,#app::before,#app::after,
+.evo-director-dashboard::before,.evo-director-dashboard::after,
+.evo-worker-dashboard::before,.evo-worker-dashboard::after{
  content:none!important;
  display:none!important;
+ visibility:hidden!important;
+ opacity:0!important;
  background-image:none!important;
 }
