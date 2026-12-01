@@ -1282,6 +1282,7 @@ function evoReadContractExcel(wb,XLSX){
  const seen=new Set();for(const x of items){const k=evoContractNorm(x.item_code);if(seen.has(k))throw Error("Kodi i dyfishtë: "+x.item_code);seen.add(k)}if(!items.length)throw Error("Nuk u gjetën kolona Kodi, Përshkrimi, Njësia dhe Çmimi.");return items;
 }
 async function renderFinanceManagement(){
+ const renderGeneration=++financeRenderGeneration;
  if(!admin()){$("view").innerHTML=msg("Vetëm administratori ka qasje.","error");return}
  const v=$("view"),eur=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"}),today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"}),month=today.slice(0,7);
  v.innerHTML=shell("Financat","Kontratat, shpenzimet operative dhe pagat — të ndara.",'<button id="finRefresh">↻ Rifresko</button>')+
@@ -1301,6 +1302,7 @@ async function renderFinanceManagement(){
   db.from("project_work_entries").select("*"),
   db.from("evo_billing_entries").select("id,source_module,project_id,source_record_id,source_line_key,item_code,description_snapshot,unit_snapshot,quantity,unit_price_snapshot,total_amount,billing_status,posted_at").eq("billing_status","posted")
  ]);
+ if(renderGeneration!==financeRenderGeneration)return;
  const financeResults=financeSettled.map(x=>x.status==="fulfilled"?x.value:{data:[],error:x.reason});
  const [fr,pr,er,wr,ir,iir,gponReportsResult,gponItemsResult,projectEntriesResult,billingResult]=financeResults;
  const financeFailures=["Financat e projektit","Pagesat","Shpenzimet operative","Pagat","Financat e intervenimeve","Pozicionet e intervenimeve","Raportet GPON","Pozicionet GPON","Regjistri i punëve","Faturimi"].flatMap((name,i)=>financeResults[i]?.error?[name+": "+financeResults[i].error.message]:[]);
@@ -1309,6 +1311,7 @@ async function renderFinanceManagement(){
  let interventionExpenseReports=[],interventionExpenseItems=[],interventionExpenseTasks=[],interventionExpenseWorkers=[],interventionExpensePositions=[];
  try{
   const expenseResult=await interventionExpenseApi({action:"list"});
+  if(renderGeneration!==financeRenderGeneration)return;
   interventionExpenseReports=expenseResult.reports||[];
   interventionExpenseItems=expenseResult.items||[];
   interventionExpenseTasks=expenseResult.tasks||[];
@@ -1338,11 +1341,13 @@ async function renderFinanceManagement(){
    db.from("project_positions").select("id,project_id,planned_quantity,is_active,contract_item_id"),
    contract?db.from("evo_contract_items").select("id,unit_price").eq("contract_id",contract.id):Promise.resolve({data:[],error:null})
   ]);
+  if(renderGeneration!==financeRenderGeneration)return;
   if(projectPositionsResult.error)throw projectPositionsResult.error;
   if(contractPlanItemsResult.error)throw contractPlanItemsResult.error;
   const liveProjectPositions=projectPositionsResult.data||[];
   const liveProjectPositionPrices=new Map((contractPlanItemsResult.data||[]).map(x=>[x.id,Number(x.unit_price)]));
   const accessoryContractResult=await db.from("evo_contract_items").select("item_code,unit,unit_price").eq("id","a40660b1-d9f6-461a-b1a1-9b201d3d577a").maybeSingle();
+  if(renderGeneration!==financeRenderGeneration)return;
   const accessoryContractItem=accessoryContractResult.data||null;
   const accessoryContractRate=accessoryContractItem&&Number.isFinite(Number(accessoryContractItem.unit_price))?eur(accessoryContractItem.unit_price)+"/"+(accessoryContractItem.unit==="metër"?"m":esc(accessoryContractItem.unit))+" · poz. "+esc(accessoryContractItem.item_code):"Përfshihet në çmimin e kabllos ajrore";
   const approvedGponReports=gponReports.filter(r=>r.status==="approved");
@@ -1443,6 +1448,7 @@ async function renderFinanceManagement(){
    db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle(),
    db.from("evo_contract_items").select("*").order("item_code")
   ]);
+  if(renderGeneration!==financeRenderGeneration)return;
   const readError=[contractsResult,settingsResult,itemsResult].find(x=>x.error);
   if(readError){root.innerHTML=financeWarning+msg("Kontratat nuk u lexuan: "+readError.error.message,"error");return}
   const contracts=contractsResult.data||[],defaultContractId=settingsResult.data?.default_contract_id||null;
@@ -1487,6 +1493,7 @@ async function renderFinanceManagement(){
    '<section class="card"><h3>Gjendja e pagesave sipas projekteve</h3><div class="tablewrap"><table><thead><tr><th>Projekti</th><th>Pagesa</th><th>Shuma e pranuar</th><th>Netto kontraktuale</th><th>Mbetja / teprica</th><th>Kushtet financiare</th></tr></thead><tbody>'+projectPaymentRows+'</tbody></table></div></section>'+
    '<section class="card"><h3>Historiku i pagesave</h3><div class="tablewrap"><table><thead><tr><th>Data</th><th>Projekti</th><th>Shuma</th><th>Referenca</th><th>Shënime</th></tr></thead><tbody>'+payments.map(x=>{const pf=finance.find(y=>y.id===x.project_finance_id),p=cache.projects.find(y=>y.id===pf?.project_id);return '<tr><td>'+esc(x.paid_on||"—")+'</td><td>'+esc(p?.name||"Projekt i arkivuar")+'</td><td>'+eur(x.amount)+'</td><td>'+esc(x.reference||"—")+'</td><td>'+esc(x.notes||"—")+'</td></tr>'}).join("")+'</tbody></table></div>'+(payments.length?"":'<p class="muted">Nuk ka ende pagesa të regjistruara.</p>')+'</section>';
   const termsForm=$("projectFinanceTermsForm"),termsProject=$("projectFinanceTermsProject");
+  if(!termsForm||!termsProject||!$("projectPaymentForm")){root.innerHTML=financeWarning+msg("Formularët financiarë nuk u krijuan saktë. Rifresko panelin financiar.","error");return}
   const populateTerms=()=>{const pf=projectFinanceMap.get(termsProject.value);for(const key of ["contract_gross","deduction_1_18","agreement_20","net_amount","notes"]){const field=termsForm.elements.namedItem(key);if(field)field.value=pf?.[key]==null||(["contract_gross","deduction_1_18","agreement_20","net_amount"].includes(key)&&Number(pf[key])===0)?"":String(pf[key])}};
   termsProject.addEventListener("change",populateTerms);
   termsForm.onsubmit=async ev=>{
@@ -1519,7 +1526,8 @@ async function renderFinanceManagement(){
  }else if(financeSection==="expenses"){
   const monthExpenses=expenses.filter(x=>String(x.expense_date||"").startsWith(month)),sum=monthExpenses.reduce((s,x)=>s+Number(x.amount),0);
   root.innerHTML=financeWarning+'<div class="grid">'+stat("Shpenzime këtë muaj",eur(sum),"Vetëm regjistrimet e muajit")+stat("Regjistrime",String(monthExpenses.length),"Këtë muaj")+stat("Shpenzime gjithsej",eur(expenses.reduce((s,x)=>s+Number(x.amount),0)),"Historiku")+'</div><section class="card"><h3>Regjistro shpenzim</h3><form id="fe" class="formgrid"><div class="field"><label>Data</label><input name="expense_date" type="date" value="'+today+'" required></div><div class="field"><label>Kategoria</label><select name="category"><option value="">Pa kategori</option><option>Karburant</option><option>Material</option><option>Qira</option><option>Servis / mirëmbajtje</option><option>Transport</option><option>Tjetër</option></select></div><div class="field"><label>Përshkrimi</label><input name="description" maxlength="500" required></div><div class="field"><label>Shuma (€)</label><input name="amount" type="number" min=".01" step=".01" required></div><div class="field full"><label>Shënime</label><input name="notes" maxlength="1000"></div><button class="primary">Ruaj shpenzimin</button></form></section><section class="card"><h3>Historiku i shpenzimeve</h3><div class="tablewrap"><table><thead><tr><th>Data</th><th>Kategoria</th><th>Përshkrimi</th><th>Shuma</th><th>Shënime</th></tr></thead><tbody>'+expenses.map(x=>'<tr><td>'+esc(x.expense_date)+'</td><td>'+esc(x.category||"—")+'</td><td>'+esc(x.description)+'</td><td>'+eur(x.amount)+'</td><td>'+esc(x.notes||"—")+'</td></tr>').join("")+'</tbody></table></div></section>';
-  $("fe").onsubmit=async ev=>{ev.preventDefault();const btn=ev.submitter;btn.disabled=true;try{const fd=new FormData(ev.currentTarget),amount=Number(fd.get("amount")),description=String(fd.get("description")||"").trim();if(!(amount>0)||description.length<2)throw Error("Kontrollo përshkrimin dhe shumën.");const {error}=await db.from("evo_operating_expenses").insert({expense_date:String(fd.get("expense_date")),category:String(fd.get("category")||"").trim()||null,description,amount,notes:String(fd.get("notes")||"").trim()||null,created_by:session.user.id});if(error)throw error;await renderFinanceManagement()}catch(x){alert("Shpenzimi nuk u ruajt: "+x.message)}finally{btn.disabled=false}};
+  const expenseForm=$("fe");if(!expenseForm){root.innerHTML=financeWarning+msg("Formulari i shpenzimeve nuk u krijua. Rifresko panelin financiar.","error");return}
+  expenseForm.onsubmit=async ev=>{ev.preventDefault();const btn=ev.submitter;btn.disabled=true;try{const fd=new FormData(ev.currentTarget),amount=Number(fd.get("amount")),description=String(fd.get("description")||"").trim();if(!(amount>0)||description.length<2)throw Error("Kontrollo përshkrimin dhe shumën.");const {error}=await db.from("evo_operating_expenses").insert({expense_date:String(fd.get("expense_date")),category:String(fd.get("category")||"").trim()||null,description,amount,notes:String(fd.get("notes")||"").trim()||null,created_by:session.user.id});if(error)throw error;await renderFinanceManagement()}catch(x){alert("Shpenzimi nuk u ruajt: "+x.message)}finally{btn.disabled=false}};
  }else if(financeSection==="expense_reports"){
   root.innerHTML=financeWarning+'<p class="muted">Duke ngarkuar raportet e shpenzimeve...</p>';
   try{
@@ -1574,7 +1582,8 @@ async function renderFinanceManagement(){
  }else if(financeSection==="payroll"){
   const payrollMonth=month+"-01",monthRows=payroll.filter(x=>x.payroll_month===payrollMonth),owed=monthRows.reduce((s,x)=>s+Number(x.total_amount),0),paid=monthRows.reduce((s,x)=>s+Number(x.paid_amount),0);
   root.innerHTML=financeWarning+'<div class="grid">'+stat("Paga për muajin",eur(owed),"Bazë + shtesa − zbritje")+stat("Të paguara",eur(paid),"Pagesat e regjistruara")+stat("Mbetur pa paguar",eur(owed-paid),"Për muajin aktual")+'</div><section class="card"><h3>Regjistro / përditëso pagën mujore</h3><form id="fw" class="formgrid"><div class="field"><label>Punëtori</label><select name="worker_id" required>'+workers+'</select></div><div class="field"><label>Muaji</label><input name="payroll_month" type="month" value="'+month+'" required></div><div class="field"><label>Paga bazë (€)</label><input name="base_amount" type="number" min="0" step=".01" value="0" required></div><div class="field"><label>Shtesa (€)</label><input name="additions" type="number" min="0" step=".01" value="0" required></div><div class="field"><label>Zbritje (€)</label><input name="deductions" type="number" min="0" step=".01" value="0" required></div><div class="field"><label>Paguar (€)</label><input name="paid_amount" type="number" min="0" step=".01" value="0" required></div><div class="field"><label>Data e pagesës</label><input name="paid_on" type="date"></div><div class="field full"><label>Shënime</label><input name="notes" maxlength="1000"></div><button class="primary">Ruaj pagën</button></form></section><section class="card"><h3>Pagat e muajit aktual</h3><div class="tablewrap"><table><thead><tr><th>Punëtori</th><th>Bazë</th><th>Shtesa</th><th>Zbritje</th><th>Gjithsej</th><th>Paguar</th><th>Mbetur</th></tr></thead><tbody>'+monthRows.map(x=>'<tr><td>'+esc(workerName(x.worker_id))+'</td><td>'+eur(x.base_amount)+'</td><td>'+eur(x.additions)+'</td><td>'+eur(x.deductions)+'</td><td>'+eur(x.total_amount)+'</td><td>'+eur(x.paid_amount)+'</td><td>'+eur(Number(x.total_amount)-Number(x.paid_amount))+'</td></tr>').join("")+'</tbody></table></div></section>';
-  $("fw").onsubmit=async ev=>{ev.preventDefault();const btn=ev.submitter;btn.disabled=true;try{const fd=new FormData(ev.currentTarget),base=Number(fd.get("base_amount")),add=Number(fd.get("additions")),ded=Number(fd.get("deductions")),paidAmount=Number(fd.get("paid_amount")),total=base+add-ded;if([base,add,ded,paidAmount].some(n=>!Number.isFinite(n)||n<0))throw Error("Vlerat duhet të jenë zero ose pozitive.");if(ded>base+add)throw Error("Zbritjet nuk mund të tejkalojnë pagën bazë dhe shtesat.");if(paidAmount>total)throw Error("Pagesa nuk mund të jetë më e madhe se paga totale.");const {error}=await db.from("evo_worker_payroll").upsert({worker_id:String(fd.get("worker_id")),payroll_month:String(fd.get("payroll_month"))+"-01",base_amount:base,additions:add,deductions:ded,paid_amount:paidAmount,paid_on:String(fd.get("paid_on")||"")||null,notes:String(fd.get("notes")||"").trim()||null,created_by:session.user.id,updated_at:new Date().toISOString()},{onConflict:"worker_id,payroll_month"});if(error)throw error;await renderFinanceManagement()}catch(x){alert("Paga nuk u ruajt: "+x.message)}finally{btn.disabled=false}};
+  const payrollForm=$("fw");if(!payrollForm){root.innerHTML=financeWarning+msg("Formulari i pagave nuk u krijua. Rifresko panelin financiar.","error");return}
+  payrollForm.onsubmit=async ev=>{ev.preventDefault();const btn=ev.submitter;btn.disabled=true;try{const fd=new FormData(ev.currentTarget),base=Number(fd.get("base_amount")),add=Number(fd.get("additions")),ded=Number(fd.get("deductions")),paidAmount=Number(fd.get("paid_amount")),total=base+add-ded;if([base,add,ded,paidAmount].some(n=>!Number.isFinite(n)||n<0))throw Error("Vlerat duhet të jenë zero ose pozitive.");if(ded>base+add)throw Error("Zbritjet nuk mund të tejkalojnë pagën bazë dhe shtesat.");if(paidAmount>total)throw Error("Pagesa nuk mund të jetë më e madhe se paga totale.");const {error}=await db.from("evo_worker_payroll").upsert({worker_id:String(fd.get("worker_id")),payroll_month:String(fd.get("payroll_month"))+"-01",base_amount:base,additions:add,deductions:ded,paid_amount:paidAmount,paid_on:String(fd.get("paid_on")||"")||null,notes:String(fd.get("notes")||"").trim()||null,created_by:session.user.id,updated_at:new Date().toISOString()},{onConflict:"worker_id,payroll_month"});if(error)throw error;await renderFinanceManagement()}catch(x){alert("Paga nuk u ruajt: "+x.message)}finally{btn.disabled=false}};
  }
 }
 function financeSummary(){
