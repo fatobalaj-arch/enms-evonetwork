@@ -57,10 +57,13 @@ test("mobile global header stays compact and preserves hidden notification state
   assert.ok(css.includes(".evo-top-user-compat{display:none!important}"));
   assert.ok(css.includes("EVO global header — single source of truth"));
   assert.ok(css.includes("FINAL MOBILE/SCROLL BACKGROUND REMOVAL"));
+  assert.ok(!css.includes("upload.wikimedia.org/wikipedia/commons/3/36/Flag_of_Albania.svg"));
+  assert.ok(!css.includes("body::after{content:\"\\";position:fixed"));
+  assert.ok(!css.includes("#evo-flag-watermark{position:fixed"));
   assert.ok(css.includes("body::before,body::after"));
   assert.ok(css.includes("#evo-flag-watermark,#evo-eagle-watermark"));
   assert.ok(!css.includes("Worker header rebuilt from the approved reference"));
-  assert.ok(html.includes("/assets/evo.css?v=6"));
+  assert.ok(html.includes("/assets/evo.css?v=7"));
   assert.ok(html.includes("/assets/app.js?v=75"));
-  assert.ok(sw.includes("evo-shell-v22"));
+  assert.ok(sw.includes("evo-shell-v23"));
 });
