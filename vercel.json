@@ -86,6 +86,15 @@
           "value": "no-cache"
         }
       ]
+    },
+    {
+      "source": "/vendor/supabase.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, s-maxage=3600"
+        }
+      ]
     }
   ],
   "functions": {
@@ -97,6 +106,10 @@
     "fra1"
   ],
   "rewrites": [
+    {
+      "source": "/vendor/supabase.js",
+      "destination": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"
+    },
     {
       "source": "/api/workers/list",
       "destination": "/api/workers/manage?legacy=list"
