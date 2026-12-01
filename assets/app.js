@@ -2974,16 +2974,17 @@ async function formReport(){
   const byCode=code=>pos.find(p=>p.is_active!==false&&String(p.code||"").replace(/^LOT4-/i,"")===code);
   const countFibers=text=>{const m=text.match(/\b(\d{1,3})\s*(?:fije|fij[eë]|f)\b/i);return m?Number(m[1]):null};
   const fiberTier=n=>n&&n<=12?"1":n&&n<=60?"2":n&&n<=144?"3":null;
-  const spliceAction=/\b(?:xhunt|spaj\w*|splaj\w*|splicing|fusion)\b/i.test(description);
-  const spliceFiberMatch=spliceAction?String(description||"").match(/\b(\d{1,3})\s*f(?:ije|ij[eë])?\b/i):null;
-  const spliceFiberQuantity=spliceFiberMatch?Number(spliceFiberMatch[1]):null;
   const item=(p,q,line)=>p?{position_id:p.id,quantity:q,unit:p.unit||"m",label:workerPositionLabel(p),source_line:line}:null;
   for(const line of lines){
+   const normalized=normalizeReportText(line);
+   const spliceAction=/\b(?:xhunt|spaj\w*|splaj\w*|splicing|fusion)\b/i.test(normalized);
+   const spliceFiberMatch=spliceAction?line.match(/\b(\d{1,3})\s*f(?:ije|ij[eë])?\b/i):null;
+   const spliceFiberQuantity=spliceFiberMatch?Number(spliceFiberMatch[1]):null;
    const m=spliceFiberQuantity?null:line.match(/(\d+(?:[.,]\d+)?)\s*(m(?:2|3)?|m²|m³|metra?|meter|meters|ml|km|m2|m3|cop[eë]|cope|pcs?|fije|fij[eë])\b/i);
    const productCount=m?null:line.match(/(\d+(?:[.,]\d+)?)\s*(fdb|odf|patch\s*panel|rack|splitter|kanaleta|kanalete|kanalet)\b/i);
    if(!m&&!productCount&&!spliceFiberQuantity)continue;
    const q=spliceFiberQuantity||Number((m||productCount)[1].replace(",","."));if(!Number.isFinite(q)||q<=0)continue;
-   const normalized=normalizeReportText(line),dimension=line.match(/(\d+(?:[.,]\d+)?)\s*x\s*(\d+(?:[.,]\d+)?)/i);
+   const dimension=line.match(/(\d+(?:[.,]\d+)?)\s*x\s*(\d+(?:[.,]\d+)?)/i);
    let p=null,uncertain=false;
    if(spliceFiberQuantity){p=byCode("41");}
    else if(/kanalet|kanaleta|kanalete|kanal plastik/.test(normalized)&&dimension){
