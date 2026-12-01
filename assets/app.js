@@ -261,15 +261,17 @@ async function refresh(){
   }else{
    cache.profiles=profile?[profile]:[];cache.prices=[];
   }
-  try{const pd=await priorityApi({action:"list"});cache.priorityTasks=pd.tasks||[];cache.priorityUpdates=pd.updates||[];cache.priorityWorkers=pd.workers||[];cache.priorityError=null}catch(pe){cache.priorityError=pe.message||"Intervenimet nuk u lexuan.";console.error("[EVO priority refresh]",pe)}
-  try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationError=null}catch(x){cache.installationError=x.message||"Gabim";console.error("[EVO installations]",x)}
-  if(!(page==="dashboard"&&$("directorNoticeCreate")))render();
+  try{const pd=await priorityApi({action:"list"});if(currentRefresh!==refreshGeneration)return;cache.priorityTasks=pd.tasks||[];cache.priorityUpdates=pd.updates||[];cache.priorityWorkers=pd.workers||[];cache.priorityError=null}catch(pe){if(currentRefresh!==refreshGeneration)return;cache.priorityError=pe.message||"Intervenimet nuk u lexuan.";console.error("[EVO priority refresh]",pe)}
+  try{const x=await installationApi({action:"list"});if(currentRefresh!==refreshGeneration)return;cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationError=null}catch(x){cache.installationError=x.message||"Gabim";console.error("[EVO installations]",x)}
+  if(currentRefresh!==refreshGeneration)return;
+  if(!(page==="dashboard"&&$("directorNoticeCreate")))await render();
  }catch(e){
+  if(currentRefresh!==refreshGeneration)return;
   // Keep the application usable, but never hide a failed workers API request.
   cache.workerDiagnostic={error:String(e?.message||e||"Gabim i panjohur gjatë ngarkimit.")};
   cache.profiles=profile?[profile]:[];
   console.error("[ENMS refresh]",e);
-  if(!(page==="dashboard"&&$("directorNoticeCreate")))render();
+  if(currentRefresh===refreshGeneration&&!(page==="dashboard"&&$("directorNoticeCreate")))await render();
  }
 }
 
@@ -945,11 +947,12 @@ async function addInstallEntry(id){const description=prompt("Materiali / puna / 
 async function reopenInstall(id){if(!confirm("Riktheje instalimin në listën e lirë?"))return;try{await installationApi({action:"reopen",installation_id:id});await refresh();go("installations")}catch(e){alert(e.message)}}
 async function releaseInstall(id){if(!admin())return;if(!confirm("Liroje këtë instalim dhe ktheje te lista e lirë për të gjithë punëtorët? Punëtori aktual hiqet nga caktimi, ndërsa historiku ruhet."))return;try{await installationApi({action:"release",installation_id:id,note:"Drejtori e liroi instalimin nga paneli i instalimeve."});await refresh();go("installations");alert("Instalimi u lirua dhe është përsëri i disponueshëm.")}catch(e){alert(e.message||"Instalimi nuk u lirua.")}}
 
+let priorityVisibleLimit=10;
 function renderPriorityTasks(){
  const v=$("view"),adminMode=admin();
  const taskStage=task=>!task.is_active?2:(task.claimed_by?1:0);
  const allVisibleTasks=[...(cache.priorityTasks||[])].sort((a,b)=>taskStage(a)-taskStage(b)||String(b.due_date||"").localeCompare(String(a.due_date||"")));
- const visibleTasks=allVisibleTasks.slice(0,10);
+ const visibleTasks=allVisibleTasks.slice(0,priorityVisibleLimit);
  const pendingCount=allVisibleTasks.filter(x=>taskStage(x)===0).length;
  const progressCount=allVisibleTasks.filter(x=>taskStage(x)===1).length;
  const completedCount=allVisibleTasks.filter(x=>taskStage(x)===2).length;
@@ -962,7 +965,9 @@ function renderPriorityTasks(){
   +'<div style="border:1px solid #f59e0b;border-radius:14px;padding:11px;background:rgba(245,158,11,.09)"><div style="color:#fbbf24;font-weight:700">Në proces</div><div style="font-size:25px;font-weight:800">'+progressCount+'</div></div>'
   +'<div style="border:1px solid #22c55e;border-radius:14px;padding:11px;background:rgba(34,197,94,.09)"><div style="color:#4ade80;font-weight:700">Të përfunduara</div><div style="font-size:25px;font-weight:800">'+completedCount+'</div></div>'
   +'</div><div class="small muted" style="margin:0 0 12px">Intervenimet ndahen sipas statusit. Të përfunduarat qëndrojnë gjithmonë në fund.'+(allVisibleTasks.length>10?' Shfaqen 10 nga '+allVisibleTasks.length+' intervenime.':'')+'</div>'
-  +'<div id="priorityRegisterRows" class="evo-intervention-register" style="display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0"></div></section>';
+  +'<div id="priorityRegisterRows" class="evo-intervention-register" style="display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0"></div></section>'
+  +(allVisibleTasks.length>visibleTasks.length?'<button type="button" id="priorityShowMore" style="width:100%;margin-top:12px">Shfaq edhe '+Math.min(10,allVisibleTasks.length-visibleTasks.length)+' nga '+(allVisibleTasks.length-visibleTasks.length)+' intervenime të tjera</button>':"");
+ const moreButton=$("priorityShowMore");if(moreButton)moreButton.onclick=()=>{priorityVisibleLimit+=10;renderPriorityTasks()};
  const root=$("priorityRegisterRows");
  if(!visibleTasks.length){root.innerHTML='<div class="muted" style="padding:24px;text-align:center">Nuk ka intervenime të regjistruara.</div>';return;}
  const positionOptions='<option value="">Zgjidh pozicionin</option>'+(cache.positions||[]).filter(x=>x.is_active!==false).map(x=>'<option value="'+esc(x.id)+'">'+esc(adminMode?x.name:shortWorkerPositionName(x.name))+'</option>').join("");
@@ -2009,7 +2014,7 @@ async function render(){
  }else if(page==="installations"){
   renderInstallations();
  }else if(page==="materials"){
-  renderMaterialManagement();
+  await renderMaterialManagement();
   }else if(page==="gpon"){
   const rahovica=(cache.projects||[]).find(p=>p.id==="e047440d-f683-40c8-9922-662f6a185c93"||/^rahovica$/i.test(p.name||""));
   page="projects";
@@ -2019,7 +2024,7 @@ async function render(){
  }else if(page==="projects"){
   v.innerHTML=shell("Projektet","Të gjitha projektet menaxhohen në të njëjtën listë. GPON, instalimet dhe intervenimet janë kategori pune brenda projektit.",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
    (admin()?'<div id="defaultContractSettings"></div><div id="projectform"></div>':"")+'<div class="evo-project-list">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
-  if(admin())loadDefaultContractSettings();
+  if(admin())await loadDefaultContractSettings();
  }else if(page==="positions"){
   v.innerHTML=shell("Katalogu i pozicioneve","Katalog qendror me kode, njësi dhe çmime të menaxhuara në sistem.",admin()?'<button class="primary" onclick="formPosition()">+ Shto pozicion</button>':"")+
    (admin()?'<div id="positionform"></div>':"")+'<div class="card"><div class="field" style="max-width:480px;margin-bottom:14px"><label for="positionSearch">Kërko pozicionin</label><input id="positionSearch" type="search" placeholder="Shkruaj shkronjën e parë ose emrin..." oninput="filterPositions(this.value)" autocomplete="off"></div><div class="tablewrap position-catalog-wrap">'+positionTable()+'</div></div>';
