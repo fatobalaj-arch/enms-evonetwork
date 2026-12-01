@@ -7,7 +7,9 @@ const sw = fs.readFileSync("public-sw.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 
 test("refresh drops stale responses before mutating the shared cache", () => {
-  assert.match(app, /let refreshGeneration=0;\s*async function refresh\(\)\{\s*const currentRefresh=\+\+refreshGeneration;/);
+  assert.match(app, /let refreshGeneration=0,refreshPromise=null,refreshRequested=false;/);
+  assert.match(app, /async function refresh\(\)\{\s*if\(refreshPromise\)\{refreshRequested=true;return refreshPromise;\}/);
+  assert.match(app, /async function performRefresh\(\)\{\s*const currentRefresh=\+\+refreshGeneration;/);
   assert.match(app, /if\(currentRefresh!==refreshGeneration\)return;\s*const \[projectsResult,positionsResult,reportsResult,itemsResult\]=baseResults;/);
   assert.match(app, /if\(currentRefresh!==refreshGeneration\)return;\s*cache\.installations=x\.orders/);
 });
