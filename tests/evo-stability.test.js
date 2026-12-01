@@ -77,6 +77,7 @@ test("worker catalog uses clear contract meanings and safe product matching",()=
  assert.match(app,/Montimi i Patch Panel — 12 fije/);
  assert.match(app,/const workerPositionSearch=p=>/);
  assert.match(app,/const productCount=m\?null:line\.match/);
- assert.match(app,/candidateIds=candidates\.map\(x=>x\.id\)/);\n assert.match(app,/const normalizeSearch=value=>String\(value\|\|\"\"\)/);\n assert.match(app,/productCount=m\?null:line\.match/);
+ assert.match(app,/candidateIds=candidates\.map\(x=>x\.id\)/);
+ assert.match(app,/const normalizeSearch=value=>String\(value\|\|\"\"\)/);
  assert.match(app,/nuk e zgjodhi pozicionin e kabllit/);
 });
