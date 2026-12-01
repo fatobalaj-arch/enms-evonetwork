@@ -64,8 +64,8 @@ test("mobile global header stays compact and preserves hidden notification state
   assert.ok(css.includes("#evo-flag-watermark,#evo-eagle-watermark"));
   assert.ok(!css.includes("Worker header rebuilt from the approved reference"));
   assert.ok(html.includes("/assets/evo.css?v=8"));
-  assert.ok(html.includes("/assets/app.js?v=81"));
-  assert.ok(sw.includes("evo-shell-v29"));
+  assert.ok(html.includes("/assets/app.js?v=82"));
+  assert.ok(sw.includes("evo-shell-v30"));
   assert.match(app, /\.filter\(i=>i\.position_id\|\|i\.quantityRaw\|\|i\.unit\)/);
   assert.match(app, /if\(unit\)\{input\.value=unit;input\.readOnly=true;/);
   assert.match(app, /Njësia plotësohet automatikisht/);
@@ -103,4 +103,11 @@ test("every active worker position has a short readable label",()=>{
   assert.ok(labels[code].length<=70, "worker label too long for "+code);
   assert.doesNotMatch(labels[code],/LOT4-/);
  }
+});
+
+test("inactive legacy positions are excluded from worker report selection and matching",()=>{
+ assert.ok(app.includes('.from("work_positions").select("id,name,unit,code,qualification_position_id,is_active")'));
+ assert.ok(app.includes('reportPositionOptions=projectId=>pos.filter(p=>p.is_active!==false'));
+ assert.ok(app.includes('byCode=code=>pos.find(p=>p.is_active!==false'));
+ assert.ok(app.includes('const ranked=pos.filter(x=>x.is_active!==false).map'));
 });
