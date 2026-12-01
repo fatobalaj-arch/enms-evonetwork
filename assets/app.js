@@ -1685,7 +1685,7 @@ async function renderGponPage(){
    // Historical GPON rows may have no position_id. Resolve only a unique exact
    // name + unit match; never guess from partial names or a different unit.
    if(!position){
-    const normName=v=>String(v||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim().toLocaleLowerCase("sq-AL").replace(/\\s+/g," ");
+    const normName=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLocaleLowerCase("sq-AL").replace(/\\s+/g," ");
     const matches=positions.filter(p=>sameUnit(p)&&normName(p.name)===normName(item.position_name));
     if(matches.length===1)position=matches[0];
    }
