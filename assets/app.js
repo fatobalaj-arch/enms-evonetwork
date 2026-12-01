@@ -186,8 +186,13 @@ function setupEvoRealtime(){
  window.__evoRealtimeChannel=channel;
  channel.subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("[EVO realtime]",status)});
 }
-let refreshGeneration=0;
+let refreshGeneration=0,refreshPromise=null,refreshRequested=false;
 async function refresh(){
+ if(refreshPromise){refreshRequested=true;return refreshPromise;}
+ refreshPromise=(async()=>{do{refreshRequested=false;await performRefresh()}while(refreshRequested)})();
+ try{return await refreshPromise}finally{refreshPromise=null;}
+}
+async function performRefresh(){
  const currentRefresh=++refreshGeneration;
  // Administratori po shkruan njoftim: mos e rifresko/rindërto dashboard-in dhe mos humb draftin.
  if(page==="dashboard"&&$("directorNoticeCreate"))return;
