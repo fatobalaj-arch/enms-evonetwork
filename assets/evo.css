@@ -426,7 +426,7 @@ html, body{min-width:320px;width:100%;max-width:100%;scroll-padding-top:calc(76p
 .content{padding:22px}
 .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-/* Albanian flag watermark: eagle behind the interface, never over controls. */
+
 #app>.main{align-self:start;min-width:0}
 /* EVO role-based visual refresh: administrator + worker */
 #app{--evo-accent:#e21c2b}
@@ -461,13 +461,13 @@ html, body{min-width:320px;width:100%;max-width:100%;scroll-padding-top:calc(76p
 @media(max-width:390px){
 #app .grid, #app[data-role="worker"] .grid{grid-template-columns:minmax(0,1fr)}
 }
-/* Dedicated watermark layer: independent of theme pseudo-elements. */
+
 #app{position:relative;isolation:isolate;overflow:clip}
 #app>.side, #app>.main{position:relative;z-index:1}
-#evo-eagle-watermark{position:absolute;inset:70px 0 0 245px;z-index:0;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 600'%3E%3Cpath fill='%23d71920' d='M450 160 C410 125 370 108 330 112 C290 115 245 92 205 62 C222 112 250 153 290 180 C235 172 177 145 120 105 C145 170 205 220 278 238 C220 245 160 235 95 208 C145 275 215 310 300 312 C265 345 225 365 175 372 C245 405 315 400 365 372 L420 320 L435 390 L405 450 L450 425 L495 450 L465 390 L480 320 L535 372 C585 400 655 405 725 372 C675 365 635 345 600 312 C685 310 755 275 805 208 C740 235 680 245 622 238 C695 220 755 170 780 105 C723 145 665 172 610 180 C650 153 678 112 695 62 C655 92 610 115 570 112 C530 108 490 125 450 160 Z'/%3E%3Cpath fill='%23d71920' d='M390 145 C360 110 330 85 300 80 C315 115 340 140 370 158 Z M510 145 C540 110 570 85 600 80 C585 115 560 140 530 158 Z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center 48%;background-size:min(64vw,760px) auto;opacity:.12;filter:drop-shadow(0 0 20px rgba(215,25,32,.2))}
+
 #app, #auth{position:relative;z-index:1}
 @media(max-width:850px){
-#evo-eagle-watermark{inset:70px 0 0 0;background-size:min(88vw,560px) auto;opacity:.13}
+
 }
 #app .evo-intervention-board{max-height:calc(100dvh - 235px);min-height:0;overflow:auto;overscroll-behavior:contain}
 #app .evo-intervention-register{gap:10px!important}
@@ -487,14 +487,11 @@ html, body{min-width:320px;width:100%;max-width:100%;scroll-padding-top:calc(76p
 #app .evo-intervention-card-list{grid-template-columns:minmax(0,1fr)!important}
 #app .evo-intervention-section>[style*="display:flex"]{padding:5px 3px 0!important}
 }
-/* One authoritative Albanian flag + black eagle watermark across every theme.
-   Disable legacy decorative layers to prevent overlapping/competing eagles. */
-#evo-eagle-watermark{display:none!important}
-/* EVO PREMIUM: shared visual language for separate role dashboards */
-#evo-flag-watermark{opacity:.075!important;background-repeat:no-repeat!important;background-position:center center!important;background-size:min(68vw,760px) auto!important}
-html[data-evo-theme="midnight"] #evo-flag-watermark{opacity:.065!important}
-html[data-evo-theme="light"] #evo-flag-watermark{opacity:.045!important;filter:grayscale(1)!important}
-html[data-evo-theme="classic"] #evo-flag-watermark{opacity:.075!important}
+
+
+
+
+
 #app .side{background:linear-gradient(180deg,rgba(4,15,30,.98),rgba(3,8,18,.98));border-right:1px solid rgba(75,153,190,.25)}
 #app .card{border:1px solid rgba(88,151,190,.26);border-radius:18px;background:linear-gradient(145deg,rgba(11,28,49,.94),rgba(5,13,27,.96));box-shadow:0 12px 34px rgba(0,0,0,.20)}
 #app .pagehead h1, #app .card h2, #app .card h3{letter-spacing:-.025em}
@@ -547,22 +544,13 @@ html[data-evo-theme="classic"] #evo-flag-watermark{opacity:.075!important}
 #app .premium-kpi{padding:11px}
 #app .premium-kpi .small{font-size:10px}
 }
-/* Authentic Albanian national flag watermark: official double-headed eagle silhouette.
-   Source: Wikimedia Commons, Flag of Albania.svg (based on Law No. 8926, 22.07.2002). */
-#evo-flag-watermark{
- background-image:url("https://upload.wikimedia.org/wikipedia/commons/3/36/Flag_of_Albania.svg")!important;
- background-repeat:no-repeat!important;
- background-position:center 50%!important;
- background-size:min(54vw,680px) auto!important;
- opacity:.17!important;
- filter:none!important;
-}
-html[data-evo-theme="midnight"] #evo-flag-watermark{opacity:.17!important}
-html[data-evo-theme="light"] #evo-flag-watermark{opacity:.11!important;filter:none!important}
-html[data-evo-theme="classic"] #evo-flag-watermark{opacity:.17!important}
+
+
+
+
 @media(max-width:850px){
-#evo-flag-watermark{background-size:min(78vw,500px) auto!important;background-position:center 48%!important;opacity:.15!important}
-html[data-evo-theme="light"] #evo-flag-watermark{opacity:.10!important}
+
+
 }
 /* EVO FIBER FINAL BRAND FIX: the dashboard must use the agreed black/red identity.
    Keep Fiber dark; reserve the light theme for the optional light appearance. */
@@ -885,13 +873,14 @@ html, body, #app{max-width:100%;overflow-x:hidden!important}
   margin-top:0!important;align-self:stretch!important;
  }
 }
-/* EVO base shell — one source of truth for page background and watermark. */
+
 body{margin:0;min-height:100vh;min-width:320px;width:100%;max-width:100%;overflow-x:hidden;scroll-padding-top:calc(76px + var(--evo-safe-top));background:var(--bg);color:var(--text);font:15px Inter,system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.5;letter-spacing:-.01em;position:relative;display:block!important}
-body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:1;background:radial-gradient(ellipse at 50% 45%,rgba(120,0,12,.22),transparent 60%),linear-gradient(180deg,#020203,#090507 55%,#020203)}
-body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Cg%20fill%3D%22%23d71920%22%3E%3Cpath%20d%3D%22M247%20205%20194%20168%2090%2091l24%2084%2057%2061-96-39%2037%2077%20111%2048-88-5%2055%2066%2066-34%2066%2034%2055-66-88%205%20111-48%2037-77-96%2039%2057-61%2024-84-104%2077-53%2037Z%22%2F%3E%3Cpath%20d%3D%22M245%20210c-15-31-35-53-61-69l-22-13%205%2031%2029%2026-36-7%2018%2028%2053%2024-17%2025%2024%2023-5%2094-36%2054%2054-20%205-58%205%2058%2054%2020-36-54-5-94%2024-23-17-25%2053-24%2018-28-36%207%2029-26%205-31-22%2013c-26%2016-46%2038-61%2069Z%22%2F%3E%3Cpath%20d%3D%22M183%20142c-16-26-38-40-68-42%209%2012%2014%2024%2014%2037-17-7-33-7-49%200%2017%205%2028%2015%2034%2029%2017%208%2037%207%2060-3l9-21Zm146%200c16-26%2038-40%2068-42-9%2012-14%2024-14%2037%2017-7%2033-7%2049%200-17%205-28%2015-34%2029-17%208-37%207-60-3l-9-21Z%22%2F%3E%3Cpath%20d%3D%22M242%20376%20198%20435l58-24%2058%2024-44-59-14-29-14%2029Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27360%27 height=%27200%27 viewBox=%270 0 360 200%27%3E%3Cg transform=%27rotate(-24 180 100)%27 fill=%27%23e3263d%27 fill-opacity=%270.22%27 font-family=%27Arial,sans-serif%27 font-size=%2728%27 font-weight=%27900%27%3E%3Ctext x=%27-20%27 y=%2755%27%3EEvoNetwork%3C/text%3E%3Ctext x=%27160%27 y=%27145%27%3EEvoNetwork%3C/text%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat,repeat;background-position:center,center;background-size:min(72vw,760px),360px 200px;opacity:.11;filter:drop-shadow(0 0 18px rgba(215,25,32,.12)}
-html[data-evo-theme="light"] body::before{background:radial-gradient(ellipse at 10% 0%,rgba(55,128,190,.12),transparent 42%),linear-gradient(145deg,#f7f9fc,#e9eff6)}
-html[data-evo-theme="light"] body::after{opacity:.035;filter:grayscale(1)}
-@media(max-width:850px){body::after{background-size:min(94vw,560px) auto,280px 156px;background-position:center 54%,center}}
+
+
+
+
+@media(max-width:850px){
+}
 
 
 
@@ -899,8 +888,8 @@ html[data-evo-theme="light"] body::after{opacity:.035;filter:grayscale(1)}
 
 :root{--evo-red:#f21b36;--evo-green:#08a95b;--evo-blue:#079ce5;--evo-border:rgba(82,145,181,.34)}
 html,body{min-height:100%;background:#030508}
-body::before{background:radial-gradient(ellipse at 52% -8%,rgba(180,0,25,.20),transparent 47%),linear-gradient(180deg,#020304,#060910 62%,#020304)!important}
-body::after{opacity:.09!important;background-position:center 48%!important;background-size:min(66vw,820px) auto!important}
+
+
 #app{display:grid!important;grid-template-columns:258px minmax(0,1fr)!important;min-height:100dvh;background:transparent!important}
 #app>.side{position:sticky!important;top:0!important;height:100dvh!important;min-height:100dvh;overflow-y:auto!important;padding:22px 13px 16px!important;gap:9px!important;background:linear-gradient(180deg,#030d1b,#020811)!important;border-right:1px solid rgba(34,105,145,.38)!important;box-shadow:8px 0 32px rgba(0,0,0,.16)}
 #app .side-brand{padding:0 7px 19px!important;margin-bottom:4px;border-bottom:1px solid rgba(106,136,160,.22)}
@@ -999,12 +988,8 @@ html[data-evo-theme="light"] #app .card h2,html[data-evo-theme="light"] #app .ca
 html[data-evo-theme="light"] #app input,html[data-evo-theme="light"] #app select,html[data-evo-theme="light"] #app textarea{background:#fff!important;color:#182333!important;border-color:#c8d3df!important}
 html[data-evo-theme="midnight"] #app>.side{background:linear-gradient(180deg,#04162a,#061b32)!important}html[data-evo-theme="midnight"] #app .card{background:linear-gradient(145deg,#0b2037,#061426)!important;border-color:#287aa0!important}
 
-
-
-
-
-#evo-flag-watermark{position:fixed;inset:0;z-index:1;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 600'%3E%3Crect width='900' height='600' fill='%23d71920'/%3E%3Cg fill='%23050508'%3E%3Cpath d='M450 160 C410 125 370 108 330 112 C290 115 245 92 205 62 C222 112 250 153 290 180 C235 172 177 145 120 105 C145 170 205 220 278 238 C220 245 160 235 95 208 C145 275 215 310 300 312 C265 345 225 365 175 372 C245 405 315 400 365 372 L420 320 L435 390 L405 450 L450 425 L495 450 L465 390 L480 320 L535 372 C585 400 655 405 725 372 C675 365 635 345 600 312 C685 310 755 275 805 208 C740 235 680 245 622 238 C695 220 755 170 780 105 C723 145 665 172 610 180 C650 153 678 112 695 62 C655 92 610 115 570 112 C530 108 490 125 450 160 Z M420 180 C390 145 360 132 330 140 C345 168 370 188 400 200 L420 230 Z M480 180 C510 145 540 132 570 140 C555 168 530 188 500 200 L480 230 Z M418 210 C400 230 390 255 395 282 L430 300 L450 280 L470 300 L505 282 C510 255 500 230 482 210 L450 230 Z M405 245 C380 225 350 220 325 230 C345 255 375 270 405 270 Z M495 245 C520 225 550 220 575 230 C555 255 525 270 495 270 Z'/%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center 52%;background-size:min(76vw,760px) auto;opacity:.13;filter:saturate(.9)}
-@media(max-width:850px){#evo-flag-watermark{background-size:min(92vw,560px) auto;background-position:center 48%;opacity:.10}}
+@media(max-width:850px){
+}
 
 /* EVO worker dashboard: prevent nested grid items from collapsing on mobile */
 #app .premium-dashboard-sections{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;width:100%}
@@ -1176,8 +1161,7 @@ html[data-evo-theme="midnight"] #app>.side{background:linear-gradient(180deg,#04
 @media(max-width:850px){
  html body:has(#auth:not(.hidden)) #app{display:none!important;visibility:hidden!important}
  html body:has(#auth:not(.hidden)) #evoMobileNav{display:none!important;visibility:hidden!important}
- html body:has(#auth:not(.hidden)) #evo-flag-watermark,
- html body:has(#auth:not(.hidden)) #evo-eagle-watermark{display:none!important}
+
 }
 
 
@@ -1813,16 +1797,7 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
 
 /* EVO background cleanup: one consolidated final override. */
 html,body{background:#030304!important}
-#evo-flag-watermark,#evo-eagle-watermark,
-body::before,body::after,#app::before,#app::after,
-.evo-director-dashboard::before,.evo-director-dashboard::after,
-.evo-worker-dashboard::before,.evo-worker-dashboard::after{
- content:none!important;
- display:none!important;
- visibility:hidden!important;
- opacity:0!important;
- background-image:none!important;
-}
+
 
 
 /* EVO mobile header: one-row identity/actions with compact breadcrumb.
@@ -2044,7 +2019,6 @@ body::before,body::after,#app::before,#app::after,
  }
  #app>.main>header.evo-global-header .evo-header-breadcrumb{margin-top:7px!important;font-size:12px!important}
 }
-
 
 /* FINAL MOBILE/SCROLL BACKGROUND REMOVAL — last rule wins.
    Keep EVO black/red UI surfaces; remove all large decorative eagle/flag layers. */
