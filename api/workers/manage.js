@@ -1,26 +1,7 @@
 const { createClient } = require("@supabase/supabase-js");
 const { randomUUID } = require("crypto");
 
-function supabaseFetch(timeoutMs, fetchImpl = (input, init) => fetch(input, init)) {
-  return async (input, init = {}) => {
-    const method = String(init.method || "GET").toUpperCase();
-    const retryable = (method === "GET" || method === "HEAD") && !init.signal;
-    let attempts = 0;
-    while (true) {
-      try {
-        return await fetchImpl(input, {
-          ...init,
-          signal: init.signal || AbortSignal.timeout(timeoutMs)
-        });
-      } catch (error) {
-        const transientNetworkFailure = error?.name === "TypeError" && /fetch failed/i.test(String(error?.message || ""));
-        if (!retryable || !transientNetworkFailure || attempts >= 1) throw error;
-        attempts += 1;
-        await new Promise(resolve => setTimeout(resolve, 250));
-      }
-    }
-  };
-}
+const { supabaseFetch } = require("../lib/supabase-fetch");
 
 function applyMobileCors(res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -290,5 +271,3 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({error:"Veprim i panjohur."});
   } catch(e) { console.error("[EVO workers/manage]",{message:e?.message||String(e),name:e?.name||"Error"}); return res.status(500).json({error:"Gabim i brendshëm gjatë kërkesës. Provo përsëri."}); }
 };
-
-module.exports.supabaseFetch = supabaseFetch;

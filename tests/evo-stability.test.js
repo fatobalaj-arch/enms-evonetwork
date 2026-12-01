@@ -1,6 +1,6 @@
 const test = require("node:test");
 const vm = require("node:vm");
-const workerManage = require("../api/workers/manage");
+const supabaseFetch = require("../api/lib/supabase-fetch");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
@@ -179,7 +179,7 @@ test("description parser does not guess cable installation method from FLET 12f 
 
 test("Supabase profile GET retries a transient network failure once",async()=>{
  let calls=0;
- const request=workerManage.supabaseFetch(1000,async(_input,init)=>{
+ const request=supabaseFetch(1000,async(_input,init)=>{
   calls++;
   assert.ok(init.signal);
   if(calls===1)throw new TypeError("fetch failed");
@@ -192,7 +192,7 @@ test("Supabase profile GET retries a transient network failure once",async()=>{
 
 test("Supabase login POST is not retried after a network failure",async()=>{
  let calls=0;
- const request=workerManage.supabaseFetch(1000,async()=>{calls++;throw new TypeError("fetch failed")});
+ const request=supabaseFetch(1000,async()=>{calls++;throw new TypeError("fetch failed")});
  await assert.rejects(request("https://supabase.example/auth/v1/token",{method:"POST"}),/fetch failed/);
  assert.equal(calls,1);
 });
