@@ -2942,7 +2942,7 @@ async function formReport(){
    "35.1":"Montimi i rack-ut 19” — 18U","35.2":"Montimi i rack-ut 19” — 28U",
    "36":"Montimi i splitterit optik","37":"Montimi i mbajtësit të rezervës së kabllit",
    "38":"Montimi i prizës optike","39":"Montimi i kutisë degëzuese — FDB",
-   "40":"Montimi i dollapit optik/kutisë shpërndarëse/xhuntës","41":"Spajsimi i fijeve optike",
+   "40":"Montimi i ODF/kutisë shpërndarëse/xhuntës optike","41":"Spajsimi i fijeve optike",
    "42":"Instalim klienti brenda objektit — kabllo 2f + prizë",
    "44":"Instalim klienti ajror — drop + prizë","45":"Matja e fijeve optike me OTDR",
    "46":"Dokumentacion teknik / skemë e trasës",
@@ -2970,19 +2970,23 @@ async function formReport(){
  const normalizeReportText=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq").replace(/[^a-z0-9]+/g," ").trim();
  const parseReportDescription=description=>{
   const parsed=[];
-  const lines=String(description||"").split(/[\n;]+|,(?=\s*\d)|\b(?:dhe|edhe)\s+(?=(?:mont|shtr|fut|terheq|fry|spaj|instal|vendos|mat|kemi|pun|realiz))/i).map(x=>x.trim()).filter(Boolean);
+  const lines=String(description||"").split(/[\n;]+|,(?=\s*\d)|\b(?:dhe|edhe)\s+(?=(?:mont|shtr|fut|terheq|fry|spaj|splaj|instal|vendos|mat|kemi|pun|realiz)|(?:\d+(?:[.,]\d+)?\s*(?:fdb|odf|patch\s*panel|rack|splitter|kanaleta|kanalete|kanalet|xhunt|spaj|splaj|splicing|fusion)\b)|(?:\d{1,3}\s*f(?:ije|ij[eë])?\s*(?:spaj|splaj|xhunt|fusion)\b))/i).map(x=>x.trim()).filter(Boolean);
   const byCode=code=>pos.find(p=>p.is_active!==false&&String(p.code||"").replace(/^LOT4-/i,"")===code);
-  const countFibers=text=>{const m=text.match(/\b(1\d|[2-9]\d|\d{3})\s*(?:fije|fij[eë]|f)\b/i);return m?Number(m[1]):null};
+  const countFibers=text=>{const m=text.match(/\b(\d{1,3})\s*(?:fije|fij[eë]|f)\b/i);return m?Number(m[1]):null};
   const fiberTier=n=>n&&n<=12?"1":n&&n<=60?"2":n&&n<=144?"3":null;
+  const spliceAction=/\b(?:xhunt|spaj\w*|splaj\w*|splicing|fusion)\b/i.test(description);
+  const spliceFiberMatch=spliceAction?String(description||"").match(/\b(\d{1,3})\s*f(?:ije|ij[eë])?\b/i):null;
+  const spliceFiberQuantity=spliceFiberMatch?Number(spliceFiberMatch[1]):null;
   const item=(p,q,line)=>p?{position_id:p.id,quantity:q,unit:p.unit||"m",label:workerPositionLabel(p),source_line:line}:null;
   for(const line of lines){
-   const m=line.match(/(\d+(?:[.,]\d+)?)\s*(m(?:2|3)?|m²|m³|metra?|meter|meters|ml|km|m2|m3|cop[eë]|cope|pcs?|fije|fij[eë])\b/i);
+   const m=spliceFiberQuantity?null:line.match(/(\d+(?:[.,]\d+)?)\s*(m(?:2|3)?|m²|m³|metra?|meter|meters|ml|km|m2|m3|cop[eë]|cope|pcs?|fije|fij[eë])\b/i);
    const productCount=m?null:line.match(/(\d+(?:[.,]\d+)?)\s*(fdb|odf|patch\s*panel|rack|splitter|kanaleta|kanalete|kanalet)\b/i);
-   if(!m&&!productCount)continue;
-   const q=Number((m||productCount)[1].replace(",","."));if(!Number.isFinite(q)||q<=0)continue;
+   if(!m&&!productCount&&!spliceFiberQuantity)continue;
+   const q=spliceFiberQuantity||Number((m||productCount)[1].replace(",","."));if(!Number.isFinite(q)||q<=0)continue;
    const normalized=normalizeReportText(line),dimension=line.match(/(\d+(?:[.,]\d+)?)\s*x\s*(\d+(?:[.,]\d+)?)/i);
    let p=null,uncertain=false;
-   if(/kanalet|kanaleta|kanalete|kanal plastik/.test(normalized)&&dimension){
+   if(spliceFiberQuantity){p=byCode("41");}
+   else if(/kanalet|kanaleta|kanalete|kanal plastik/.test(normalized)&&dimension){
     const a=Number(dimension[1].replace(",",".")),b=Number(dimension[2].replace(",","."));
     const key=a===4&&b===4?"19.3":(a===4&&b===2.5)||(a===2.5&&b===4)?"19.2":a===1.6&&b===1.6?"19.1":null;p=key?byCode(key):null;
    }else if(/patch panel|patchpanel/.test(normalized)){const n=countFibers(normalized);p=byCode(n&&n<=12?"34.1":n&&n<=24?"34.2":null)}

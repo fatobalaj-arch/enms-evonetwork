@@ -1,4 +1,6 @@
 const test = require("node:test");
+const vm = require("node:vm");
+const workerManage = require("../api/workers/manage");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 
@@ -6,6 +8,19 @@ const app = fs.readFileSync("assets/app.js", "utf8");
 const sw = fs.readFileSync("public-sw.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 const css = fs.readFileSync("assets/evo.css", "utf8");
+
+function createReportParser(positions) {
+  const start = app.indexOf("const parseReportDescription=description=>");
+  const end = app.indexOf("const applyDescriptionPositions=", start);
+  assert.ok(start >= 0 && end > start, "description parser source exists");
+  const context = {
+    pos: positions,
+    workerPositionLabel: p => p.name || p.code,
+    normalizeReportText: value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("sq").replace(/[^a-z0-9]+/g, " ").trim()
+  };
+  return vm.runInNewContext(app.slice(start, end) + ";parseReportDescription", context);
+}
+
 
 test("refresh drops stale responses before mutating the shared cache", () => {
   assert.match(app, /let refreshGeneration=0,refreshPromise=null,refreshRequested=false;/);
@@ -64,8 +79,8 @@ test("mobile global header stays compact and preserves hidden notification state
   assert.ok(css.includes("#evo-flag-watermark,#evo-eagle-watermark"));
   assert.ok(!css.includes("Worker header rebuilt from the approved reference"));
   assert.ok(html.includes("/assets/evo.css?v=8"));
-  assert.ok(html.includes("/assets/app.js?v=82"));
-  assert.ok(sw.includes("evo-shell-v30"));
+  assert.ok(html.includes("/assets/app.js?v=83"));
+  assert.ok(sw.includes("evo-shell-v31"));
   assert.match(app, /\.filter\(i=>i\.position_id\|\|i\.quantityRaw\|\|i\.unit\)/);
   assert.match(app, /if\(unit\)\{input\.value=unit;input\.readOnly=true;/);
   assert.match(app, /Njësia plotësohet automatikisht/);
@@ -110,4 +125,74 @@ test("inactive legacy positions are excluded from worker report selection and ma
  assert.ok(app.includes('reportPositionOptions=projectId=>pos.filter(p=>p.is_active!==false'));
  assert.ok(app.includes('byCode=code=>pos.find(p=>p.is_active!==false'));
  assert.ok(app.includes('const ranked=pos.filter(x=>x.is_active!==false).map'));
+});
+
+
+test("description parser splits channel and splice and prices splice by fiber count",()=>{
+ const positions=[
+  {id:"channel",code:"LOT4-19.3",name:"Kanaleta 4x4",unit:"m",is_active:true},
+  {id:"splice",code:"LOT4-41",name:"Spajsimi i fijeve",unit:"fije",is_active:true},
+  {id:"fdb",code:"LOT4-39",name:"FDB",unit:"copë",is_active:true},
+  {id:"duct",code:"LOT4-29.1",name:"Kabllo në gyp",unit:"metër",is_active:true},
+  {id:"inside",code:"LOT4-31.1",name:"Kabllo brenda",unit:"metër",is_active:true},
+  {id:"aerial",code:"LOT4-32",name:"Kabllo ajrore",unit:"metër",is_active:true},
+  {id:"patch",code:"LOT4-34.1",name:"Patch Panel 12f",unit:"copë",is_active:true}
+ ];
+ const parse=createReportParser(positions);
+ const result=Array.from(parse("Kemi montu kanaleta 8m 4x4 dhe 1 xhunt 24f"),x=>({
+  code:positions.find(p=>p.id===x.position_id)?.code||null,quantity:x.quantity,unit:x.unit,ambiguous:Boolean(x.ambiguous)
+ }));
+ assert.deepEqual(result,[
+  {code:"LOT4-19.3",quantity:8,unit:"m",ambiguous:false},
+  {code:"LOT4-41",quantity:24,unit:"fije",ambiguous:false}
+ ]);
+});
+
+test("description parser recognizes shorthand splice fibers and multiple products",()=>{
+ const positions=[
+  {id:"fdb",code:"LOT4-39",name:"FDB",unit:"copë",is_active:true},
+  {id:"splice",code:"LOT4-41",name:"Spajsimi",unit:"fije",is_active:true}
+ ];
+ const parse=createReportParser(positions);
+ const first=Array.from(parse("spajs 24f"),x=>({code:positions.find(p=>p.id===x.position_id)?.code,quantity:x.quantity,unit:x.unit}));
+ assert.deepEqual(first,[{code:"LOT4-41",quantity:24,unit:"fije"}]);
+ const second=Array.from(parse("5 FDB dhe 1 xhunt 24f"),x=>({code:positions.find(p=>p.id===x.position_id)?.code,quantity:x.quantity,unit:x.unit}));
+ assert.deepEqual(second,[{code:"LOT4-39",quantity:5,unit:"copë"},{code:"LOT4-41",quantity:24,unit:"fije"}]);
+});
+
+test("description parser does not guess cable installation method from FLET 12f alone",()=>{
+ const positions=[
+  {id:"duct",code:"LOT4-29.1",name:"Kabllo në gyp",unit:"metër",is_active:true},
+  {id:"inside",code:"LOT4-31.1",name:"Kabllo brenda",unit:"metër",is_active:true},
+  {id:"aerial",code:"LOT4-32",name:"Kabllo ajrore",unit:"metër",is_active:true},
+  {id:"patch",code:"LOT4-34.1",name:"Patch Panel 12f",unit:"copë",is_active:true}
+ ];
+ const result=Array.from(createReportParser(positions)("Jan shtrir 1800m FLET 12f"),x=>x);
+ assert.equal(result.length,1);
+ assert.equal(result[0].ambiguous,true);
+ assert.equal(result[0].quantity,1800);
+ assert.ok(result[0].candidateIds.includes("duct"));
+ assert.ok(result[0].candidateIds.includes("inside"));
+ assert.ok(result[0].candidateIds.includes("aerial"));
+ assert.ok(!result[0].candidateIds.includes("patch"));
+});
+
+test("Supabase profile GET retries a transient network failure once",async()=>{
+ let calls=0;
+ const request=workerManage.supabaseFetch(1000,async(_input,init)=>{
+  calls++;
+  assert.ok(init.signal);
+  if(calls===1)throw new TypeError("fetch failed");
+  return {ok:true,status:200};
+ });
+ const response=await request("https://supabase.example/rest/v1/profiles",{method:"GET"});
+ assert.equal(calls,2);
+ assert.equal(response.status,200);
+});
+
+test("Supabase login POST is not retried after a network failure",async()=>{
+ let calls=0;
+ const request=workerManage.supabaseFetch(1000,async()=>{calls++;throw new TypeError("fetch failed")});
+ await assert.rejects(request("https://supabase.example/auth/v1/token",{method:"POST"}),/fetch failed/);
+ assert.equal(calls,1);
 });
