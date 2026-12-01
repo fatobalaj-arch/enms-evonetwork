@@ -2911,6 +2911,58 @@ async function formReport(){
  const residentialCassettePositionId="52be6fb6-f7ac-410e-8312-59f9e463719f";
  const residentialProjectId="e380332b-917e-4ceb-8391-b05b2b582f69";
  const reportPositionOptions=projectId=>pos.filter(p=>p.id!==residentialCassettePositionId||projectId===residentialProjectId).map(p=>'<option value="'+p.id+'" data-unit="'+esc(p.unit||"")+'">'+esc(p.code?p.code+" — ":"")+esc(p.id===residentialCassettePositionId?"KASETAT SPAJUSE NË KATE":(admin()?p.name:shortWorkerPositionName(p.name)))+'</option>').join("");
+
+ const normalizeReportText=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq").replace(/[^a-z0-9]+/g," ").trim();
+ const parseReportDescription=description=>{
+  const parsed=[];
+  const lines=String(description||"").split(/[\\n;]+/).map(x=>x.trim()).filter(Boolean);
+  for(const line of lines){
+   const quantityMatch=line.match(/(\\d+(?:[.,]\\d+)?)\\s*(m|metra?|meter|meters|ml|km|cope|copë|pcs?)\\b/i);
+   if(!quantityMatch)continue;
+   const quantity=Number(quantityMatch[1].replace(",","."));
+   if(!Number.isFinite(quantity)||quantity<=0)continue;
+   const unitRaw=quantityMatch[2].toLocaleLowerCase("sq");
+   const unit=/^(m|met|metra|meter|meters|ml)$/i.test(unitRaw)?"m":(/^(km)$/i.test(unitRaw)?"km":"copë");
+   const phrase=normalizeReportText(line.replace(quantityMatch[0]," "));
+   const words=phrase.split(" ").filter(w=>w.length>1&&!["jan","jane","eshte","shtrir","shtrire","shtrirje","montu","montuar","realizuar","kryer","flet","kabllo","kabllos","kabllon","gjatesi","distance","pun","pune"].includes(w));
+   const catalog=pos.map(p=>{
+    const label=normalizeReportText([p.code,p.name,p.category,p.description].filter(Boolean).join(" "));
+    const meaningful=words.filter(w=>label.includes(w));
+    let score=meaningful.length;
+    if(words.length&&words.join(" ").trim()&&label.includes(words.join(" ")))score+=3;
+    if(unit==="m"&&/\\b(m|meter|metra)\\b/.test(normalizeReportText(p.unit||"")))score+=0.25;
+    return {p,label,score,matched:meaningful.length};
+   }).sort((a,b)=>b.score-a.score);
+   const best=catalog[0];
+   const next=catalog[1];
+   if(!best||best.matched<1||(next&&best.score-next.score<0.5))continue;
+   parsed.push({position_id:best.p.id,quantity,unit:best.p.unit||unit,label:(best.p.code?best.p.code+" — ":"")+best.p.name,source_line:line});
+  }
+  return parsed;
+ };
+ const applyDescriptionPositions=()=>{
+  const form=$("fr");if(!form)return;
+  const description=String(form.elements.namedItem("description")?.value||"");
+  const parsed=parseReportDescription(description);
+  const root=$("reportitems");if(!root)return;
+  root.querySelectorAll(".reportitem[data-auto-parsed=true]").forEach(row=>row.remove());
+  const existing=[...root.querySelectorAll(".reportitem")];
+  let targetIndex=0;
+  for(const item of parsed){
+   let row=existing[targetIndex];
+   if(row&&row.querySelector(".ri-position")?.value&&!row.dataset.autoParsed){targetIndex++;row=null}
+   if(!row){root.insertAdjacentHTML("beforeend",itemRow);row=root.lastElementChild}
+   row.dataset.autoParsed="true";
+   const select=row.querySelector(".ri-position"),quantity=row.querySelector(".ri-quantity"),unit=row.querySelector(".ri-unit"),search=row.querySelector(".ri-search");
+   if(select){select.value=item.position_id;select.dispatchEvent(new Event("change",{bubbles:true}))}
+   if(quantity)quantity.value=String(item.quantity);
+   if(unit)unit.value=item.unit;
+   if(search)search.value=item.label;
+   targetIndex++;
+  }
+  saveReportDraft();
+  if(parsed.length)showFeedback("EVO identifikoi "+parsed.length+" pozicion(e) nga përshkrimi dhe plotësoi sasinë/njësinë. Kontrolloji para dërgimit.",false);
+ };
  const itemRow='<div class="row reportitem" style="align-items:end;margin-bottom:10px"><div class="field"><label>Pozicioni *</label><input class="ri-search" type="search" placeholder="Kërko pozicionin..." oninput="filterReportPosition(this)" onfocus="filterReportPosition(this)" autocomplete="off"><select class="ri-position" required><option value="">Zgjidh pozicionin</option>'+reportPositionOptions("")+'</select></div><div class="field"><label>Sasia *</label><input class="ri-quantity" type="number" min="0.001" step="0.001" inputmode="decimal" placeholder="0" required></div><div class="field"><label>Njësia *</label><input class="ri-unit" maxlength="40" placeholder="p.sh. m, copë" required></div><button type="button" class="ri-remove" onclick="this.closest(\'.reportitem\').remove()">Hiq</button></div>';
  $("reportform").innerHTML='<div class="card"><h3>Raport i ri i punës</h3><p class="small muted">Mund të krijosh disa raporte edhe për të njëjtën ditë. Çdo raport ruhet veçmas dhe nuk kufizohet nga raportet e mëparshme. Plotëso projektin, datën dhe pozicionet e realizuara.</p><form id="fr" class="formgrid" novalidate><div class="field full"><label>Projekti *</label><select name="project_id" required><option value="">Zgjidh projektin</option>'+projectOpts+'</select><small class="muted">Zgjedh projektin ku është kryer puna.</small></div><div class="field"><label>Data e punës *</label><input type="date" name="report_date" value="'+today+'" required></div><div class="field full"><label>Përshkrimi i përgjithshëm</label><textarea name="description" maxlength="5000" placeholder="Shënime për realizimin e ditës..."></textarea></div><div class="field full"><label>Pozicionet e realizuara</label><div id="reportitems">'+itemRow+'</div><button type="button" id="addReportItem">+ Shto pozicion tjetër</button></div><div id="reportFeedback" class="field full" role="status" aria-live="polite"></div><div class="field full"><button class="primary" type="submit" id="submitWorkReport">Mbyll raportin ditor dhe dërgo për miratim</button></div></form></div>';
  const reportDraftKey="evo_work_report_draft_v1:"+session.user.id;
@@ -2930,7 +2982,7 @@ async function formReport(){
  try{const saved=JSON.parse(localStorage.getItem(reportDraftKey)||"null");if(saved&&typeof saved==="object"){const form=$("fr");if(saved.project_id)form.elements.namedItem("project_id").value=saved.project_id;if(saved.report_date)form.elements.namedItem("report_date").value=saved.report_date;if(typeof saved.description==="string")form.elements.namedItem("description").value=saved.description;if(Array.isArray(saved.items)&&saved.items.length){const root=$("reportitems");root.innerHTML="";for(const item of saved.items){root.insertAdjacentHTML("beforeend",itemRow);const row=root.lastElementChild;row.querySelector(".ri-position").value=item.position_id||"";row.querySelector(".ri-quantity").value=item.quantity||"";row.querySelector(".ri-unit").value=item.unit||""}}showFeedback("U rikthye drafti i fundit i raportit nga kjo pajisje. Mund të vazhdosh plotësimin.",false)}}catch(error){console.warn("[EVO report draft restore]",error)}
  applyReportProjectPositionScope();
  $("fr").elements.namedItem("project_id").addEventListener("change",()=>{applyReportProjectPositionScope();saveReportDraft()});
- $("fr").addEventListener("input",saveReportDraft);
+ $("fr").addEventListener("input",saveReportDraft);\n $("fr").elements.namedItem("description").addEventListener("input",applyDescriptionPositions);
  $("fr").addEventListener("change",saveReportDraft);
  $("reportitems").addEventListener("click",e=>{if(e.target.closest(".ri-remove"))queueMicrotask(saveReportDraft)});
  $("addReportItem").onclick=()=>{$("reportitems").insertAdjacentHTML("beforeend",itemRow);applyReportProjectPositionScope();saveReportDraft()};
