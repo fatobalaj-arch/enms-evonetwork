@@ -1965,3 +1965,41 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
 
 
 </body></html>
+
+
+/* EVO Executive Command — cross-panel mobile correction (UI only; preserves data and workflows). */
+@media(max-width:850px){
+ #app .content{min-width:0;padding:14px 12px calc(100px + env(safe-area-inset-bottom))!important;}
+ #app .content>*{min-width:0;max-width:100%;}
+ #app .card,#app .evo-installation-panel,#app .evo-batch-panel,#app .evo-intervention-section,#app .evo-exec-panel{box-sizing:border-box;min-width:0;max-width:100%;}
+ #app .evo-installation-panel,#app .evo-batch-panel{padding:13px!important;}
+ #app .evo-install-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin-bottom:12px!important;}
+ #app .evo-install-kpi{min-height:64px!important;padding:9px!important;gap:8px!important;border-radius:12px!important;}
+ #app .evo-install-kpi b{font-size:21px!important;line-height:1.05!important;}
+ #app .evo-install-kpi small{font-size:10px!important;line-height:1.25!important;overflow-wrap:anywhere;}
+ #app .evo-install-filters{grid-template-columns:minmax(0,1fr)!important;gap:9px!important;margin:10px 0 12px!important;}
+ #app .evo-install-filters>*{min-width:0;width:100%;}
+ #app .evo-section-heading{align-items:flex-start!important;gap:9px!important;margin-bottom:12px!important;}
+ #app .evo-install-group>summary{font-size:14px!important;line-height:1.3!important;padding:10px 11px!important;}
+ #app .evo-install-list-row{grid-template-columns:minmax(0,1fr)!important;gap:8px!important;padding:12px!important;}
+ #app .evo-install-list-row>*{min-width:0;max-width:100%;}
+ #app .evo-install-data-cell{padding:0!important;border:0!important;}
+ #app #evoMobileNav{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:3px!important;padding:5px 6px calc(5px + env(safe-area-inset-bottom))!important;}
+ #app #evoMobileNav button{box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;flex-direction:column!important;gap:3px!important;width:100%!important;min-width:0!important;height:58px!important;min-height:58px!important;max-height:58px!important;padding:4px 1px!important;border-radius:10px!important;white-space:normal!important;overflow:hidden!important;font-size:9px!important;line-height:1.12!important;}
+ #app #evoMobileNav button span:first-child{display:block!important;font-size:19px!important;line-height:1!important;}
+ #app #evoMobileNav button span:last-child{display:block!important;max-width:100%!important;overflow-wrap:anywhere!important;text-align:center!important;font-size:9px!important;}
+ #app .evo-status-grid,#app .evo-approved-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;}
+ #app .evo-dashboard-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+ #app .evo-dashboard-actions button{min-width:0;overflow-wrap:anywhere;}
+ #app .evo-intervention-card-list{grid-template-columns:minmax(0,1fr)!important;}
+ #app .evo-exec-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
+ #app .tablewrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+ #app input,#app select,#app textarea{max-width:100%;min-width:0;box-sizing:border-box;}
+}
+@media(max-width:390px){
+ #app .content{padding-left:10px!important;padding-right:10px!important;}
+ #app .evo-install-summary-grid{gap:7px!important;}
+ #app .evo-install-kpi{padding:8px!important;}
+ #app .evo-install-kpi b{font-size:19px!important;}
+ #app #evoMobileNav button span:last-child{font-size:8px!important;}
+}
