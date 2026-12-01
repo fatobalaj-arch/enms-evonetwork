@@ -1880,38 +1880,42 @@ function dashboardProjectsHtml(){
 
 function directorPremiumSummaryHtml(){
  const tasks=Array.isArray(cache.priorityTasks)?cache.priorityTasks:[];
- const pending=tasks.filter(t=>t.is_active&&!t.claimed_by).length;
- const progress=tasks.filter(t=>t.is_active&&t.claimed_by).length;
- const done=tasks.filter(t=>!t.is_active).length;
- const total=tasks.length;
+ const projects=Array.isArray(cache.projects)?cache.projects:[];
+ const reports=Array.isArray(cache.reports)?cache.reports:[];
+ const installations=Array.isArray(cache.installations)?cache.installations:[];
+ const pendingTasks=tasks.filter(t=>t.is_active&&!t.claimed_by);
+ const progressTasks=tasks.filter(t=>t.is_active&&t.claimed_by);
+ const doneTasks=tasks.filter(t=>!t.is_active);
+ const activeProjects=projects.filter(p=>p.status==="active");
+ const pendingReports=reports.filter(r=>r.status==="pending");
+ const openInstallations=installations.filter(x=>!["completed","done","E kryer"].includes(String(x.status||"").toLowerCase()));
  const date=new Date().toLocaleDateString("sq-AL",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});
- const rows=tasks.slice().sort((a,b)=>(a.is_active===b.is_active?0:a.is_active?-1:1)).map((t,i)=>{
+ const total=tasks.length;
+ const progressPct=total?Math.round(doneTasks.length/total*100):0;
+ const rows=tasks.slice().sort((a,b)=>(a.is_active===b.is_active?0:a.is_active?-1:1)).slice(0,6).map((t,i)=>{
   const closed=!t.is_active,claimed=!!t.claimed_by,person=claimed?cache.priorityWorkers.find(x=>x.id===t.claimed_by):null;
-  const label=closed?"Të përfunduara":claimed?"Në proces":"Në pritje";
+  const label=closed?"Përfunduar":claimed?"Në proces":"Në pritje";
   const tone=closed?"done":claimed?"progress":"pending";
-  const d=t.due_date?String(t.due_date).slice(0,10):"—";
-  return '<button type="button" class="evo-intervention-row '+tone+'" onclick="go(\'priorities\')" aria-label="Hap intervenimin '+esc(t.title||"")+'"><span class="evo-intervention-accent"></span><span class="evo-intervention-main"><b>'+(i+1)+'. '+esc(t.title||"Intervenim")+'</b><span class="evo-intervention-meta"><span>⌖ '+esc(t.location||"Lokacioni nuk është caktuar")+'</span><span>▦ '+esc(d)+'</span><span>♙ '+esc(person?.full_name||"Pa përgjegjës")+'</span></span></div><span class="evo-intervention-status">'+label+'</span><span class="evo-intervention-arrow">›</span></button>';
+  const d=t.due_date?String(t.due_date).slice(0,10):"Pa afat";
+  return '<button type="button" class="evo-exec-task '+tone+'" onclick="go(\'priorities\')" aria-label="Hap intervenimin '+esc(t.title||"")+'"><span class="evo-exec-task-accent"></span><span class="evo-exec-task-body"><b>'+esc(t.title||"Intervenim")+'</b><span class="evo-exec-task-meta"><span>⌖ '+esc(t.location||"Lokacion i pacaktuar")+'</span><span>◷ '+esc(d)+'</span><span>♙ '+esc(person?.full_name||"Pa përgjegjës")+'</span></span><span class="evo-exec-task-state">'+label+' <i>›</i></span></button>';
  }).join("");
- return '<section class="evo-director-dashboard">'+
-  '<div class="evo-dashboard-greeting"><div class="evo-greeting-person"><span class="evo-user-outline">♙</span><div><h1>Përmbledhja e EVO Network</h1><p>Paneli i menaxhimit dhe gjendja e punëve</p></div></div><span class="evo-date-chip">▦ &nbsp;'+date+'</span></div>'+
-  '<div class="evo-status-grid">'+
-   '<div class="evo-status-card pending"><span class="evo-status-icon">⚒</span><span><small>Në pritje</small><b>'+pending+'</b></span></div>'+
-   '<div class="evo-status-card progress"><span class="evo-status-icon">⚙</span><span><small>Në proces</small><b>'+progress+'</b></span></div>'+
-   '<div class="evo-status-card done"><span class="evo-status-icon">✓</span><span><small>Të përfunduara</small><b>'+done+'</b></span></div>'+
-   '<div class="evo-status-card total"><span class="evo-status-icon">▱</span><span><small>Totali</small><b>'+total+'</b></span></div>'+
-  '</div>'+
-  '<div class="evo-dashboard-actions">'+
-   '<button class="evo-action-primary" type="button" onclick="go(\'priorities\')"><span>＋</span>Cakto intervenim</button>'+
-   '<button type="button" onclick="go(\'installations\')"><span>⚒</span>Instalimet</button>'+
-   '<button type="button" onclick="go(\'reports\')"><span>▤</span>Raportet</button>'+
-   '<button type="button" onclick="openEvoContractSettings()"><span>▱</span>Kontratat &amp; Çmimet</button>'+
-  '</div>'+
-  '<section class="evo-interventions-section"><div class="evo-interventions-heading"><h2>Intervenimet</h2><button type="button" onclick="go(\'priorities\')">Të gjitha statuset⌄</button></div>'+
-   (rows||'<div class="evo-empty-interventions">Nuk ka intervenime të regjistruara.</div>')+
+ return '<div class="evo-executive-command">'+
+  '<section class="evo-exec-hero"><div class="evo-exec-hero-copy"><span class="evo-exec-eyebrow">EvoNetwork 05 · OPERATIONS</span><h1>EVO Executive Command</h1><p>Qendra e kontrollit për ekipet, punët dhe realizimin ditor.</p></div><div class="evo-exec-live"><span class="evo-exec-live-dot"></span><span>Sistemi operativ</span><b>'+esc(date)+'</b></div></section>'+
+  '<section class="evo-exec-metrics" aria-label="Treguesit kryesorë">'+
+   '<article class="evo-exec-metric metric-red"><span class="evo-exec-metric-icon">⚒</span><span class="evo-exec-metric-label">Intervenime të hapura</span><b>'+pendingTasks.length+'</b><small>Pa përgjegjës të caktuar</small></article>'+
+   '<article class="evo-exec-metric metric-amber"><span class="evo-exec-metric-icon">◷</span><span class="evo-exec-metric-label">Në proces</span><b>'+progressTasks.length+'</b><small>Me përgjegjës të caktuar</small></article>'+
+   '<article class="evo-exec-metric metric-green"><span class="evo-exec-metric-icon">✓</span><span class="evo-exec-metric-label">Të përfunduara</span><b>'+doneTasks.length+'</b><small>Intervenime të mbyllura</small></article>'+
+   '<article class="evo-exec-metric metric-neutral"><span class="evo-exec-metric-icon">▣</span><span class="evo-exec-metric-label">Projekte aktive</span><b>'+activeProjects.length+'</b><small>'+openInstallations.length+' instalime jo të mbyllura</small></article>'+
   '</section>'+
- '</section>';
+  '<section class="evo-exec-main-grid">'+
+   '<div class="evo-exec-panel evo-exec-work-panel"><div class="evo-exec-panel-head"><div><span class="evo-exec-eyebrow">LIVE WORKLOAD</span><h2>Urdhërat dhe intervenimet</h2><p>Detyrat prioritare sipas statusit aktual</p></div><button type="button" onclick="go(\'priorities\')">Hap të gjitha <span>→</span></button></div>'+
+    '<div class="evo-exec-task-list">'+(rows||'<div class="evo-exec-empty">Nuk ka intervenime të regjistruara.</div>')+'</div><div class="evo-exec-panel-foot"><span><i class="evo-exec-key pending"></i>Në pritje <b>'+pendingTasks.length+'</b></span><span><i class="evo-exec-key progress"></i>Në proces <b>'+progressTasks.length+'</b></span><span><i class="evo-exec-key done"></i>Përfunduar <b>'+doneTasks.length+'</b></span></div></div>'+
+   '<aside class="evo-exec-side-stack"><section class="evo-exec-panel evo-exec-progress-panel"><div class="evo-exec-panel-head compact"><div><span class="evo-exec-eyebrow">DAILY PERFORMANCE</span><h2>Realizimi ditor</h2></div><b class="evo-exec-percent">'+progressPct+'%</b></div><div class="evo-exec-progress-track"><span style="width:'+progressPct+'%"></span></div><p>'+doneTasks.length+' nga '+total+' intervenime të mbyllura</p></section>'+
+   '<section class="evo-exec-panel evo-exec-overview"><div class="evo-exec-panel-head compact"><div><span class="evo-exec-eyebrow">OPERATIONS</span><h2>Përmbledhje</h2></div></div><button type="button" class="evo-exec-overview-row" onclick="go(\'projects\')"><span class="evo-exec-overview-icon">▣</span><span><b>Projektet aktive</b><small>Menaxhimi i projekteve</small></span><strong>'+activeProjects.length+' <i>›</i></strong></button><button type="button" class="evo-exec-overview-row" onclick="go(\'reports\')"><span class="evo-exec-overview-icon">▤</span><span><b>Raporte në pritje</b><small>Kontroll dhe aprovim</small></span><strong>'+pendingReports.length+' <i>›</i></strong></button><button type="button" class="evo-exec-overview-row" onclick="go(\'installations\')"><span class="evo-exec-overview-icon">⌁</span><span><b>Instalimet</b><small>Hap listën e instalimeve</small></span><strong>'+openInstallations.length+' <i>›</i></strong></button></section></aside>'+
+  '</section>'+
+  '<section class="evo-exec-panel evo-exec-quick-panel"><div class="evo-exec-panel-head compact"><div><span class="evo-exec-eyebrow">QUICK CONTROL</span><h2>Veprime të shpejta</h2></div></div><div class="evo-exec-quick-grid"><button type="button" class="evo-exec-quick primary" onclick="go(\'priorities\')"><span>＋</span><b>Cakto intervenim</b><small>Krijo detyrë prioritare</small></button><button type="button" class="evo-exec-quick" onclick="go(\'installations\')"><span>⌁</span><b>Instalimet</b><small>Urdhërat e instalimit</small></button><button type="button" class="evo-exec-quick" onclick="go(\'reports\')"><span>▤</span><b>Raportet</b><small>Shqyrto raportet ditore</small></button><button type="button" class="evo-exec-quick" onclick="go(\'workers\')"><span>♙</span><b>Punëtorët</b><small>Menaxho ekipin</small></button><button type="button" class="evo-exec-quick" onclick="go(\'finances\')"><span>€</span><b>Financat</b><small>Raportet financiare</small></button><button type="button" class="evo-exec-quick" onclick="openEvoContractSettings()"><span>⚙</span><b>Kontratat</b><small>Çmimet dhe kontratat</small></button></div></section>'+
+ '</div>';
 }
-
 function workerWelcomeHtml(){
  const fullName=String(profile?.full_name||"").trim();
  const firstName=fullName.split(/\s+/)[0]||"Punëtor";
