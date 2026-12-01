@@ -79,8 +79,8 @@ test("mobile global header stays compact and preserves hidden notification state
   assert.ok(css.includes("#evo-flag-watermark,#evo-eagle-watermark"));
   assert.ok(!css.includes("Worker header rebuilt from the approved reference"));
   assert.ok(html.includes("/assets/evo.css?v=8"));
-  assert.ok(html.includes("/assets/app.js?v=83"));
-  assert.ok(sw.includes("evo-shell-v31"));
+  assert.ok(html.includes("/assets/app.js?v=84"));
+  assert.ok(sw.includes("evo-shell-v32"));
   assert.match(app, /\.filter\(i=>i\.position_id\|\|i\.quantityRaw\|\|i\.unit\)/);
   assert.match(app, /if\(unit\)\{input\.value=unit;input\.readOnly=true;/);
   assert.match(app, /Njësia plotësohet automatikisht/);
@@ -167,7 +167,7 @@ test("description parser does not guess cable installation method from FLET 12f 
   {id:"aerial",code:"LOT4-32",name:"Kabllo ajrore",unit:"metër",is_active:true},
   {id:"patch",code:"LOT4-34.1",name:"Patch Panel 12f",unit:"copë",is_active:true}
  ];
- const result=Array.from(createReportParser(positions)("Jan shtrir 1800m FLET 12f"),x=>x);
+ const result=Array.from(createReportParser(positions)("Kabllo 1800m FLET 12f"),x=>x);
  assert.equal(result.length,1);
  assert.equal(result[0].ambiguous,true);
  assert.equal(result[0].quantity,1800);
@@ -195,4 +195,24 @@ test("Supabase login POST is not retried after a network failure",async()=>{
  const request=supabaseFetch(1000,async()=>{calls++;throw new TypeError("fetch failed")});
  await assert.rejects(request("https://supabase.example/auth/v1/token",{method:"POST"}),/fetch failed/);
  assert.equal(calls,1);
+});
+
+
+test("plain shtrirje FLET 12f maps to aerial cable position 32, not Patch Panel",()=>{
+ const positions=[
+  {id:"duct",code:"LOT4-29.1",name:"Kabllo optike në gyp",unit:"metër",is_active:true},
+  {id:"inside",code:"LOT4-31.1",name:"Kabllo brenda",unit:"metër",is_active:true},
+  {id:"aerial",code:"LOT4-32",name:"Shtrirja ajrore 1-72 fije",unit:"metër",is_active:true},
+  {id:"patch",code:"LOT4-34.1",name:"Patch Panel 12f",unit:"copë",is_active:true}
+ ];
+ const result=Array.from(createReportParser(positions)("Jan shtrir 1800m FLET 12f"),x=>({
+  code:positions.find(p=>p.id===x.position_id)?.code||null,quantity:x.quantity,unit:x.unit,ambiguous:Boolean(x.ambiguous)
+ }));
+ assert.deepEqual(result,[{code:"LOT4-32",quantity:1800,unit:"metër",ambiguous:false}]);
+});
+
+test("invalid refresh token clears only the local stale session",()=>{
+ assert.match(app,/refresh_token_not_found|invalid_refresh_token/);
+ assert.match(app,/signOut\(\{scope:"local"\}\)/);
+ assert.match(app,/Sesioni u prish gjatë rifreskimit/);
 });

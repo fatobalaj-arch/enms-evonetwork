@@ -3003,6 +3003,7 @@ async function formReport(){
     else if(/\b(fryrje|fryr|presion|blow)\b/.test(normalized))p=byCode(tier?"30."+tier:null);
     else if(/\b(futje|fut|terheqje|terheq|gyp|kanalizim|duct)\b/.test(normalized))p=byCode(tier?"29."+tier:null);
     else if(/\b(brenda|galeri|tavan|horizontal|vertikal|pa gyp|pa kanaleta)\b/.test(normalized))p=byCode(tier?"31."+tier:null);
+    else if(/\b(shtrir|shtrirje)\b/.test(normalized))p=byCode("32");
     else uncertain=true;
    }
    if(p){const r=item(p,q,line);if(r)parsed.push(r);continue}
@@ -3339,9 +3340,23 @@ async function start(s){
   // profile checks or two dashboard refreshes for the same access token.
   start(s);
  });
- db.auth.getSession().then(({data,error})=>{
+ db.auth.getSession().then(async ({data,error})=>{
+  if(error){
+   console.error("[EVO auth bootstrap]",error);
+   const refreshError=String(error?.code||"")+" "+String(error?.message||"");
+   if(/refresh_token_not_found|invalid_refresh_token|invalid refresh token/i.test(refreshError)){
+    try{await db.auth.signOut({scope:"local"})}catch(cleanupError){console.warn("[EVO stale session cleanup]",cleanupError)}
+    authBootstrapped=true;
+    start(null);
+    authMessage("Sesioni u prish gjatë rifreskimit. Hyr përsëri; raportet dhe të dhënat nuk janë fshirë.",true);
+    return;
+   }
+   authBootstrapped=true;
+   start(null);
+   authMessage("Sesioni i ruajtur nuk u verifikua. Hyr përsëri; të dhënat e punës nuk preken.",true);
+   return;
+  }
   authBootstrapped=true;
-  if(error){console.error("[EVO auth bootstrap]",error);start(null);authMessage("Sesioni i ruajtur nuk u verifikua. Hyr përsëri; të dhënat e punës nuk preken.",true);return;}
   start(queuedAuthEvent?queuedAuthSession:(data?.session||null));
  }).catch(error=>{
   authBootstrapped=true;console.error("[EVO auth bootstrap]",error);start(null);
