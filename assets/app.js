@@ -2770,7 +2770,8 @@ function filterReportPosition(input){
  if(!select._allOptions)select._allOptions=[...select.options].map(o=>({value:o.value,label:o.textContent,unit:o.dataset.unit||"",search:o.dataset.search||""}));
  const q=normalizeReportText(input.value);
  results.replaceChildren();
- const matches=select._allOptions.filter((o,i)=>i>0&&(!q||normalizeReportText(o.label+" "+(o.search||"")).includes(q)));
+ const candidateIds=(input.closest(".reportitem")?.dataset.candidateIds||"").split(",").filter(Boolean);
+ const matches=select._allOptions.filter((o,i)=>i>0&&(!candidateIds.length||candidateIds.includes(o.value))&&(!q||normalizeReportText(o.label+" "+(o.search||"")).includes(q)));
  if(!matches.length){const empty=document.createElement("div");empty.textContent=q?"Nuk u gjet pozicion me këtë kërkim.":"Shkruaj për të kërkuar pozicionin.";empty.style.cssText="padding:12px;color:#c7c8ce;font-size:14px";results.appendChild(empty);}
  else matches.slice(0,60).forEach(item=>{
   const button=document.createElement("button");button.type="button";button.textContent=item.label;
@@ -2778,6 +2779,7 @@ function filterReportPosition(input){
   button.addEventListener("click",()=>{
    select.value=item.value;
    input.value=item.label;
+   input.closest(".reportitem")?.removeAttribute("data-candidate-ids");
    results.style.display="none";
    select.dispatchEvent(new Event("change",{bubbles:true}));
   });
@@ -2951,8 +2953,9 @@ async function formReport(){
   const item=(p,q,line)=>p?{position_id:p.id,quantity:q,unit:p.unit||"m",label:workerPositionLabel(p),source_line:line}:null;
   for(const line of lines){
    const m=line.match(/(\d+(?:[.,]\d+)?)\s*(m(?:2|3)?|m²|m³|metra?|meter|meters|ml|km|m2|m3|cop[eë]|cope|pcs?|fije|fij[eë])\b/i);
-   if(!m)continue;
-   const q=Number(m[1].replace(",","."));if(!Number.isFinite(q)||q<=0)continue;
+   const productCount=m?null:line.match(/(\d+(?:[.,]\d+)?)\s*(fdb|odf|patch\s*panel|rack|splitter|kanaleta|kanalete|kanalet)\b/i);
+   if(!m&&!productCount)continue;
+   const q=Number((m||productCount)[1].replace(",","."));if(!Number.isFinite(q)||q<=0)continue;
    const normalized=normalizeReportText(line),dimension=line.match(/(\d+(?:[.,]\d+)?)\s*x\s*(\d+(?:[.,]\d+)?)/i);
    let p=null,uncertain=false;
    if(/kanalet|kanaleta|kanalete|kanal plastik/.test(normalized)&&dimension){
@@ -2974,7 +2977,7 @@ async function formReport(){
     else uncertain=true;
    }
    if(p){const r=item(p,q,line);if(r)parsed.push(r);continue}
-   if(uncertain){parsed.push({ambiguous:true,quantity:q,unit:"m",label:"Sasia u kuptua; mënyra e shtrirjes së kabllit duhet zgjedhur"});continue}
+   if(uncertain){const n=countFibers(normalized),tier=fiberTier(n),candidates=[byCode(tier?"29."+tier:null),byCode(tier?"31."+tier:null),byCode("32")].filter(Boolean);parsed.push({ambiguous:true,quantity:q,unit:"m",candidateIds:candidates.map(x=>x.id),label:"Zgjidh mënyrën e shtrirjes"});continue}
    const action=/\b(mont|shtr|fut|terheq|fry|spaj|instal|vendos|mat|hap|mih|ripar|ngrit|heq|pastr)\w*/.test(normalized);
    const tokens=normalized.split(" ").filter(w=>w.length>=4&&!["montu","montim","shtrir","shtrirje","realiz","punet","pune","jane","kemi","metra","meter","kabllo","kabllos","kabllon"].includes(w));
    const ranked=pos.map(x=>{const text=normalizeReportText([x.name,x.description].filter(Boolean).join(" "));return{x,n:tokens.filter(w=>text.includes(w)).length}}).sort((a,b)=>b.n-a.n);
@@ -2999,7 +3002,8 @@ async function formReport(){
    if(select){select.value=item.position_id||"";select.dispatchEvent(new Event("change",{bubbles:true}))}
    if(quantity)quantity.value=String(item.quantity);
    if(unit){unit.value=item.unit||"";if(!item.position_id)unit.readOnly=false}
-   if(search)search.value=item.label||"";
+   if(search){search.value=item.ambiguous?"":(item.label||"");if(item.ambiguous)search.placeholder="Zgjidh: ajror / në gyp / brenda";else search.placeholder="Kërko pozicionin..."}
+   if(item.ambiguous&&item.candidateIds?.length)row.dataset.candidateIds=item.candidateIds.join(",");
    targetIndex++;
   }
   saveReportDraft();
