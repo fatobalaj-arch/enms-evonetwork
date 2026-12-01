@@ -2768,10 +2768,11 @@ function filterReportPosition(input){
  let results=field.querySelector(".ri-search-results");
  if(!results){results=document.createElement("div");results.className="ri-search-results";results.style.cssText="display:none;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px;background:#10131d;position:relative;z-index:4";input.insertAdjacentElement("afterend",results);}
  if(!select._allOptions)select._allOptions=[...select.options].map(o=>({value:o.value,label:o.textContent,unit:o.dataset.unit||"",search:o.dataset.search||""}));
- const q=normalizeReportText(input.value);
+ const normalizeSearch=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq").replace(/[^a-z0-9]+/g," ").trim();
+ const q=normalizeSearch(input.value);
  results.replaceChildren();
  const candidateIds=(input.closest(".reportitem")?.dataset.candidateIds||"").split(",").filter(Boolean);
- const matches=select._allOptions.filter((o,i)=>i>0&&(!candidateIds.length||candidateIds.includes(o.value))&&(!q||normalizeReportText(o.label+" "+(o.search||"")).includes(q)));
+ const matches=select._allOptions.filter((o,i)=>i>0&&(!candidateIds.length||candidateIds.includes(o.value))&&(!q||normalizeSearch(o.label+" "+(o.search||"")).includes(q)));
  if(!matches.length){const empty=document.createElement("div");empty.textContent=q?"Nuk u gjet pozicion me këtë kërkim.":"Shkruaj për të kërkuar pozicionin.";empty.style.cssText="padding:12px;color:#c7c8ce;font-size:14px";results.appendChild(empty);}
  else matches.slice(0,60).forEach(item=>{
   const button=document.createElement("button");button.type="button";button.textContent=item.label;
