@@ -64,9 +64,19 @@ test("mobile global header stays compact and preserves hidden notification state
   assert.ok(css.includes("#evo-flag-watermark,#evo-eagle-watermark"));
   assert.ok(!css.includes("Worker header rebuilt from the approved reference"));
   assert.ok(html.includes("/assets/evo.css?v=8"));
-  assert.ok(html.includes("/assets/app.js?v=77"));
-  assert.ok(sw.includes("evo-shell-v25"));
+  assert.ok(html.includes("/assets/app.js?v=78"));
+  assert.ok(sw.includes("evo-shell-v26"));
   assert.match(app, /\.filter\(i=>i\.position_id\|\|i\.quantityRaw\|\|i\.unit\)/);
   assert.match(app, /if\(unit\)\{input\.value=unit;input\.readOnly=true;/);
   assert.match(app, /Njësia plotësohet automatikisht/);
+});
+
+test("worker catalog uses clear contract meanings and safe product matching",()=>{
+ assert.match(app,/Montimi i kanaletave plastike — 4 × 4 cm/);
+ assert.match(app,/Futja e kabllit optik me tërheqje në gypa — 1–12 fije/);
+ assert.match(app,/Montimi i Patch Panel — 12 fije/);
+ assert.match(app,/const workerPositionSearch=p=>/);
+ assert.match(app,/const productCount=m\?null:line\.match/);
+ assert.match(app,/candidateIds=candidates\.map\(x=>x\.id\)/);
+ assert.match(app,/nuk e zgjodhi pozicionin e kabllit/);
 });
