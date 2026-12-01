@@ -64,8 +64,8 @@ test("mobile global header stays compact and preserves hidden notification state
   assert.ok(css.includes("#evo-flag-watermark,#evo-eagle-watermark"));
   assert.ok(!css.includes("Worker header rebuilt from the approved reference"));
   assert.ok(html.includes("/assets/evo.css?v=8"));
-  assert.ok(html.includes("/assets/app.js?v=80"));
-  assert.ok(sw.includes("evo-shell-v28"));
+  assert.ok(html.includes("/assets/app.js?v=81"));
+  assert.ok(sw.includes("evo-shell-v29"));
   assert.match(app, /\.filter\(i=>i\.position_id\|\|i\.quantityRaw\|\|i\.unit\)/);
   assert.match(app, /if\(unit\)\{input\.value=unit;input\.readOnly=true;/);
   assert.match(app, /Njësia plotësohet automatikisht/);
@@ -88,4 +88,17 @@ test("isolated Preview login explains that real-account auth is disabled",()=>{
  assert.match(loginApi,/PREVIEW_DISABLED_NO_DATABASE/);
  assert.match(loginApi,/ambient testues i Preview/);
  assert.match(loginApi,/hyrja me llogarinë reale është çaktivizuar/i);
+});
+
+test("every active worker position has a short readable label",()=>{
+ const block=app.slice(app.indexOf("const workerPositionLabel=p=>"),app.indexOf("const workerPositionSearch=p=>"));
+ const match=block.match(/const names=\\{([\\s\\S]*?)\\n  \\};/);
+ assert.ok(match,"worker label map exists");
+ const labels=Object.fromEntries([...match[1].matchAll(/"([^"]+)":"([^"]+)"/g)].map(m=>[m[1],m[2]]));
+ const activeCodes=["1","10","11","12","13","14","15","16","17","18","19.1","19.2","19.3","2","20.1","20.2","21","22","23.1","23.2","23.4","24.1","24.2","25","26.1","26.2","27.1","27.2","27.3","28","29.1","29.2","29.3","3","30.2","30.3","31.2","31.3","32","33.1","33.2","34.1","34.2","35.1","35.2","36","37","38","39","4","40","41","42","44","45","46","48.1","48.2","5","6","7","8","9"];
+ for(const code of activeCodes){
+  assert.ok(labels[code], "missing worker label for "+code);
+  assert.ok(labels[code].length<=70, "worker label too long for "+code);
+  assert.doesNotMatch(labels[code],/LOT4-/);
+ }
 });
