@@ -50,6 +50,7 @@ const bootEvoApp=()=>{
  // Pinned Supabase SDK with an independent CDN fallback for mobile/office networks.
  // Both URLs serve the same official package version; no auth or app data is changed.
  const supabaseSources=[
+  "/vendor/supabase.js",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js",
   "https://unpkg.com/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"
  ];
@@ -3006,7 +3007,7 @@ async function reviewReport(id,statusValue){
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
  saveReportItemPrice, openProjectWork,editProjectPosition,deactivateProjectPosition,importLot4ToProject,exportProjectCollation,
- syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,editInstall,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,setInstallStatus,addInstallEntry,reopenInstall,releaseInstall,formPosition,formReport,filterPositions,filterReportPosition,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,togglePriorityTaskDetails,handlePriorityTaskAction,
+ syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,editInstall,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,addInstallEntry,reopenInstall,releaseInstall,formPosition,formReport,filterPositions,filterReportPosition,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,togglePriorityTaskDetails,handlePriorityTaskAction,
 togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,showRecentReport,reviewRecentReport,resetWorkReports,setFinanceMonth
 });
 async function syncWorkerPush(){
@@ -3214,7 +3215,7 @@ async function renderMaterialManagement(){
  $("materialMovementForm").onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const fd=new FormData(e.currentTarget),id=String(fd.get("material_id")),type=String(fd.get("movement_type")),m=materials.find(x=>x.id===id),project=String(fd.get("project_id")||""),worker=String(fd.get("worker_id")||"");const {error}=await db.from("evo_material_movements").insert({material_id:id,movement_type:type,quantity:Number(fd.get("quantity")),unit:m?.unit||"copë",unit_price:Number(m?.unit_price||0),project_id:project||null,worker_id:worker||null,note:String(fd.get("note")||"").trim(),created_by:session.user.id});if(error)throw error;await refresh();go("materials")}catch(err){alert("Lëvizja nuk u regjistrua: "+(err.message||"Gabim"))}finally{b.disabled=false}};
  // Bridge legacy inline HTML handlers to this app's private boot scope.
  // Without this, mobile taps call undefined global functions and appear inert.
- Object.assign(window,{addInstallEntry,addInstallRow,claimInstall,clearReportArchiveFilters,closeProject,deactivateProjectPosition,deleteProject,deleteWorker,editInstall,editProjectPosition,editWorker,exportProjectCollation,filterPositions,filterReportPosition,formPosition,formProject,formReport,go,importInstallationFile,importLot4ToProject,openGponExpansion,openProjectFromDashboard,openProjectWork,publishInstallations,refresh,releaseInstall,renderReportArchive,reopenInstall,reopenProject,resetWorkReports,resetWorkerPassword,reviewProjectTextReport,reviewRecentReport,reviewReport,saveReportItemPrice,setFinanceMonth,setInstallStatus,setReportArchiveRange,showDirectorNoticeForm,showInstallationForm,showPriorityTaskForm,showRecentReport,toggleDashboardDetail,togglePositionActive,toggleWorker,changeMyPassword,enablePushNotifications});
+ Object.assign(window,{addInstallEntry,addInstallRow,claimInstall,clearReportArchiveFilters,closeProject,deactivateProjectPosition,deleteProject,deleteWorker,editInstall,editProjectPosition,editWorker,exportProjectCollation,filterPositions,filterReportPosition,formPosition,formProject,formReport,go,importInstallationFile,importLot4ToProject,openGponExpansion,openProjectFromDashboard,openProjectWork,publishInstallations,refresh,releaseInstall,renderReportArchive,reopenInstall,reopenProject,resetWorkReports,resetWorkerPassword,reviewProjectTextReport,reviewRecentReport,reviewReport,saveReportItemPrice,setFinanceMonth,setReportArchiveRange,showDirectorNoticeForm,showInstallationForm,showPriorityTaskForm,showRecentReport,toggleDashboardDetail,togglePositionActive,toggleWorker,changeMyPassword,enablePushNotifications});
  Object.defineProperties(window,{page:{configurable:true,get:()=>page,set:value=>{page=value}},reportArchiveFrom:{configurable:true,get:()=>reportArchiveFrom,set:value=>{reportArchiveFrom=value}},reportArchiveTo:{configurable:true,get:()=>reportArchiveTo,set:value=>{reportArchiveTo=value}},reportArchiveWorker:{configurable:true,get:()=>reportArchiveWorker,set:value=>{reportArchiveWorker=value}},reportArchiveQuery:{configurable:true,get:()=>reportArchiveQuery,set:value=>{reportArchiveQuery=value}}});
 
 }
