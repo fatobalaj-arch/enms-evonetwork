@@ -94,6 +94,9 @@ jobs:
           test ! -e dist/supabase
           test ! -e dist/functions
 
+      - name: Install API runtime dependencies for local bundling
+        run: npm install --no-package-lock --ignore-scripts
+
       - name: Smoke-test Pages Functions locally
         run: |
           set -euo pipefail
