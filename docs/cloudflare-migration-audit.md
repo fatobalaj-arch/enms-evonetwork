@@ -25,8 +25,9 @@ Status: preparation only. This document is on `cloudflare-preview-audit`; it doe
 
 ## Migration blockers / required work
 
-1. Vercel's `module.exports = handler(req, res)` API convention is not directly a Cloudflare Pages Function. Each endpoint needs an adapter/port and route-by-route request/response verification.
-2. Reminder scheduling must be moved to a Cloudflare Cron Trigger (or another free scheduled runner) and preserve timezone/DST, authorization, idempotency, retry and delivery records.
+1. A first Pages compatibility bridge now exists at `functions/api/[[path]].js` on this branch. It adapts the legacy Vercel request/response shape and maps the known API handlers. This is a prototype, not yet runtime-verified; test all routes and confirm module bundling, request/response edge cases, and headers before relying on it.
+2. `_routes.json` limits Pages Function invocation to `/api/*` so static frontend requests can remain static and avoid unnecessary Function usage.
+3. Reminder scheduling must be moved to a Cloudflare Cron Trigger (or another free scheduled runner) and preserve timezone/DST, authorization, idempotency, retry and delivery records. The existing Vercel cron is not migrated by the bridge.
 3. `web-push` and its crypto/runtime requirements must be verified in the Cloudflare runtime; do not assume Node compatibility alone is sufficient.
 4. Preserve all Supabase calls, authorization checks, role checks, input validation, and error responses. Keep secrets only in Cloudflare environment secrets, never in source.
 5. Preserve cache/security headers, SPA routing, service-worker behavior, and legacy worker URL rewrites.
