@@ -19,6 +19,8 @@ function walk(dir) {
 
 walk(path.join(root, "api"));
 walk(path.join(root, "assets"));
+walk(path.join(root, "functions"));
+walk(path.join(root, "workers"));
 files.add(path.join(root, "public-sw.js"));
 
 let failed = false;
@@ -36,7 +38,10 @@ for (const file of [...files].sort()) {
     continue;
   }
   const relative = path.relative(root, file);
-  const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
+  const isModule = relative.startsWith("functions" + path.sep) || relative.startsWith("workers" + path.sep);
+  const result = isModule
+    ? spawnSync(process.execPath, ["--check", "--input-type=module"], { input: fs.readFileSync(file, "utf8"), encoding: "utf8" })
+    : spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
   if (result.status !== 0) fail(relative + ": " + (result.stderr || result.stdout).trim());
   else pass("JS " + relative);
 }
