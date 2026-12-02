@@ -5,6 +5,7 @@ const root = process.cwd();
 const output = resolve(root, "dist");
 const files = [
   "index.html",
+  "_routes.json",
   "manifest.json",
   "public-sw.js",
   "evo-icon.svg",
