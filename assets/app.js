@@ -47,11 +47,12 @@ const bootEvoApp=()=>{
  let supabaseSource=0, libraryTimer=null, libraryAttempt=0, appStarted=false;
  const clearLibraryTimer=()=>{if(libraryTimer){clearTimeout(libraryTimer);libraryTimer=null;}};
  const loadTimeoutMs=6500;
- // Pinned Supabase SDK with an independent CDN fallback for mobile/office networks.
- // Both URLs serve the same official package version; no auth or app data is changed.
+ // Prefer the stable SDK version already supported by this project, with independent CDN fallbacks.
+ // The final ESM fallback exposes the same createClient API if a UMD endpoint is blocked.
  const supabaseSources=[
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js",
-  "https://unpkg.com/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"
+  {url:"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.js",kind:"umd"},
+  {url:"https://unpkg.com/@supabase/supabase-js@2.57.0/dist/umd/supabase.js",kind:"umd"},
+  {url:"https://esm.sh/@supabase/supabase-js@2.57.0?bundle",kind:"esm"}
  ];
  const showLibraryError=(error)=>{
   const auth=document.getElementById("auth"),app=document.getElementById("app"),box=document.getElementById("authmsg");
@@ -64,27 +65,43 @@ const bootEvoApp=()=>{
   if(supabaseSource>=supabaseSources.length){showLibraryError();return;}
   clearLibraryTimer();
   const attempt=++libraryAttempt;
+  const source=supabaseSources[supabaseSource++];
+  if(source.kind==="esm"){
+   libraryTimer=setTimeout(()=>{if(attempt!==libraryAttempt)return;clearLibraryTimer();console.warn("[EVO SDK timeout]",source.url);loadSupabaseLibrary();},loadTimeoutMs);
+   import(source.url).then(mod=>{
+    if(attempt!==libraryAttempt||appStarted)return;
+    clearLibraryTimer();
+    if(typeof mod.createClient!=="function"){console.warn("[EVO SDK missing createClient]",source.url);loadSupabaseLibrary();return;}
+    window.supabase={createClient:mod.createClient};
+    appStarted=true;
+    try{startEnms();}catch(error){showLibraryError(error);}
+   }).catch(error=>{
+    if(attempt!==libraryAttempt)return;
+    clearLibraryTimer();console.warn("[EVO SDK ESM failed]",source.url,error);loadSupabaseLibrary();
+   });
+   return;
+  }
   const loader=document.createElement("script");
   loader.async=true;
-  loader.src=supabaseSources[supabaseSource++];
+  loader.src=source.url;
   loader.onload=()=>{
    if(attempt!==libraryAttempt||appStarted)return;
    clearLibraryTimer();
-   if(!window.supabase){loader.remove();loadSupabaseLibrary();return;}
+   if(!window.supabase){loader.remove();console.warn("[EVO SDK missing global]",source.url);loadSupabaseLibrary();return;}
    appStarted=true;
    try{startEnms();}catch(error){showLibraryError(error);}
   };
   loader.onerror=()=>{
    if(attempt!==libraryAttempt)return;
    clearLibraryTimer();
-   loader.remove();
+   loader.remove();console.warn("[EVO SDK CDN failed]",source.url);
    loadSupabaseLibrary();
   };
   libraryTimer=setTimeout(()=>{
    if(attempt!==libraryAttempt)return;
    clearLibraryTimer();
    loader.onload=null;loader.onerror=null;
-   loader.remove();
+   loader.remove();console.warn("[EVO SDK timeout]",source.url);
    loadSupabaseLibrary();
   },loadTimeoutMs);
   document.head.appendChild(loader);
