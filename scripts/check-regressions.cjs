@@ -259,6 +259,16 @@ assert.match(app, /async function closeProject\(id\)[\s\S]*?window\.__evoCloseAf
 assert.match(closeoutWorker, /db\.auth\.getUser\(bearer\)[\s\S]*?profile\?\.role==="admin"/,
   "on-demand closeout refresh must require an authenticated active administrator");
 console.log("PASS project closure workflow regression guards (refresh snapshot, export first, admin-only on-demand refresh).");
+assert.match(app, /displayPositions=\[\{__section:"MATERIALI"\}[\s\S]*?__section:"PUNËT NDËRTIMORE DHE PROFESIONALE"/,
+  "project positions must remain separated into material and contract-work sections while the project is open");
+assert.match(app, /projectMaterialForm[\s\S]*?source_catalog_id:item\.id,contract_item_id:null,code:item\.code,name:item\.name,category:"Materiali"/,
+  "project material entries must use the official material catalog and must not be added as contract work");
+assert.match(app, /TOTALI MATERIALI[\s\S]*?TOTALI PUNËT[\s\S]*?TOTALI I PROJEKTIT/,
+  "official closeout Excel must show separate material, work, and project totals");
+assert.match(app, /TOTALI I PROJEKTIT",materialContractTotal\+workContractTotal,"",total/,
+  "official closeout total must place realized value in the realized-total column");
+console.log("PASS project open-view separation and official Excel totals regression guards.");
+
 
 
 
