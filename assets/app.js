@@ -1077,7 +1077,7 @@ async function renderProjectKolaudim(root,eur){
   try{
    const contractId=project?.contract_id||null;
    if(!contractId)throw new Error("Projekti nuk ka kontratë të lidhur. Kolaudimi nuk mund të vazhdojë me kontratë globale.");
-   const [wr,wi,wbe,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,cs,hi,priorityTasks,lot4,contractMappings]=await Promise.all([
+   const [wr,wi,wbe,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,hi,priorityTasks,lot4,contractMappings]=await Promise.all([
     db.from("work_reports").select("*").in("project_id",projectIds).eq("status","approved"),
     db.from("evo_admin_work_report_items").select("*"),
     db.from("evo_billing_entries").select("source_record_id,source_line_key,contract_item_id,item_code,description_snapshot,unit_snapshot,quantity,unit_price_snapshot").eq("project_id",projectId).eq("source_module","work_report").eq("billing_status","posted"),
@@ -1090,13 +1090,12 @@ async function renderProjectKolaudim(root,eur){
     db.from("project_work_entries").select("*").in("project_id",projectIds),
     db.from("project_positions").select("id,name,unit,code,category,source_catalog_id,qualification_position_id,contract_item_id").in("project_id",projectIds),
     db.from("evo_project_closeout_mappings").select("*").eq("project_id",projectId),
-    db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle(),
     db.from("evo_historical_work_imports").select("id").eq("project_id",projectId).eq("import_status","posted"),
     db.from("evo_priority_tasks").select("id").eq("project_id",projectId),
     db.from("lot4_ferizaj_catalog").select("id,code,name,category,unit,quantity,price_with_vat,sort_order").order("sort_order"),
     db.from("evo_catalog_contract_mappings").select("catalog_item_id,contract_item_id").eq("contract_id",contractId)
    ]);
-   const err=[wr,wi,wbe,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,cs,hi,priorityTasks,lot4,contractMappings].find(x=>x.error);if(err)throw err.error;
+   const err=[wr,wi,wbe,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,hi,priorityTasks,lot4,contractMappings].find(x=>x.error);if(err)throw err.error;
    const priorityTaskIds=(priorityTasks.data||[]).map(x=>x.id);
    const interventionReportsResult=priorityTaskIds.length?await db.from("evo_intervention_expense_reports").select("*").in("priority_task_id",priorityTaskIds).eq("status","approved"):{data:[],error:null};
    if(interventionReportsResult.error)throw interventionReportsResult.error;
@@ -1181,8 +1180,8 @@ async function renderProjectKolaudim(root,eur){
      r.isMaterial=true;r.materialCatalogItem=materialItem;r.materialCatalogId=materialItem.id;
      r.name=materialItem.name;r.unit=materialItem.unit;r.materialCode=materialItem.code;
      const catalogPrice=Number(materialItem.price_with_vat);
-     if(!Number.isFinite(catalogPrice))r.price="CONFLICT";
-     else if(r.price!==null&&Math.abs(Number(r.price)-catalogPrice)>0.000001)r.price="CONFLICT";
+     if(!Number.isFinite(catalogPrice)||r.price==="CONFLICT")r.price="CONFLICT";
+     else if(r.price!==null&&(!Number.isFinite(Number(r.price))||Math.abs(Number(r.price)-catalogPrice)>0.000001))r.price="CONFLICT";
      else r.price=catalogPrice;
      r.match="";r.isExtra=false;r.contractItemCode=materialItem.code;r.contractItemCodes=[materialItem.code];
      return;
