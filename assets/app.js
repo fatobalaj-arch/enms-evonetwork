@@ -1311,6 +1311,11 @@ async function renderProjectKolaudim(root,eur){
     if(!confirm("Excel-i u përgatit. Konfirmo mbylljen përfundimtare të projektit "+(project?.name||"")+"?"))return;
     closeBtn.disabled=true;
     try{
+     const {data:latestPositions,error:latestPositionsError}=await db.from("project_positions").select("id,source_catalog_id,contract_item_id,name,is_active").eq("project_id",projectId).eq("is_active",true);
+     if(latestPositionsError)throw latestPositionsError;
+     const accessoryNamesForFinalClose=new Set(["fundore","kapse flat","pajisje ankoruese adss","pajisje ankoruese per flet"]);
+     const unresolvedLatestPositions=(latestPositions||[]).filter(p=>{const contractItemId=p.contract_item_id||(p.source_catalog_id?catalogContractMap.get(p.source_catalog_id):null);if(contractItemId&&contractItems.some(c=>c.id===contractItemId))return false;const catalogItem=p.source_catalog_id?catalogById.get(p.source_catalog_id):null;if(catalogItem?.category==="Materiali")return false;if(accessoryNamesForFinalClose.has(kolaudNormalize(p.name)))return false;return true;});
+     if(unresolvedLatestPositions.length)throw new Error(unresolvedLatestPositions.length+" pozicione aktive të projektit mbeten pa lidhje me kontratën/katalogun. Lidhi ose hiqi nga plani para mbylljes.");
      const {data:refreshResult,error:refreshError}=await db.functions.invoke("evo-project-closeout-worker",{body:{project_id:projectId}});
      if(refreshError)throw new Error("Kolaudimi nuk u rifreskua: "+(refreshError.message||refreshError));
      if(!refreshResult?.ok)throw new Error("Kolaudimi ka pozicione pa lidhje ose çmime në konflikt. Kontrolloji në tabelën e kolaudimit para mbylljes.");
