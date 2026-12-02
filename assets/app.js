@@ -1274,23 +1274,25 @@ async function renderProjectKolaudim(root,eur){
       materialUsed.set(key,prev);
      });
      const data=[["","Nr.","","Titulli","Njësia matëse","Sasia e vlerësuar","Çmimi (me TVSh)","Totali me TVSh","Sasia e realizuar","Totali me TVSh",""],["","Kolaudimi – "+(project?.name||"Projekti"),"","","","","","","","",""],["","MATERIALI","","Pozicionet materiale nga katalogu zyrtar","","","","","","",""]];
-     let total=0;
+     let total=0,materialTotal=0,workTotal=0,materialContractTotal=0,workContractTotal=0;
      [...materialUsed.values()].sort((a,b)=>Number(a.catalog.sort_order||0)-Number(b.catalog.sort_order||0)).forEach(x=>{
-      const price=Number(x.price),amount=x.quantity*price,planned=x.plannedQuantity;total+=amount;
-      data.push(["",x.catalog.code,"",x.catalog.name,x.catalog.unit,planned??"",price,planned==null?"":Number(planned)*Number(x.catalog.price_with_vat||0),x.quantity,amount,""]);
+      const price=Number(x.price),amount=x.quantity*price,planned=x.plannedQuantity;total+=amount;materialTotal+=amount;if(planned!=null)materialContractTotal+=Number(planned)*price;
+      data.push(["",x.catalog.code,"",x.catalog.name,x.catalog.unit,planned??"",price,planned==null?"":Number(planned)*price,x.quantity,amount,""]);
      });
+     data.push(["","","","","","","TOTALI MATERIALI",materialContractTotal,"",materialTotal,""]);
      data.push(["","","","","","","","","","",""]);
      data.push(["","PUNËT NDËRTIMORE DHE PROFESIONALE","","Pozicionet e lidhura me kontratën e projektit","","","","","","",""]);
      [...used.values()].sort((a,b)=>String(a.contract.item_code).localeCompare(String(b.contract.item_code),"sq",{numeric:true})).forEach(x=>{
-      const price=Number(x.price),amount=x.quantity*price,planned=x.plannedQuantity??projectContractPlan.get(x.contract.id+"|"+kolaudUnit(x.contract.unit));total+=amount;
+      const price=Number(x.price),amount=x.quantity*price,planned=x.plannedQuantity??projectContractPlan.get(x.contract.id+"|"+kolaudUnit(x.contract.unit));total+=amount;workTotal+=amount;if(planned!=null)workContractTotal+=Number(planned)*Number(x.contract.unit_price||0);
       data.push(["",x.contract.item_code,"",x.contract.description,x.contract.unit,planned??"",Number(x.contract.unit_price),planned==null?"":Number(planned)*Number(x.contract.unit_price||0),x.quantity,amount,""]);
      });
+     data.push(["","","","","","","TOTALI PUNËT",workContractTotal,"",workTotal,""]);
      if(operationalRows.length){
       data.push(["","","","","","","","","","",""]);
       data.push(["","EVIDENCA OPERATIVE","","Pozicione pa faturim shtesë","","","","","","",""]);
       operationalRows.forEach(row=>data.push(["","EVIDENCË","",row.name+" — "+(row.isIncluded?"Përfshirë në pozicionin 32.0; pa faturim shtesë":"Jo e faturueshme – patch cable"),row.unit,"","—","",row.quantity,"NUK FATUROHET",""]));
      }
-     data.push(["","","","","","","TOTALI I REALIZUAR",total,"","", ""]);
+     data.push(["","","","","","","TOTALI I PROJEKTIT",materialContractTotal+workContractTotal,"",total,""]);
      const ws=XLSX.utils.aoa_to_sheet(data);ws["!cols"]=[{wch:7},{wch:12},{wch:4},{wch:72},{wch:16},{wch:18},{wch:18},{wch:18},{wch:18},{wch:18},{wch:4}];
      ws["!merges"]=[{s:{r:0,c:3},e:{r:0,c:4}},{s:{r:1,c:1},e:{r:1,c:9}}];
      const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Kolaudimi");
