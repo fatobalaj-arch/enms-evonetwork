@@ -1,0 +1,76 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+
+const app = fs.readFileSync("assets/app.js", "utf8");
+const html = fs.readFileSync("index.html", "utf8");
+
+function getTodaySummarySource() {
+  const start = app.indexOf("function directorTodayWorkSummaryHtml(){");
+  const end = app.indexOf("function directorPremiumSummaryHtml(){", start);
+  assert.ok(start >= 0 && end > start, "daily work summary function must exist");
+  return app.slice(start, end).trim();
+}
+
+test("director dashboard includes today's daily work summary and its responsive styles", () => {
+  assert.equal((app.match(/function directorTodayWorkSummaryHtml\(\)\{/g) || []).length, 1);
+  assert.ok(app.includes("directorTodayWorkSummaryHtml()+"), "summary must render on the director dashboard");
+  assert.ok(html.includes('id="evo-director-today-summary"'), "summary CSS must be present");
+  assert.ok(html.includes("@media(max-width:600px)"), "summary must adapt to mobile");
+});
+
+test("daily summary keeps catalog positions separate and excludes intervention reports", () => {
+  const context = {
+    cache: {
+      reports: [
+        { id: "r1", report_date: "2026-12-02", worker_id: "w1", project_id: "p1", status: "pending", created_at: "2026-12-02T08:00:00Z" },
+        { id: "r2", report_date: "2026-12-02", worker_id: "w1", project_id: "p1", status: "approved", created_at: "2026-12-02T09:00:00Z", source_intervention_task_id: "task-1", description: "Intervenim që nuk duhet të hyjë në përmbledhje" }
+      ],
+      items: [
+        { id: "i1", report_id: "r1", position_id: "pos-a", quantity: 3, unit: "m" },
+        { id: "i2", report_id: "r1", position_id: "pos-b", quantity: 5, unit: "m" },
+        { id: "i3", report_id: "r1", position_id: "pos-a", quantity: null, unit: "m" }
+      ],
+      positions: [
+        { id: "pos-a", code: "32.0", name: "Kabllo optike", unit: "m" },
+        { id: "pos-b", code: "33.0", name: "Kabllo optike", unit: "m" }
+      ],
+      historyPositions: [],
+      profiles: [{ id: "w1", full_name: "Punëtor Test" }],
+      projects: [{ id: "p1", name: "Projekt Test" }]
+    },
+    reportArchiveToday: () => "2026-12-02",
+    esc: value => String(value ?? "").replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch])),
+    refresh: () => {}
+  };
+  const render = vm.runInNewContext("(" + getTodaySummarySource() + ")", context);
+  const output = render();
+  assert.ok(output.includes("32.0 · Kabllo optike"));
+  assert.ok(output.includes("33.0 · Kabllo optike"));
+  assert.ok(output.includes("Pozicione</small><b>2</b>"));
+  assert.ok(output.includes("Rreshta me sasi të lexueshme: <b>2</b>"));
+  assert.ok(output.includes("Sasia mungon"));
+  assert.ok(!output.includes("Intervenim që nuk duhet të hyjë në përmbledhje"));
+});
+
+test("daily summary does not convert missing quantities into a displayed zero", () => {
+  const context = {
+    cache: {
+      reports: [{ id: "r1", report_date: "2026-12-02", worker_id: "w1", project_id: "p1", status: "pending" }],
+      items: [{ id: "i1", report_id: "r1", position_id: "p", quantity: null, unit: "m" }],
+      positions: [{ id: "p", code: "32.0", name: "Kabllo", unit: "m" }],
+      historyPositions: [],
+      profiles: [{ id: "w1", full_name: "Punëtor" }],
+      projects: [{ id: "p1", name: "Projekt" }]
+    },
+    reportArchiveToday: () => "2026-12-02",
+    esc: value => String(value ?? ""),
+    refresh: () => {}
+  };
+  const render = vm.runInNewContext("(" + getTodaySummarySource() + ")", context);
+  const output = render();
+  assert.ok(output.includes("Sasia mungon"));
+  assert.ok(output.includes("Rreshta me sasi të lexueshme: <b>0</b>"));
+  assert.ok(!output.includes("<strong>0 m</strong>"));
+});
