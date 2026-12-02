@@ -2713,10 +2713,12 @@ function formProject(projectId=null){
 }
 async function closeProject(id){
  const project=cache.projects.find(p=>p.id===id);if(!project)return;
- if(!confirm("A dëshiron ta mbyllësh projektin “"+project.name+"”? Raportet e reja ndalohen. Historiku, numri rendor dhe çmimet ruhen."))return;
- const {data,error}=await db.from("projects").update({status:"completed"}).eq("id",id).select("id,closed_at").maybeSingle();
- if(error||!data){alert("Projekti nuk u mbyll: "+(error?.message||"Ndryshimi nuk u konfirmua."));return}
- await refresh();go("projects");alert("Projekti u mbyll. Historiku u ruajt.");
+ if(!confirm("Mbyllja finale e projektit "+project.name+" fillon me kolaudimin. EVO do të përgatisë Excel-in zyrtar; vetëm pas eksportit dhe kontrollit të kontratës do të mbyllet projekti. Vazhdon?"))return;
+ window.__evoCloseAfterExportProjectId=id;
+ window.__evoCloseoutProjectId=id;
+ window.__evoCloseoutExportedProjectId=null;
+ financeSection="settlement";
+ go("finances");
 }
 async function reopenProject(id){
  const project=cache.projects.find(p=>p.id===id);if(!project)return;
