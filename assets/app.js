@@ -1875,6 +1875,63 @@ function dashboardProjectsHtml(){
 
 
 
+function directorTodayWorkSummaryHtml(){
+ const today=reportArchiveToday();
+ const reports=(Array.isArray(cache.reports)?cache.reports:[]).filter(r=>String(r.report_date||"").slice(0,10)===today&&!r.source_intervention_task_id);
+ const reportIds=new Set(reports.map(r=>r.id));
+ const items=(Array.isArray(cache.items)?cache.items:[]).filter(x=>reportIds.has(x.report_id));
+ const positionMap=new Map([...(cache.historyPositions||[]),...(cache.positions||[])].map(p=>[p.id,p]));
+ const workerMap=new Map((cache.profiles||[]).map(p=>[p.id,p]));
+ const positionTotals=new Map();
+ const reportGroups=new Map();
+ let totalQuantity=0,validQuantityLines=0;
+ for(const item of items){
+  const position=positionMap.get(item.position_id);
+  const name=String(position?.name||item.description||"Pozicion pa emër");
+  const unit=String(item.unit||position?.unit||"");
+  const key=name+"\\u0000"+unit;
+  const quantity=Number(item.quantity);
+  const valid=Number.isFinite(quantity);
+  if(valid){totalQuantity+=quantity;validQuantityLines++;}
+  const current=positionTotals.get(key)||{name,unit,quantity:0,lines:0};
+  if(valid)current.quantity+=quantity;
+  current.lines++;
+  positionTotals.set(key,current);
+ }
+ for(const report of reports){
+  const workerId=report.worker_id||report.user_id||report.created_by||"unknown";
+  const project=cache.projects.find(p=>p.id===report.project_id);
+  const worker=workerMap.get(workerId);
+  const key=workerId+"\\u0000"+(report.project_id||"");
+  const group=reportGroups.get(key)||{worker:worker?.full_name||worker?.email||"Punëtor pa emër",project:project?.name||"Pa projekt",reports:[],items:[]};
+  group.reports.push(report);
+  group.items.push(...items.filter(x=>x.report_id===report.id));
+  reportGroups.set(key,group);
+ }
+ const approved=reports.filter(r=>r.status==="approved").length;
+ const pending=reports.filter(r=>r.status==="pending").length;
+ const rejected=reports.filter(r=>r.status==="rejected").length;
+ const number=n=>Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:2});
+ const positionRows=[...positionTotals.values()].sort((a,b)=>a.name.localeCompare(b.name,"sq")).map(x=>
+  '<div class="evo-today-position-row"><span><b>'+esc(x.name)+'</b><small>'+esc(x.lines+' rreshta'+(x.unit?' · '+x.unit:""))+'</small></span><strong>'+number(x.quantity)+(x.unit?' '+esc(x.unit):"")+'</strong></div>'
+ ).join("");
+ const reportCards=[...reportGroups.values()].sort((a,b)=>a.worker.localeCompare(b.worker,"sq")||a.project.localeCompare(b.project,"sq")).map(group=>{
+  const reportDetails=group.reports.sort((a,b)=>String(a.created_at||"").localeCompare(String(b.created_at||""))).map(report=>{
+   const details=items.filter(x=>x.report_id===report.id).map(item=>{
+    const p=positionMap.get(item.position_id),name=p?.name||item.description||"Pozicion";
+    return esc(name)+": <b>"+number(item.quantity)+" "+esc(item.unit||p?.unit||"")+"</b>";
+   }).join(" · ");
+   const status=report.status==="approved"?"Aprovuar":report.status==="rejected"?"Refuzuar":"Në pritje";
+   return '<div class="evo-today-report-detail"><span>'+esc(status)+'</span><p>'+(details||esc(report.description||"Pa pozicione të regjistruara"))+'</p></div>';
+  }).join("");
+  return '<article class="evo-today-worker-card"><header><b>'+esc(group.worker)+'</b><span>'+group.reports.length+' raport(e)</span></header><div class="evo-today-project">'+esc(group.project)+'</div>'+reportDetails+'</article>';
+ }).join("");
+ return '<section class="card evo-today-work-summary" aria-labelledby="evoTodayWorkTitle"><div class="evo-today-work-head"><div><h2 id="evoTodayWorkTitle">Përmbledhja e punëve të sotme</h2><p class="muted small">Raportet ditore të punëtorëve · '+esc(today)+'</p></div><button type="button" onclick="refresh()" aria-label="Rifresko përmbledhjen e punëve të sotme">↻ Rifresko</button></div>'+
+ '<div class="evo-today-work-stats"><div><small>Raporte</small><b>'+reports.length+'</b></div><div><small>Punëtorë</small><b>'+new Set(reports.map(r=>r.worker_id||r.user_id||r.created_by).filter(Boolean)).size+'</b></div><div><small>Të aprovuara</small><b>'+approved+'</b></div><div><small>Në pritje</small><b>'+pending+'</b></div><div><small>Pozicione</small><b>'+items.length+'</b></div></div>'+
+ (reports.length?'<div class="evo-today-work-columns"><section><h3>Sasitë e realizuara sipas pozicionit</h3>'+(positionRows||'<p class="muted">Nuk ka pozicione në raportet e sotme.</p>')+'<p class="evo-today-work-total">Sasia numerike totale: <b>'+number(totalQuantity)+'</b><span class="muted small"> · '+validQuantityLines+' rreshta me sasi të lexueshme</span></p></section><section><h3>Raportet sipas punëtorit dhe projektit</h3>'+(reportCards||'<p class="muted">Nuk ka raporte për sot.</p>')+'</section></div>':'<div class="evo-today-work-empty">Nuk ka raporte ditore të dërguara për sot ('+esc(today)+'). Raportet e intervenimeve nuk përfshihen këtu.</div>')+
+ (rejected?'<p class="small muted">Raporte të refuzuara: '+rejected+'</p>':"")+'</section>';
+}
+
 function directorPremiumSummaryHtml(){
  const tasks=Array.isArray(cache.priorityTasks)?cache.priorityTasks:[];
  const pending=tasks.filter(t=>t.is_active&&!t.claimed_by).length;
@@ -1903,6 +1960,7 @@ function directorPremiumSummaryHtml(){
    '<button type="button" onclick="go(\'reports\')"><span>▤</span>Raportet</button>'+
    '<button type="button" onclick="openEvoContractSettings()"><span>▱</span>Kontratat &amp; Çmimet</button>'+
   '</div>'+
+  directorTodayWorkSummaryHtml()+
   '<section class="evo-interventions-section"><div class="evo-interventions-heading"><h2>Intervenimet</h2><button type="button" onclick="go(\'priorities\')">Të gjitha statuset⌄</button></div>'+
    (rows||'<div class="evo-empty-interventions">Nuk ka intervenime të regjistruara.</div>')+
   '</section>'+
