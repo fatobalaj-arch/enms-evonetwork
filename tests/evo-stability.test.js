@@ -119,9 +119,9 @@ test("mobile Supabase session verification uses the same-origin JWT-validated wo
 test("EVO header uses the compact approved identity and refreshes shell caches", () => {
   assert.ok(html.includes('evo-header-brand-copy"><b>EvoNetwork</b><small><em>By: Fatos Balaj</em></small></span>'));
   assert.ok(html.includes('evo-header-brand-logo"><img src="/evo-icon-v2.svg" alt="EVO">'));
-  assert.ok(html.includes("/assets/app.js?v=72"));
+  assert.ok(html.includes("/assets/app.js?v=73"));
   const sw = fs.readFileSync("public-sw.js", "utf8");
-  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v19"'));
+  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v20"'));
 });
 
 test("EVO application has no browser geolocation collection and loads the local Supabase SDK first", () => {
@@ -140,4 +140,18 @@ test("login and application shell cannot be visible together and startup errors 
   assert.ok(html.includes("#app.app.hidden{display:none!important"));
   assert.ok(app.includes("Detaje teknike: "+safeDetail"));
   assert.ok(app.includes("const safeDetail=String(detail).replace"));
+});
+
+test("mobile navigation labels are compact and installation cards wrap long text", () => {
+  for (const label of ["Instalim", "Interv.", "Raport", "Projekt", "Menu"]) assert.ok(html.includes("<span>" + label + "</span>"));
+  assert.ok(html.includes('id="evo-mobile-compact-layout"'));
+  assert.ok(html.includes(".evo-install-data-cell>b{display:block!important"));
+  assert.ok(html.includes("calc(78px + env(safe-area-inset-bottom))"));
+});
+
+test("expired push endpoints are cleaned quietly and cleanup errors remain observable", () => {
+  const reportsApi = fs.readFileSync("api/reports.js", "utf8");
+  assert.ok(reportsApi.includes("ENMS stale push subscription cleanup"));
+  assert.ok(reportsApi.includes("continue; // Expired endpoints are expected"));
+  assert.ok(reportsApi.includes("pushError.statusCode === 404 || pushError.statusCode === 410"));
 });
