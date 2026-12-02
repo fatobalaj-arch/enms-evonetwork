@@ -246,27 +246,32 @@ test("director daily summary preserves position IDs/codes and does not count mis
 
 
 test("mobile seven-column tables use their own data labels instead of catalog labels",()=>{
- assert.match(css,/#view \\.tablewrap:not\\(\\.gpon-summary-table\\):has\\(table thead th:nth-child\\(7\\)\\) td:before\\{content:attr\\(data-label\\)/);
- assert.doesNotMatch(css,/#view \\.tablewrap:not\\(\\.gpon-summary-table\\):has\\(table thead th:nth-child\\(7\\)\\) td:nth-child\\(2\\):before\\{content:"POZICIONI"\\}/);
+ const generic="#view .tablewrap:not(.gpon-summary-table):has(table thead th:nth-child(7)) td:before{content:attr(data-label);";
+ const wrong="#view .tablewrap:not(.gpon-summary-table):has(table thead th:nth-child(7)) td:nth-child(2):before{content:\"POZICIONI\"}";
+ assert.ok(css.includes(generic),"generic seven-column mobile tables must use each cell's data-label");
+ assert.ok(!css.includes(wrong),"catalog labels must not be forced onto unrelated tables");
  for(const label of ["Data","Klienti","Intervenimi","Lokacioni","Punëtori","Detajet","Vlera"])assert.ok(app.includes('data-label="'+label+'"'),"missing mobile finance label: "+label);
 });
 
 test("director dashboard includes today's separate daily work summary",()=>{
- assert.match(app,/function directorTodayWorkSummaryHtml\\(\\)\\{/);
- assert.match(app,/directorTodayWorkSummaryHtml\\(\\)\\+/);
- assert.match(app,/!r\\.source_intervention_task_id/);
+ assert.ok(app.includes("function directorTodayWorkSummaryHtml(){"));
+ assert.ok(app.includes("directorTodayWorkSummaryHtml()+"));
+ assert.ok(app.includes("!r.source_intervention_task_id"));
 });
 
 test("EVO mobile release cache versions and text wrapping are refreshed",()=>{
- assert.match(html,/assets\\/evo\\.css\\?v=9/);
- assert.match(html,/assets\\/app\\.js\\?v=88/);
- assert.match(sw,/evo-shell-v37/);
- assert.match(css,/EVO mobile release polish: correct data labels and keep long values inside the card/);
- assert.match(css,/calc\\(78px \\+ env\\(safe-area-inset-bottom\\)\\)/);
+ assert.ok(html.includes("assets/evo.css?v=9"));
+ assert.ok(html.includes("assets/app.js?v=88"));
+ assert.ok(sw.includes("evo-shell-v37"));
+ assert.ok(css.includes("EVO mobile release polish: correct data labels and keep long values inside the card"));
+ assert.ok(css.includes("calc(78px + env(safe-area-inset-bottom))"));
+ const navStart=html.indexOf('<nav id="evoMobileNav"'),navEnd=html.indexOf("</nav>",navStart);
+ const mobile=html.slice(navStart,navEnd);
+ for(const label of ["Instalim","Interv.","Raport","Projekt","Menu"])assert.ok(mobile.includes("<span>"+label+"</span>"),"missing compact nav label: "+label);
 });
 
 test("expired push endpoints are cleaned without logging expected 404/410 delivery failures",()=>{
- assert.match(reportsApi,/pushError\\.statusCode === 404 \\|\\| pushError\\.statusCode === 410/);
- assert.match(reportsApi,/ENMS stale push subscription cleanup/);
- assert.match(reportsApi,/continue; \/\/ Expired endpoints are expected/);
+ assert.ok(reportsApi.includes("if (pushError.statusCode === 404 || pushError.statusCode === 410)"));
+ assert.ok(reportsApi.includes("ENMS stale push subscription cleanup"));
+ assert.ok(reportsApi.includes("continue; // Expired endpoints are expected"));
 });
