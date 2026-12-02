@@ -61,8 +61,39 @@ const bootEvoApp=()=>{
   if(box)box.innerHTML="<div class=\"notice error\">Aplikacioni nuk arriti të inicializohet. Rifresko faqen; nëse problemi vazhdon, njofto administratorin. Kodi: EVO-STARTUP</div>";
   console.error("[ENMS startup failure]",error||"Supabase library unavailable");
  };
- const loadSupabaseLibrary=()=>{
-  if(supabaseSource>=supabaseSources.length){showLibraryError();return;}
+ const loadSupabaseEsmFallback=()=>{
+  clearLibraryTimer();
+  const attempt=++libraryAttempt;
+  const fallbackTimeout=loadTimeoutMs*4;
+  libraryTimer=setTimeout(()=>{
+   if(attempt!==libraryAttempt||appStarted)return;
+   clearLibraryTimer();
+   libraryAttempt++;
+   showLibraryError(new Error("Supabase SDK load timed out after UMD and ESM fallbacks"));
+  },fallbackTimeout);
+  const esmSources=[
+   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm",
+   "https://esm.sh/@supabase/supabase-js@2.119.2?bundle"
+  ];
+  const loadEsm=(index,lastError)=>{
+   if(attempt!==libraryAttempt||appStarted)return;
+   if(index>=esmSources.length){clearLibraryTimer();showLibraryError(lastError||new Error("Supabase SDK ESM sources failed"));return;}
+   import(esmSources[index]).then(module=>{
+    if(attempt!==libraryAttempt||appStarted)return;
+    if(typeof module.createClient!=="function")throw new Error("Supabase createClient export missing from "+esmSources[index]);
+    clearLibraryTimer();
+    window.supabase={createClient:module.createClient};
+    appStarted=true;
+    try{startEnms();}catch(error){showLibraryError(error);}
+   }).catch(error=>{
+    if(attempt!==libraryAttempt||appStarted)return;
+    loadEsm(index+1,error);
+   });
+  };
+  loadEsm(0);
+ };
+const loadSupabaseLibrary=()=>{
+  if(supabaseSource>=supabaseSources.length){loadSupabaseEsmFallback();return;}
   clearLibraryTimer();
   const attempt=++libraryAttempt;
   const loader=document.createElement("script");
@@ -1929,6 +1960,62 @@ function dashboardProjectsHtml(){
 
 
 
+function directorTodayWorkSummaryHtml(){
+ const today=reportArchiveToday();
+ const reports=(Array.isArray(cache.reports)?cache.reports:[]).filter(r=>String(r.report_date||"").slice(0,10)===today&&!r.source_intervention_task_id);
+ const reportIds=new Set(reports.map(r=>r.id));
+ const items=(Array.isArray(cache.items)?cache.items:[]).filter(x=>reportIds.has(x.report_id));
+ const positionMap=new Map([...(cache.historyPositions||[]),...(cache.positions||[])].map(p=>[p.id,p]));
+ const workerMap=new Map((cache.profiles||[]).map(p=>[p.id,p]));
+ const positionTotals=new Map();
+ const reportGroups=new Map();
+ let validQuantityLines=0;
+ for(const item of items){
+  const position=positionMap.get(item.position_id);
+  const name=String(position?.name||item.description||"Pozicion pa emër");
+  const unit=String(item.unit||position?.unit||"");
+  const key=name+"::"+unit;
+  const quantity=Number(item.quantity);
+  const valid=Number.isFinite(quantity);
+  if(valid)validQuantityLines++;
+  const current=positionTotals.get(key)||{name,unit,quantity:0,lines:0};
+  if(valid)current.quantity+=quantity;
+  current.lines++;
+  positionTotals.set(key,current);
+ }
+ for(const report of reports){
+  const workerId=report.worker_id||report.user_id||report.created_by||"unknown";
+  const project=(cache.projects||[]).find(p=>p.id===report.project_id);
+  const worker=workerMap.get(workerId);
+  const key=workerId+"::"+(report.project_id||"");
+  const group=reportGroups.get(key)||{worker:worker?.full_name||worker?.email||"Punëtor pa emër",project:project?.name||"Pa projekt",reports:[]};
+  group.reports.push(report);
+  reportGroups.set(key,group);
+ }
+ const approved=reports.filter(r=>r.status==="approved").length;
+ const pending=reports.filter(r=>r.status==="pending").length;
+ const rejected=reports.filter(r=>r.status==="rejected").length;
+ const number=n=>Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:2});
+ const positionRows=[...positionTotals.values()].sort((a,b)=>a.name.localeCompare(b.name,"sq")).map(x=>
+  '<div class="evo-today-position-row"><span><b>'+esc(x.name)+'</b><small>'+esc(x.lines+' rreshta'+(x.unit?' · '+x.unit:""))+'</small></span><strong>'+number(x.quantity)+(x.unit?' '+esc(x.unit):"")+'</strong></div>'
+ ).join("");
+ const reportCards=[...reportGroups.values()].sort((a,b)=>a.worker.localeCompare(b.worker,"sq")||a.project.localeCompare(b.project,"sq")).map(group=>{
+  const reportDetails=group.reports.sort((a,b)=>String(a.created_at||"").localeCompare(String(b.created_at||""))).map(report=>{
+   const details=items.filter(x=>x.report_id===report.id).map(item=>{
+    const p=positionMap.get(item.position_id),name=p?.name||item.description||"Pozicion";
+    return esc(name)+": <b>"+number(item.quantity)+" "+esc(item.unit||p?.unit||"")+"</b>";
+   }).join(" · ");
+   const status=report.status==="approved"?"Aprovuar":report.status==="rejected"?"Refuzuar":"Në pritje";
+   return '<div class="evo-today-report-detail"><span>'+esc(status)+'</span><p>'+(details||esc(report.description||"Pa pozicione të regjistruara"))+'</p></div>';
+  }).join("");
+  return '<article class="evo-today-worker-card"><header><b>'+esc(group.worker)+'</b><span>'+group.reports.length+' raport(e)</span></header><div class="evo-today-project">'+esc(group.project)+'</div>'+reportDetails+'</article>';
+ }).join("");
+ return '<section class="card evo-today-work-summary" aria-labelledby="evoTodayWorkTitle"><div class="evo-today-work-head"><div><h2 id="evoTodayWorkTitle">Përmbledhja e punëve të sotme</h2><p class="muted small">Raportet ditore të punëtorëve · '+esc(today)+'</p></div><button type="button" onclick="refresh()" aria-label="Rifresko përmbledhjen e punëve të sotme">↻ Rifresko</button></div>'+
+ '<div class="evo-today-work-stats"><div><small>Raporte</small><b>'+reports.length+'</b></div><div><small>Punëtorë</small><b>'+new Set(reports.map(r=>r.worker_id||r.user_id||r.created_by).filter(Boolean)).size+'</b></div><div><small>Të aprovuara</small><b>'+approved+'</b></div><div><small>Në pritje</small><b>'+pending+'</b></div><div><small>Pozicione</small><b>'+items.length+'</b></div></div>'+
+ (reports.length?'<div class="evo-today-work-columns"><section><h3>Sasitë e realizuara sipas pozicionit</h3>'+(positionRows||'<p class="muted">Nuk ka pozicione në raportet e sotme.</p>')+'<p class="evo-today-work-total">Rreshta me sasi të lexueshme: <b>'+validQuantityLines+'</b><span class="muted small"> · Totali i sasive paraqitet veçmas sipas pozicionit dhe njësisë.</span></p></section><section><h3>Raportet sipas punëtorit dhe projektit</h3>'+(reportCards||'<p class="muted">Nuk ka raporte për sot.</p>')+'</section></div>':'<div class="evo-today-work-empty">Nuk ka raporte ditore të dërguara për sot ('+esc(today)+'). Raportet e intervenimeve nuk përfshihen këtu.</div>')+
+ (rejected?'<p class="small muted">Raporte të refuzuara: '+rejected+'</p>':"")+'</section>';
+}
+
 function directorPremiumSummaryHtml(){
  const tasks=Array.isArray(cache.priorityTasks)?cache.priorityTasks:[];
  const projects=Array.isArray(cache.projects)?cache.projects:[];
@@ -1958,6 +2045,7 @@ function directorPremiumSummaryHtml(){
    '<article class="evo-exec-metric metric-green"><span class="evo-exec-metric-icon">✓</span><span class="evo-exec-metric-label">Të përfunduara</span><b>'+doneTasks.length+'</b><small>Intervenime të mbyllura</small></article>'+
    '<article class="evo-exec-metric metric-neutral"><span class="evo-exec-metric-icon">▣</span><span class="evo-exec-metric-label">Projekte aktive</span><b>'+activeProjects.length+'</b><small>'+openInstallations.length+' instalime jo të mbyllura</small></article>'+
   '</section>'+
+  directorTodayWorkSummaryHtml()+
   '<section class="evo-exec-main-grid">'+
    '<div class="evo-exec-panel evo-exec-work-panel"><div class="evo-exec-panel-head"><div><span class="evo-exec-eyebrow">LIVE WORKLOAD</span><h2>Urdhërat dhe intervenimet</h2><p>Detyrat prioritare sipas statusit aktual</p></div><button type="button" onclick="go(\'priorities\')">Hap të gjitha <span>→</span></button></div>'+
     '<div class="evo-exec-task-list">'+(rows||'<div class="evo-exec-empty">Nuk ka intervenime të regjistruara.</div>')+'</div><div class="evo-exec-panel-foot"><span><i class="evo-exec-key pending"></i>Në pritje <b>'+pendingTasks.length+'</b></span><span><i class="evo-exec-key progress"></i>Në proces <b>'+progressTasks.length+'</b></span><span><i class="evo-exec-key done"></i>Përfunduar <b>'+doneTasks.length+'</b></span></div></div>'+
