@@ -1076,6 +1076,9 @@ async function renderProjectKolaudim(root,eur){
   const projectId=projectSelect.value,project=cache.projects.find(p=>p.id===projectId);
   const projectIds=[projectId];
   try{
+   const {data:loadState,error:loadStateError}=await db.from("evo_project_closeout_state").select("source_revision,refreshed_revision,status,contract_id").eq("project_id",projectId).maybeSingle();
+   if(loadStateError)throw loadStateError;
+   const loadRevision=Number(loadState?.source_revision||0);
    const contractId=project?.contract_id||null;
    if(!contractId)throw new Error("Projekti nuk ka kontratë të lidhur. Kolaudimi nuk mund të vazhdojë me kontratë globale.");
    const [wr,wi,wbe,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,hi,priorityTasks,lot4,contractMappings]=await Promise.all([
@@ -1146,6 +1149,10 @@ async function renderProjectKolaudim(root,eur){
    const completedIds=completed.map(x=>x.id);
    const installationBillingResult=completedIds.length?await db.from("evo_billing_entries").select("source_record_id,contract_item_id,item_code,description_snapshot,unit_snapshot,quantity,unit_price_snapshot").eq("project_id",projectId).eq("source_module","installation").eq("billing_status","posted").in("source_record_id",completedIds):{data:[],error:null};
    if(installationBillingResult.error)throw installationBillingResult.error;
+   const {data:latestLoadState,error:latestLoadStateError}=await db.from("evo_project_closeout_state").select("source_revision,refreshed_revision,status,contract_id").eq("project_id",projectId).maybeSingle();
+   if(latestLoadStateError)throw latestLoadStateError;
+   if(Number(latestLoadState?.source_revision||0)!==loadRevision)throw new Error("Të dhënat e projektit ndryshuan gjatë leximit. Rifresko kolaudimin para eksportit.");
+   window.__evoCloseoutLoadedRevision=loadRevision;window.__evoCloseoutExportedRevision=null;window.__evoCloseoutExportedProjectId=null;
    const billedInstallationIds=new Set((installationBillingResult.data||[]).map(x=>x.source_record_id));
    for(const x of installationBillingResult.data||[]){
     source.push({key:"installation:"+x.source_record_id+":"+x.item_code,source:"Instalimet e përfunduara",name:x.description_snapshot||("Pozicioni kontraktual "+x.item_code),unit:x.unit_snapshot||"konsumator",contractItemId:x.contract_item_id||null,contractItemCode:x.item_code||null,contractItemCodes:x.item_code?[x.item_code]:[],quantity:Number(x.quantity||0),price:x.unit_price_snapshot==null?null:Number(x.unit_price_snapshot),sourceId:x.source_record_id});
@@ -1245,6 +1252,12 @@ async function renderProjectKolaudim(root,eur){
       alert("Excel-i zyrtar nuk u krijua. "+unlinkedRows.length+" punë nuk janë lidhur me kontratën, "+invalidPriceRows.length+" punë kanë çmim të munguar/konflikt, "+invalidMaterialRows.length+" materiale kanë katalog/çmim të paqartë dhe "+unresolvedProjectPositions.length+" pozicione të planit nuk kanë lidhje të vlefshme. Asnjë pozicion i paqartë nuk do të shtohet.");
       return;
      }
+     const {data:refreshResult,error:refreshError}=await db.functions.invoke("evo-project-closeout-worker",{body:{project_id:projectId}});
+     if(refreshError)throw new Error("Kolaudimi nuk u rifreskua para Excel-it: "+(refreshError.message||refreshError));
+     if(!refreshResult?.ok)throw new Error("Kolaudimi nuk është gati. Kontrollo pozicionet pa lidhje ose çmimet konfliktuale.");
+     const {data:exportState,error:exportStateError}=await db.from("evo_project_closeout_state").select("status,source_revision,refreshed_revision,contract_id,last_error").eq("project_id",projectId).maybeSingle();
+     if(exportStateError)throw exportStateError;
+     if(!exportState||exportState.contract_id!==project?.contract_id||exportState.status!=="ready"||Number(exportState.source_revision)!==Number(exportState.refreshed_revision)||Number(exportState.source_revision)!==Number(window.__evoCloseoutLoadedRevision)||exportState.last_error)throw new Error("Të dhënat ndryshuan ose kolaudimi nuk është gati. Rifresko projektin dhe përgatit Excel-in përsëri.");
      const XLSX=await ensureEvoXlsx(),used=new Map(),materialUsed=new Map();
      billableRows.forEach(row=>{
       const c=contractItems.find(x=>x.id===row.match);
@@ -1300,7 +1313,7 @@ async function renderProjectKolaudim(root,eur){
      ws["!merges"]=[{s:{r:0,c:3},e:{r:0,c:4}},{s:{r:1,c:1},e:{r:1,c:9}}];
      const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Kolaudimi");
      XLSX.writeFile(wb,"Kolaudimi_"+(project?.name||"Projekt").replace(/[^a-z0-9]+/gi,"_")+".xlsx");
-     window.__evoCloseoutExportedProjectId=projectId;
+     window.__evoCloseoutExportedProjectId=projectId;window.__evoCloseoutExportedRevision=Number(exportState.source_revision);
      const closeBtn=$("kolaudCloseProject");if(closeBtn){closeBtn.disabled=false;closeBtn.textContent="Konfirmo mbylljen e projektit";}
      alert("Excel-i u përgatit me pozicionet materiale të katalogut dhe punët e kontratës së projektit. "+operationalRows.length+" evidenca operative mbeten veçmas pa faturim shtesë.");
     }catch(e){alert("Excel-i nuk u përgatit: "+(e.message||e))}finally{btn.disabled=false}
@@ -1322,12 +1335,13 @@ async function renderProjectKolaudim(root,eur){
      const {data:state,error:stateError}=await db.from("evo_project_closeout_state").select("status,source_revision,refreshed_revision,contract_id,last_error,snapshot").eq("project_id",projectId).maybeSingle();
      if(stateError)throw stateError;
      const summary=state?.snapshot?.summary||{};
-     if(!state||state.contract_id!==project?.contract_id||state.status!=="ready"||Number(state.source_revision)!==Number(state.refreshed_revision)||state.last_error||Number(summary.unmatched||0)>0||Number(summary.unpriced_or_conflicting||0)>0){
+     if(!state||state.contract_id!==project?.contract_id||state.status!=="ready"||Number(state.source_revision)!==Number(state.refreshed_revision)||Number(state.source_revision)!==Number(window.__evoCloseoutExportedRevision)||state.last_error||Number(summary.unmatched||0)>0||Number(summary.unpriced_or_conflicting||0)>0){
+      window.__evoCloseoutExportedProjectId=null;window.__evoCloseoutExportedRevision=null;
       throw new Error("Snapshot-i i kolaudimit nuk është i freskët ose ka pozicione pa lidhje/çmim. Rifresko kolaudimin dhe zgjidhi mospërputhjet para mbylljes.");
      }
      const {data:closedProject,error}=await db.from("projects").update({status:"completed"}).eq("id",projectId).select("id,closed_at").maybeSingle();
      if(error||!closedProject)throw new Error(error?.message||"Mbyllja nuk u konfirmua nga databaza.");
-     window.__evoCloseAfterExportProjectId=null;window.__evoCloseoutExportedProjectId=null;
+     window.__evoCloseAfterExportProjectId=null;window.__evoCloseoutExportedProjectId=null;window.__evoCloseoutExportedRevision=null;
      await refresh();go("projects");alert("Projekti u mbyll. Excel-i i kolaudimit u përgatit dhe historiku u ruajt.");
     }catch(e){alert("Projekti nuk u mbyll: "+(e.message||e));closeBtn.disabled=false;}
    };
