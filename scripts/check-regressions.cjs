@@ -262,5 +262,5 @@ assert.match(app, /const loadSupabaseEsmFallback=\(\)=>\{/,
   "startup must use an ESM fallback when UMD SDK sources fail");
 assert.match(app, /import\(esmSources\[index\]\)/,
   "ESM SDK fallback must try sources sequentially");
-assert.match(index, /assets\/app\.js\?v=85/,
+assert.match(index, /assets\/app\.js\?v=86/,
   "app cache version must be bumped for integrated dashboard changes");
