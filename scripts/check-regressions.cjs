@@ -19,7 +19,7 @@ assert.match(app, /import\("https:\/\/esm\.sh\/\@supabase\/supabase-js\@2\.119\.
   "EVO startup must use a pinned ESM fallback SDK URL");
 assert.match(app, /window\.supabase=\{createClient:module\.createClient\}/,
   "ESM fallback must expose the createClient shape expected by the app");
-assert.match(index, /assets\/app\.js\?v=73/,
+assert.match(index, /assets\/app\.js\?v=74/,
   "app script cache version must be bumped after startup loader fixes");
 assert.match(app, /evo-install-list-row\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,
   "installation list must use a two-column mobile card layout");
