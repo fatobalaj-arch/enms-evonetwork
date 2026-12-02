@@ -202,6 +202,10 @@ assert.match(closeoutWorker, /const unitKey=unit\(x\.unit\),key=x\.contractItemI
   "closeout grouping must preserve unit boundaries when contract positions are shared");
 assert.doesNotMatch(closeoutWorker, /Number\(install42\.unit_price\)\+Number\(install43\.unit_price\)/,
   "installation closeout must not recompute the old two-position €58.40 amount");
+assert.match(closeoutWorker, /const contractId=p\.contract_id\|\|null;[\s\S]*?if\(!contractId\)throw new Error\("Projekti nuk ka kontratë të lidhur\."\)/,
+  "closeout must require the project's own contract and must not fall back to the global default contract");
+assert.match(closeoutWorker, /savedContractItem=ci\.find\(\(c:any\)=>c\.id===m\?\.contract_item_id\)[\s\S]*?r\.match=m\?\.is_extra\?null:\(resolved\?\.id\|\|null\)/,
+  "saved closeout mappings must be validated against the project's contract items before being used");
 assert.match(closeoutWorker, /r\.match=m\?\.is_extra\?null/,
   "an explicitly marked extra position must not be auto-mapped back to a contract item");
 assert.match(closeoutWorker, /isNonBillableEvidence/,
