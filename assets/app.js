@@ -117,6 +117,7 @@ $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dat
 const mobileNav=$("evoMobileNav");
 if(mobileNav)mobileNav.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.page)go(b.dataset.page);else if(b.id==="evoMoreNav")$("menuBtn").click()});
 async function go(p,fromPop=false){
+ if(p==="dashboard")p="priorities";
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  $("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
