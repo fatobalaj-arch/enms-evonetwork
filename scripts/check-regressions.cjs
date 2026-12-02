@@ -254,7 +254,7 @@ assert.match(closeoutUi, /db\.functions\.invoke\("evo-project-closeout-worker",\
   "the director's final closeout action must refresh the current project snapshot before checking readiness");
 assert.match(closeoutUi, /window\.__evoCloseoutExportedProjectId=projectId/,
   "the final project-close control must be enabled only after the official Excel export is initiated");
-assert.match(app, /async function closeProject\(id\)[\s\S]*?window\.__evoCloseAfterExportProjectId=id[\s\S]*?financeSection="settlement";go\("finances"\)/,
+assert.match(app, /async function closeProject\(id\)[\s\S]*?window\.__evoCloseAfterExportProjectId=id[\s\S]*?financeSection="settlement";[\s\S]*?go\("finances"\)/,
   "the project list close action must route through closeout/export instead of directly completing the project");
 assert.match(closeoutWorker, /db\.auth\.getUser\(bearer\)[\s\S]*?profile\?\.role==="admin"/,
   "on-demand closeout refresh must require an authenticated active administrator");
