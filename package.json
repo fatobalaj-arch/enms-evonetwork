@@ -5,6 +5,10 @@
   "engines": {
     "node": "22.x"
   },
+  "scripts": {
+    "build:pages": "node scripts/build-pages.mjs",
+    "check:pages": "node scripts/check-syntax.cjs && node scripts/check-regressions.cjs && node scripts/build-pages.mjs"
+  },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",
     "web-push": "^3.6.7"
