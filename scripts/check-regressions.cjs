@@ -86,8 +86,12 @@ console.log("PASS installation billing regression guards (one installation, sepa
 const dashboardRender = section(app, "async function render(){", "let gponExpansionRecords");
 assert.match(dashboardRender, /else if\(page==="priorities"\)\{\s*renderPriorityTasks\(\);/,
   "the interventions page must render the shared three-stage intervention register");
-assert.match(app, /if\(p==="dashboard"\)p="priorities"/,
-  "the old dashboard route must open the interventions register as the first page");
+assert.match(app, /let page="dashboard"/,
+  "the EVO dashboard must remain the default landing page");
+assert.match(dashboardRender, /if\(page==="dashboard"\)\{\s*if\(admin\(\)\)\{\s*v\.innerHTML=directorPremiumSummaryHtml\(\);/,
+  "the director dashboard must render the executive summary with the intervention register");
+assert.match(app, /function directorPremiumSummaryHtml\(\)[\s\S]*?evo-intervention-row/,
+  "the director dashboard summary must include intervention rows");
 
 const refresh = section(app, "async function refresh(){", "async function interventionExpenseApi");
 assert.match(refresh, /priorityApi\(\{action:"list"\}\)/,
