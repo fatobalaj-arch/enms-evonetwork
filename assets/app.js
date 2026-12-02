@@ -1884,15 +1884,15 @@ function directorTodayWorkSummaryHtml(){
  const workerMap=new Map((cache.profiles||[]).map(p=>[p.id,p]));
  const positionTotals=new Map();
  const reportGroups=new Map();
- let totalQuantity=0,validQuantityLines=0;
+ let validQuantityLines=0;
  for(const item of items){
   const position=positionMap.get(item.position_id);
   const name=String(position?.name||item.description||"Pozicion pa emër");
   const unit=String(item.unit||position?.unit||"");
-  const key=name+"\\u0000"+unit;
+  const key=name+"::"+unit;
   const quantity=Number(item.quantity);
   const valid=Number.isFinite(quantity);
-  if(valid){totalQuantity+=quantity;validQuantityLines++;}
+  if(valid)validQuantityLines++;
   const current=positionTotals.get(key)||{name,unit,quantity:0,lines:0};
   if(valid)current.quantity+=quantity;
   current.lines++;
@@ -1902,10 +1902,9 @@ function directorTodayWorkSummaryHtml(){
   const workerId=report.worker_id||report.user_id||report.created_by||"unknown";
   const project=cache.projects.find(p=>p.id===report.project_id);
   const worker=workerMap.get(workerId);
-  const key=workerId+"\\u0000"+(report.project_id||"");
-  const group=reportGroups.get(key)||{worker:worker?.full_name||worker?.email||"Punëtor pa emër",project:project?.name||"Pa projekt",reports:[],items:[]};
+  const key=workerId+"::"+(report.project_id||"");
+  const group=reportGroups.get(key)||{worker:worker?.full_name||worker?.email||"Punëtor pa emër",project:project?.name||"Pa projekt",reports:[]};
   group.reports.push(report);
-  group.items.push(...items.filter(x=>x.report_id===report.id));
   reportGroups.set(key,group);
  }
  const approved=reports.filter(r=>r.status==="approved").length;
@@ -1928,7 +1927,7 @@ function directorTodayWorkSummaryHtml(){
  }).join("");
  return '<section class="card evo-today-work-summary" aria-labelledby="evoTodayWorkTitle"><div class="evo-today-work-head"><div><h2 id="evoTodayWorkTitle">Përmbledhja e punëve të sotme</h2><p class="muted small">Raportet ditore të punëtorëve · '+esc(today)+'</p></div><button type="button" onclick="refresh()" aria-label="Rifresko përmbledhjen e punëve të sotme">↻ Rifresko</button></div>'+
  '<div class="evo-today-work-stats"><div><small>Raporte</small><b>'+reports.length+'</b></div><div><small>Punëtorë</small><b>'+new Set(reports.map(r=>r.worker_id||r.user_id||r.created_by).filter(Boolean)).size+'</b></div><div><small>Të aprovuara</small><b>'+approved+'</b></div><div><small>Në pritje</small><b>'+pending+'</b></div><div><small>Pozicione</small><b>'+items.length+'</b></div></div>'+
- (reports.length?'<div class="evo-today-work-columns"><section><h3>Sasitë e realizuara sipas pozicionit</h3>'+(positionRows||'<p class="muted">Nuk ka pozicione në raportet e sotme.</p>')+'<p class="evo-today-work-total">Sasia numerike totale: <b>'+number(totalQuantity)+'</b><span class="muted small"> · '+validQuantityLines+' rreshta me sasi të lexueshme</span></p></section><section><h3>Raportet sipas punëtorit dhe projektit</h3>'+(reportCards||'<p class="muted">Nuk ka raporte për sot.</p>')+'</section></div>':'<div class="evo-today-work-empty">Nuk ka raporte ditore të dërguara për sot ('+esc(today)+'). Raportet e intervenimeve nuk përfshihen këtu.</div>')+
+ (reports.length?'<div class="evo-today-work-columns"><section><h3>Sasitë e realizuara sipas pozicionit</h3>'+(positionRows||'<p class="muted">Nuk ka pozicione në raportet e sotme.</p>')+'<p class="evo-today-work-total">Rreshta me sasi të lexueshme: <b>'+validQuantityLines+'</b><span class="muted small"> · Totali i sasive paraqitet veçmas sipas pozicionit dhe njësisë.</span></p></section><section><h3>Raportet sipas punëtorit dhe projektit</h3>'+(reportCards||'<p class="muted">Nuk ka raporte për sot.</p>')+'</section></div>':'<div class="evo-today-work-empty">Nuk ka raporte ditore të dërguara për sot ('+esc(today)+'). Raportet e intervenimeve nuk përfshihen këtu.</div>')+
  (rejected?'<p class="small muted">Raporte të refuzuara: '+rejected+'</p>':"")+'</section>';
 }
 
