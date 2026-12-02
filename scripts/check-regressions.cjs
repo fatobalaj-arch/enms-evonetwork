@@ -19,6 +19,10 @@ assert.match(todayWorkSummary, /positionTotals/,
   "director daily work summary must aggregate implemented quantities by position");
 assert.match(todayWorkSummary, /reportGroups/,
   "director daily work summary must group submitted work by worker and project");
+assert.match(todayWorkSummary, /const key=name\+"::"\+unit/,
+  "daily quantity totals must remain separated by unit");
+assert.match(todayWorkSummary, /Rreshta me sasi të lexueshme/,
+  "daily summary must not combine quantities measured in different units");
 const directorDashboard = section(app, "function directorPremiumSummaryHtml(){", "function workerWelcomeHtml(){");
 assert.match(directorDashboard, /directorTodayWorkSummaryHtml\(\)/,
   "director dashboard must render the daily work summary");
