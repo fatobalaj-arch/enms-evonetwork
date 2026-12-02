@@ -32,6 +32,8 @@ Status: preparation only. This document is on `cloudflare-preview-audit`; it doe
 4. Preserve all Supabase calls, authorization checks, role checks, input validation, and error responses. Keep secrets only in Cloudflare environment secrets, never in source.
 5. Preserve cache/security headers, SPA routing, service-worker behavior, and legacy worker URL rewrites.
 6. The Vercel deployment and current domain must remain unchanged while a separate Cloudflare Preview is built and tested.
+7. Build only an explicit static asset allowlist into `dist/`; do not publish repository root (which contains API source and Supabase files).
+8. Use `wrangler.toml` with `nodejs_compat` for the initial Pages runtime; validate Cloudflare's actual bundling/runtime behavior before any traffic.
 
 ## Acceptance checks before any Production switch
 
@@ -47,6 +49,9 @@ Status: preparation only. This document is on `cloudflare-preview-audit`; it doe
 ## Current result
 
 - Added the initial API compatibility bridge and `/api/*` Function invocation scope on `cloudflare-preview-audit`.
+- Added `wrangler.toml` with Pages output `dist/` and the Node compatibility flag.
+- Added an allowlist static build script that copies only the frontend entry, assets, manifest, service worker and app icons; it excludes API and Supabase source from static output.
+- Added `build:pages` / `check:pages` npm scripts and extended the branch quality workflow to validate the Pages build.
 - Reviewed handler request/response API usage; the bridge covers the observed `status().json()`, `send()`, and `end()` patterns.
 - No Cloudflare runtime build or endpoint integration test has been run yet because a Cloudflare Preview project/runtime and its secrets are not configured in this work session.
 - No LIVE deployment, DNS change, Supabase mutation, or Production publication has been performed.
