@@ -116,7 +116,7 @@ No changes from this workbench branch go to production individually. Complete ch
 ### Test status
 - JavaScript syntax/local-reference check passed on an earlier staging commit after the closeout UI changes.
 - Regression checks initially exposed stale existing assertions (dashboard route and old unit-grouping expression); those assertions have been updated to match the current dashboard route and catalog-first unit-safe grouping.
-- Latest GitHub checks on commit `92da30b91032f488bf279715ec35846f4d05213a` passed: application-file validation and JavaScript syntax/EVO regression guards. No production deploy or Edge Function deploy has occurred.
+- Latest GitHub checks on commit `a9a1daca1f3905f430dd6de8f7d17d55d9b63b8c` passed: application-file validation and JavaScript syntax/EVO regression guards. No production deploy or Edge Function deploy has occurred.
 - No live project data was changed by these code edits.
 
 
@@ -126,3 +126,11 @@ No changes from this workbench branch go to production individually. Complete ch
 - The project-view Excel export control was removed; the official closeout Excel is available only through the final project-closeout flow.
 - The closeout workbook now includes material and work subtotals, a combined contracted total, and places the realized total in the realized-total column. Missing material prices remain unresolved and cannot be treated as €0.
 - These changes remain in draft PR #167; no production or live project data was changed.
+
+
+## Additional project-plan safety
+- Project view now separates official material catalog rows, contract-linked work, accessories explicitly included in cable laying, and unresolved positions needing review.
+- Administrators can explicitly link an unresolved project position to a project-contract item or an official catalog material; the choice is validated against the selected project contract/catalog before saving.
+- Deactivated positions are hidden from the active plan. Final Excel export and final closure recheck active plan positions and block unresolved items rather than omitting them silently.
+- Read-only production schema audit confirmed project_positions.source_catalog_id and nullable contract_item_id support this workflow. The material catalog currently has 121 material entries and all 121 have a price.
+- Read-only project-plan audit found 5 active non-accessory positions without a contract/catalog link across active projects; these will need explicit mapping or removal from the active plan before closeout can complete. No production data was modified.
