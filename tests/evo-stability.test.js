@@ -222,3 +222,34 @@ test("invalid refresh token clears only the local stale session",()=>{
  assert.match(app,/signOut\(\{scope:"local"\}\)/);
  assert.match(app,/Sesioni u prish gjatë rifreskimit/);
 });
+
+
+test("director daily summary preserves position IDs/codes and does not count missing quantities as zero",()=>{
+ const start=app.indexOf("function directorTodayWorkSummaryHtml(){");
+ const end=app.indexOf("function directorPremiumSummaryHtml(){",start);
+ assert.ok(start>=0&&end>start,"director summary source exists");
+ const context={
+  cache:{
+   reports:[{id:"r1",report_date:"2026-12-02",worker_id:"w1",project_id:"p1",status:"pending",created_at:"2026-12-02T08:00:00Z"}],
+   items:[
+    {id:"i1",report_id:"r1",position_id:"pos-a",quantity:3,unit:"m"},
+    {id:"i2",report_id:"r1",position_id:"pos-b",quantity:5,unit:"m"},
+    {id:"i3",report_id:"r1",position_id:"pos-a",quantity:null,unit:"m"}
+   ],
+   positions:[
+    {id:"pos-a",code:"32.0",name:"Kabllo optike",unit:"m"},
+    {id:"pos-b",code:"33.0",name:"Kabllo optike",unit:"m"}
+   ],historyPositions:[],profiles:[{id:"w1",full_name:"Punëtor Test"}],projects:[{id:"p1",name:"Projekt Test"}]
+  },
+  reportArchiveToday:()=> "2026-12-02",
+  esc:value=>String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"),
+  refresh:()=>{}
+ };
+ const summary=vm.runInNewContext("("+app.slice(start,end).trim()+")",context);
+ const html=summary();
+ assert.match(html,/Pozicione<\\/small><b>2<\\/b>/);
+ assert.match(html,/32\\.0 · Kabllo optike/);
+ assert.match(html,/33\\.0 · Kabllo optike/);
+ assert.match(html,/Rreshta me sasi të lexueshme: <b>2<\\/b>/);
+ assert.match(html,/Sasia mungon/);
+});
