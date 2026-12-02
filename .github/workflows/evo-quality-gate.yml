@@ -65,3 +65,34 @@ jobs:
 
       - name: Check patch whitespace
         run: git diff --check
+
+  cloudflare-preview-build:
+    name: Validate Cloudflare Preview packaging
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout migration branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate Cloudflare modules and build static output
+        run: |
+          node scripts/check-syntax.cjs
+          node --check scripts/build-pages.mjs
+          node scripts/build-pages.mjs
+          test -f dist/index.html
+          test -f dist/assets/app.js
+          test -f dist/public-sw.js
+          test -f dist/manifest.json
+          test ! -e dist/api
+          test ! -e dist/supabase
+          test ! -e dist/functions
+
+      - name: Validate Wrangler deployment packaging
+        run: |
+          npx --yes wrangler@4 pages deploy dist --project-name evo-enms-pages-preview --dry-run --config wrangler.toml
+          npx --yes wrangler@4 deploy --dry-run --config wrangler.reminders.toml
