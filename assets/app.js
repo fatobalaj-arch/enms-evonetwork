@@ -1875,85 +1875,93 @@ function dashboardProjectsHtml(){
 
 
 
+function ensureAdminDashboardStyles(){
+ if(document.getElementById("evoAdminDashboardStyles"))return;
+ const link=document.createElement("link");link.id="evoAdminDashboardStyles";link.rel="stylesheet";link.href="/assets/admin-dashboard.css?v=4";document.head.appendChild(link);
+ const app=document.getElementById("app");if(app)app.classList.add("evo-admin-redesign");
+}
 function directorPremiumSummaryHtml(){
  const tasks=Array.isArray(cache.priorityTasks)?cache.priorityTasks:[];
  const pending=tasks.filter(t=>t.is_active&&!t.claimed_by).length;
  const progress=tasks.filter(t=>t.is_active&&t.claimed_by).length;
  const done=tasks.filter(t=>!t.is_active).length;
- const total=tasks.length;
- const date=new Date().toLocaleDateString("sq-AL",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});
- const rows=tasks.slice().sort((a,b)=>(a.is_active===b.is_active?0:a.is_active?-1:1)).map((t,i)=>{
-  const closed=!t.is_active,claimed=!!t.claimed_by,person=claimed?cache.priorityWorkers.find(x=>x.id===t.claimed_by):null;
+ const total=tasks.length,activeTasks=pending+progress;
+ const fullName=String(profile?.full_name||profile?.name||"").trim();
+ const firstName=fullName.split(/\s+/)[0]||"Drejtor";
+ const date=new Date().toLocaleDateString("sq-AL",{timeZone:"Europe/Belgrade",weekday:"long",day:"2-digit",month:"long",year:"numeric"});
+ const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const reports=Array.isArray(cache.reports)?cache.reports:[];
+ const todayReports=reports.filter(r=>{
+  const d=r.report_date||r.work_date;
+  const reportDate=d?String(d).slice(0,10):(r.created_at?new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(r.created_at)):"");
+  return reportDate===today;
+ });
+ const installations=Array.isArray(cache.installations)?cache.installations:[];
+ const activeInstallations=installations.filter(x=>!["completed","done","e kryer","cancelled","canceled"].includes(String(x.status||"").toLowerCase()));
+ const workers=Array.isArray(cache.priorityWorkers)?cache.priorityWorkers:[];
+ const rows=tasks.slice().sort((a,b)=>(a.is_active===b.is_active?0:a.is_active?-1:1)).slice(0,6).map((t,i)=>{
+  const closed=!t.is_active,claimed=!!t.claimed_by,person=claimed?workers.find(x=>x.id===t.claimed_by):null;
   const label=closed?"Të përfunduara":claimed?"Në proces":"Në pritje";
   const tone=closed?"done":claimed?"progress":"pending";
   const d=t.due_date?String(t.due_date).slice(0,10):"—";
-  return '<button type="button" class="evo-intervention-row '+tone+'" onclick="go(\'priorities\')" aria-label="Hap intervenimin '+esc(t.title||"")+'"><span class="evo-intervention-accent"></span><span class="evo-intervention-main"><b>'+(i+1)+'. '+esc(t.title||"Intervenim")+'</b><span class="evo-intervention-meta"><span>⌖ '+esc(t.location||"Lokacioni nuk është caktuar")+'</span><span>▦ '+esc(d)+'</span><span>♙ '+esc(person?.full_name||"Pa përgjegjës")+'</span></span></div><span class="evo-intervention-status">'+label+'</span><span class="evo-intervention-arrow">›</span></button>';
+  return '<button type="button" class="evo-admin-intervention-row '+tone+'" onclick="go(&quot;priorities&quot;)" aria-label="Hap intervenimin '+esc(t.title||"")+'"><span class="evo-admin-row-number">'+(i+1)+'</span><span class="evo-admin-row-main"><b>'+esc(t.title||"Intervenim")+'</b><small>⌖ '+esc(t.location||"Lokacioni nuk është caktuar")+' · ▦ '+esc(d)+' · ♙ '+esc(person?.full_name||"Pa përgjegjës")+'</small></span><span class="evo-admin-row-status">'+label+'</span><span class="evo-admin-row-arrow">›</span></button>';
  }).join("");
- return '<section class="evo-director-dashboard">'+
-  '<div class="evo-dashboard-greeting"><div class="evo-greeting-person"><span class="evo-user-outline">♙</span><div><h1>Përmbledhja e EVO Network</h1><p>Paneli i menaxhimit dhe gjendja e punëve</p></div></div><span class="evo-date-chip">▦ &nbsp;'+date+'</span></div>'+
-  '<div class="evo-status-grid">'+
-   '<div class="evo-status-card pending"><span class="evo-status-icon">⚒</span><span><small>Në pritje</small><b>'+pending+'</b></span></div>'+
-   '<div class="evo-status-card progress"><span class="evo-status-icon">⚙</span><span><small>Në proces</small><b>'+progress+'</b></span></div>'+
-   '<div class="evo-status-card done"><span class="evo-status-icon">✓</span><span><small>Të përfunduara</small><b>'+done+'</b></span></div>'+
-   '<div class="evo-status-card total"><span class="evo-status-icon">▱</span><span><small>Totali</small><b>'+total+'</b></span></div>'+
-  '</div>'+
-  '<div class="evo-dashboard-actions">'+
-   '<button class="evo-action-primary" type="button" onclick="go(\'priorities\')"><span>＋</span>Cakto intervenim</button>'+
-   '<button type="button" onclick="go(\'installations\')"><span>⚒</span>Instalimet</button>'+
-   '<button type="button" onclick="go(\'reports\')"><span>▤</span>Raportet</button>'+
-   '<button type="button" onclick="openEvoContractSettings()"><span>▱</span>Kontratat &amp; Çmimet</button>'+
-  '</div>'+
-  '<section class="evo-interventions-section"><div class="evo-interventions-heading"><h2>Intervenimet</h2><button type="button" onclick="go(\'priorities\')">Të gjitha statuset⌄</button></div>'+
-   (rows||'<div class="evo-empty-interventions">Nuk ka intervenime të regjistruara.</div>')+
+ return '<div class="evo-admin-dashboard">'+
+  '<section class="evo-admin-welcome"><div class="evo-admin-welcome-copy"><span class="evo-admin-eyebrow">EvoNetwork 05</span><h1>Mirë se erdhe,<br><strong>'+esc(firstName)+'!</strong></h1><p>Suksese në punën e sotme.</p></div><span class="evo-admin-flag" aria-hidden="true"></span></section>'+
+  '<div class="evo-admin-date">▦ &nbsp;'+esc(date)+'</div>'+
+  '<section class="evo-admin-quickcards" aria-label="Qasje e shpejtë">'+
+   '<button type="button" class="evo-admin-quick-card priority" onclick="go(&quot;priorities&quot;)"><span class="evo-admin-quick-icon">☷</span><span class="evo-admin-quick-copy"><b>Detyrat prioritare</b><small>Detyrat e publikuara nga drejtori.</small></span><span class="evo-admin-quick-count">'+activeTasks+'</span><span class="evo-admin-quick-arrow">›</span></button>'+
+   '<button type="button" class="evo-admin-quick-card installations" onclick="go(&quot;installations&quot;)"><span class="evo-admin-quick-icon">⌁</span><span class="evo-admin-quick-copy"><b>Instalimet</b><small>Lista e instalimeve, marrja në përgjegjësi dhe statusi.</small></span><span class="evo-admin-quick-count">'+installations.length+'</span><span class="evo-admin-quick-arrow">›</span></button>'+
+   '<button type="button" class="evo-admin-quick-card reports" onclick="go(&quot;reports&quot;)"><span class="evo-admin-quick-icon">▤</span><span class="evo-admin-quick-copy"><b>Raporti ditor</b><small>Regjistro punët e kryera gjatë ditës.</small></span><span class="evo-admin-quick-count">'+todayReports.length+'</span><span class="evo-admin-quick-arrow">›</span></button>'+
   '</section>'+
- '</section>';
+  '<section class="evo-admin-status-grid" aria-label="Përmbledhja e intervenimeve">'+
+   '<div class="evo-admin-status-card pending"><span class="evo-admin-status-icon">⚒</span><span><small>Në pritje</small><b>'+pending+'</b></span></div>'+
+   '<div class="evo-admin-status-card progress"><span class="evo-admin-status-icon">⚙</span><span><small>Në proces</small><b>'+progress+'</b></span></div>'+
+   '<div class="evo-admin-status-card done"><span class="evo-admin-status-icon">✓</span><span><small>Të përfunduara</small><b>'+done+'</b></span></div>'+
+   '<div class="evo-admin-status-card total"><span class="evo-admin-status-icon">▱</span><span><small>Totali</small><b>'+total+'</b></span></div>'+
+  '</section>'+
+  '<section class="evo-admin-interventions"><div class="evo-admin-interventions-heading"><div><h2>Intervenimet</h2><p>Gjendja e detyrave dhe përgjegjësit.</p></div><button type="button" onclick="go(&quot;priorities&quot;)">Të gjitha <span>›</span></button></div>'+
+   (rows||'<div class="evo-admin-empty">Nuk ka intervenime të regjistruara.</div>')+
+  '</section>'+
+  '<section class="evo-admin-footer-actions"><button type="button" class="primary" onclick="go(&quot;priorities&quot;)">＋ Cakto intervenim</button><button type="button" onclick="openEvoContractSettings()">⚙ Kontratat</button></section>'+
+ '</div>';
 }
-
 function workerWelcomeHtml(){
  const fullName=String(profile?.full_name||"").trim();
  const firstName=fullName.split(/\s+/)[0]||"Punëtor";
  return '<section class="evo-worker-welcome" aria-label="Përshëndetja personale"><span class="evo-worker-welcome-label">PANELI PERSONAL</span><h2>Mirë se erdhe, '+esc(firstName)+'!</h2><p>Ky është paneli yt personal EVO.</p></section>';
 }
 
+function ensureWorkerDashboardStyles(){
+ if(document.getElementById("evoWorkerDashboardRebuildStyles"))return;
+ const link=document.createElement("link");link.id="evoWorkerDashboardRebuildStyles";link.rel="stylesheet";link.href="/assets/worker-dashboard.css?v=4";document.head.appendChild(link);
+ const app=document.getElementById("app");if(app)app.classList.add("evo-worker-redesign");
+ const nav=document.getElementById("evoMobileNav");
+ if(nav&&app&&app.dataset.role==="worker"){
+  nav.innerHTML='<button data-page="dashboard" class="active"><span>⌂</span><span>Kryesore</span></button><button data-page="reports"><span>▤</span><span>Raporti</span></button><button data-page="installations"><span>⌁</span><span>Instalimet</span></button><button data-page="priorities"><span>⚒</span><span>Intervenimet</span></button><button type="button" id="evoMoreNav"><span>♙</span><span>Profili</span></button>';
+ }
+}
 function workerPremiumDashboardHtml(){
- const myId=profile?.id;
- const tasks=Array.isArray(cache.priorityTasks)?cache.priorityTasks:[];
- const assigned=tasks.filter(t=>t.claimed_by===myId&&t.is_active);
- const available=tasks.filter(t=>!t.claimed_by&&t.is_active);
- const allTasks=[...assigned,...available].slice(0,4);
- const installations=Array.isArray(cache.installations)?cache.installations:[];
- const myInstallations=installations.filter(x=>x.claimed_by===myId||x.worker_id===myId||x.assigned_worker_id===myId);
- const pendingInstallations=myInstallations.filter(x=>!["completed","done","E kryer"].includes(String(x.status||"").toLowerCase()));
+ const myId=profile?.id,fullName=String(profile?.full_name||"Punëtor").trim(),firstName=fullName.split(/\s+/)[0]||"Punëtor";
+ const tasks=Array.isArray(cache.priorityTasks)?cache.priorityTasks:[],assigned=tasks.filter(t=>t.claimed_by===myId&&t.is_active),available=tasks.filter(t=>!t.claimed_by&&t.is_active);
+ const installations=Array.isArray(cache.installations)?cache.installations:[],mine=installations.filter(x=>x.claimed_by===myId||x.worker_id===myId||x.assigned_worker_id===myId);
+ const pending=mine.filter(x=>!["completed","done","e kryer"].includes(String(x.status||"").toLowerCase()));
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
- const todayReports=(Array.isArray(cache.reports)?cache.reports:[]).filter(r=>{
-  const owner=r.worker_id||r.user_id||r.created_by;
-  const reportDate=r.report_date||r.work_date;
-  const date=reportDate?String(reportDate).slice(0,10):(r.created_at?new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(r.created_at)):"");
-  return owner===myId&&date===today;
- });
- const tasksHtml=allTasks.map(t=>{
-  const mine=t.claimed_by===myId;
-  return '<article class="evo-approved-task">'+
-   '<div class="evo-approved-task-main"><h3>'+esc(t.title||"Detyrë")+'</h3><div class="evo-approved-location"><span aria-hidden="true">📍</span>'+esc(t.location||"Lokacion i pacaktuar")+'</div></div>'+
-   '<p class="evo-approved-description">'+esc(t.description||"Detajet e detyrës shfaqen te rubrika e intervenimeve.")+'</p>'+
-   '<span class="evo-approved-status '+(mine?"inprogress":"waiting")+'">'+(mine?"Në proces":"Në pritje")+'</span>'+
-   '<button class="evo-approved-task-action" type="button" onclick="go(\'priorities\')">'+(mine?"Hap detyrën":"Shiko dhe merr përsipër")+' <span aria-hidden="true">→</span></button>'+
-  '</article>';
- }).join("");
- return '<div class="evo-approved-dashboard">'+
-  '<div class="evo-approved-heading"><div><h1>Mirë se erdhe, '+esc(String(profile?.full_name||"Punëtor").trim().split(/\\s+/)[0]||"Punëtor")+'!</h1><p><b>EVO</b> / Paneli kryesor</p></div><button class="evo-approved-notify" type="button" onclick="enablePushNotifications()">🔔 <span>Aktivizo njoftimet</span></button></div>'+
-  '<section class="evo-approved-stats" aria-label="Përmbledhje ditore">'+
-   '<button class="evo-approved-stat red" type="button" onclick="go(\'priorities\')"><span class="evo-approved-stat-icon">☑</span><span class="evo-approved-stat-value">'+assigned.length+'</span><span class="evo-approved-stat-label">Detyrat e mia</span></button>'+
-   '<button class="evo-approved-stat blue" type="button" onclick="go(\'priorities\')"><span class="evo-approved-stat-icon">⚒</span><span class="evo-approved-stat-value">'+(assigned.length+available.length)+'</span><span class="evo-approved-stat-label">Intervenimet</span></button>'+
-   '<button class="evo-approved-stat green" type="button" onclick="go(\'reports\')"><span class="evo-approved-stat-icon">▤</span><span class="evo-approved-stat-value">'+todayReports.length+'</span><span class="evo-approved-stat-label">Raporti ditor</span></button>'+
-   '<button class="evo-approved-stat orange" type="button" onclick="go(\'installations\')"><span class="evo-approved-stat-icon">⌂</span><span class="evo-approved-stat-value">'+pendingInstallations.length+'</span><span class="evo-approved-stat-label">Instalimet aktive</span></button>'+
-  '</section>'+
-  '<section class="evo-approved-task-section"><div class="evo-approved-section-head"><div><h2><span aria-hidden="true">⚒</span> Detyrat dhe intervenimet</h2><p>Detyrat e tua dhe intervenimet që mund t’i marrësh përsipër.</p></div><button type="button" class="evo-approved-seeall" onclick="go(\'priorities\')">☷ <span>Shiko të gjitha</span></button></div>'+
-  (tasksHtml?'<div class="evo-approved-task-list">'+tasksHtml+'</div>':'<div class="evo-approved-empty">Nuk ka detyra aktive për momentin.</div>')+
+ const todayLabel=new Intl.DateTimeFormat("sq-AL",{timeZone:"Europe/Belgrade",weekday:"long",day:"2-digit",month:"long",year:"numeric"}).format(new Date());
+ const reports=Array.isArray(cache.reports)?cache.reports:[];
+ const todayReports=reports.filter(r=>{const owner=r.worker_id||r.user_id||r.created_by,d=r.report_date||r.work_date,date=d?String(d).slice(0,10):(r.created_at?new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(r.created_at)):"");return owner===myId&&date===today;});
+ return '<div class="evo-worker-new-dashboard evo-worker-reference-dashboard">'+
+  '<section class="evo-worker-reference-welcome"><div class="evo-worker-reference-copy"><span class="evo-worker-reference-eyebrow">EvoNetwork 05</span><h1>Mirë se erdhe,<br><strong>'+esc(firstName)+'!</strong></h1><p>Suksese në punën e sotme.</p></div><span class="evo-worker-reference-flag" aria-hidden="true"></span></section>'+
+  '<div class="evo-worker-reference-date">▦ &nbsp;'+esc(todayLabel)+'</div>'+
+  '<section class="evo-worker-reference-cards" aria-label="Rubrikat kryesore">'+
+   '<button type="button" class="evo-worker-reference-card priority" onclick="go(&quot;priorities&quot;)"><span class="evo-worker-reference-icon">☷</span><span class="evo-worker-reference-card-copy"><b>Detyrat prioritare</b><small>Detyrat e publikuara nga drejtori.</small></span><span class="evo-worker-reference-count">'+(assigned.length+available.length)+'</span><span class="evo-worker-reference-arrow">›</span></button>'+
+   '<button type="button" class="evo-worker-reference-card installations" onclick="go(&quot;installations&quot;)"><span class="evo-worker-reference-icon">⌁</span><span class="evo-worker-reference-card-copy"><b>Instalimet</b><small>Lista e instalimeve, marrja në përgjegjësi dhe statusi.</small></span><span class="evo-worker-reference-count">'+pending.length+'</span><span class="evo-worker-reference-arrow">›</span></button>'+
+   '<button type="button" class="evo-worker-reference-card reports" onclick="go(&quot;reports&quot;)"><span class="evo-worker-reference-icon">▤</span><span class="evo-worker-reference-card-copy"><b>Raporti ditor</b><small>Regjistro punët e kryera gjatë ditës.</small></span><span class="evo-worker-reference-count">'+todayReports.length+'</span><span class="evo-worker-reference-arrow">›</span></button>'+
   '</section>'+
  '</div>';
 }
 async function render(){
+ if(admin())ensureAdminDashboardStyles();else ensureWorkerDashboardStyles();
  if(!profile)return;const v=$("view");
  if(page==="dashboard"){
   if(admin()){
