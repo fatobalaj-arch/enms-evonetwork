@@ -1,7 +1,7 @@
 const { createClient } = require("@supabase/supabase-js");
 const { randomUUID } = require("crypto");
 
-const { supabaseFetch } = require("../lib/supabase-fetch");
+const supabaseFetch = require("../lib/supabase-fetch");
 
 function applyMobileCors(res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
