@@ -1,0 +1,7 @@
+name = "evo-reminders-cron-preview"
+main = "workers/reminders-cron.js"
+compatibility_date = "2026-12-02"
+compatibility_flags = ["nodejs_compat"]
+
+[triggers]
+crons = ["0 16 * * *", "0 17 * * *"]
