@@ -27,7 +27,7 @@ function createLegacyRequest(request, url) {
   const query = Object.fromEntries(url.searchParams.entries());
   return {
     method: request.method,
-    url: request.url,
+    url: url.toString(),
     headers,
     query,
     body: undefined
