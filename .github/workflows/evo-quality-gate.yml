@@ -57,6 +57,8 @@ jobs:
           node --check scripts/build-pages.mjs
           node scripts/build-pages.mjs
           test -f dist/index.html
+          test -f dist/_routes.json
+          node -e "const r=JSON.parse(require('fs').readFileSync('dist/_routes.json','utf8')); if (r.include.join(',') !== '/api/*') process.exit(1)"
           test -f dist/assets/app.js
           test -f dist/public-sw.js
           test -f dist/manifest.json
