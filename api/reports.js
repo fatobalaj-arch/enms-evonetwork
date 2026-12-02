@@ -322,7 +322,11 @@ async function submitHandler(req, res) {
             } catch (pushError) {
               pushFailed++;
               if (pushError.statusCode === 404 || pushError.statusCode === 410) {
-                await admin.from("push_subscriptions").delete().eq("id", target.id);
+                const { error: cleanupError } = await admin.from("push_subscriptions").delete().eq("id", target.id);
+                if (cleanupError) {
+                  console.warn("[ENMS stale push subscription cleanup]", { message: cleanupError.message });
+                }
+                continue; // Expired endpoints are expected and should not flood runtime error logs.
               }
               console.error("[ENMS report push delivery]", { statusCode: pushError.statusCode, message: pushError.message });
             }
