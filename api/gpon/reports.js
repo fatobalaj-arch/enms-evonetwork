@@ -11,6 +11,7 @@ function canonicalGponItem(name,category,unit){
  if(/\badss\b/.test(raw)&&/ankor|mbajt/.test(raw))return {position_name:"PAJISJE ANKORUESE ADSS",category:"Pajisje ankoruese ADSS",unit:"copë"};
  if(/pajisje ankoruese per flet/.test(raw))return {position_name:"PAJISJE ANKORUESE PËR FLET",category:"Pajisje ankoruese për FLET",unit:"copë"};
  if(/\bfdb\b|\bf\s*\.?d\s*\.?b\b|\bftb\s*1x8\b|1x8.{0,30}sc\s*\/\s*upc|kuti\s+shperndares.{0,80}spliter\s+te\s+integruar|16\s*fije.*(?:kuti|shperndar|distribut)|(?:kuti|shperndar|distribut).*16\s*fije/.test(raw))return {position_name:"FDB",category:"FDB",unit:"copë"};
+ if(/\bxhunt\b|\bxhund\b|\bjunt\b|\bjoint\b/.test(raw)&&fiber)return {position_name:"XHUNT "+fiber+"F",category:"XHUNT",unit:"copë"};
  if(/\bsplitter\b|\bspliter\b/.test(raw))return {position_name:"SPLITER",category:"SPLITER",unit:"copë"};
  if(/gjetja.*pastrimi.*puset|pastrimi.*puset/.test(raw))return {position_name:"PASTRIMI I PUSETEVE",category:"Punë infrastrukturore",unit:"copë"};
  if(/\badss\b/.test(raw)&&fiber==="18")return {position_name:"ADSS (kapaciteti për verifikim)",category:"Kabllo",unit:unit||"m"};
@@ -68,7 +69,10 @@ module.exports=async function(req,res){
   const {data:profile,error:pe}=await admin.from("profiles").select("id,role,is_active,full_name").eq("id",a.user.id).maybeSingle();
   if(pe||!profile||profile.is_active===false||!["admin","worker"].includes(profile.role))return res.status(403).json({error:"Llogaria nuk ka leje."});
   const isAdmin=profile.role==="admin",body=req.body||{},action=String(body.action||"");
-  const {data:project,error:prErr}=await admin.from("projects").select("id,name,status").ilike("name","%Zgjerimi GPON%").maybeSingle();
+  // GPON expansion reports belong to the canonical Rahovica project. The former
+  // display-name lookup ("Zgjerimi GPON") did not match the production project
+  // record and caused every list/submit action to fail with PROJECT_NOT_FOUND.
+  const {data:project,error:prErr}=await admin.from("projects").select("id,name,status").eq("name","Rahovica").maybeSingle();
   if(prErr||!project)return res.status(404).json({error:"Projekti Rahovica – Zgjerimi GPON nuk u gjet."});
   if(action==="list"){
    let q=admin.from("evo_gpon_reports").select("*,evo_gpon_report_items(*)").eq("project_id",project.id).order("report_date",{ascending:false}).order("submitted_at",{ascending:false});

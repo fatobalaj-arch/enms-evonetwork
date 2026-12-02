@@ -3,6 +3,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
+const vm = require("node:vm");
 
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
@@ -184,6 +185,54 @@ assert.match(reportsApi, /auth\.getUser\(token\)/,
   "reports API must validate the Supabase JWT");
 assert.match(reportsApi, /profile\.is_active === false/,
   "reports API must reject inactive profiles");
+
+const gponReportsApi = read("api/gpon/reports.js");
+assert.match(gponReportsApi, /from\("projects"\)\.select\("id,name,status"\)\.eq\("name","Rahovica"\)/,
+  "GPON reports must resolve the canonical Rahovica project used by production data");
+assert.doesNotMatch(gponReportsApi, /ilike\("name","%Zgjerimi GPON%"\)/,
+  "GPON reports must not depend on the obsolete display name that does not exist in production");
+assert.match(gponReportsApi, /position_name:"XHUNT "\+fiber\+"F",category:"XHUNT"/,
+  "free-text joint names must normalize to the existing XHUNT contract-mapped label");
+
+const gponAccessoryMigration = read("supabase/migrations/20261121000100_gpon_aerial_accessories_link_to_cable_contract.sql");
+assert.match(gponAccessoryMigration, /'FUNDORE','KAPSE FLAT','PAJISJE ANKORUESE ADSS','PAJISJE ANKORUESE PËR FLET'/,
+  "aerial accessories must be recognized as included contract item 32.0");
+assert.match(gponAccessoryMigration, /ci\.item_code='32\.0'/,
+  "aerial accessories must link to the official aerial-cable contract item");
+
+assert.match(app, /function parseGponFreeTextReport\(raw\)/,
+  "workers must have the conservative free-text GPON report parser");
+assert.match(app, /id="gponFreeText"/,
+  "the GPON report form must expose a free-text entry field");
+assert.match(app, /parsed\.unparsed\.length/,
+  "unrecognized report fragments must be blocked for manual verification");
+assert.match(app, /Raporti origjinal:/,
+  "the original worker-submitted text must remain attached to the saved report");
+
+const parserStart = app.indexOf("function parseGponFreeTextReport(raw){");
+const parserEnd = app.indexOf("\nasync function gponApi(payload){", parserStart);
+assert.notEqual(parserStart, -1, "free-text parser source must exist");
+assert.notEqual(parserEnd, -1, "free-text parser source must have a stable end marker");
+const parseGponFreeTextReport = vm.runInNewContext(app.slice(parserStart, parserEnd) + "\nparseGponFreeTextReport");
+const parsedGponExample = JSON.parse(JSON.stringify(parseGponFreeTextReport(
+  "Jan shtrir 1800m FLET 12 fije, 58 fundore, 5 fije spais, 1 xhunt 24 f, montu 5 FDB"
+)));
+assert.deepEqual(parsedGponExample.unparsed, [], "the real GPON example must parse without guessed fragments");
+assert.deepEqual(parsedGponExample.items.map(x => [x.position_name, x.quantity, x.unit]), [
+  ["Flet 12F", 1800, "m"], ["FUNDORE", 58, "copë"], ["Splaisime", 5, "fije"],
+  ["Xhunt 24F", 1, "copë"], ["FDB", 5, "copë"]
+], "the real GPON example must preserve each quantity and unit");
+const parsedGponAccessories = JSON.parse(JSON.stringify(parseGponFreeTextReport(
+  "ADSS 72F 3200m, 250 kapse flat, Spajsim 200 fije"
+)));
+assert.deepEqual(parsedGponAccessories.unparsed, [], "ADSS, KAPSE FLAT and reverse-order splicing quantities must parse");
+const parsedGponAnchors = JSON.parse(JSON.stringify(parseGponFreeTextReport(
+  "14 pajisje ankoruese ADSS, pajisje ankoruese per FLET 39"
+)));
+assert.deepEqual(parsedGponAnchors.unparsed, [], "both aerial anchoring accessory descriptions must parse");
+assert.deepEqual(parsedGponAnchors.items.map(x => [x.position_name, x.quantity, x.unit]), [
+  ["PAJISJE ANKORUESE ADSS", 14, "copë"], ["PAJISJE ANKORUESE PËR FLET", 39, "copë"]
+], "anchoring accessory quantities must retain their correct category and unit");
 
 const workerManagementApi = read("api/workers/manage.js");
 assert.match(workerManagementApi, /userClient\.auth\.getUser\(token\)/,
