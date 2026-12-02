@@ -1075,24 +1075,28 @@ async function renderProjectKolaudim(root,eur){
   const projectId=projectSelect.value,project=cache.projects.find(p=>p.id===projectId);
   const projectIds=[projectId];
   try{
-   const [wr,wi,wbe,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,cs,hi,priorityTasks]=await Promise.all([
+   const contractId=project?.contract_id||null;
+   if(!contractId)throw new Error("Projekti nuk ka kontratë të lidhur. Kolaudimi nuk mund të vazhdojë me kontratë globale.");
+   const [wr,wi,wbe,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,cs,hi,priorityTasks,lot4,contractMappings]=await Promise.all([
     db.from("work_reports").select("*").in("project_id",projectIds).eq("status","approved"),
     db.from("evo_admin_work_report_items").select("*"),
     db.from("evo_billing_entries").select("source_record_id,source_line_key,contract_item_id,item_code,description_snapshot,unit_snapshot,quantity,unit_price_snapshot").eq("project_id",projectId).eq("source_module","work_report").eq("billing_status","posted"),
     db.from("evo_gpon_reports").select("*").in("project_id",projectIds).eq("status","approved"),
     db.from("evo_admin_gpon_report_items").select("*"),
-    db.from("work_positions").select("id,name,unit,code,qualification_position_id"),
+    db.from("work_positions").select("id,name,unit,code,qualification_position_id,source_catalog_id"),
     db.from("evo_contract_items").select("*").order("item_code"),
     db.from("evo_installation_batches").select("*").in("project_id",projectIds),
     db.from("evo_installations").select("*"),
     db.from("project_work_entries").select("*").in("project_id",projectIds),
-    db.from("project_positions").select("id,name,unit,code,qualification_position_id,contract_item_id").in("project_id",projectIds),
+    db.from("project_positions").select("id,name,unit,code,category,source_catalog_id,qualification_position_id,contract_item_id").in("project_id",projectIds),
     db.from("evo_project_closeout_mappings").select("*").eq("project_id",projectId),
     db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle(),
     db.from("evo_historical_work_imports").select("id").eq("project_id",projectId).eq("import_status","posted"),
-    db.from("evo_priority_tasks").select("id").eq("project_id",projectId)
+    db.from("evo_priority_tasks").select("id").eq("project_id",projectId),
+    db.from("lot4_ferizaj_catalog").select("id,code,name,category,unit,quantity,price_with_vat,sort_order").order("sort_order"),
+    db.from("evo_catalog_contract_mappings").select("catalog_item_id,contract_item_id").eq("contract_id",contractId)
    ]);
-   const err=[wr,wi,wbe,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,cs,hi,priorityTasks].find(x=>x.error);if(err)throw err.error;
+   const err=[wr,wi,wbe,gp,gi,wp,ci,ib,ins,pwe,ppos,cm,cs,hi,priorityTasks,lot4,contractMappings].find(x=>x.error);if(err)throw err.error;
    const priorityTaskIds=(priorityTasks.data||[]).map(x=>x.id);
    const interventionReportsResult=priorityTaskIds.length?await db.from("evo_intervention_expense_reports").select("*").in("priority_task_id",priorityTaskIds).eq("status","approved"):{data:[],error:null};
    if(interventionReportsResult.error)throw interventionReportsResult.error;
@@ -1100,9 +1104,9 @@ async function renderProjectKolaudim(root,eur){
    const interventionReportIds=new Set(interventionReports.map(x=>x.id));
    const interventionReportItemsResult=interventionReportIds.size?await db.from("evo_intervention_expense_report_items").select("*").in("report_id",[...interventionReportIds]):{data:[],error:null};
    if(interventionReportItemsResult.error)throw interventionReportItemsResult.error;
-   const contractId=project?.contract_id||null;
-   if(!contractId)throw new Error("Projekti nuk ka kontratë të lidhur. Kolaudimi nuk mund të vazhdojë me kontratë globale.");
    const contractItems=(ci.data||[]).filter(x=>x.contract_id===contractId);
+   const catalogItems=lot4.data||[],catalogById=new Map(catalogItems.map(x=>[x.id,x]));
+   const catalogContractMap=new Map((contractMappings.data||[]).map(x=>[x.catalog_item_id,x.contract_item_id]));
    const historicalImportIds=(hi.data||[]).map(x=>x.id);
    const historicalResult=historicalImportIds.length?await db.from("evo_historical_work_import_lines").select("id,import_id,description,quantity,unit,contract_item_id,item_code,unit_price,is_billable").in("import_id",historicalImportIds).eq("is_billable",true):{data:[],error:null};
    if(historicalResult.error)throw historicalResult.error;
@@ -1120,18 +1124,18 @@ async function renderProjectKolaudim(root,eur){
    });
    (wi.data||[]).filter(x=>reportIds.has(x.report_id)&&!linkedSourceIds.has(x.id)&&!billedWorkLineIds.has(x.id)).forEach(x=>{
     const p=positions.get(x.position_id),name=p?.name||x.description||"Pozicion pa përshkrim";
-    source.push({key:"work:"+x.id,source:"Raportet e punës",name,unit:x.unit||p?.unit||"",contractItemId:x.contract_item_id||null,qualificationPositionId:p?.qualification_position_id||null,quantity:Number(x.quantity||0),price:x.unit_price==null?null:Number(x.unit_price),sourceId:x.id});
+    source.push({key:"work:"+x.id,source:"Raportet e punës",name,unit:x.unit||p?.unit||"",catalogItemId:p?.source_catalog_id||null,contractItemId:x.contract_item_id||null,qualificationPositionId:p?.qualification_position_id||null,quantity:Number(x.quantity||0),price:x.unit_price==null?null:Number(x.unit_price),sourceId:x.id});
    });
    (interventionReportItemsResult.data||[]).forEach(x=>{
     source.push({key:"intervention-expense:"+x.id,source:"Intervenimet e aprovuara",name:x.contract_description_snapshot||x.description||("Pozicioni kontraktual "+(x.contract_item_code_snapshot||"")),unit:x.unit||"",contractItemId:x.contract_item_id||null,contractItemCode:x.contract_item_code_snapshot||null,contractItemCodes:x.contract_item_code_snapshot?[x.contract_item_code_snapshot]:[],quantity:Number(x.quantity||0),price:x.unit_price_snapshot==null?null:Number(x.unit_price_snapshot),sourceId:x.id});
    });
    gponItems.forEach(x=>{
     const pp=projectPositionMap.get(x.position_id);
-    source.push({key:"gpon:"+x.id,source:"Raportet GPON",name:pp?.name||x.position_name||x.position_code||"Pozicion GPON",unit:pp?.unit||x.unit||"",contractItemId:x.contract_item_id||pp?.contract_item_id||null,qualificationPositionId:pp?.qualification_position_id||null,quantity:Number(x.approved_quantity??x.quantity??0),price:x.approved_unit_price==null?(x.unit_price==null?null:Number(x.unit_price)):Number(x.approved_unit_price),sourceId:x.id});
+    source.push({key:"gpon:"+x.id,source:"Raportet GPON",name:pp?.name||x.position_name||x.position_code||"Pozicion GPON",unit:pp?.unit||x.unit||"",catalogItemId:pp?.source_catalog_id||null,contractItemId:x.contract_item_id||pp?.contract_item_id||null,qualificationPositionId:pp?.qualification_position_id||null,quantity:Number(x.approved_quantity??x.quantity??0),price:x.approved_unit_price==null?(x.unit_price==null?null:Number(x.unit_price)):Number(x.approved_unit_price),sourceId:x.id});
    });
    projectEntries.filter(x=>!x.source_report_item_id).forEach(x=>{
     const p=projectPositionMap.get(x.project_position_id);
-    source.push({key:"project-entry:"+x.id,source:"Evidenca e projektit",name:p?.name||"Pozicion i projektit",unit:p?.unit||"",contractItemId:p?.contract_item_id||null,qualificationPositionId:p?.qualification_position_id||null,quantity:Number(x.quantity||0),price:x.approved_unit_price_snapshot==null?null:Number(x.approved_unit_price_snapshot),sourceId:x.id});
+    source.push({key:"project-entry:"+x.id,source:"Evidenca e projektit",name:p?.name||"Pozicion i projektit",unit:p?.unit||"",catalogItemId:p?.source_catalog_id||null,contractItemId:p?.contract_item_id||null,qualificationPositionId:p?.qualification_position_id||null,quantity:Number(x.quantity||0),price:x.approved_unit_price_snapshot==null?null:Number(x.approved_unit_price_snapshot),sourceId:x.id});
    });
    for(const x of historicalResult.data||[]){
     source.push({key:"historical-import:"+x.id,source:"Importi historik PDF",name:x.description||"Pozicion nga importi historik",unit:x.unit||"",contractItemId:x.contract_item_id||null,quantity:Number(x.quantity||0),price:x.unit_price==null?null:Number(x.unit_price),sourceId:x.id});
@@ -1150,12 +1154,13 @@ async function renderProjectKolaudim(root,eur){
    const grouped=new Map();
    source.forEach(x=>{
     const unitKey=kolaudUnit(x.unit);
-    const key=x.contractItemId?"contract:"+x.contractItemId+"|"+unitKey:x.qualificationPositionId?"qualification:"+x.qualificationPositionId+"|"+unitKey:kolaudNormalize(x.name)+"|"+unitKey;
-    const row=grouped.get(key)||{key,name:x.name,unit:x.unit,quantity:0,price:null,sources:[],sourceIds:[],contractItemIds:[],contractItemCodes:[]};
+    const key=x.catalogItemId?"catalog:"+x.catalogItemId+"|"+unitKey:x.contractItemId?"contract:"+x.contractItemId+"|"+unitKey:x.qualificationPositionId?"qualification:"+x.qualificationPositionId+"|"+unitKey:kolaudNormalize(x.name)+"|"+unitKey;
+    const row=grouped.get(key)||{key,name:x.name,unit:x.unit,quantity:0,price:null,sources:[],sourceIds:[],catalogItemIds:[],contractItemIds:[],contractItemCodes:[]};
     row.quantity+=x.quantity;
     if(x.price!==null&&Number.isFinite(x.price)){if(row.price===null)row.price=x.price;else if(Math.abs(row.price-x.price)>0.000001)row.price="CONFLICT";}
     row.sources.push(x.source);
     if(x.sourceId)row.sourceIds.push(x.sourceId);
+    if(x.catalogItemId&&!row.catalogItemIds.includes(x.catalogItemId))row.catalogItemIds.push(x.catalogItemId);
     if(x.contractItemId&&!row.contractItemIds.includes(x.contractItemId))row.contractItemIds.push(x.contractItemId);
     if(x.contractItemCode&&!row.contractItemCode)row.contractItemCode=x.contractItemCode;
     if(Array.isArray(x.contractItemCodes))for(const code of x.contractItemCodes)if(code&&!row.contractItemCodes.includes(code))row.contractItemCodes.push(code);
@@ -1171,8 +1176,21 @@ async function renderProjectKolaudim(root,eur){
     const mappedItems=r.contractItemIds.map(id=>contractItems.find(c=>c.id===id)).filter(Boolean);
     const exact=mappedItems[0]||exactMatch(r);
     const saved=savedMappings.get(r.key);
+    const materialItem=r.catalogItemIds.map(id=>catalogById.get(id)).find(item=>item&&item.category==="Materiali");
+    if(materialItem){
+     r.isMaterial=true;r.materialCatalogItem=materialItem;r.materialCatalogId=materialItem.id;
+     r.name=materialItem.name;r.unit=materialItem.unit;r.materialCode=materialItem.code;
+     const catalogPrice=Number(materialItem.price_with_vat);
+     if(!Number.isFinite(catalogPrice))r.price="CONFLICT";
+     else if(r.price!==null&&Math.abs(Number(r.price)-catalogPrice)>0.000001)r.price="CONFLICT";
+     else r.price=catalogPrice;
+     r.match="";r.isExtra=false;r.contractItemCode=materialItem.code;r.contractItemCodes=[materialItem.code];
+     return;
+    }
+    const catalogContractItemId=r.catalogItemIds.map(id=>catalogContractMap.get(id)).find(Boolean);
     const savedContractItem=contractItems.find(c=>c.id===saved?.contract_item_id);
-    const resolved=saved?.is_extra?"":(savedContractItem||exact);
+    const mappedCatalogContractItem=contractItems.find(c=>c.id===catalogContractItemId);
+    const resolved=saved?.is_extra?"":(savedContractItem||mappedCatalogContractItem||exact);
     r.match=saved?.is_extra?"":(resolved?.id||"");
     r.isExtra=!!saved?.is_extra;
     r.contractItemCode=r.contractItemCode||resolved?.item_code||null;
@@ -1187,9 +1205,10 @@ async function renderProjectKolaudim(root,eur){
     if(patchCable){r.match="";r.price=null;r.isNonBillableEvidence=true;r.materialStatus="non_billable";}
     if(normalizedName==="flet 12f")r.materialStatus="implemented";
    });
-   const unknown=rows.filter(r=>!r.isIncluded&&!r.isNonBillableEvidence&&(r.price===null||r.price==="CONFLICT")).length;
-   const extras=rows.filter(r=>!r.match&&!r.isIncluded&&!r.isNonBillableEvidence).length;
-   const billableRows=rows.filter(r=>!r.isIncluded&&!r.isNonBillableEvidence);
+   const materialRows=rows.filter(r=>r.isMaterial);
+   const unknown=rows.filter(r=>!r.isMaterial&&!r.isIncluded&&!r.isNonBillableEvidence&&(r.price===null||r.price==="CONFLICT")).length;
+   const extras=rows.filter(r=>!r.isMaterial&&!r.match&&!r.isIncluded&&!r.isNonBillableEvidence).length;
+   const billableRows=rows.filter(r=>!r.isMaterial&&!r.isIncluded&&!r.isNonBillableEvidence);
    const operationalRows=rows.filter(r=>r.isIncluded||r.isNonBillableEvidence);
    out.innerHTML='<div class="grid">'+
     stat("Pozicione të bashkuara",String(rows.length),"Pas heqjes së lidhjeve të dyfishta")+
