@@ -115,3 +115,21 @@ test("mobile Supabase session verification uses the same-origin JWT-validated wo
   assert.ok(api.includes('userClient.auth.getUser(token)'));
   assert.ok(api.includes('if(body.action==="verify_session") return res.status(200).json({user:userData.user});'));
 });
+
+test("EVO header uses the compact approved identity and refreshes shell caches", () => {
+  assert.ok(html.includes('evo-header-brand-copy"><b>EvoNetwork</b><small><em>By: Fatos Balaj</em></small></span>'));
+  assert.ok(html.includes('evo-header-brand-logo"><img src="/evo-icon-v2.svg" alt="EVO">'));
+  assert.ok(html.includes("/assets/app.js?v=71"));
+  const sw = fs.readFileSync("public-sw.js", "utf8");
+  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v18"'));
+});
+
+test("EVO application has no browser geolocation collection and loads the local Supabase SDK first", () => {
+  assert.ok(!app.includes("navigator.geolocation"));
+  assert.ok(!app.includes("getCurrentPosition"));
+  assert.ok(!app.includes("watchPosition"));
+  const localSdk = app.indexOf('url:"/vendor/supabase.js"');
+  const cdnSdk = app.indexOf("https://cdn.jsdelivr.net/npm/@supabase/supabase-js");
+  assert.ok(localSdk >= 0 && cdnSdk > localSdk, "same-origin SDK fallback must be tried before external CDN");
+  assert.ok(fs.existsSync("vendor/supabase.js"), "local Supabase UMD bundle must be present");
+});
