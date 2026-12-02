@@ -232,6 +232,19 @@ assert.match(closeoutMigration, /REVOKE ALL ON FUNCTION public.evo_closeout_mark
   "closeout trigger functions must not be executable by anon or authenticated users");
 
 console.log("PASS closeout migration regression guards (source invalidation, review blockers, readiness gate, restricted trigger functions).");
+const strictCloseoutGuard = read("supabase/migrations/20261202205000_strengthen_project_closeout_contract_guard.sql");
+assert.match(closeoutWorker, /unmatched=result\.filter\(\(r:any\)=>!r\.match&&!r\.isIncluded&&!r\.isNonBillableEvidence\)/,
+  "any unlinked closeout row, including a row marked extra, must keep the snapshot from ready status");
+assert.doesNotMatch(closeoutWorker, /unmatched=result\.filter\(\(r:any\)=>!r\.match&&!r\.isIncluded&&!r\.isNonBillableEvidence&&!r\.isExtra\)/,
+  "explicitly marked extra positions must not bypass the closeout readiness gate");
+assert.match(strictCloseoutGuard, /s\.contract_id = OLD\.contract_id/,
+  "project closure must require a closeout snapshot for the exact contract assigned to that project");
+assert.match(strictCloseoutGuard, /snapshot->'summary'->>'unmatched'/,
+  "project closure must reject snapshots containing unlinked/extra rows");
+assert.match(strictCloseoutGuard, /snapshot->'summary'->>'unpriced_or_conflicting'/,
+  "project closure must reject snapshots with missing or conflicting prices");
+console.log("PASS strict project closeout guard (same project contract, no extras, no unresolved pricing).");
+
 
 const defaultContractMigration = read("supabase/migrations/20261122192845_evo_contract_default_future_projects_only_20261122.sql");
 const defaultContractSetup = read("supabase/migrations/20261118203000_evo_global_default_contract.sql");
