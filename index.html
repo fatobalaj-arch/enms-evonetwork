@@ -1747,6 +1747,18 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
  .evo-today-position-row{align-items:flex-start}
  .evo-today-position-row strong{max-width:45%;font-size:13px}
 }
+
+/* EVO login simplification: keep only the logo, EvoNetwork and byline. */
+#auth .authbox{width:min(520px,100%);min-height:0;max-height:none;grid-template-columns:minmax(0,1fr);}
+#auth .auth-brand-panel{min-height:0;padding:18px 22px;justify-content:flex-start;gap:0;background:linear-gradient(145deg,#12070b,#080b12);}
+#auth .auth-brand-panel:after{content:none;}
+#auth .auth-brand-copy,#auth .auth-brand-footer,#auth .auth-form-heading,#auth .loginhint,#auth .auth-form-foot{display:none!important;}
+#auth .auth-brand-lockup{display:flex;flex-direction:column;align-items:flex-start;gap:7px;}
+#auth .auth-brand-lockup .logo{width:52px;height:52px;flex:0 0 52px;border-radius:14px;}
+#auth .auth-brand-name b{display:block;font-size:20px;font-weight:800;letter-spacing:-.025em;}
+#auth .auth-brand-name small{display:block;margin-top:2px;color:#c7c8ce;font-size:12px;letter-spacing:normal;text-transform:none;}
+#auth .auth-form-panel{padding:20px 22px 22px;}
+@media(max-width:520px){#auth .auth-brand-panel{padding:16px 20px;}#auth .auth-brand-lockup .logo{width:48px;height:48px;flex-basis:48px;}#auth .auth-brand-name b{font-size:19px;}#auth .auth-form-panel{padding:16px 20px 20px;}}
 </style>
 </head><body>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
@@ -1755,28 +1767,17 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
   <section class="auth-brand-panel" aria-label="EvoNetwork">
    <div class="auth-brand-lockup">
     <div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg" alt="Logo EvoNetwork"></div>
-    <div><b><span>EvoNetwork</span> <strong>05</strong></b><small>Fatos Balaj</small></div>
+    <div class="auth-brand-name"><b><span>EvoNetwork</span></b><small>By: Fatos Balaj</small></div>
    </div>
-   <div class="auth-brand-copy">
-    <span class="auth-eyebrow">EVONETWORK MANAGEMENT SYSTEM</span>
-    <h2>Menaxhim i qartë.<br><em>Punë e organizuar.</em></h2>
-    <p>Një hapësirë e vetme për projektet, instalimet dhe raportet ditore.</p>
-   </div>
-   <div class="auth-brand-footer"><span><i></i> Platformë e brendshme e EvoNetwork</span><b>EVO / 05</b></div>
+
   </section>
   <section class="auth-form-panel" aria-label="Hyrja në EVO">
-   <div class="auth-form-heading">
-    <span class="auth-eyebrow">QASJE E SIGURT</span>
-    <h1>Mirë se vjen në EVO</h1>
-    <p>Hyr me llogarinë tënde për të vazhduar.</p>
-   </div>
-   <div id="authmsg" role="status" aria-live="polite"></div>
+    <div id="authmsg" role="status" aria-live="polite"></div>
    <form id="loginform" autocomplete="on">
     <div class="field"><label for="email">Emaili ose emri dhe mbiemri</label><input id="email" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Shkruaj emrin ose emailin"></div>
     <div class="field"><label for="password">Fjalëkalimi</label><input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Shkruaj fjalëkalimin"></div>
     <button id="loginSubmit" class="primary login-submit" type="submit">Hyr në sistem <span aria-hidden="true">→</span></button>
    </form>
-   <p class="loginhint">Përdor emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p>
    <button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button>
    <form id="signupform" class="hidden">
     <div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div>
@@ -1784,7 +1785,6 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
     <button class="primary" style="width:100%">Krijo llogarinë</button>
     <button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button>
    </form>
-   <div class="auth-form-foot"><span>© EvoNetwork 05</span><span>Qasje vetëm për personel të autorizuar</span></div>
   </section>
  </div>
 </div>
@@ -1836,7 +1836,7 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
  </main>
  <nav id="evoMobileNav" aria-label="Navigimi kryesor"><button data-page="dashboard" class="active"><span>⌂</span><span>Paneli</span></button><button data-page="installations"><span>⌁</span><span>Instalimet</span></button><button data-page="priorities"><span>⚒</span><span>Intervenimet</span></button><button data-page="reports"><span>▤</span><span>Raportet</span></button><button data-page="projects"><span>▣</span><span>Projektet</span></button><button type="button" id="evoMoreNav"><span>▦</span><span>Më shumë</span></button></nav>
 </div>
-<script src="/assets/app.js?v=73"></script>
+<script src="/assets/app.js?v=74"></script>
 
 
 
