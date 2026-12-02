@@ -9,6 +9,7 @@ on:
       - main
       - production-stable-*
       - evo-global-contract-selector
+      - cloudflare-preview-audit
       - feat/evo-2.0-*
 
 permissions:
@@ -50,6 +51,17 @@ jobs:
 
       - name: Run EVO regression guards
         run: node scripts/check-regressions.cjs
+
+      - name: Check Cloudflare Pages build script
+        run: |
+          node --check scripts/build-pages.mjs
+          node scripts/build-pages.mjs
+          test -f dist/index.html
+          test -f dist/assets/app.js
+          test -f dist/public-sw.js
+          test -f dist/manifest.json
+          test ! -e dist/api
+          test ! -e dist/supabase
 
       - name: Check patch whitespace
         run: git diff --check
