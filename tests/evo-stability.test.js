@@ -79,9 +79,9 @@ test("mobile global header stays compact and preserves hidden notification state
   assert.ok(css.includes("body::before,body::after"));
   assert.ok(css.includes("#evo-flag-watermark,#evo-eagle-watermark"));
   assert.ok(!css.includes("Worker header rebuilt from the approved reference"));
-  assert.ok(html.includes("/assets/evo.css?v=8"));
+  assert.ok(html.includes("/assets/evo.css?v=9"));
   assert.ok(html.includes("/assets/app.js?v=86"));
-  assert.ok(sw.includes("evo-shell-v34"));
+  assert.ok(sw.includes("evo-shell-v35"));
   assert.match(app, /\.filter\(i=>i\.position_id\|\|i\.quantityRaw\|\|i\.unit\)/);
   assert.match(app, /if\(unit\)\{input\.value=unit;input\.readOnly=true;/);
   assert.match(app, /Njësia plotësohet automatikisht/);
@@ -252,4 +252,16 @@ test("director daily summary preserves position IDs/codes and does not count mis
  assert.ok(html.includes("33.0 · Kabllo optike"));
  assert.ok(html.includes("Rreshta me sasi të lexueshme: <b>2</b>"));
  assert.ok(html.includes("Sasia mungon"));
+});
+
+
+test("mobile installation values wrap inside cards and bottom navigation labels stay compact",()=>{
+ assert.match(css,/EVO mobile polish: prevent long status\/client values from escaping their cards/);
+ assert.match(css,/#app \.evo-install-data-cell>b\{[^}]*white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important/);
+ assert.match(css,/#evoMobileNav button span:last-child\{[^}]*white-space:normal!important/);
+ assert.match(html,/<span>Instalim<\/span>/);
+ assert.match(html,/<span>Interv\.<\/span>/);
+ assert.match(html,/<span>Menu<\/span>/);
+ assert.match(html,/assets\/evo\.css\?v=9/);
+ assert.match(sw,/evo-shell-v35/);
 });
