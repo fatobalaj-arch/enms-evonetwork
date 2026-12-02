@@ -1,6 +1,6 @@
-const CACHE_NAME="evo-shell-v18";
+const CACHE_NAME="evo-shell-v19";
 const APP_SHELL=["/"];
-const SUPABASE_SDK_URL="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js";
+const SUPABASE_SDK_URL="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.46.2/dist/umd/supabase.js";
 const NAVIGATION_TIMEOUT_MS=8000;
 // Cache only the latest versioned URL for each same-origin asset path.
 // This prevents old ?v= JavaScript/CSS bundles from accumulating in PWA storage.
