@@ -1116,7 +1116,7 @@ async function renderProjectKolaudim(root,eur){
    const gponItems=(gi.data||[]).filter(x=>gponIds.has(x.report_id));
    const projectEntries=pwe.data||[],projectPositionMap=new Map((ppos.data||[]).map(x=>[x.id,x]));
    const projectContractPlan=new Map();
-   (ppos.data||[]).filter(p=>p.contract_item_id).forEach(p=>{const c=contractItems.find(x=>x.id===p.contract_item_id);if(!c)return;const key=c.id+"|"+kolaudUnit(p.unit||c.unit),q=Number(p.planned_quantity);if(Number.isFinite(q))projectContractPlan.set(key,(projectContractPlan.get(key)||0)+q);});
+   (ppos.data||[]).filter(p=>p.contract_item_id||(p.source_catalog_id&&catalogContractMap.has(p.source_catalog_id))).forEach(p=>{const contractItemId=p.contract_item_id||catalogContractMap.get(p.source_catalog_id),c=contractItems.find(x=>x.id===contractItemId);if(!c)return;const key=c.id+"|"+kolaudUnit(p.unit||c.unit),q=Number(p.planned_quantity);if(Number.isFinite(q))projectContractPlan.set(key,(projectContractPlan.get(key)||0)+q);});
    const linkedSourceIds=new Set([...gponItems.map(x=>x.source_report_item_id),...projectEntries.map(x=>x.source_report_item_id)].filter(Boolean));
    const positions=new Map((wp.data||[]).map(x=>[x.id,x]));
    const source=[];
@@ -1208,6 +1208,8 @@ async function renderProjectKolaudim(root,eur){
     if(normalizedName==="flet 12f")r.materialStatus="implemented";
    });
    const materialRows=rows.filter(r=>r.isMaterial);
+   const includedAccessoryNamesForPlan=new Set(["fundore","kapse flat","pajisje ankoruese adss","pajisje ankoruese per flet"]);
+   const unresolvedProjectPositions=(ppos.data||[]).filter(p=>{if(p.is_active===false)return false;const contractItemId=p.contract_item_id||(p.source_catalog_id?catalogContractMap.get(p.source_catalog_id):null);if(contractItemId&&contractItems.some(c=>c.id===contractItemId))return false;const catalogItem=p.source_catalog_id?catalogById.get(p.source_catalog_id):null;if(catalogItem?.category==="Materiali")return false;if(includedAccessoryNamesForPlan.has(kolaudNormalize(p.name)))return false;return true;});
    const unknown=rows.filter(r=>!r.isMaterial&&!r.isIncluded&&!r.isNonBillableEvidence&&(r.price===null||r.price==="CONFLICT")).length;
    const extras=rows.filter(r=>!r.isMaterial&&!r.match&&!r.isIncluded&&!r.isNonBillableEvidence).length;
    const billableRows=rows.filter(r=>!r.isMaterial&&!r.isIncluded&&!r.isNonBillableEvidence);
@@ -1220,6 +1222,7 @@ async function renderProjectKolaudim(root,eur){
     stat("Instalime të përfunduara",String(completed.length),"Të lidhura me projektin")+
     stat("Pa çmim / çmime në konflikt",String(unknown),"Kërkojnë kontroll")+
     stat("Pa lidhje automatike",String(extras),"Duhet zgjedhur pozicioni ose shtesë")+
+    stat("Pozicione plani pa kontratë/katalog",String(unresolvedProjectPositions.length),"Duhet lidhur ose hequr nga plani")+
     '</div><div class="notice">Punët profesionale lidhen vetëm me kontratën e projektit. Materialet identifikohen me kodin e katalogut zyrtar; pozicionet e paqartë ose me çmim konfliktual ndalojnë eksportin zyrtar. Patchkabllot ruhen si evidencë pa faturim shtesë.</div>'+
     (materialRows.length?'<section class="card"><h3>Materiali i realizuar – katalogu zyrtar</h3><div class="tablewrap"><table><thead><tr><th>Kodi</th><th>Pozicioni material</th><th>Njësia</th><th>Sasia</th><th>Çmimi me TVSh</th><th>Kontrolli</th></tr></thead><tbody>'+materialRows.map(r=>'<tr><td>'+esc(r.materialCatalogItem.code)+'</td><td>'+esc(r.materialCatalogItem.name)+'</td><td>'+esc(r.materialCatalogItem.unit)+'</td><td>'+r.quantity.toLocaleString("sq-AL")+'</td><td>'+(r.price==="CONFLICT"?"KONFLIKT":eur(r.price))+'</td><td>'+(r.price==="CONFLICT"?"Kontrollo çmimin":"Pozicion katalogu")+'</td></tr>').join("")+'</tbody></table></div></section>':'')+'<section class="card"><h3>Pozicionet e realizuara – kontrolli para kolaudimit</h3><div class="tablewrap"><table><thead><tr><th>Pozicioni i realizuar</th><th>Njësia</th><th>Sasia</th><th>Burimi</th><th>Çmimi i ruajtur</th><th>Pozicioni i kontratës</th></tr></thead><tbody>'+billableRows.map((r,i)=>'<tr><td><b>'+esc(r.name)+'</b></td><td>'+esc(r.unit)+'</td><td>'+r.quantity.toLocaleString("sq-AL")+'</td><td>'+esc([...new Set(r.sources)].join(", "))+'</td><td>'+(r.price==="CONFLICT"?"KONFLIKT":r.price===null?"Pa çmim":eur(r.price))+'</td><td><select data-kolaud-match="'+i+'" style="min-width:220px">'+opts+'</select></td></tr>').join("")+'</tbody></table></div><p class="small muted">Përshkrimet që nuk përputhen automatikisht nuk lidhen me hamendje. Zgjidh pozicionin përkatës të kontratës ose lëri si pozicione shtesë për verifikim.</p><button class="primary" type="button" id="kolaudExport">Përgatit Excel-in zyrtar</button>'+(window.__evoCloseAfterExportProjectId===projectId?'<button class="danger" type="button" id="kolaudCloseProject" disabled>Mbyll projektin pas Excel-it</button>':"")+'</section>'+
     (operationalRows.length?'<section class="card"><h3>Evidenca operative – pa faturim shtesë</h3><div class="tablewrap"><table><thead><tr><th>Pozicioni</th><th>Njësia</th><th>Sasia</th><th>Klasifikimi</th></tr></thead><tbody>'+operationalRows.map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+esc(r.unit)+'</td><td>'+r.quantity.toLocaleString("sq-AL")+'</td><td>'+(r.isIncluded?"Përfshirë në pozicionin 32.0":"Jo e faturueshme – patch cable")+'</td></tr>').join("")+'</tbody></table></div></section>':'');
@@ -1238,8 +1241,8 @@ async function renderProjectKolaudim(root,eur){
      const unlinkedRows=billableRows.filter(row=>!row.match||row.isExtra);
      const invalidPriceRows=billableRows.filter(row=>row.price===null||row.price==="CONFLICT");
      const invalidMaterialRows=materialRows.filter(row=>!row.materialCatalogItem||row.price===null||row.price==="CONFLICT");
-     if(unlinkedRows.length||invalidPriceRows.length||invalidMaterialRows.length){
-      alert("Excel-i zyrtar nuk u krijua. "+unlinkedRows.length+" punë nuk janë lidhur me kontratën, "+invalidPriceRows.length+" punë kanë çmim të munguar/konflikt dhe "+invalidMaterialRows.length+" materiale kanë katalog/çmim të paqartë. Asnjë pozicion jashtë katalogut/kontratës nuk do të shtohet.");
+     if(unlinkedRows.length||invalidPriceRows.length||invalidMaterialRows.length||unresolvedProjectPositions.length){
+      alert("Excel-i zyrtar nuk u krijua. "+unlinkedRows.length+" punë nuk janë lidhur me kontratën, "+invalidPriceRows.length+" punë kanë çmim të munguar/konflikt, "+invalidMaterialRows.length+" materiale kanë katalog/çmim të paqartë dhe "+unresolvedProjectPositions.length+" pozicione të planit nuk kanë lidhje të vlefshme. Asnjë pozicion i paqartë nuk do të shtohet.");
       return;
      }
      const XLSX=await ensureEvoXlsx(),used=new Map(),materialUsed=new Map();
@@ -1260,8 +1263,8 @@ async function renderProjectKolaudim(root,eur){
       if(row.price==="CONFLICT"||Math.abs(Number(row.price)-Number(item.price_with_vat))>0.000001)prev.price="CONFLICT";
       prev.sources.push(row);materialUsed.set(key,prev);
      });
-     (ppos.data||[]).filter(p=>p.contract_item_id).forEach(p=>{
-      const c=contractItems.find(x=>x.id===p.contract_item_id);if(!c)return;
+     (ppos.data||[]).filter(p=>p.contract_item_id||(p.source_catalog_id&&catalogContractMap.has(p.source_catalog_id))).forEach(p=>{
+      const contractItemId=p.contract_item_id||catalogContractMap.get(p.source_catalog_id),c=contractItems.find(x=>x.id===contractItemId);if(!c)return;
       const key=c.id+"|"+kolaudUnit(c.unit),prev=used.get(key)||{contract:c,quantity:0,plannedQuantity:projectContractPlan.get(key)??null,price:Number(c.unit_price),sources:[]};
       if(prev.plannedQuantity==null)prev.plannedQuantity=projectContractPlan.get(key)??null;
       if(prev.price==null)prev.price=Number(c.unit_price);
