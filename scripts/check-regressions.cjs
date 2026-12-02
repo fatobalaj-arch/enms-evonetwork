@@ -7,6 +7,7 @@ const assert = require("node:assert/strict");
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const app = read("assets/app.js");
+const closeoutUi = section(app, "async function renderProjectKolaudim", "window.openEvoContractSettings");
 const migration = read("supabase/migrations/20261120121504_intervention_archive_and_fdb_piece_tariff.sql");
 const reconcile = read("supabase/migrations/20261120121558_reconcile_historical_fdb_intervention_position.sql");
 const fdbApproval = read("supabase/migrations/20261122195000_allow_intervention_fdb_legacy_tariff_approval.sql");
@@ -281,7 +282,6 @@ const reportsRoute = section(app, 'else if(page==="reports"){', 'else if(page===
 assert.match(reportsRoute, /shell\("Raportet e punës",[\s\S]*?administratori\.",admin\(\)\?/ ,
   "the reports page must pass its action controls as the third shell argument without breaking JavaScript syntax");
 console.log("PASS reports-page syntax regression guard (shell description and admin/worker actions remain in one valid call).");
-const closeoutUi = section(app, "async function renderProjectKolaudim", "window.openEvoContractSettings");
 assert.match(closeoutUi, /const contractId=project\?\.contract_id\|\|null/,
   "project closeout UI must use only the project's assigned contract");
 assert.doesNotMatch(closeoutUi, /project\?\.contract_id\|\|cs\.data\?\.default_contract_id/,
