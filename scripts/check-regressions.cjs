@@ -13,14 +13,18 @@ const startupStateDeclaration = app.indexOf("let activeStartupToken=null,activeS
 const sessionInitialization = app.indexOf("async function startSession(s){");
 assert.ok(startupStateDeclaration >= 0 && startupStateDeclaration < sessionInitialization,
   "startup coordinator state must be declared before session initialization/auth callbacks");
-assert.match(startupLoader, /loadSupabaseEsmFallback/,
+assert.match(app, /const loadSupabaseEsmFallback=\(\)=>\{/,
   "EVO startup must provide a third SDK loading path when both script CDNs fail");
-assert.match(startupLoader, /import\("https:\/\/esm\.sh\/\@supabase\/supabase-js\@2\.119\.2\?bundle"\)/,
+assert.match(app, /import\("https:\/\/esm\.sh\/\@supabase\/supabase-js\@2\.119\.2\?bundle"\)/,
   "EVO startup must use a pinned ESM fallback SDK URL");
-assert.match(startupLoader, /window\.supabase=\{createClient:module\.createClient\}/,
+assert.match(app, /window\.supabase=\{createClient:module\.createClient\}/,
   "ESM fallback must expose the createClient shape expected by the app");
-assert.match(index, /assets\/app\.js\?v=71/,
+assert.match(index, /assets\/app\.js\?v=73/,
   "app script cache version must be bumped after startup loader fixes");
+assert.match(app, /evo-install-list-row\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,
+  "installation list must use a two-column mobile card layout");
+assert.match(app, /evo-install-data-cell small\{display:block/,
+  "installation fields must separate labels from values");
 const todayWorkSummary = section(app, "function directorTodayWorkSummaryHtml(){", "function directorPremiumSummaryHtml(){");
 assert.match(todayWorkSummary, /reportArchiveToday\(\)/,
   "director daily work summary must use the app's Kosovo/Belgrade local date helper");
