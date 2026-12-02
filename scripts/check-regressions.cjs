@@ -268,6 +268,16 @@ assert.match(app, /TOTALI MATERIALI[\s\S]*?TOTALI PUNËT[\s\S]*?TOTALI I PROJEKT
 assert.match(app, /TOTALI I PROJEKTIT",materialContractTotal\+workContractTotal,"",total/,
   "official closeout total must place realized value in the realized-total column");
 console.log("PASS project open-view separation and official Excel totals regression guards.");
+assert.match(app, /PAJISJE NDIHMËSE[\s\S]*?POZICIONE PA LIDHJE — KONTROLL PARA KOLAUDIMIT/,
+  "included cable accessories and unresolved project positions must be shown in separate groups");
+assert.match(app, /data-project-position-link-save[\s\S]*?source_catalog_id:item\.id,contract_item_id:null,code:item\.code,name:item\.name,unit:item\.unit,category:"Materiali"/,
+  "an administrator must be able to explicitly link an unresolved project position to the official material catalog");
+assert.match(closeoutUi, /unresolvedProjectPositions[\s\S]*?invalidMaterialRows\.length\|\|unresolvedProjectPositions\.length/,
+  "closeout Excel must be blocked while active project-plan positions remain unresolved");
+assert.match(closeoutUi, /unresolvedLatestPositions[\s\S]*?pozicione aktive të projektit mbeten pa lidhje/,
+  "final project closure must recheck unresolved positions from the database");
+console.log("PASS project-position linking and unresolved closeout blocker regression guards.");
+
 
 
 
