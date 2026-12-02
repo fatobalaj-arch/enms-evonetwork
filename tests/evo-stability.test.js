@@ -106,3 +106,12 @@ test("worker report description maps cable laying and splice quantities to separ
     { code: "LOT4-41", quantity: 24, unit: "fije", ambiguous: false }
   ]);
 });
+
+test("mobile Supabase session verification uses the same-origin JWT-validated worker proxy", () => {
+  const api = fs.readFileSync("api/workers/manage.js", "utf8");
+  assert.ok(app.includes('requestUrl.includes("/auth/v1/user")'));
+  assert.ok(app.includes('fetch("/api/workers/manage"'));
+  assert.ok(app.includes('body:JSON.stringify({action:"verify_session"})'));
+  assert.ok(api.includes('userClient.auth.getUser(token)'));
+  assert.ok(api.includes('if(body.action==="verify_session") return res.status(200).json({user:userData.user});'));
+});
