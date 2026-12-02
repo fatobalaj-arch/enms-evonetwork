@@ -3100,7 +3100,7 @@ function formWorker(){
   e.preventDefault();
   const form=e.currentTarget,button=form.querySelector('button[type="submit"],button:not([type])');
   const values=new FormData(form),fullName=String(values.get("full_name")||"").trim(),password=String(values.get("password")||"");
-  if(password.length<8||!/[^A-Za-z0-9]/.test(password)||!/[A-Z]/.test(password)||!/[0-9]/.test(password)||!/[!@#$%^&*()_+\-=\\[\\]{};:'"\\|<>,.?/~`]/.test(password)){
+  if(password.length<8||!/[a-z]/.test(password)||!/[A-Z]/.test(password)||!/[0-9]/.test(password)||!/[^A-Za-z0-9]/.test(password)){
    alert("Fjalëkalimi duhet të ketë së paku 8 karaktere, një shkronjë të vogël, një të madhe, një numër dhe një simbol.");
    return;
   }
