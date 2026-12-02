@@ -275,3 +275,31 @@ test("expired push endpoints are cleaned without logging expected 404/410 delive
  assert.ok(reportsApi.includes("ENMS stale push subscription cleanup"));
  assert.ok(reportsApi.includes("continue; // Expired endpoints are expected"));
 });
+test("plain shtrirje FLET 12f maps to aerial cable position 32, not Patch Panel",()=>{
+ const positions=[
+  {id:"duct",code:"LOT4-29.1",name:"Kabllo optike në gyp",unit:"metër",is_active:true},
+  {id:"inside",code:"LOT4-31.1",name:"Kabllo brenda",unit:"metër",is_active:true},
+  {id:"aerial",code:"LOT4-32",name:"Shtrirja ajrore 1-72 fije",unit:"metër",is_active:true},
+  {id:"patch",code:"LOT4-34.1",name:"Patch Panel 12f",unit:"copë",is_active:true}
+ ];
+ const result=Array.from(createReportParser(positions)("Jan shtrir 1800m FLET 12f"),x=>({
+  code:positions.find(p=>p.id===x.position_id)?.code||null,quantity:x.quantity,unit:x.unit,ambiguous:Boolean(x.ambiguous)
+ }));
+ assert.deepEqual(result,[{code:"LOT4-32",quantity:1800,unit:"metër",ambiguous:false}]);
+});
+
+
+
+test("splice fiber quantity is applied only to its own report line",()=>{
+ const positions=[
+  {id:"aerial",code:"LOT4-32",name:"Shtrirja ajrore 1-72 fije",unit:"metër",is_active:true},
+  {id:"splice",code:"LOT4-41",name:"Spajsim i fibrave",unit:"fije",is_active:true}
+ ];
+ const result=Array.from(createReportParser(positions)("1800m FLET 12f shtrirje\\n1 xhunt 24 fije"),x=>({
+  code:positions.find(p=>p.id===x.position_id)?.code||null,quantity:x.quantity,unit:x.unit
+ }));
+ assert.deepEqual(result,[
+  {code:"LOT4-32",quantity:1800,unit:"metër"},
+  {code:"LOT4-41",quantity:24,unit:"fije"}
+ ]);
+});
