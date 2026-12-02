@@ -9,6 +9,7 @@ const sw = fs.readFileSync("public-sw.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 const css = fs.readFileSync("assets/evo.css", "utf8");
 const reportsApi = fs.readFileSync("api/reports.js", "utf8");
+const workerApi = fs.readFileSync("api/workers/manage.js", "utf8");
 
 function createReportParser(positions) {
   const start = app.indexOf("const parseReportDescription=description=>");
@@ -261,8 +262,8 @@ test("director dashboard includes today's separate daily work summary",()=>{
 
 test("EVO mobile release cache versions and text wrapping are refreshed",()=>{
  assert.ok(html.includes("assets/evo.css?v=9"));
- assert.ok(html.includes("assets/app.js?v=88"));
- assert.ok(sw.includes("evo-shell-v37"));
+ assert.ok(html.includes("assets/app.js?v=89"));
+ assert.ok(sw.includes("evo-shell-v38"));
  assert.ok(css.includes("EVO mobile release polish: correct data labels and keep long values inside the card"));
  assert.ok(css.includes("calc(78px + env(safe-area-inset-bottom))"));
  const navStart=html.indexOf('<nav id="evoMobileNav"'),navEnd=html.indexOf("</nav>",navStart);
@@ -302,4 +303,13 @@ test("splice fiber quantity is applied only to its own report line",()=>{
   {code:"LOT4-32",quantity:1800,unit:"metër"},
   {code:"LOT4-41",quantity:24,unit:"fije"}
  ]);
+});
+
+
+test("mobile Supabase user verification uses a same-origin proxy with server JWT validation",()=>{
+ assert.ok(app.includes('requestUrl.includes("/auth/v1/user")'));
+ assert.ok(app.includes('fetch("/api/workers/manage"'));
+ assert.ok(app.includes('body:JSON.stringify({action:"verify_session"})'));
+ assert.ok(workerApi.includes('if(body.action==="verify_session") return res.status(200).json({user:userData.user});'));
+ assert.ok(workerApi.includes('const {data:userData,error:userError}=await userClient.auth.getUser(token);'));
 });
