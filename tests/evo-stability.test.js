@@ -74,3 +74,35 @@ test("daily summary does not convert missing quantities into a displayed zero", 
   assert.ok(output.includes("Rreshta me sasi të lexueshme: <b>0</b>"));
   assert.ok(!output.includes("<strong>0 m</strong>"));
 });
+
+test("worker report description maps cable laying and splice quantities to separate contract lines", () => {
+  const start = app.indexOf("const parseReportDescription=description=>{");
+  const end = app.indexOf("const applyDescriptionPositions=()=>{", start);
+  assert.ok(start >= 0 && end > start, "report parser must exist");
+  const parserSource = app.slice(start, end);
+  const factorySource = `function createParser(positions) {
+    const pos = positions;
+    const normalizeEvoReportText = text => String(text || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+    const workerPositionLabel = p => String(p.code || "") + " — " + String(p.name || "");
+    ${parserSource}
+    return parseReportDescription;
+  }`;
+  const createParser = vm.runInNewContext("(" + factorySource + ")");
+  const positions = [
+    { id: "duct", code: "LOT4-29.1", name: "Kabllo optike në gyp", unit: "metër", is_active: true },
+    { id: "inside", code: "LOT4-31.1", name: "Kabllo brenda", unit: "metër", is_active: true },
+    { id: "aerial", code: "LOT4-32", name: "Shtrirja ajrore 1-72 fije", unit: "metër", is_active: true },
+    { id: "splice", code: "LOT4-41", name: "Spajsimi i fibrave optike", unit: "fije", is_active: true }
+  ];
+  const parsed = createParser(positions)("Jan shtrir 1800m FLET 12 fije\\n1 xhunt 24 fije");
+  const result = Array.from(parsed, item => ({
+    code: positions.find(p => p.id === item.position_id)?.code || null,
+    quantity: item.quantity,
+    unit: item.unit,
+    ambiguous: Boolean(item.ambiguous)
+  }));
+  assert.deepEqual(result, [
+    { code: "LOT4-32", quantity: 1800, unit: "metër", ambiguous: false },
+    { code: "LOT4-41", quantity: 24, unit: "fije", ambiguous: false }
+  ]);
+});
