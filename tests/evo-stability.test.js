@@ -8,6 +8,7 @@ const app = fs.readFileSync("assets/app.js", "utf8");
 const sw = fs.readFileSync("public-sw.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 const css = fs.readFileSync("assets/evo.css", "utf8");
+const workerManage = fs.readFileSync("api/workers/manage.js", "utf8");
 
 function createReportParser(positions) {
   const start = app.indexOf("const parseReportDescription=description=>");
@@ -175,6 +176,11 @@ test("description parser does not guess cable installation method from FLET 12f 
  assert.ok(result[0].candidateIds.includes("inside"));
  assert.ok(result[0].candidateIds.includes("aerial"));
  assert.ok(!result[0].candidateIds.includes("patch"));
+});
+
+test("worker API imports the shared Supabase fetch wrapper as a function",()=>{
+ assert.match(workerManage,/const supabaseFetch = require\("\.\.\/lib\/supabase-fetch"\);/);
+ assert.doesNotMatch(workerManage,/const \{\s*supabaseFetch\s*\} = require/);
 });
 
 test("Supabase profile GET retries a transient network failure once",async()=>{
