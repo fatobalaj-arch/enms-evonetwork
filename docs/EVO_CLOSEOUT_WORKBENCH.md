@@ -77,3 +77,21 @@ Rows used: material section rows 5–47; construction/professional work section 
 
 ## Release rule
 No changes from this workbench branch go to production individually. Complete changes, review the diff, test, then merge/publish once.
+
+## Code audit findings and staging fixes (not live)
+
+### Existing closeout worker behavior observed
+- It assembles approved work reports, approved GPON reports, project work entries, closed interventions/approved intervention expenses, posted historical billable import lines, and completed installations with posted billing snapshots.
+- It groups by contract item and unit, and keeps some included/non-billable evidence classifications.
+- It builds a closeout snapshot; this worker alone is not proof that a contract-layout Excel export has been generated and reconciled end-to-end.
+
+### Safe fixes committed to this workbench branch
+- Removed fallback from a project's missing `contract_id` to the global default contract in the closeout worker. A project without its own contract now fails closeout refresh with a clear error instead of being silently evaluated against a potentially wrong contract.
+- Saved closeout mapping IDs are now accepted only when the referenced contract item exists in the current project's contract item list. A stale mapping to another contract cannot be returned as the closeout match.
+- Added regression guards for both rules in `scripts/check-regressions.cjs`.
+
+### Not yet verified
+- Full regression suite/build has not been executed against a checked-out working tree in this environment.
+- No edge function has been deployed from this branch.
+- No project data was changed by these code edits; the branch has not been merged or published.
+- The actual Excel export UI/generator and a full approved-report-to-Excel reconciliation still need inspection/testing.
