@@ -54,5 +54,8 @@ Status: preparation only. This document is on `cloudflare-preview-audit`; it doe
 - Added `build:pages` / `check:pages` npm scripts and extended the branch quality workflow to validate the Pages build.
 - Added a separate scheduled Worker prototype for the existing 16:00/17:00 UTC reminder attempts; the syntax gate now includes Pages Functions and the cron Worker.
 - Reviewed handler request/response API usage; the bridge covers the observed `status().json()`, `send()`, and `end()` patterns.
-- No Cloudflare runtime build or endpoint integration test has been run yet because a Cloudflare Preview project/runtime and its secrets are not configured in this work session.
+- GitHub Actions successfully ran the allowlisted Pages build, local `wrangler pages dev` smoke test (static homepage plus `GET /api/push/subscribe` returning HTTP 200 with `publicKey:null` in the no-secret test environment), and the Cron Worker `wrangler deploy --dry-run` compile.
+- The existing EVO quality/regression checks also passed after updating stale test assertions to reflect current dashboard and closeout code; no application business logic was changed for those assertions.
+- This verifies local Wrangler bundling and basic route dispatch, not a deployed Cloudflare Preview or authenticated end-to-end business flows.
+- Cloudflare account/project deployment, secret configuration, scheduled trigger execution, real push delivery, authenticated API/business-flow tests, mobile/desktop Preview comparison, and final cost-plan verification remain pending.
 - No LIVE deployment, DNS change, Supabase mutation, or Production publication has been performed.
