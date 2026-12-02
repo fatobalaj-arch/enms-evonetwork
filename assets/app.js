@@ -1100,8 +1100,9 @@ async function renderProjectKolaudim(root,eur){
    const interventionReportIds=new Set(interventionReports.map(x=>x.id));
    const interventionReportItemsResult=interventionReportIds.size?await db.from("evo_intervention_expense_report_items").select("*").in("report_id",[...interventionReportIds]):{data:[],error:null};
    if(interventionReportItemsResult.error)throw interventionReportItemsResult.error;
-   const contractId=project?.contract_id||cs.data?.default_contract_id||null;
-   const contractItems=(ci.data||[]).filter(x=>!contractId||x.contract_id===contractId);
+   const contractId=project?.contract_id||null;
+   if(!contractId)throw new Error("Projekti nuk ka kontratë të lidhur. Kolaudimi nuk mund të vazhdojë me kontratë globale.");
+   const contractItems=(ci.data||[]).filter(x=>x.contract_id===contractId);
    const historicalImportIds=(hi.data||[]).map(x=>x.id);
    const historicalResult=historicalImportIds.length?await db.from("evo_historical_work_import_lines").select("id,import_id,description,quantity,unit,contract_item_id,item_code,unit_price,is_billable").in("import_id",historicalImportIds).eq("is_billable",true):{data:[],error:null};
    if(historicalResult.error)throw historicalResult.error;
@@ -1170,8 +1171,9 @@ async function renderProjectKolaudim(root,eur){
     const mappedItems=r.contractItemIds.map(id=>contractItems.find(c=>c.id===id)).filter(Boolean);
     const exact=mappedItems[0]||exactMatch(r);
     const saved=savedMappings.get(r.key);
-    const resolved=contractItems.find(c=>c.id===saved?.contract_item_id)||exact;
-    r.match=saved?.is_extra?"":(saved?.contract_item_id||exact?.id||"");
+    const savedContractItem=contractItems.find(c=>c.id===saved?.contract_item_id);
+    const resolved=saved?.is_extra?"":(savedContractItem||exact);
+    r.match=saved?.is_extra?"":(resolved?.id||"");
     r.isExtra=!!saved?.is_extra;
     r.contractItemCode=r.contractItemCode||resolved?.item_code||null;
     r.contractItemCodes=r.contractItemCodes.length?r.contractItemCodes:(resolved?.item_code?[resolved.item_code]:[]);
@@ -1212,10 +1214,18 @@ async function renderProjectKolaudim(root,eur){
    $("kolaudExport").onclick=async()=>{
     const btn=$("kolaudExport");btn.disabled=true;
     try{
+     const unlinkedRows=billableRows.filter(row=>!row.match||row.isExtra);
+     const invalidPriceRows=billableRows.filter(row=>row.price===null||row.price==="CONFLICT");
+     if(unlinkedRows.length||invalidPriceRows.length){
+      alert("Excel-i zyrtar nuk u krijua. "+unlinkedRows.length+" pozicione nuk janë lidhur me kontratën dhe "+invalidPriceRows.length+" kanë çmim të munguar ose konflikt. Korrigjoji para kolaudimit; EVO nuk do të krijojë pozicione SHTESË.");
+      return;
+     }
      const XLSX=await ensureEvoXlsx(),used=new Map();
      billableRows.forEach(row=>{
-      const c=contractItems.find(x=>x.id===row.match),key=c?c.id+"|"+kolaudUnit(row.unit):"extra:"+row.key;
-      const prev=used.get(key)||{contract:c,description:c?.description||("POZICION PËR KUALIFIKIM – "+row.name),unit:row.unit,quantity:0,price:null,sources:[]};
+      const c=contractItems.find(x=>x.id===row.match);
+      if(!c)throw new Error("Pozicioni i raportuar nuk gjendet në kontratën e projektit.");
+      const key=c.id+"|"+kolaudUnit(c.unit);
+      const prev=used.get(key)||{contract:c,description:c.description,unit:c.unit,quantity:0,price:null,sources:[]};
       prev.quantity+=row.quantity;
       if(row.price==="CONFLICT")prev.price="CONFLICT";
       else if(row.price!==null){if(prev.price===null)prev.price=Number(row.price);else if(prev.price!=="CONFLICT"&&Math.abs(Number(prev.price)-Number(row.price))>0.000001)prev.price="CONFLICT";}
@@ -1226,7 +1236,7 @@ async function renderProjectKolaudim(root,eur){
      [...used.values()].forEach(x=>{
       const price=x.price==="CONFLICT"||x.price===null?null:Number(x.price),amount=price===null?null:x.quantity*price;
       if(price===null)unpricedRows++;else total+=amount;
-      data.push(["",x.contract?.position_no||"SHTESË","",x.description,x.unit,x.contract?.estimated_quantity??"",price===null?(x.price==="CONFLICT"?"KONFLIKT":"PA ÇMIM"):price,x.contract&&price!==null?Number(x.contract.estimated_quantity||0)*Number(x.contract.unit_price||0):"",x.quantity,amount??(x.price==="CONFLICT"?"KONFLIKT":"PA ÇMIM"),""]);
+      data.push(["",x.contract.position_no,"",x.contract.description,x.contract.unit,x.contract.estimated_quantity??"",price,x.contract?Number(x.contract.estimated_quantity||0)*Number(x.contract.unit_price||0):"",x.quantity,amount,""]);
      });
      if(operationalRows.length){
       data.push(["","","","","","","","","","",""]);
@@ -1238,7 +1248,7 @@ async function renderProjectKolaudim(root,eur){
      ws["!merges"]=[{s:{r:0,c:3},e:{r:0,c:4}},{s:{r:1,c:1},e:{r:1,c:9}}];
      const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Kolaudimi");
      XLSX.writeFile(wb,"Kolaudimi_"+(project?.name||"Projekt").replace(/[^a-z0-9]+/gi,"_")+".xlsx");
-     alert("Excel-i u përgatit. "+unpricedRows+" pozicione mbeten pa çmim ose me konflikt dhe nuk janë përfshirë në total. "+operationalRows.length+" rreshta operative u ruajtën veçmas pa faturim shtesë.");
+     alert("Excel-i u përgatit vetëm me pozicionet e kontratës. "+operationalRows.length+" rreshta operative u ruajtën veçmas pa faturim shtesë.");
     }catch(e){alert("Excel-i nuk u përgatit: "+(e.message||e))}finally{btn.disabled=false}
    };
   }catch(e){out.innerHTML='<div class="notice error">Nuk u përgatit kolaudimi: '+esc(e.message||e)+'</div>'}
