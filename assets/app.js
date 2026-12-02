@@ -3047,7 +3047,7 @@ async function formReport(){
    const productCount=m?null:line.match(/(\d+(?:[.,]\d+)?)\s*(fdb|odf|patch\s*panel|rack|splitter|kanaleta|kanalete|kanalet)\b/i);
    if(!m&&!productCount&&!spliceFiberQuantity)continue;
    const q=spliceFiberQuantity||Number((m||productCount)[1].replace(",","."));if(!Number.isFinite(q)||q<=0)continue;
-   const dimension=line.match(/(\d+(?:[.,]\d+)?)\s*x\s*(\d+(?:[.,]\]\d+)?)/i);
+   const dimension=line.match(/(\d+(?:[.,]\d+)?)\s*x\s*(\d+(?:[.,]\d+)?)/i);
    let p=null,uncertain=false;
    if(spliceFiberQuantity){p=byCode("41");}
    else if(/kanalet|kanaleta|kanalete|kanal plastik/.test(normalized)&&dimension){
