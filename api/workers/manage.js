@@ -302,3 +302,4 @@ module.exports = async function handler(req, res) {
 };
 
 module.exports.supabaseFetch = supabaseFetch;
+module.exports.validWorkerPassword = validWorkerPassword;
