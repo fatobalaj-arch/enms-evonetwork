@@ -108,8 +108,8 @@ assert.match(kolaudim, /evo_historical_work_import_lines/,
   "final project closeout must include posted historical PDF import lines");
 assert.match(kolaudim, /source_module","installation"/,
   "final project closeout must use the posted installation billing snapshot");
-assert.match(kolaudim, /contractItemId\+"\|"+unitKey/,
-  "closeout grouping must preserve unit boundaries for contract-linked positions");
+assert.match(kolaudim, /const unitKey=kolaudUnit\(x\.unit\)/,
+  "closeout grouping must normalize and preserve unit boundaries for catalog/contract positions");
 assert.match(kolaudim, /isNonBillableEvidence/,
   "patch cables must remain visible as non-billable evidence, not financial extras");
 assert.match(kolaudim, /included_in_cable_laying|Përfshirë në pozicionin 32\.0/,
