@@ -317,4 +317,14 @@ assert.match(closeoutUi, /unlinkedRows\.length\|\|invalidPriceRows\.length\|\|in
 assert.doesNotMatch(closeoutUi, /x\.contract\?\.position_no\|\|"SHTESË"/,
   "official closeout Excel must not emit an extra position outside the contract");
 console.log("PASS closeout UI regression guards (project contract only, validated mappings, catalog material separation, no extras).");
-assert.match(closeoutUi, /loadRevision=Number\(loadState\?\.source_revision\|\|0\)/,\n  "closeout load must capture the source revision before reading project data");\nassert.match(closeoutUi, /latestLoadState\?\.source_revision\|\|0\)\)!==loadRevision/,\n  "closeout load must reject source changes while its report and billing data are being read");\nassert.match(closeoutUi, /window\.__evoCloseoutLoadedRevision=loadRevision/,\n  "the loaded project data must retain its source revision for export validation");\nassert.match(closeoutUi, /window\.__evoCloseoutExportedRevision=Number\(exportState\.source_revision\)/,\n  "the official Excel export must record the exact source revision it represents");\nassert.match(closeoutUi, /Number\(state\.source_revision\)!==Number\(window\.__evoCloseoutExportedRevision\)/,\n  "project closure must reject an Excel export made before the latest project change");\nconsole.log("PASS closeout export freshness guards (stable read revision, exported revision, stale-export closure blocked).");\n
+assert.match(closeoutUi, /loadRevision=Number\(loadState\?\.source_revision\|\|0\)/,
+  "closeout load must capture the source revision before reading project data");
+assert.match(closeoutUi, /latestLoadState\?\.source_revision\|\|0\)\)!==loadRevision/,
+  "closeout load must reject source changes while its report and billing data are being read");
+assert.match(closeoutUi, /window\.__evoCloseoutLoadedRevision=loadRevision/,
+  "the loaded project data must retain its source revision for export validation");
+assert.match(closeoutUi, /window\.__evoCloseoutExportedRevision=Number\(exportState\.source_revision\)/,
+  "the official Excel export must record the exact source revision it represents");
+assert.match(closeoutUi, /Number\(state\.source_revision\)!==Number\(window\.__evoCloseoutExportedRevision\)/,
+  "project closure must reject an Excel export made before the latest project change");
+console.log("PASS closeout export freshness guards (stable read revision, exported revision, stale-export closure blocked).");
