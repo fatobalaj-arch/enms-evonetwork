@@ -15,8 +15,12 @@ assert.ok(startupStateDeclaration >= 0 && startupStateDeclaration < sessionIniti
   "startup coordinator state must be declared before session initialization/auth callbacks");
 assert.match(app, /const loadSupabaseEsmFallback=\(\)=>\{/,
   "EVO startup must provide a third SDK loading path when both script CDNs fail");
-assert.match(app, /import\("https:\/\/esm\.sh\/\@supabase\/supabase-js\@2\.119\.2\?bundle"\)/,
-  "EVO startup must use a pinned ESM fallback SDK URL");
+assert.match(startupLoader, /"https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js\@2\.119\.2\/\+esm"/,
+  "EVO startup must include the pinned jsDelivr ESM fallback SDK URL");
+assert.match(startupLoader, /"https:\/\/esm\.sh\/@supabase\/supabase-js\@2\.119\.2\?bundle"/,
+  "EVO startup must include the pinned esm.sh ESM fallback SDK URL");
+assert.match(startupLoader, /import\(esmSources\[index\]\)/,
+  "EVO startup must load each ESM fallback source in sequence");
 assert.match(app, /window\.supabase=\{createClient:module\.createClient\}/,
   "ESM fallback must expose the createClient shape expected by the app");
 assert.match(index, /assets\/app\.js\?v=75/,
