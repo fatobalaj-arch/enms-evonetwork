@@ -112,7 +112,7 @@ assert.match(kolaudim, /evo_historical_work_import_lines/,
   "final project closeout must include posted historical PDF import lines");
 assert.match(kolaudim, /source_module","installation"/,
   "final project closeout must use the posted installation billing snapshot");
-assert.match(kolaudim, /contractItemId\+"\|"+unitKey/,
+assert.match(kolaudim, /"contract:"\+x\.contractItemId\+"\|"\+unitKey/,
   "closeout grouping must preserve unit boundaries for contract-linked positions");
 assert.match(kolaudim, /isNonBillableEvidence/,
   "patch cables must remain visible as non-billable evidence, not financial extras");
