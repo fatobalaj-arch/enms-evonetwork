@@ -247,9 +247,9 @@ test("director daily summary preserves position IDs/codes and does not count mis
  };
  const summary=vm.runInNewContext("("+app.slice(start,end).trim()+")",context);
  const html=summary();
- assert.match(html,/Pozicione<\\/small><b>2<\\/b>/);
- assert.match(html,/32\\.0 · Kabllo optike/);
- assert.match(html,/33\\.0 · Kabllo optike/);
- assert.match(html,/Rreshta me sasi të lexueshme: <b>2<\\/b>/);
- assert.match(html,/Sasia mungon/);
+ assert.ok(html.includes("Pozicione</small><b>2</b>"));
+ assert.ok(html.includes("32.0 · Kabllo optike"));
+ assert.ok(html.includes("33.0 · Kabllo optike"));
+ assert.ok(html.includes("Rreshta me sasi të lexueshme: <b>2</b>"));
+ assert.ok(html.includes("Sasia mungon"));
 });
