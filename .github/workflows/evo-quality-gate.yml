@@ -104,13 +104,13 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8788/ -o /tmp/evo-pages-index.html; then
+            if curl --max-time 10 -fsS http://127.0.0.1:8788/ -o /tmp/evo-pages-index.html; then
               break
             fi
             sleep 2
           done
           test -s /tmp/evo-pages-index.html
-          api_status=$(curl -sS -o /tmp/evo-pages-push.json -w '%{http_code}' http://127.0.0.1:8788/api/push/subscribe)
+          api_status=$(curl --max-time 20 -sS -o /tmp/evo-pages-push.json -w '%{http_code}' http://127.0.0.1:8788/api/push/subscribe)
           test "$api_status" = "200"
           grep -q '"publicKey":null' /tmp/evo-pages-push.json
 
