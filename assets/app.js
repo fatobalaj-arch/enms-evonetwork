@@ -1972,11 +1972,14 @@ function directorTodayWorkSummaryHtml(){
  let validQuantityLines=0;
  for(const item of items){
   const position=positionMap.get(item.position_id);
-  const name=String(position?.name||item.description||"Pozicion pa emër");
+  const baseName=String(position?.name||item.description||"Pozicion pa emër");
+  const name=(position?.code?String(position.code)+" · ":"")+baseName;
   const unit=String(item.unit||position?.unit||"");
-  const key=name+"::"+unit;
-  const quantity=Number(item.quantity);
-  const valid=Number.isFinite(quantity);
+  const positionIdentity=String(item.position_id||position?.id||name);
+  const key=positionIdentity+"::"+unit;
+  const rawQuantity=item.quantity;
+  const quantity=Number(rawQuantity);
+  const valid=rawQuantity!==null&&rawQuantity!==undefined&&String(rawQuantity).trim()!==""&&Number.isFinite(quantity);
   if(valid)validQuantityLines++;
   const current=positionTotals.get(key)||{name,unit,quantity:0,lines:0};
   if(valid)current.quantity+=quantity;
@@ -2002,8 +2005,11 @@ function directorTodayWorkSummaryHtml(){
  const reportCards=[...reportGroups.values()].sort((a,b)=>a.worker.localeCompare(b.worker,"sq")||a.project.localeCompare(b.project,"sq")).map(group=>{
   const reportDetails=group.reports.sort((a,b)=>String(a.created_at||"").localeCompare(String(b.created_at||""))).map(report=>{
    const details=items.filter(x=>x.report_id===report.id).map(item=>{
-    const p=positionMap.get(item.position_id),name=p?.name||item.description||"Pozicion";
-    return esc(name)+": <b>"+number(item.quantity)+" "+esc(item.unit||p?.unit||"")+"</b>";
+    const p=positionMap.get(item.position_id),baseName=p?.name||item.description||"Pozicion";
+    const name=(p?.code?String(p.code)+" · ":"")+baseName;
+    const rawQuantity=item.quantity,quantity=Number(rawQuantity);
+    const validQuantity=rawQuantity!==null&&rawQuantity!==undefined&&String(rawQuantity).trim()!==""&&Number.isFinite(quantity);
+    return esc(name)+": "+(validQuantity?"<b>"+number(quantity)+" "+esc(item.unit||p?.unit||"")+"</b>":"<i>Sasia mungon</i>");
    }).join(" · ");
    const status=report.status==="approved"?"Aprovuar":report.status==="rejected"?"Refuzuar":"Në pritje";
    return '<div class="evo-today-report-detail"><span>'+esc(status)+'</span><p>'+(details||esc(report.description||"Pa pozicione të regjistruara"))+'</p></div>';
