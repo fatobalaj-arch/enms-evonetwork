@@ -2018,8 +2018,8 @@ function directorTodayWorkSummaryHtml(){
   const quantity=Number(rawQuantity);
   const valid=rawQuantity!==null&&rawQuantity!==undefined&&String(rawQuantity).trim()!==""&&Number.isFinite(quantity);
   if(valid)validQuantityLines++;
-  const current=positionTotals.get(key)||{name,unit,quantity:0,lines:0};
-  if(valid)current.quantity+=quantity;
+  const current=positionTotals.get(key)||{name,unit,quantity:0,lines:0,validLines:0};
+  if(valid){current.quantity+=quantity;current.validLines++;}
   current.lines++;
   positionTotals.set(key,current);
  }
@@ -2037,7 +2037,7 @@ function directorTodayWorkSummaryHtml(){
  const rejected=reports.filter(r=>r.status==="rejected").length;
  const number=n=>Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:2});
  const positionRows=[...positionTotals.values()].sort((a,b)=>a.name.localeCompare(b.name,"sq")).map(x=>
-  '<div class="evo-today-position-row"><span><b>'+esc(x.name)+'</b><small>'+esc(x.lines+' rreshta'+(x.unit?' · '+x.unit:""))+'</small></span><strong>'+number(x.quantity)+(x.unit?' '+esc(x.unit):"")+'</strong></div>'
+  '<div class="evo-today-position-row"><span><b>'+esc(x.name)+'</b><small>'+esc(x.lines+' rreshta'+(x.unit?' · '+x.unit:""))+'</small></span><strong>'+(x.validLines?number(x.quantity)+(x.unit?' '+esc(x.unit):"")+(x.lines>x.validLines?' · '+(x.lines-x.validLines)+' sasi mungon':""):'Sasia mungon')+'</strong></div>'
  ).join("");
  const reportCards=[...reportGroups.values()].sort((a,b)=>a.worker.localeCompare(b.worker,"sq")||a.project.localeCompare(b.project,"sq")).map(group=>{
   const reportDetails=group.reports.sort((a,b)=>String(a.created_at||"").localeCompare(String(b.created_at||""))).map(report=>{
