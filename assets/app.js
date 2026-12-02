@@ -2209,6 +2209,7 @@ async function openGponExpansion(projectId){
 }
 
 async function openProjectWork(projectId){
+  function fmtProject(n){return Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:3});}
  const root=$("projectWorkPanel"),project=cache.projects.find(p=>p.id===projectId);if(!root||!project)return;
  
  root.innerHTML='<div class="card"><p class="muted">Duke ngarkuar pozicionet…</p></div>';
@@ -2239,7 +2240,6 @@ async function openProjectWork(projectId){
   ]);
   for(const result of [gponRes,gponReportRes,batchRes,materialRes,billingRes])if(result.error)throw result.error;
   const gponRows=gponRes.data||[],gponReports=gponReportRes.data||[],batches=batchRes.data||[],materialRows=materialRes.data||[],billingRows=billingRes.data||[];
-  const fmtProject=n=>Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:3});
   if(gponReports.length){
    const reportIds=gponReports.map(x=>x.id);
    const reportItemQuery=admin()?db.from("evo_admin_gpon_report_items").select("report_id,position_code,position_name,category,unit,quantity,approved_quantity,approved_unit_price,note").in("report_id",reportIds):db.from("evo_worker_gpon_report_items").select("report_id,position_code,position_name,category,unit,quantity,approved_quantity,note").in("report_id",reportIds);const {data:reportItems,error:itemError}=await reportItemQuery;
