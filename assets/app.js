@@ -60,12 +60,38 @@ const bootEvoApp=()=>{
   if(box)box.innerHTML="<div class=\"notice error\">Aplikacioni nuk arriti të inicializohet. Rifresko faqen; nëse problemi vazhdon, njofto administratorin. Kodi: EVO-STARTUP</div>";
   console.error("[ENMS startup failure]",error||"Supabase library unavailable");
  };
+ const loadSupabaseEsmFallback=()=>{
+  clearLibraryTimer();
+  const attempt=++libraryAttempt;
+  const fallbackTimeout=loadTimeoutMs*2;
+  libraryTimer=setTimeout(()=>{
+   if(attempt!==libraryAttempt||appStarted)return;
+   clearLibraryTimer();
+   libraryAttempt++;
+   showLibraryError(new Error("Supabase SDK could not load from UMD CDNs or esm.sh"));
+  },fallbackTimeout);
+  // Third independent delivery path for mobile networks that block jsDelivr/unpkg.
+  // Supabase is still initialized with the same public client key and existing RLS.
+  import("https://esm.sh/@supabase/supabase-js@2.119.2?bundle").then(module=>{
+   if(attempt!==libraryAttempt||appStarted)return;
+   clearLibraryTimer();
+   if(typeof module.createClient!=="function")throw new Error("Supabase ESM createClient export missing");
+   window.supabase={createClient:module.createClient};
+   appStarted=true;
+   try{startEnms();}catch(error){showLibraryError(error);}
+  }).catch(error=>{
+   if(attempt!==libraryAttempt||appStarted)return;
+   clearLibraryTimer();
+   showLibraryError(error);
+  });
+ };
  const loadSupabaseLibrary=()=>{
-  if(supabaseSource>=supabaseSources.length){showLibraryError();return;}
+  if(supabaseSource>=supabaseSources.length){loadSupabaseEsmFallback();return;}
   clearLibraryTimer();
   const attempt=++libraryAttempt;
   const loader=document.createElement("script");
   loader.async=true;
+  loader.crossOrigin="anonymous";
   loader.src=supabaseSources[supabaseSource++];
   loader.onload=()=>{
    if(attempt!==libraryAttempt||appStarted)return;
