@@ -50,6 +50,7 @@ const bootEvoApp=()=>{
  // Prefer the stable SDK version already supported by this project, with independent CDN fallbacks.
  // The final ESM fallback exposes the same createClient API if a UMD endpoint is blocked.
  const supabaseSources=[
+  {url:"/vendor/supabase.js",kind:"umd"},
   {url:"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.js",kind:"umd"},
   {url:"https://unpkg.com/@supabase/supabase-js@2.57.0/dist/umd/supabase.js",kind:"umd"},
   {url:"https://esm.sh/@supabase/supabase-js@2.57.0?bundle",kind:"esm"}
