@@ -8,6 +8,7 @@ const app = fs.readFileSync("assets/app.js", "utf8");
 const sw = fs.readFileSync("public-sw.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 const css = fs.readFileSync("assets/evo.css", "utf8");
+const reportsApi = fs.readFileSync("api/reports.js", "utf8");
 
 function createReportParser(positions) {
   const start = app.indexOf("const parseReportDescription=description=>");
@@ -210,4 +211,62 @@ test("worker password policy matches Supabase complexity requirements",()=>{
  assert.equal(workerManage.validWorkerPassword("Evo!"),false);
  assert.match(app,/Fjalëkalimi fillestar/);
  assert.match(app,/një shkronjë të vogël, një të madhe, një numër dhe një simbol/);
+});
+test("director daily summary preserves position IDs/codes and does not count missing quantities as zero",()=>{
+ const start=app.indexOf("function directorTodayWorkSummaryHtml(){");
+ const end=app.indexOf("function directorPremiumSummaryHtml(){",start);
+ assert.ok(start>=0&&end>start,"director summary source exists");
+ const context={
+  cache:{
+   reports:[{id:"r1",report_date:"2026-12-02",worker_id:"w1",project_id:"p1",status:"pending",created_at:"2026-12-02T08:00:00Z"}],
+   items:[
+    {id:"i1",report_id:"r1",position_id:"pos-a",quantity:3,unit:"m"},
+    {id:"i2",report_id:"r1",position_id:"pos-b",quantity:5,unit:"m"},
+    {id:"i3",report_id:"r1",position_id:"pos-a",quantity:null,unit:"m"}
+   ],
+   positions:[
+    {id:"pos-a",code:"32.0",name:"Kabllo optike",unit:"m"},
+    {id:"pos-b",code:"33.0",name:"Kabllo optike",unit:"m"}
+   ],historyPositions:[],profiles:[{id:"w1",full_name:"Punëtor Test"}],projects:[{id:"p1",name:"Projekt Test"}]
+  },
+  reportArchiveToday:()=> "2026-12-02",
+  esc:value=>String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"),
+  refresh:()=>{}
+ };
+ const summary=vm.runInNewContext("("+app.slice(start,end).trim()+")",context);
+ const html=summary();
+ assert.ok(html.includes("Pozicione</small><b>2</b>"));
+ assert.ok(html.includes("32.0 · Kabllo optike"));
+ assert.ok(html.includes("33.0 · Kabllo optike"));
+ assert.ok(html.includes("Rreshta me sasi të lexueshme: <b>2</b>"));
+ assert.ok(html.includes("Sasia mungon"));
+});
+
+
+
+
+test("mobile seven-column tables use their own data labels instead of catalog labels",()=>{
+ assert.match(css,/#view \\.tablewrap:not\\(\\.gpon-summary-table\\):has\\(table thead th:nth-child\\(7\\)\\) td:before\\{content:attr\\(data-label\\)/);
+ assert.doesNotMatch(css,/#view \\.tablewrap:not\\(\\.gpon-summary-table\\):has\\(table thead th:nth-child\\(7\\)\\) td:nth-child\\(2\\):before\\{content:"POZICIONI"\\}/);
+ for(const label of ["Data","Klienti","Intervenimi","Lokacioni","Punëtori","Detajet","Vlera"])assert.ok(app.includes('data-label="'+label+'"'),"missing mobile finance label: "+label);
+});
+
+test("director dashboard includes today's separate daily work summary",()=>{
+ assert.match(app,/function directorTodayWorkSummaryHtml\\(\\)\\{/);
+ assert.match(app,/directorTodayWorkSummaryHtml\\(\\)\\+/);
+ assert.match(app,/!r\\.source_intervention_task_id/);
+});
+
+test("EVO mobile release cache versions and text wrapping are refreshed",()=>{
+ assert.match(html,/assets\\/evo\\.css\\?v=9/);
+ assert.match(html,/assets\\/app\\.js\\?v=88/);
+ assert.match(sw,/evo-shell-v37/);
+ assert.match(css,/EVO mobile release polish: correct data labels and keep long values inside the card/);
+ assert.match(css,/calc\\(78px \\+ env\\(safe-area-inset-bottom\\)\\)/);
+});
+
+test("expired push endpoints are cleaned without logging expected 404/410 delivery failures",()=>{
+ assert.match(reportsApi,/pushError\\.statusCode === 404 \\|\\| pushError\\.statusCode === 410/);
+ assert.match(reportsApi,/ENMS stale push subscription cleanup/);
+ assert.match(reportsApi,/continue; \/\/ Expired endpoints are expected/);
 });
