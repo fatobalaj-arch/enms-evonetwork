@@ -2088,3 +2088,5 @@ body::before,body::after,
 #auth .auth-brand-name small{display:block;margin-top:2px;color:#c7c8ce;font-size:12px;letter-spacing:normal;text-transform:none;}
 #auth .auth-form-panel{padding:20px 22px 22px;}
 @media(max-width:520px){#auth .auth-brand-panel{padding:16px 20px;}#auth .auth-brand-lockup .logo{width:48px;height:48px;flex-basis:48px;}#auth .auth-brand-name b{font-size:19px;}#auth .auth-form-panel{padding:16px 20px 20px;}}
+
+#auth .auth-brand-name small{font-style:italic;color:#e51d39}
