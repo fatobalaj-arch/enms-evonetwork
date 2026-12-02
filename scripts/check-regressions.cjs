@@ -7,6 +7,25 @@ const assert = require("node:assert/strict");
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const app = read("assets/app.js");
+const index = read("index.html");
+const todayWorkSummary = section(app, "function directorTodayWorkSummaryHtml(){", "function directorPremiumSummaryHtml(){");
+assert.match(todayWorkSummary, /reportArchiveToday\(\)/,
+  "director daily work summary must use the app's Kosovo/Belgrade local date helper");
+assert.match(todayWorkSummary, /String\(r\.report_date\|\|""\)\.slice\(0,10\)===today/,
+  "director daily work summary must include only reports for today's work date");
+assert.match(todayWorkSummary, /!r\.source_intervention_task_id/,
+  "ordinary daily work summary must exclude intervention archive reports");
+assert.match(todayWorkSummary, /positionTotals/,
+  "director daily work summary must aggregate implemented quantities by position");
+assert.match(todayWorkSummary, /reportGroups/,
+  "director daily work summary must group submitted work by worker and project");
+const directorDashboard = section(app, "function directorPremiumSummaryHtml(){", "function workerWelcomeHtml(){");
+assert.match(directorDashboard, /directorTodayWorkSummaryHtml\(\)/,
+  "director dashboard must render the daily work summary");
+assert.match(directorDashboard, /Përmbledhja e punëve të sotme/,
+  "director dashboard must visibly label today's work summary");
+assert.match(index, /\.evo-today-work-columns[\s\S]*?@media\(max-width:600px\)/,
+  "daily work summary must include responsive mobile layout styles");
 const migration = read("supabase/migrations/20261120121504_intervention_archive_and_fdb_piece_tariff.sql");
 const reconcile = read("supabase/migrations/20261120121558_reconcile_historical_fdb_intervention_position.sql");
 const fdbApproval = read("supabase/migrations/20261122195000_allow_intervention_fdb_legacy_tariff_approval.sql");
