@@ -1235,39 +1235,52 @@ async function renderProjectKolaudim(root,eur){
     try{
      const unlinkedRows=billableRows.filter(row=>!row.match||row.isExtra);
      const invalidPriceRows=billableRows.filter(row=>row.price===null||row.price==="CONFLICT");
-     if(unlinkedRows.length||invalidPriceRows.length){
-      alert("Excel-i zyrtar nuk u krijua. "+unlinkedRows.length+" pozicione nuk janë lidhur me kontratën dhe "+invalidPriceRows.length+" kanë çmim të munguar ose konflikt. Korrigjoji para kolaudimit; EVO nuk do të krijojë pozicione SHTESË.");
+     const invalidMaterialRows=materialRows.filter(row=>!row.materialCatalogItem||row.price===null||row.price==="CONFLICT");
+     if(unlinkedRows.length||invalidPriceRows.length||invalidMaterialRows.length){
+      alert("Excel-i zyrtar nuk u krijua. "+unlinkedRows.length+" punë nuk janë lidhur me kontratën, "+invalidPriceRows.length+" punë kanë çmim të munguar/konflikt dhe "+invalidMaterialRows.length+" materiale kanë katalog/çmim të paqartë. Asnjë pozicion jashtë katalogut/kontratës nuk do të shtohet.");
       return;
      }
-     const XLSX=await ensureEvoXlsx(),used=new Map();
+     const XLSX=await ensureEvoXlsx(),used=new Map(),materialUsed=new Map();
      billableRows.forEach(row=>{
       const c=contractItems.find(x=>x.id===row.match);
       if(!c)throw new Error("Pozicioni i raportuar nuk gjendet në kontratën e projektit.");
       const key=c.id+"|"+kolaudUnit(c.unit);
-      const prev=used.get(key)||{contract:c,description:c.description,unit:c.unit,quantity:0,price:null,sources:[]};
+      const prev=used.get(key)||{contract:c,quantity:0,price:null,sources:[]};
       prev.quantity+=row.quantity;
       if(row.price==="CONFLICT")prev.price="CONFLICT";
       else if(row.price!==null){if(prev.price===null)prev.price=Number(row.price);else if(prev.price!=="CONFLICT"&&Math.abs(Number(prev.price)-Number(row.price))>0.000001)prev.price="CONFLICT";}
       prev.sources.push(row);used.set(key,prev);
      });
-     const data=[["","Nr.","","Titulli","Njësia matëse","Sasia e vlerësuar","Çmimi (me TVSh)","Totali me TVSh","Sasia e realizuar","Totali me TVSh",""],["","Kolaudimi – "+(project?.name||"Projekti"),"","","","","","","","",""]];
-     let total=0,unpricedRows=0;
-     [...used.values()].forEach(x=>{
-      const price=x.price==="CONFLICT"||x.price===null?null:Number(x.price),amount=price===null?null:x.quantity*price;
-      if(price===null)unpricedRows++;else total+=amount;
-      data.push(["",x.contract.position_no,"",x.contract.description,x.contract.unit,x.contract.estimated_quantity??"",price,x.contract?Number(x.contract.estimated_quantity||0)*Number(x.contract.unit_price||0):"",x.quantity,amount,""]);
+     materialRows.forEach(row=>{
+      const item=row.materialCatalogItem,key=item.id+"|"+kolaudUnit(item.unit);
+      const prev=materialUsed.get(key)||{catalog:item,quantity:0,price:Number(item.price_with_vat),sources:[]};
+      prev.quantity+=row.quantity;
+      if(row.price==="CONFLICT"||Math.abs(Number(row.price)-Number(item.price_with_vat))>0.000001)prev.price="CONFLICT";
+      prev.sources.push(row);materialUsed.set(key,prev);
+     });
+     const data=[["","Nr.","","Titulli","Njësia matëse","Sasia e vlerësuar","Çmimi (me TVSh)","Totali me TVSh","Sasia e realizuar","Totali me TVSh",""],["","Kolaudimi – "+(project?.name||"Projekti"),"","","","","","","","",""],["","MATERIALI","","Pozicionet materiale nga katalogu zyrtar","","","","","","",""]];
+     let total=0;
+     [...materialUsed.values()].sort((a,b)=>Number(a.catalog.sort_order||0)-Number(b.catalog.sort_order||0)).forEach(x=>{
+      const price=Number(x.price),amount=x.quantity*price;total+=amount;
+      data.push(["",x.catalog.code,"",x.catalog.name,x.catalog.unit,x.catalog.quantity??"",price,Number(x.catalog.quantity||0)*Number(x.catalog.price_with_vat||0),x.quantity,amount,""]);
+     });
+     data.push(["","","","","","","","","","",""]);
+     data.push(["","PUNËT NDËRTIMORE DHE PROFESIONALE","","Pozicionet e lidhura me kontratën e projektit","","","","","","",""]);
+     [...used.values()].sort((a,b)=>String(a.contract.item_code).localeCompare(String(b.contract.item_code),"sq",{numeric:true})).forEach(x=>{
+      const price=Number(x.price),amount=x.quantity*price;total+=amount;
+      data.push(["",x.contract.item_code,"",x.contract.description,x.contract.unit,x.contract.estimated_quantity??"",Number(x.contract.unit_price),Number(x.contract.estimated_quantity||0)*Number(x.contract.unit_price||0),x.quantity,amount,""]);
      });
      if(operationalRows.length){
       data.push(["","","","","","","","","","",""]);
       data.push(["","EVIDENCA OPERATIVE","","Pozicione pa faturim shtesë","","","","","","",""]);
-      operationalRows.forEach(row=>data.push(["","EVIDENCË","",row.name+" — "+(row.isIncluded?"Përfshirë në 32.0; pa faturim shtesë":"Jo e faturueshme – patch cable"),row.unit,"","—","",row.quantity,"NUK FATUROHET",""]));
+      operationalRows.forEach(row=>data.push(["","EVIDENCË","",row.name+" — "+(row.isIncluded?"Përfshirë në pozicionin 32.0; pa faturim shtesë":"Jo e faturueshme – patch cable"),row.unit,"","—","",row.quantity,"NUK FATUROHET",""]));
      }
      data.push(["","","","","","","TOTALI I REALIZUAR",total,"","", ""]);
      const ws=XLSX.utils.aoa_to_sheet(data);ws["!cols"]=[{wch:7},{wch:12},{wch:4},{wch:72},{wch:16},{wch:18},{wch:18},{wch:18},{wch:18},{wch:18},{wch:4}];
      ws["!merges"]=[{s:{r:0,c:3},e:{r:0,c:4}},{s:{r:1,c:1},e:{r:1,c:9}}];
      const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Kolaudimi");
      XLSX.writeFile(wb,"Kolaudimi_"+(project?.name||"Projekt").replace(/[^a-z0-9]+/gi,"_")+".xlsx");
-     alert("Excel-i u përgatit vetëm me pozicionet e kontratës. "+operationalRows.length+" rreshta operative u ruajtën veçmas pa faturim shtesë.");
+     alert("Excel-i u përgatit me pozicionet materiale të katalogut dhe punët e kontratës së projektit. "+operationalRows.length+" evidenca operative mbeten veçmas pa faturim shtesë.");
     }catch(e){alert("Excel-i nuk u përgatit: "+(e.message||e))}finally{btn.disabled=false}
    };
   }catch(e){out.innerHTML='<div class="notice error">Nuk u përgatit kolaudimi: '+esc(e.message||e)+'</div>'}
