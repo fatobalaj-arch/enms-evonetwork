@@ -67,13 +67,11 @@ Rows used: material section rows 5–47; construction/professional work section 
 - Need for ambiguity review rather than inventing positions.
 
 ### Implementation / test still pending
-- Audit EVO's current report parser and contract-position matching against these rules.
-- Build/verify project closeout export with contract-specific positions and zeros included.
-- Reconcile all approved EVO report quantities against the generated workbook.
-- Test duplicates, ambiguous phrases, unit mismatches, over-contract quantities, and projects with multiple contracts.
-- Test Hani i Elezit reconciliation and then Rahovica using Rahovica's own contract only.
-- Keep GPS disabled and preserve existing live data/worker accounts.
-- Mobile worker-list overflow fix is already in the current production baseline; other work belongs in this branch until final merge.
+- Audit EVO's plain-text worker report parser and all contract-position mapping paths.
+- Reconcile the current Hani i Elezit source lines and official Excel totals; then validate Rahovica against Rahovica's own project contract.
+- Test duplicates, ambiguous phrases, unit mismatches, quantity overruns, and multi-contract projects.
+- Keep GPS disabled and preserve live data/worker accounts.
+- Mobile worker-list overflow fix is already in the current production baseline; closeout and other changes stay in this branch until final merge.
 
 ## Release rule
 No changes from this workbench branch go to production individually. Complete changes, review the diff, test, then merge/publish once.
@@ -95,3 +93,28 @@ No changes from this workbench branch go to production individually. Complete ch
 - No edge function has been deployed from this branch.
 - No project data was changed by these code edits; the branch has not been merged or published.
 - The actual Excel export UI/generator and a full approved-report-to-Excel reconciliation still need inspection/testing.
+
+## Additional closeout/export work added to staging (not live)
+
+### Closeout UI and export
+- The closeout UI now requires `projects.contract_id`; it no longer falls back to the global default contract.
+- Saved UI mappings are accepted only if their contract item belongs to that project's filtered contract-item list.
+- A free-text/unmapped work row or a missing/conflicting price blocks the official Excel download. It is not emitted as a `SHTESË` row.
+- Work-report/project-position lines carry their `source_catalog_id` into closeout classification.
+- Catalog rows whose official `lot4_ferizaj_catalog.category` is `Materiali` are classified separately by catalog ID/code/name/unit and official catalog price. They are not treated as contract work rows.
+- Export is divided into material and construction/professional sections.
+- Project-specific planned quantities are taken from `project_positions.planned_quantity`, not from the whole LOT contract estimated quantity. Project positions assigned to the contract are kept with zero realized quantity when included in project scope.
+- Material planned quantities are only shown when a project-specific material plan is present; the full LOT catalog quantity is not falsely used as the project's planned quantity.
+
+### Project closure flow
+- Clicking `Mbyll projektin` now routes the administrator through the closeout/export page instead of directly setting project status to completed.
+- After Excel export, the final close button requests an on-demand refresh of the current project's closeout snapshot.
+- The Edge Function supports an authenticated administrator refresh for one project, while retaining its cron-token path for scheduled refresh.
+- A new migration strengthens the database closure guard: snapshot contract must equal the project's assigned contract, revision must be current, and unresolved/unpriced rows prevent closure.
+- Explicitly marked extra/unmapped rows now count as unresolved; they cannot make the snapshot ready.
+
+### Test status
+- JavaScript syntax/local-reference check passed on an earlier staging commit after the closeout UI changes.
+- Regression checks initially exposed stale existing assertions (dashboard route and old unit-grouping expression); those assertions have been updated to match the current dashboard route and catalog-first unit-safe grouping.
+- Latest regression run after the newest test update is still pending. No production deploy or Edge Function deploy has occurred.
+- No live project data was changed by these code edits.
