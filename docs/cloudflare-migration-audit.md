@@ -52,6 +52,7 @@ Status: preparation only. This document is on `cloudflare-preview-audit`; it doe
 - Added `wrangler.toml` with Pages output `dist/` and the Node compatibility flag.
 - Added an allowlist static build script that copies only the frontend entry, assets, manifest, service worker and app icons; it excludes API and Supabase source from static output.
 - Added `build:pages` / `check:pages` npm scripts and extended the branch quality workflow to validate the Pages build.
+- Added a separate scheduled Worker prototype for the existing 16:00/17:00 UTC reminder attempts; the syntax gate now includes Pages Functions and the cron Worker.
 - Reviewed handler request/response API usage; the bridge covers the observed `status().json()`, `send()`, and `end()` patterns.
 - No Cloudflare runtime build or endpoint integration test has been run yet because a Cloudflare Preview project/runtime and its secrets are not configured in this work session.
 - No LIVE deployment, DNS change, Supabase mutation, or Production publication has been performed.
