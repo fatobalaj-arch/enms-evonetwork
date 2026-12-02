@@ -176,3 +176,17 @@ test("project closeout keeps work/materials separate and blocks incomplete offic
   assert.ok(app.includes("window.__evoCloseoutExportedRevision=Number(exportState.source_revision)"));
   assert.ok(app.includes('update({status:"completed"})'));
 });
+
+
+test("worker dashboard layout has explicit final styles and fresh shell assets", () => {
+  const serviceWorker = fs.readFileSync("public-sw.js", "utf8");
+  assert.ok(html.includes('id="evo-worker-dashboard-final-polish"'));
+  assert.ok(html.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
+  assert.ok(html.includes("grid-template-columns:repeat(2,minmax(0,1fr))!important"));
+  assert.ok(html.includes('app.js?v=74'));
+  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v21";'));
+});
+
+test("startup no longer exports the missing install status setter", () => {
+  assert.ok(!app.includes("setInstallStatus"));
+});
