@@ -22,6 +22,14 @@ function supabaseFetch(timeoutMs, fetchImpl = (input, init) => fetch(input, init
   };
 }
 
+function validWorkerPassword(password) {
+  return password.length >= 8 &&
+    /[a-z]/.test(password) &&
+    /[A-Z]/.test(password) &&
+    /[0-9]/.test(password) &&
+    /[^A-Za-z0-9]/.test(password);
+}
+
 function applyMobileCors(res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
@@ -170,7 +178,8 @@ module.exports = async function handler(req, res) {
     }
     if(body.action==="create") {
       const name=String(body.full_name||"").trim(), password=String(body.password||"");
-      if(name.length<2||password.length<8) return res.status(400).json({error:"Emri është i detyrueshëm dhe fjalëkalimi duhet të ketë së paku 8 karaktere."});
+      if(name.length<2) return res.status(400).json({error:"Emri dhe mbiemri duhet të kenë së paku 2 karaktere."});
+      if(!validWorkerPassword(password)) return res.status(400).json({error:"Fjalëkalimi duhet të ketë së paku 8 karaktere, një shkronjë të vogël, një të madhe, një numër dhe një simbol."});
       const {data:existing,error:findError}=await admin.from("profiles").select("id").ilike("full_name",name).eq("role","worker").limit(1);
       if(findError) { console.error("[ENMS worker-create name-check]", { code: findError.code, message: findError.message, details: findError.details, hint: findError.hint }); return res.status(500).json({error:"Verifikimi i emrit dështoi në databazë.", diagnostic_code:findError.code||"UNKNOWN", diagnostic_message:findError.message||"Pa detaje nga Supabase."}); }
       if(existing&&existing.length) return res.status(409).json({error:"Ekziston tashmë një llogari me këtë emër. Përdor një emër dallues."});
@@ -280,7 +289,8 @@ module.exports = async function handler(req, res) {
     }
     if(body.action==="reset") {
       const id=String(body.user_id||""),password=String(body.password||"");
-      if(!id||password.length<8) return res.status(400).json({error:"Fjalëkalimi duhet të ketë së paku 8 karaktere."});
+      if(!id) return res.status(400).json({error:"Punëtori nuk u identifikua."});
+      if(!validWorkerPassword(password)) return res.status(400).json({error:"Fjalëkalimi duhet të ketë së paku 8 karaktere, një shkronjë të vogël, një të madhe, një numër dhe një simbol."});
       const {data:target,error:targetError}=await admin.from("profiles").select("id,role").eq("id",id).maybeSingle();
       if(targetError||!target||target.role!=="worker") return res.status(404).json({error:"Punëtori nuk u gjet."});
       const {error}=await admin.auth.admin.updateUserById(id,{password});
