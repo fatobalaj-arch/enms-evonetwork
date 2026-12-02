@@ -79,8 +79,8 @@ test("mobile global header stays compact and preserves hidden notification state
   assert.ok(css.includes("#evo-flag-watermark,#evo-eagle-watermark"));
   assert.ok(!css.includes("Worker header rebuilt from the approved reference"));
   assert.ok(html.includes("/assets/evo.css?v=8"));
-  assert.ok(html.includes("/assets/app.js?v=84"));
-  assert.ok(sw.includes("evo-shell-v33"));
+  assert.ok(html.includes("/assets/app.js?v=85"));
+  assert.ok(sw.includes("evo-shell-v34"));
   assert.match(sw,/const isValidEvoShell=async response=>/);
   assert.match(sw,/if\(await isValidEvoShell\(response\)\)return response/);
   assert.match(sw,/return evoOfflinePage\(\)/);
@@ -199,4 +199,15 @@ test("Supabase login POST is not retried after a network failure",async()=>{
  const request=workerManage.supabaseFetch(1000,async()=>{calls++;throw new TypeError("fetch failed")});
  await assert.rejects(request("https://supabase.example/auth/v1/token",{method:"POST"}),/fetch failed/);
  assert.equal(calls,1);
+});
+
+
+test("worker password policy matches Supabase complexity requirements",()=>{
+ assert.equal(workerManage.validWorkerPassword("Evo2026!"),true);
+ assert.equal(workerManage.validWorkerPassword("password"),false);
+ assert.equal(workerManage.validWorkerPassword("EVO2026!"),false);
+ assert.equal(workerManage.validWorkerPassword("Evo2026"),false);
+ assert.equal(workerManage.validWorkerPassword("Evo!"),false);
+ assert.match(app,/Fjalëkalimi fillestar/);
+ assert.match(app,/një shkronjë të vogël, një të madhe, një numër dhe një simbol/);
 });
