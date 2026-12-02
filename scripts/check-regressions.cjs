@@ -319,7 +319,7 @@ assert.doesNotMatch(closeoutUi, /x\.contract\?\.position_no\|\|"SHTESË"/,
 console.log("PASS closeout UI regression guards (project contract only, validated mappings, catalog material separation, no extras).");
 assert.match(closeoutUi, /loadRevision=Number\(loadState\?\.source_revision\|\|0\)/,
   "closeout load must capture the source revision before reading project data");
-assert.match(closeoutUi, /latestLoadState\?\.source_revision\|\|0\)\)!==loadRevision/,
+assert.match(closeoutUi, /latestLoadState\?\.source_revision\|\|0\)!==loadRevision/,
   "closeout load must reject source changes while its report and billing data are being read");
 assert.match(closeoutUi, /window\.__evoCloseoutLoadedRevision=loadRevision/,
   "the loaded project data must retain its source revision for export validation");
