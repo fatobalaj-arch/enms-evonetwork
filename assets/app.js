@@ -1070,6 +1070,7 @@ const kolaudUnit=s=>{const x=kolaudNormalize(s);return ({m:"metër",meter:"metë
 async function renderProjectKolaudim(root,eur){
  root.innerHTML='<section class="card"><h3>Kolaudimi final i projektit</h3><p class="muted">Përmbledh pozicionet e aprovuara, importet historike dhe instalimet e faturuara për projektin e zgjedhur. Çdo vlerë financiare përdor çmimin e ruajtur; evidenca operative dhe pozicionet jo të faturueshme paraqiten veçmas.</p><div class="field"><label>Projekti</label><select id="kolaudProject">'+cache.projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("")+'</select></div><div id="kolaudResult" class="small muted">Duke lexuar punët e projektit…</div></section>';
  const projectSelect=$("kolaudProject"),out=$("kolaudResult");
+ if(window.__evoCloseoutProjectId){projectSelect.value=window.__evoCloseoutProjectId;window.__evoCloseoutProjectId=null;}
  const load=async()=>{
   out.innerHTML='<p class="muted">Duke mbledhur raportet, sasitë dhe çmimet…</p>';
   const projectId=projectSelect.value,project=cache.projects.find(p=>p.id===projectId);
@@ -1218,7 +1219,7 @@ async function renderProjectKolaudim(root,eur){
     stat("Pa çmim / çmime në konflikt",String(unknown),"Kërkojnë kontroll")+
     stat("Pa lidhje automatike",String(extras),"Duhet zgjedhur pozicioni ose shtesë")+
     '</div><div class="notice">Punët profesionale lidhen vetëm me kontratën e projektit. Materialet identifikohen me kodin e katalogut zyrtar; pozicionet e paqartë ose me çmim konfliktual ndalojnë eksportin zyrtar. Patchkabllot ruhen si evidencë pa faturim shtesë.</div>'+
-    (materialRows.length?'<section class="card"><h3>Materiali i realizuar – katalogu zyrtar</h3><div class="tablewrap"><table><thead><tr><th>Kodi</th><th>Pozicioni material</th><th>Njësia</th><th>Sasia</th><th>Çmimi me TVSh</th><th>Kontrolli</th></tr></thead><tbody>'+materialRows.map(r=>'<tr><td>'+esc(r.materialCatalogItem.code)+'</td><td>'+esc(r.materialCatalogItem.name)+'</td><td>'+esc(r.materialCatalogItem.unit)+'</td><td>'+r.quantity.toLocaleString("sq-AL")+'</td><td>'+(r.price==="CONFLICT"?"KONFLIKT":eur(r.price))+'</td><td>'+(r.price==="CONFLICT"?"Kontrollo çmimin":"Pozicion katalogu")+'</td></tr>').join("")+'</tbody></table></div></section>':'')+'<section class="card"><h3>Pozicionet e realizuara – kontrolli para kolaudimit</h3><div class="tablewrap"><table><thead><tr><th>Pozicioni i realizuar</th><th>Njësia</th><th>Sasia</th><th>Burimi</th><th>Çmimi i ruajtur</th><th>Pozicioni i kontratës</th></tr></thead><tbody>'+billableRows.map((r,i)=>'<tr><td><b>'+esc(r.name)+'</b></td><td>'+esc(r.unit)+'</td><td>'+r.quantity.toLocaleString("sq-AL")+'</td><td>'+esc([...new Set(r.sources)].join(", "))+'</td><td>'+(r.price==="CONFLICT"?"KONFLIKT":r.price===null?"Pa çmim":eur(r.price))+'</td><td><select data-kolaud-match="'+i+'" style="min-width:220px">'+opts+'</select></td></tr>').join("")+'</tbody></table></div><p class="small muted">Përshkrimet që nuk përputhen automatikisht nuk lidhen me hamendje. Zgjidh pozicionin përkatës të kontratës ose lëri si pozicione shtesë për verifikim.</p><button class="primary" type="button" id="kolaudExport">Përgatit Excel-in zyrtar</button></section>'+
+    (materialRows.length?'<section class="card"><h3>Materiali i realizuar – katalogu zyrtar</h3><div class="tablewrap"><table><thead><tr><th>Kodi</th><th>Pozicioni material</th><th>Njësia</th><th>Sasia</th><th>Çmimi me TVSh</th><th>Kontrolli</th></tr></thead><tbody>'+materialRows.map(r=>'<tr><td>'+esc(r.materialCatalogItem.code)+'</td><td>'+esc(r.materialCatalogItem.name)+'</td><td>'+esc(r.materialCatalogItem.unit)+'</td><td>'+r.quantity.toLocaleString("sq-AL")+'</td><td>'+(r.price==="CONFLICT"?"KONFLIKT":eur(r.price))+'</td><td>'+(r.price==="CONFLICT"?"Kontrollo çmimin":"Pozicion katalogu")+'</td></tr>').join("")+'</tbody></table></div></section>':'')+'<section class="card"><h3>Pozicionet e realizuara – kontrolli para kolaudimit</h3><div class="tablewrap"><table><thead><tr><th>Pozicioni i realizuar</th><th>Njësia</th><th>Sasia</th><th>Burimi</th><th>Çmimi i ruajtur</th><th>Pozicioni i kontratës</th></tr></thead><tbody>'+billableRows.map((r,i)=>'<tr><td><b>'+esc(r.name)+'</b></td><td>'+esc(r.unit)+'</td><td>'+r.quantity.toLocaleString("sq-AL")+'</td><td>'+esc([...new Set(r.sources)].join(", "))+'</td><td>'+(r.price==="CONFLICT"?"KONFLIKT":r.price===null?"Pa çmim":eur(r.price))+'</td><td><select data-kolaud-match="'+i+'" style="min-width:220px">'+opts+'</select></td></tr>').join("")+'</tbody></table></div><p class="small muted">Përshkrimet që nuk përputhen automatikisht nuk lidhen me hamendje. Zgjidh pozicionin përkatës të kontratës ose lëri si pozicione shtesë për verifikim.</p><button class="primary" type="button" id="kolaudExport">Përgatit Excel-in zyrtar</button>'+(window.__evoCloseAfterExportProjectId===projectId?'<button class="danger" type="button" id="kolaudCloseProject" disabled>Mbyll projektin pas Excel-it</button>':"")+'</section>'+
     (operationalRows.length?'<section class="card"><h3>Evidenca operative – pa faturim shtesë</h3><div class="tablewrap"><table><thead><tr><th>Pozicioni</th><th>Njësia</th><th>Sasia</th><th>Klasifikimi</th></tr></thead><tbody>'+operationalRows.map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+esc(r.unit)+'</td><td>'+r.quantity.toLocaleString("sq-AL")+'</td><td>'+(r.isIncluded?"Përfshirë në pozicionin 32.0":"Jo e faturueshme – patch cable")+'</td></tr>').join("")+'</tbody></table></div></section>':'');
    out.querySelectorAll("[data-kolaud-match]").forEach(sel=>{
     const row=billableRows[Number(sel.dataset.kolaudMatch)];sel.value=row.match||"";
@@ -1279,12 +1280,32 @@ async function renderProjectKolaudim(root,eur){
      ws["!merges"]=[{s:{r:0,c:3},e:{r:0,c:4}},{s:{r:1,c:1},e:{r:1,c:9}}];
      const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Kolaudimi");
      XLSX.writeFile(wb,"Kolaudimi_"+(project?.name||"Projekt").replace(/[^a-z0-9]+/gi,"_")+".xlsx");
+     window.__evoCloseoutExportedProjectId=projectId;
+     const closeBtn=$("kolaudCloseProject");if(closeBtn){closeBtn.disabled=false;closeBtn.textContent="Konfirmo mbylljen e projektit";}
      alert("Excel-i u përgatit me pozicionet materiale të katalogut dhe punët e kontratës së projektit. "+operationalRows.length+" evidenca operative mbeten veçmas pa faturim shtesë.");
     }catch(e){alert("Excel-i nuk u përgatit: "+(e.message||e))}finally{btn.disabled=false}
    };
+   const closeBtn=$("kolaudCloseProject");
+   if(closeBtn)closeBtn.onclick=async()=>{
+    if(window.__evoCloseoutExportedProjectId!==projectId){alert("Përpara mbylljes duhet të përgatitet dhe shkarkohet Excel-i zyrtar.");return;}
+    if(!confirm("Excel-i u përgatit. Konfirmo mbylljen përfundimtare të projektit "+(project?.name||"")+"?"))return;
+    closeBtn.disabled=true;
+    try{
+     const {data:state,error:stateError}=await db.from("evo_project_closeout_state").select("status,source_revision,refreshed_revision,contract_id,last_error,snapshot").eq("project_id",projectId).maybeSingle();
+     if(stateError)throw stateError;
+     const summary=state?.snapshot?.summary||{};
+     if(!state||state.contract_id!==project?.contract_id||state.status!=="ready"||Number(state.source_revision)!==Number(state.refreshed_revision)||state.last_error||Number(summary.unmatched||0)>0||Number(summary.unpriced_or_conflicting||0)>0){
+      throw new Error("Snapshot-i i kolaudimit nuk është i freskët ose ka pozicione pa lidhje/çmim. Rifresko kolaudimin dhe zgjidhi mospërputhjet para mbylljes.");
+     }
+     const {data:closedProject,error}=await db.from("projects").update({status:"completed"}).eq("id",projectId).select("id,closed_at").maybeSingle();
+     if(error||!closedProject)throw new Error(error?.message||"Mbyllja nuk u konfirmua nga databaza.");
+     window.__evoCloseAfterExportProjectId=null;window.__evoCloseoutExportedProjectId=null;
+     await refresh();go("projects");alert("Projekti u mbyll. Excel-i i kolaudimit u përgatit dhe historiku u ruajt.");
+    }catch(e){alert("Projekti nuk u mbyll: "+(e.message||e));closeBtn.disabled=false;}
+   };
   }catch(e){out.innerHTML='<div class="notice error">Nuk u përgatit kolaudimi: '+esc(e.message||e)+'</div>'}
  };
- projectSelect.onchange=load;await load();
+ projectSelect.onchange=()=>{window.__evoCloseoutExportedProjectId=null;load();};await load();
 }
 window.openEvoContractSettings=()=>{financeSection="contracts";go("finances")};
 function evoContractNorm(v){return String(v??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()}
