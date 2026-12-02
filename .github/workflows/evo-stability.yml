@@ -2,9 +2,9 @@ name: EVO Stability Checks
 
 on:
   pull_request:
-    branches: [evo-executive-command-20261201]
+    branches: [main]
   push:
-    branches: ["evo-stability-audit-*"]
+    branches: ["evo-executive-command-20261201"]
 
 permissions:
   contents: read
