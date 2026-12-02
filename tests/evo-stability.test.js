@@ -265,3 +265,22 @@ test("mobile installation values wrap inside cards and bottom navigation labels 
  assert.match(html,/assets\/evo\.css\?v=9/);
  assert.match(sw,/evo-shell-v35/);
 });
+
+
+test("short labels are applied only to mobile navigation; desktop sidebar remains clear",()=>{
+ const start=html.indexOf('<nav id="evoMobileNav"');
+ const end=html.indexOf('</nav>',start);
+ const mobile=html.slice(start,end);
+ assert.match(mobile,/<span>Instalim<\/span>/);
+ assert.match(mobile,/<span>Interv\.<\/span>/);
+ assert.match(mobile,/<span>Raport<\/span>/);
+ assert.match(mobile,/<span>Projekt<\/span>/);
+ assert.match(mobile,/<span>Menu<\/span>/);
+ assert.doesNotMatch(mobile,/<span>Intervenimet<\/span>|<span>Projektet<\/span>|<span>Më shumë<\/span>/);
+ const sideStart=html.indexOf('<nav class="nav" id="nav">');
+ const sideEnd=html.indexOf('</nav>',sideStart);
+ const sidebar=html.slice(sideStart,sideEnd);
+ assert.match(sidebar,/<span>Instalimet<\/span>/);
+ assert.match(sidebar,/<span>Intervenimet<\/span>/);
+ assert.match(sidebar,/<span>Projektet<\/span>/);
+});
