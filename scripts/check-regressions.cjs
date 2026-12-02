@@ -8,6 +8,15 @@ const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const app = read("assets/app.js");
 const index = read("index.html");
+const startupLoader = section(app, "const loadSupabaseLibrary=()=>{", "const startEnms=()=>{");
+assert.match(startupLoader, /loadSupabaseEsmFallback/,
+  "EVO startup must provide a third SDK loading path when both script CDNs fail");
+assert.match(startupLoader, /import\("https:\/\/esm\.sh\/\@supabase\/supabase-js\@2\.119\.2\?bundle"\)/,
+  "EVO startup must use a pinned ESM fallback SDK URL");
+assert.match(startupLoader, /window\.supabase=\{createClient:module\.createClient\}/,
+  "ESM fallback must expose the createClient shape expected by the app");
+assert.match(index, /assets\/app\.js\?v=70/,
+  "app script cache version must be bumped after startup loader fixes");
 const todayWorkSummary = section(app, "function directorTodayWorkSummaryHtml(){", "function directorPremiumSummaryHtml(){");
 assert.match(todayWorkSummary, /reportArchiveToday\(\)/,
   "director daily work summary must use the app's Kosovo/Belgrade local date helper");
