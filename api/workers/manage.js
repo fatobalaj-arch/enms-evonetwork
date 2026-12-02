@@ -1,12 +1,7 @@
 const { createClient } = require("@supabase/supabase-js");
 const { randomUUID } = require("crypto");
 
-function supabaseFetch(timeoutMs) {
-  return (input, init = {}) => fetch(input, {
-    ...init,
-    signal: init.signal || AbortSignal.timeout(timeoutMs)
-  });
-}
+const { supabaseFetch } = require("../lib/supabase-fetch");
 
 function applyMobileCors(res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -31,6 +26,7 @@ module.exports = async function handler(req, res) {
   }
   try {
     if(req.method==="POST" && body.action==="login") {
+      if(String(url||"").toLowerCase().includes("preview-disabled.invalid") || String(key||"").includes("PREVIEW_DISABLED_NO_DATABASE")) return res.status(503).json({error:"Ky është ambient testues i Preview. Hyrja me llogarinë reale është çaktivizuar; përdor adresën zyrtare EVO."});
       if(!secret) return res.status(503).json({error:"Shërbimi i hyrjes nuk është konfiguruar."});
       const identity=String(body.identity||"").trim().replace(/\s+/g," ");
       const password=String(body.password||"");
