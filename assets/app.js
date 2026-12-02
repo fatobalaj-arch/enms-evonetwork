@@ -1291,6 +1291,9 @@ async function renderProjectKolaudim(root,eur){
     if(!confirm("Excel-i u përgatit. Konfirmo mbylljen përfundimtare të projektit "+(project?.name||"")+"?"))return;
     closeBtn.disabled=true;
     try{
+     const {data:refreshResult,error:refreshError}=await db.functions.invoke("evo-project-closeout-worker",{body:{project_id:projectId}});
+     if(refreshError)throw new Error("Kolaudimi nuk u rifreskua: "+(refreshError.message||refreshError));
+     if(!refreshResult?.ok)throw new Error("Kolaudimi ka pozicione pa lidhje ose çmime në konflikt. Kontrolloji në tabelën e kolaudimit para mbylljes.");
      const {data:state,error:stateError}=await db.from("evo_project_closeout_state").select("status,source_revision,refreshed_revision,contract_id,last_error,snapshot").eq("project_id",projectId).maybeSingle();
      if(stateError)throw stateError;
      const summary=state?.snapshot?.summary||{};
