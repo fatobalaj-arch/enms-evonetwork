@@ -22,8 +22,8 @@ assert.match(todayWorkSummary, /reportGroups/,
 const directorDashboard = section(app, "function directorPremiumSummaryHtml(){", "function workerWelcomeHtml(){");
 assert.match(directorDashboard, /directorTodayWorkSummaryHtml\(\)/,
   "director dashboard must render the daily work summary");
-assert.match(directorDashboard, /Përmbledhja e punëve të sotme/,
-  "director dashboard must visibly label today's work summary");
+assert.match(todayWorkSummary, /Përmbledhja e punëve të sotme/,
+  "daily work summary must visibly label today's work summary");
 assert.match(index, /\.evo-today-work-columns[\s\S]*?@media\(max-width:600px\)/,
   "daily work summary must include responsive mobile layout styles");
 const migration = read("supabase/migrations/20261120121504_intervention_archive_and_fdb_piece_tariff.sql");
