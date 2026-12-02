@@ -3095,11 +3095,15 @@ async function formReport(){
  flushEvoReportQueue();
 }
 function formWorker(){
- $("workerform").innerHTML='<div class="card"><h3>Krijo llogari të re për punëtor</h3><form id="fw" class="formgrid"><div class="field full"><label>Emri dhe mbiemri *</label><input name="full_name" required autocomplete="off"></div><div class="field full"><label>Fjalëkalimi fillestar *</label><input name="password" type="password" minlength="8" required autocomplete="new-password"></div><div class="field"><button class="primary">Krijo llogarinë</button></div></form><p class="small muted">Punëtori hyn me emrin dhe fjalëkalimin. Mund ta ndryshojë vetë fjalëkalimin pas hyrjes.</p></div>';
+ $("workerform").innerHTML='<div class="card"><h3>Krijo llogari të re për punëtor</h3><form id="fw" class="formgrid"><div class="field full"><label>Emri dhe mbiemri *</label><input name="full_name" required autocomplete="off"></div><div class="field full"><label>Fjalëkalimi fillestar *</label><input name="password" type="password" minlength="8" required autocomplete="new-password"></div><div class="field full"><p class="small muted">Minimum 8 karaktere: së paku 1 shkronjë të vogël, 1 të madhe, 1 numër dhe 1 simbol (p.sh. !).</p></div><div class="field"><button class="primary">Krijo llogarinë</button></div></form><p class="small muted">Punëtori hyn me emrin dhe fjalëkalimin. Mund ta ndryshojë vetë fjalëkalimin pas hyrjes.</p></div>';
  $("fw").onsubmit=async e=>{
   e.preventDefault();
   const form=e.currentTarget,button=form.querySelector('button[type="submit"],button:not([type])');
   const values=new FormData(form),fullName=String(values.get("full_name")||"").trim(),password=String(values.get("password")||"");
+  if(password.length<8||!/[a-z]/.test(password)||!/[A-Z]/.test(password)||!/[0-9]/.test(password)||!/[!@#$%^&*()_+\-=\\[\\]{};:'"\\|<>,.?/~`]/.test(password)){
+   alert("Fjalëkalimi duhet të ketë së paku 8 karaktere, një shkronjë të vogël, një të madhe, një numër dhe një simbol.");
+   return;
+  }
   if(button){button.disabled=true;button.textContent="Duke krijuar llogarinë...";}
   try{
    const {data,error}=await db.auth.getSession();
