@@ -92,7 +92,7 @@ No changes from this workbench branch go to production individually. Complete ch
 - Full regression suite/build has not been executed against a checked-out working tree in this environment.
 - No edge function has been deployed from this branch.
 - No project data was changed by these code edits; the branch has not been merged or published.
-- The actual Excel export UI/generator and a full approved-report-to-Excel reconciliation still need inspection/testing.
+- The Excel generator has been inspected and its material/work section totals and realized-total column corrected. A full approved-report-to-Excel reconciliation against the actual Hani i Elezit and Rahovica project records remains pending.
 
 ## Additional closeout/export work added to staging (not live)
 
@@ -116,5 +116,13 @@ No changes from this workbench branch go to production individually. Complete ch
 ### Test status
 - JavaScript syntax/local-reference check passed on an earlier staging commit after the closeout UI changes.
 - Regression checks initially exposed stale existing assertions (dashboard route and old unit-grouping expression); those assertions have been updated to match the current dashboard route and catalog-first unit-safe grouping.
-- Latest regression run after the newest test update is still pending. No production deploy or Edge Function deploy has occurred.
+- Latest GitHub checks on commit `92da30b91032f488bf279715ec35846f4d05213a` passed: application-file validation and JavaScript syntax/EVO regression guards. No production deploy or Edge Function deploy has occurred.
 - No live project data was changed by these code edits.
+
+
+## Project workbench refinements (staging)
+- While a project is open, the project-position list is separated into **MATERIALI** and **PUNËT NDËRTIMORE DHE PROFESIONALE** sections.
+- Administrators can add materials from the official material catalog by catalog ID; duplicate material positions are blocked. Materials do not create contract work positions.
+- The project-view Excel export control was removed; the official closeout Excel is available only through the final project-closeout flow.
+- The closeout workbook now includes material and work subtotals, a combined contracted total, and places the realized total in the realized-total column. Missing material prices remain unresolved and cannot be treated as €0.
+- These changes remain in draft PR #167; no production or live project data was changed.
