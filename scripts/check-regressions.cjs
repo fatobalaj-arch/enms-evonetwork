@@ -233,7 +233,7 @@ assert.match(closeoutMigration, /REVOKE ALL ON FUNCTION public.evo_closeout_mark
 
 console.log("PASS closeout migration regression guards (source invalidation, review blockers, readiness gate, restricted trigger functions).");
 const strictCloseoutGuard = read("supabase/migrations/20261202205000_strengthen_project_closeout_contract_guard.sql");
-assert.match(closeoutWorker, /unmatched=result\.filter\(\(r:any\)=>!r\.match&&!r\.isIncluded&&!r\.isNonBillableEvidence\)/,
+assert.match(closeoutWorker, /unmatched=result\.filter\(\(r:any\)=>!r\.match&&!r\.isIncluded&&!r\.isNonBillableEvidence&&!r\.isMaterial\)/,
   "any unlinked closeout row, including a row marked extra, must keep the snapshot from ready status");
 assert.doesNotMatch(closeoutWorker, /unmatched=result\.filter\(\(r:any\)=>!r\.match&&!r\.isIncluded&&!r\.isNonBillableEvidence&&!r\.isExtra\)/,
   "explicitly marked extra positions must not bypass the closeout readiness gate");
@@ -244,6 +244,12 @@ assert.match(strictCloseoutGuard, /snapshot->'summary'->>'unmatched'/,
 assert.match(strictCloseoutGuard, /snapshot->'summary'->>'unpriced_or_conflicting'/,
   "project closure must reject snapshots with missing or conflicting prices");
 console.log("PASS strict project closeout guard (same project contract, no extras, no unresolved pricing).");
+assert.match(closeoutWorker, /materialById=new Map\(materialCatalogRows\.filter\(\(x:any\)=>x\.category==="Materiali"\)/,
+  "closeout must classify material rows using the official Materiali catalog, not free-text names");
+assert.match(closeoutWorker, /is_material:!!r\.isMaterial,material_catalog_id:r\.materialCatalogId/,
+  "closeout snapshot must retain material catalog identity separately from billable contract work");
+console.log("PASS closeout material catalog regression guards (official material code/price and separate snapshot classification).");
+
 
 
 const defaultContractMigration = read("supabase/migrations/20261122192845_evo_contract_default_future_projects_only_20261122.sql");
