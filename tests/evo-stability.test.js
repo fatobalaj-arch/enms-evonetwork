@@ -80,7 +80,10 @@ test("mobile global header stays compact and preserves hidden notification state
   assert.ok(!css.includes("Worker header rebuilt from the approved reference"));
   assert.ok(html.includes("/assets/evo.css?v=8"));
   assert.ok(html.includes("/assets/app.js?v=84"));
-  assert.ok(sw.includes("evo-shell-v32"));
+  assert.ok(sw.includes("evo-shell-v33"));
+  assert.match(sw,/const isValidEvoShell=async response=>/);
+  assert.match(sw,/if\(await isValidEvoShell\(response\)\)return response/);
+  assert.match(sw,/return evoOfflinePage\(\)/);
   assert.match(app, /\.filter\(i=>i\.position_id\|\|i\.quantityRaw\|\|i\.unit\)/);
   assert.match(app, /if\(unit\)\{input\.value=unit;input\.readOnly=true;/);
   assert.match(app, /Njësia plotësohet automatikisht/);
