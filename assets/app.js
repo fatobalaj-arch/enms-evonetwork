@@ -1260,16 +1260,29 @@ async function renderProjectKolaudim(root,eur){
       if(row.price==="CONFLICT"||Math.abs(Number(row.price)-Number(item.price_with_vat))>0.000001)prev.price="CONFLICT";
       prev.sources.push(row);materialUsed.set(key,prev);
      });
+     (ppos.data||[]).filter(p=>p.contract_item_id).forEach(p=>{
+      const c=contractItems.find(x=>x.id===p.contract_item_id);if(!c)return;
+      const key=c.id+"|"+kolaudUnit(c.unit),prev=used.get(key)||{contract:c,quantity:0,plannedQuantity:projectContractPlan.get(key)??null,price:Number(c.unit_price),sources:[]};
+      if(prev.plannedQuantity==null)prev.plannedQuantity=projectContractPlan.get(key)??null;
+      if(prev.price==null)prev.price=Number(c.unit_price);
+      used.set(key,prev);
+     });
+     (ppos.data||[]).filter(p=>p.source_catalog_id).forEach(p=>{
+      const item=catalogById.get(p.source_catalog_id);if(!item||item.category!=="Materiali")return;
+      const key=item.id+"|"+kolaudUnit(item.unit),prev=materialUsed.get(key)||{catalog:item,quantity:0,plannedQuantity:null,price:Number(item.price_with_vat),sources:[]};
+      const q=Number(p.planned_quantity);if(Number.isFinite(q))prev.plannedQuantity=(prev.plannedQuantity||0)+q;
+      materialUsed.set(key,prev);
+     });
      const data=[["","Nr.","","Titulli","Njësia matëse","Sasia e vlerësuar","Çmimi (me TVSh)","Totali me TVSh","Sasia e realizuar","Totali me TVSh",""],["","Kolaudimi – "+(project?.name||"Projekti"),"","","","","","","","",""],["","MATERIALI","","Pozicionet materiale nga katalogu zyrtar","","","","","","",""]];
      let total=0;
      [...materialUsed.values()].sort((a,b)=>Number(a.catalog.sort_order||0)-Number(b.catalog.sort_order||0)).forEach(x=>{
-      const price=Number(x.price),amount=x.quantity*price;total+=amount,planned=x.plannedQuantity;
+      const price=Number(x.price),amount=x.quantity*price,planned=x.plannedQuantity;total+=amount;
       data.push(["",x.catalog.code,"",x.catalog.name,x.catalog.unit,planned??"",price,planned==null?"":Number(planned)*Number(x.catalog.price_with_vat||0),x.quantity,amount,""]);
      });
      data.push(["","","","","","","","","","",""]);
      data.push(["","PUNËT NDËRTIMORE DHE PROFESIONALE","","Pozicionet e lidhura me kontratën e projektit","","","","","","",""]);
      [...used.values()].sort((a,b)=>String(a.contract.item_code).localeCompare(String(b.contract.item_code),"sq",{numeric:true})).forEach(x=>{
-      const price=Number(x.price),amount=x.quantity*price;total+=amount,planned=x.plannedQuantity??projectContractPlan.get(x.contract.id+"|"+kolaudUnit(x.contract.unit));
+      const price=Number(x.price),amount=x.quantity*price,planned=x.plannedQuantity??projectContractPlan.get(x.contract.id+"|"+kolaudUnit(x.contract.unit));total+=amount;
       data.push(["",x.contract.item_code,"",x.contract.description,x.contract.unit,planned??"",Number(x.contract.unit_price),planned==null?"":Number(planned)*Number(x.contract.unit_price||0),x.quantity,amount,""]);
      });
      if(operationalRows.length){
