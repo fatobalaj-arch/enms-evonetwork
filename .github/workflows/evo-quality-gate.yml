@@ -92,7 +92,23 @@ jobs:
           test ! -e dist/supabase
           test ! -e dist/functions
 
-      - name: Validate Wrangler deployment packaging
+      - name: Smoke-test Pages Functions locally
         run: |
-          npx --yes wrangler@4 pages deploy dist --project-name evo-enms-pages-preview --dry-run --config wrangler.toml
-          npx --yes wrangler@4 deploy --dry-run --config wrangler.reminders.toml
+          set -euo pipefail
+          npx --yes wrangler@4 pages dev dist --ip 127.0.0.1 --port 8788 --log-level error > /tmp/evo-pages-dev.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8788/ -o /tmp/evo-pages-index.html; then
+              break
+            fi
+            sleep 2
+          done
+          test -s /tmp/evo-pages-index.html
+          api_status=$(curl -sS -o /tmp/evo-pages-push.json -w '%{http_code}' http://127.0.0.1:8788/api/push/subscribe)
+          test "$api_status" = "200"
+          grep -q '"publicKey":null' /tmp/evo-pages-push.json
+
+      - name: Compile scheduled Worker without deploying
+        run: |
+          npx --yes wrangler@4 deploy --dry-run --outdir /tmp/evo-reminders-worker-build --config wrangler.reminders.toml
