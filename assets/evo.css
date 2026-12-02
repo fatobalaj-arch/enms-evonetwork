@@ -2090,3 +2090,18 @@ body::before,body::after,
 @media(max-width:520px){#auth .auth-brand-panel{padding:16px 20px;}#auth .auth-brand-lockup .logo{width:48px;height:48px;flex-basis:48px;}#auth .auth-brand-name b{font-size:19px;}#auth .auth-form-panel{padding:16px 20px 20px;}}
 
 #auth .auth-brand-name small{font-style:italic;color:#e51d39}
+
+/* EVO mobile polish: prevent long status/client values from escaping their cards. */
+@media(max-width:650px){
+ #app .evo-install-list-row{grid-template-columns:22px minmax(0,1fr) minmax(0,1fr)!important;gap:6px!important;min-width:0!important;width:100%!important}
+ #app .evo-install-customer,#app .evo-install-phone,#app .evo-install-data-cell,#app .evo-install-row-actions,#app .evo-install-row-meta{min-width:0!important;max-width:100%!important}
+ #app .evo-install-data-cell{overflow:hidden!important}
+ #app .evo-install-data-cell>b{display:block!important;width:100%!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;line-height:1.35!important}
+ #app .evo-install-row-actions{flex-wrap:wrap!important;justify-content:flex-start!important}
+ #app .evo-install-row-actions .evo-install-status{max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;text-align:left!important;line-height:1.25!important}
+}
+@media(max-width:480px){
+ #evoMobileNav button{font-size:8px!important;white-space:normal!important;line-height:1.1!important;text-align:center!important;overflow:hidden!important}
+ #evoMobileNav button span:last-child{display:block!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important}
+ #evoMobileNav button span:first-child{font-size:18px!important}
+}
