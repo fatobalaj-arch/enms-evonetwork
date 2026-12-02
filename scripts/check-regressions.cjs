@@ -249,6 +249,16 @@ assert.match(closeoutWorker, /materialById=new Map\(materialCatalogRows\.filter\
 assert.match(closeoutWorker, /is_material:!!r\.isMaterial,material_catalog_id:r\.materialCatalogId/,
   "closeout snapshot must retain material catalog identity separately from billable contract work");
 console.log("PASS closeout material catalog regression guards (official material code/price and separate snapshot classification).");
+assert.match(closeoutUi, /db\.functions\.invoke\("evo-project-closeout-worker",\{body:\{project_id:projectId\}\}\)/,
+  "the director's final closeout action must refresh the current project snapshot before checking readiness");
+assert.match(closeoutUi, /window\.__evoCloseoutExportedProjectId=projectId/,
+  "the final project-close control must be enabled only after the official Excel export is initiated");
+assert.match(app, /async function closeProject\(id\)[\s\S]*?window\.__evoCloseAfterExportProjectId=id[\s\S]*?financeSection="settlement";go\("finances"\)/,
+  "the project list close action must route through closeout/export instead of directly completing the project");
+assert.match(closeoutWorker, /db\.auth\.getUser\(bearer\)[\s\S]*?profile\?\.role==="admin"/,
+  "on-demand closeout refresh must require an authenticated active administrator");
+console.log("PASS project closure workflow regression guards (refresh snapshot, export first, admin-only on-demand refresh).");
+
 
 
 
