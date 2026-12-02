@@ -62,4 +62,33 @@ async function refresh(p:any){
  const snapshot={project_id:pid,project_name:p.name,contract_id:contractId,calculated_at:new Date().toISOString(),rows:result.map((r:any)=>({key:r.key,name:r.name,unit:r.unit,quantity:r.quantity,price:r.price,match:r.match,contract_item_code:r.contractItemCode||null,contract_item_codes:r.contractItemCodes||[],contract_item_ids:r.contractItemIds||[],is_composite:false,is_extra:r.isExtra,is_included:!!r.isIncluded,is_non_billable_evidence:!!r.isNonBillableEvidence,included_in_contract_item:r.includedInContractItem||null,material_status:r.materialStatus||null,is_material:!!r.isMaterial,material_catalog_id:r.materialCatalogId||null,material_code:r.materialCode||null,sources:[...new Set(r.sources)],source_ids:r.sourceIds})),summary:{positions:result.length,approved_work_reports:reports.length,approved_gpon_reports:gponReports.length,completed_installations:completed.length,historical_import_lines:historicalLines.filter((x:any)=>historicalIds.has(x.import_id)&&x.is_billable).length,non_billable_evidence:result.filter((r:any)=>r.isNonBillableEvidence).length,material_positions:result.filter((r:any)=>r.isMaterial).length,unpriced_or_conflicting:unknown,unmatched}};
  const {error}=await db.from("evo_project_closeout_state").update({contract_id:contractId,status:(unknown||unmatched)?"review_needed":"ready",snapshot,refreshed_revision:rev,refreshed_at:new Date().toISOString(),last_error:null,updated_at:new Date().toISOString()}).eq("project_id",pid).eq("source_revision",rev);if(error)throw error;return {project:p.name,status:(unknown||unmatched)?"review_needed":"ready",positions:result.length,unpriced_or_conflicting:unknown,unmatched};
 }
-Deno.serve(async(req:Request)=>{if(req.method!=="POST")return new Response("Method not allowed",{status:405});const token=req.headers.get("x-evo-closeout-token");const {data:authorized,error:authError}=await db.rpc("evo_validate_closeout_cron_token",{p_token:token});if(authError||authorized!==true)return Response.json({error:"Unauthorized"},{status:401});const {data:projects,error}=await db.from("projects").select("id,name,status,closed_at,contract_id");if(error)return Response.json({error:error.message},{status:500});const results=[];for(const p of projects||[]){try{const {data:s}=await db.from("evo_project_closeout_state").select("source_revision,refreshed_revision,status").eq("project_id",p.id).maybeSingle();if(!s||(Number(s.source_revision)<=Number(s.refreshed_revision)&&s.status!=="pending"&&s.status!=="error"))continue;results.push(await refresh(p));}catch(e){await db.from("evo_project_closeout_state").update({status:"error",last_error:String((e as Error)?.message||e).slice(0,1000),updated_at:new Date().toISOString()}).eq("project_id",p.id);results.push({project:p.name,error:String((e as Error)?.message||e)});}}return Response.json({ok:results.every((x:any)=>!x.error),processed:results.length,results});});
+const corsHeaders={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-evo-closeout-token","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"};
+Deno.serve(async(req:Request)=>{
+ if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});
+ if(req.method!=="POST")return new Response("Method not allowed",{status:405,headers:corsHeaders});
+ let body:any={};try{body=await req.json();}catch(_){}
+ const bearer=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"").trim();
+ if(bearer&&body?.project_id){
+  const {data:authData,error:authError}=await db.auth.getUser(bearer);
+  if(!authError&&authData?.user){
+   const {data:profile,error:profileError}=await db.from("profiles").select("role,is_active").eq("id",authData.user.id).maybeSingle();
+   if(!profileError&&profile?.role==="admin"&&profile.is_active!==false){
+    const projectId=String(body.project_id);
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId))return Response.json({error:"ID e projektit nuk është i vlefshëm."},{status:400,headers:corsHeaders});
+    const {data:project,error}=await db.from("projects").select("id,name,status,closed_at,contract_id").eq("id",projectId).maybeSingle();
+    if(error)return Response.json({error:error.message},{status:500,headers:corsHeaders});
+    if(!project)return Response.json({error:"Projekti nuk u gjet."},{status:404,headers:corsHeaders});
+    try{const result=await refresh(project);return Response.json({ok:result.status==="ready",processed:1,results:[result]},{headers:corsHeaders});}
+    catch(e){const message=String((e as Error)?.message||e);await db.from("evo_project_closeout_state").update({status:"error",last_error:message.slice(0,1000),updated_at:new Date().toISOString()}).eq("project_id",projectId);return Response.json({ok:false,error:message},{status:500,headers:corsHeaders});}
+   }
+  }
+ }
+ const token=req.headers.get("x-evo-closeout-token");
+ const {data:authorized,error:authError}=await db.rpc("evo_validate_closeout_cron_token",{p_token:token});
+ if(authError||authorized!==true)return Response.json({error:"Unauthorized"},{status:401,headers:corsHeaders});
+ const {data:projects,error}=await db.from("projects").select("id,name,status,closed_at,contract_id");
+ if(error)return Response.json({error:error.message},{status:500,headers:corsHeaders});
+ const results=[];
+ for(const p of projects||[]){try{const {data:s}=await db.from("evo_project_closeout_state").select("source_revision,refreshed_revision,status").eq("project_id",p.id).maybeSingle();if(!s||(Number(s.source_revision)<=Number(s.refreshed_revision)&&s.status!=="pending"&&s.status!=="error"))continue;results.push(await refresh(p));}catch(e){await db.from("evo_project_closeout_state").update({status:"error",last_error:String((e as Error)?.message||e).slice(0,1000),updated_at:new Date().toISOString()}).eq("project_id",p.id);results.push({project:p.name,error:String((e as Error)?.message||e)});}}
+ return Response.json({ok:results.every((x:any)=>!x.error&&x.status!=="review_needed"),processed:results.length,results},{headers:corsHeaders});
+});
