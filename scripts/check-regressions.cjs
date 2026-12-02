@@ -252,3 +252,20 @@ const reportsRoute = section(app, 'else if(page==="reports"){', 'else if(page===
 assert.match(reportsRoute, /shell\("Raportet e punës",[\s\S]*?administratori\.",admin\(\)\?/ ,
   "the reports page must pass its action controls as the third shell argument without breaking JavaScript syntax");
 console.log("PASS reports-page syntax regression guard (shell description and admin/worker actions remain in one valid call).");
+const closeoutUi = section(app, "async function renderProjectKolaudim", "window.openEvoContractSettings");
+assert.match(closeoutUi, /const contractId=project\?\.contract_id\|\|null/,
+  "project closeout UI must use only the project's assigned contract");
+assert.doesNotMatch(closeoutUi, /project\?\.contract_id\|\|cs\.data\?\.default_contract_id/,
+  "project closeout UI must never fall back to the global default contract");
+assert.match(closeoutUi, /savedContractItem=contractItems\.find\(c=>c\.id===saved\?\.contract_item_id\)/,
+  "saved UI closeout mapping must be validated against the selected project's contract");
+assert.match(closeoutUi, /category==="Materiali"[\s\S]*?materialCatalogItem/,
+  "official catalog material rows must be classified separately from construction work");
+assert.match(closeoutUi, /invalidMaterialRows=materialRows\.filter/,
+  "material positions without a verified catalog item/price must block official Excel export");
+assert.match(closeoutUi, /unlinkedRows\.length\|\|invalidPriceRows\.length\|\|invalidMaterialRows\.length/,
+  "official closeout Excel must be blocked when work is unmapped or has price conflicts");
+assert.doesNotMatch(closeoutUi, /x\.contract\?\.position_no\|\|"SHTESË"/,
+  "official closeout Excel must not emit an extra position outside the contract");
+console.log("PASS closeout UI regression guards (project contract only, validated mappings, catalog material separation, no extras).");
+
