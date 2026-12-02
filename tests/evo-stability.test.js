@@ -155,3 +155,10 @@ test("expired push endpoints are cleaned quietly and cleanup errors remain obser
   assert.ok(reportsApi.includes("continue; // Expired endpoints are expected"));
   assert.ok(reportsApi.includes("pushError.statusCode === 404 || pushError.statusCode === 410"));
 });
+
+test("single-flight auth startup state is initialized before auth callbacks", () => {
+  const declaration = app.indexOf("let completedStartupToken=null,activeStartupToken=null,activeStartupPromise=null;");
+  const callback = app.indexOf("db.auth.onAuthStateChange((event,s)=>");
+  assert.ok(declaration >= 0 && callback > declaration);
+  assert.equal((app.match(/let completedStartupToken=null,activeStartupToken=null,activeStartupPromise=null;/g) || []).length, 1);
+});
