@@ -1,0 +1,79 @@
+# EVO — Kolaudim / Closeout Workbench
+
+Status: WORKING AREA ONLY — not merged into production.
+Branch: `evo-closeout-workbench`
+Purpose: collect verified closeout rules and implementation changes here; merge once audited and tested as one release.
+
+## Source file reviewed
+`Kolaudimi UB 24-Paldenic, seqisht dhe goranc.xlsx`
+Sheet: `paldenic seqisht`
+Rows used: material section rows 5–47; construction/professional work section rows 50–78; summary rows 81–84.
+
+## Verified official closeout totals (Excel)
+- Material contracted: €16,495.03
+- Material realized: €14,395.74
+- Construction/professional contracted: €12,147.92
+- Construction/professional realized: €10,583.02
+- Total contracted: €28,642.95
+- Total realized (incl. VAT): €24,978.76
+- Contract-to-realized difference: €3,664.19
+
+## Contract positions present in this Excel
+### Material (26 detail positions)
+1.4; 4.2; 4.4; 5.2; 5.3; 7.1–7.7; 9.2; 13.2; 15.1; 15.2; 16.2; 19.1; 19.3; 22.1; 23; 24.1; 26.2; 27.2; 30.1; 31.4.
+
+### Construction / professional work (20 detail positions)
+1; 4; 5; 6; 10; 12; 13; 15; 22; 25; 26.2; 29.2; 32; 34.2; 40; 41; 45; 46; 48.1; 48.2.
+
+## Sample verified quantities and rates from the Excel
+- Material 4.4 Flat 12f: 17,550 m contracted; 14,550 m realized; €0.22/m; realized total €3,201.00.
+- Material 5.2 ADSS 24f: 6,600 m contracted and realized; €0.62/m; €4,092.00.
+- Material 5.3 ADSS 48f: 2,400 m contracted; 2,340 m realized; €0.77/m; €1,801.80.
+- Material 9.2 aerial closure 48f: 14 contracted; 5 realized; €37.92/pc; €189.60.
+- Material 16.2 integrated splitter box 1x8 SC/APC: 128 contracted; 83 realized; €8.66/pc; €718.78.
+- Work 26.2 pipe duct permeability test Ø71–200mm: 1,200 m contracted; 950 m realized; €0.26/m; €247.00.
+- Work 29.2 cable pull through ducts, 24–60f: 950 m contracted and realized; €0.32/m; €304.00.
+- Work 32 aerial optical cable laying 1–72f: 27,600 m contracted; 23,840 m realized; €0.34/m; €8,105.60.
+- Work 40 ODF/optical distribution box/closure installation: 149 contracted; 88 realized; €2.10/pc; €184.80.
+- Work 41 fiber splicing: 792 fibers contracted and realized; €1.16/fiber; €918.72.
+- Work 45 OTDR: 141 fibers contracted; 83 realized; €0.63/fiber; €52.29.
+- Work 48.1 qualified worker: 3 h realized; €10.50/h; €31.50.
+- Work 48.2 unqualified worker: 40 h contracted; 30 h realized; €5.25/h; €157.50.
+
+## Confirmed rules for EVO closeout
+1. A project closeout Excel must be generated from approved report lines, grouped only by that project's contract positions.
+2. Material and construction/professional work must remain separate sections, as in the source workbook.
+3. Each contract position retains its exact code, description, unit, contracted quantity, contract price (incl. VAT), realized quantity, and realized total (incl. VAT).
+4. Realized quantity is not the contracted quantity; report the actual approved total. Do not mark the whole contract as realized.
+5. Include contract positions even when realized quantity is zero; zero lines remain visible.
+6. Never create a new contract position from free text. Unmapped or ambiguous report phrases must be held for review.
+7. Do not mix units: meters, pieces, fibers, m³, m², and hours are distinct.
+8. The report parser must not assume that a “closure” is the same as fibers spliced; a closure/box/terminal item needs the contract position and its matching unit.
+9. If a report can map to both material and work (e.g. cable laid), record each only if the contract/report workflow supports both and avoid double-counting the same measured activity.
+10. Contract quantity overruns must be flagged for review; do not silently cap or inflate quantities.
+
+## Known ambiguity requiring review (not auto-mapped)
+- “fundore”: Excel has drop cables by exact length (positions 7.1–7.7, 50m to 250m); phrase alone is insufficient to choose a position.
+- “FDB”: must identify exact material type/contract position; work installation may map to work position 40.
+- “xhuntë 24f”: this Excel's material list contains position 9.2 for 48f closure, not a distinct 24f material line. Do not add a 24f material position outside this contract. Installation may map to work position 40 if approved by contract rules.
+- “5 fije spais”: map to work position 41 only when it means five fiber splices, not five closures or five splice events with a different measurement basis.
+
+## Work status
+### Verified from source (analysis complete)
+- Excel structure and section separation.
+- Contract vs realized totals.
+- The 26 material detail lines and 20 construction/professional detail lines.
+- Example position/unit/rate mappings above.
+- Need for ambiguity review rather than inventing positions.
+
+### Implementation / test still pending
+- Audit EVO's current report parser and contract-position matching against these rules.
+- Build/verify project closeout export with contract-specific positions and zeros included.
+- Reconcile all approved EVO report quantities against the generated workbook.
+- Test duplicates, ambiguous phrases, unit mismatches, over-contract quantities, and projects with multiple contracts.
+- Test Hani i Elezit reconciliation and then Rahovica using Rahovica's own contract only.
+- Keep GPS disabled and preserve existing live data/worker accounts.
+- Mobile worker-list overflow fix is already in the current production baseline; other work belongs in this branch until final merge.
+
+## Release rule
+No changes from this workbench branch go to production individually. Complete changes, review the diff, test, then merge/publish once.
