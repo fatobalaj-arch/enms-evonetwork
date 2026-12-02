@@ -59,7 +59,9 @@ const bootEvoApp=()=>{
   const auth=document.getElementById("auth"),app=document.getElementById("app"),box=document.getElementById("authmsg");
   if(app)app.classList.add("hidden");
   if(auth)auth.classList.remove("hidden");
-  if(box)box.innerHTML="<div class=\"notice error\">Aplikacioni nuk arriti të inicializohet. Rifresko faqen; nëse problemi vazhdon, njofto administratorin. Kodi: EVO-STARTUP</div>";
+  const detail=error?.message||"Supabase SDK nuk u ngarkua nga burimet e konfigurura.";
+  const safeDetail=String(detail).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+  if(box)box.innerHTML="<div class=\"notice error\">Aplikacioni nuk arriti të inicializohet. Rifresko faqen; nëse problemi vazhdon, njofto administratorin. Kodi: EVO-STARTUP</div><div class=\"small muted\" role=\"status\">Detaje teknike: "+safeDetail+"</div>";
   console.error("[ENMS startup failure]",error||"Supabase library unavailable");
  };
  const loadSupabaseLibrary=()=>{
