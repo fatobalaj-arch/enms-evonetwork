@@ -248,3 +248,19 @@ const reportsRoute = section(app, 'else if(page==="reports"){', 'else if(page===
 assert.match(reportsRoute, /shell\("Raportet e punës",[\s\S]*?administratori\.",admin\(\)\?/ ,
   "the reports page must pass its action controls as the third shell argument without breaking JavaScript syntax");
 console.log("PASS reports-page syntax regression guard (shell description and admin/worker actions remain in one valid call).");
+
+const integratedTodaySummary = section(app, "function directorTodayWorkSummaryHtml(){", "function directorPremiumSummaryHtml(){");
+assert.match(integratedTodaySummary, /reportArchiveToday\\(\\)/,
+  "director daily summary must use the local work-date helper");
+assert.match(integratedTodaySummary, /!r\\.source_intervention_task_id/,
+  "daily work summary must exclude intervention archive reports");
+assert.match(integratedTodaySummary, /positionTotals/,
+  "daily work summary must aggregate quantities by position and unit");
+assert.match(app, /directorTodayWorkSummaryHtml\\(\\)\\+/,
+  "director dashboard must render the daily work summary");
+assert.match(app, /const loadSupabaseEsmFallback=\\(\\)=>\\{/,
+  "startup must use an ESM fallback when UMD SDK sources fail");
+assert.match(app, /import\\(esmSources\\[index\\]\\)/,
+  "ESM SDK fallback must try sources sequentially");
+assert.match(index, /assets\\/app\\.js\\?v=85/,
+  "app cache version must be bumped for integrated dashboard changes");
