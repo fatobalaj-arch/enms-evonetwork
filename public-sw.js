@@ -1,4 +1,4 @@
-const CACHE_NAME="evo-shell-v32";
+const CACHE_NAME="evo-shell-v33";
 const APP_SHELL=["/"];
 const SUPABASE_SDK_URL="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js";
 const NAVIGATION_TIMEOUT_MS=8000;
@@ -16,10 +16,24 @@ async function cacheFreshAsset(cache,request,response){
   return oldUrl.origin===currentUrl.origin&&oldUrl.pathname===currentUrl.pathname&&oldVersion&&oldVersion!==currentVersion;
  }).map(key=>cache.delete(key)));
 }
+const isValidEvoShell=async response=>{
+ if(!response||!response.ok)return false;
+ try{
+  const html=await response.clone().text();
+  return html.includes('<html')&&html.includes('id="auth"')&&html.includes('id="app"')&&html.includes('/assets/app.js');
+ }catch(_){return false}
+};
+const evoOfflinePage=()=>new Response("<!doctype html><html lang='sq'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='theme-color' content='#050608'><title>EVO - Lidhja</title><body style='font:16px system-ui;background:#050608;color:#f5f7fa;padding:28px;line-height:1.6'><main style='max-width:480px;margin:10vh auto;border:1px solid #25394c;border-radius:18px;padding:24px;background:#0b1522'><h2 style='color:#f2f5f8'>EVO nuk arriti të ngarkohet</h2><p>Serveri nuk ktheu faqen e EVO-s. Kontrollo lidhjen dhe provo përsëri.</p><button style='padding:14px 20px;background:#a80f2d;color:white;border:0;border-radius:10px;font-weight:700' onclick='location.reload()'>Provo përsëri</button></main></body></html>",{status:200,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE_NAME);
-  try{await cache.addAll(APP_SHELL)}catch(error){console.warn("[EVO SW] App shell cache skipped",error)}
+  for(const path of APP_SHELL){
+   try{
+    const response=await fetch(path,{cache:"no-store",signal:AbortSignal.timeout(NAVIGATION_TIMEOUT_MS)});
+    if(await isValidEvoShell(response))await cache.put(path,response.clone());
+    else console.warn("[EVO SW] Refused invalid app shell cache",path);
+   }catch(error){console.warn("[EVO SW] App shell cache skipped",path,error)}
+  }
   await self.skipWaiting();
  })());
 });
@@ -74,17 +88,17 @@ self.addEventListener("fetch",event=>{
  if(request.mode==="navigate"){
   event.respondWith((async()=>{
    try{
-    const response=await fetch(request,{signal:AbortSignal.timeout(NAVIGATION_TIMEOUT_MS)});
-    if(response&&response.ok){
+    const response=await fetch(request,{cache:"no-store",signal:AbortSignal.timeout(NAVIGATION_TIMEOUT_MS)});
+    if(await isValidEvoShell(response)){
      const cache=await caches.open(CACHE_NAME);
      await cache.put("/",response.clone());
+     return response;
     }
-    return response;
-   }catch(error){
-    const cached=await caches.match("/");
-    if(cached)return cached;
-    return new Response("<!doctype html><html lang='sq'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>EVO - Lidhja</title><body style='font:16px system-ui;background:#020b20;color:#eaf7ff;padding:32px'><h2>EVO nuk arriti të lidhet</h2><p>Lidhja me serverin zgjati më shumë se 8 sekonda. Kontrollo internetin dhe provo përsëri.</p><button onclick='location.reload()'>Provo përsëri</button></body></html>",{status:200,headers:{"Content-Type":"text/html; charset=utf-8"}});
-   }
+    console.error("[EVO SW] Navigation returned an invalid/blank app shell.");
+   }catch(error){console.warn("[EVO SW] Navigation failed; using verified shell if available.",error)}
+   const cached=await caches.match("/");
+   if(await isValidEvoShell(cached))return cached;
+   return evoOfflinePage();
   })());
   return;
  }
