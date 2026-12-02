@@ -3037,16 +3037,17 @@ async function formReport(){
   const byCode=code=>pos.find(p=>p.is_active!==false&&String(p.code||"").replace(/^LOT4-/i,"")===code);
   const countFibers=text=>{const m=text.match(/\b(\d{1,3})\s*(?:fije|fij[eë]|f)\b/i);return m?Number(m[1]):null};
   const fiberTier=n=>n&&n<=12?"1":n&&n<=60?"2":n&&n<=144?"3":null;
-  const spliceAction=/\b(?:xhunt|spaj\w*|splaj\w*|splicing|fusion)\b/i.test(description);
-  const spliceFiberMatch=spliceAction?String(description||"").match(/\b(\d{1,3})\s*f(?:ije|ij[eë])?\b/i):null;
-  const spliceFiberQuantity=spliceFiberMatch?Number(spliceFiberMatch[1]):null;
   const item=(p,q,line)=>p?{position_id:p.id,quantity:q,unit:p.unit||"m",label:workerPositionLabel(p),source_line:line}:null;
   for(const line of lines){
+   const normalized=normalizeReportText(line);
+   const spliceAction=/\b(?:xhunt|spaj\w*|splaj\w*|splicing|fusion)\b/i.test(normalized);
+   const spliceFiberMatch=spliceAction?line.match(/\b(\d{1,3})\s*f(?:ije|ij[eë])?\b/i):null;
+   const spliceFiberQuantity=spliceFiberMatch?Number(spliceFiberMatch[1]):null;
    const m=spliceFiberQuantity?null:line.match(/(\d+(?:[.,]\d+)?)\s*(m(?:2|3)?|m²|m³|metra?|meter|meters|ml|km|m2|m3|cop[eë]|cope|pcs?|fije|fij[eë])\b/i);
    const productCount=m?null:line.match(/(\d+(?:[.,]\d+)?)\s*(fdb|odf|patch\s*panel|rack|splitter|kanaleta|kanalete|kanalet)\b/i);
    if(!m&&!productCount&&!spliceFiberQuantity)continue;
    const q=spliceFiberQuantity||Number((m||productCount)[1].replace(",","."));if(!Number.isFinite(q)||q<=0)continue;
-   const normalized=normalizeReportText(line),dimension=line.match(/(\d+(?:[.,]\d+)?)\s*x\s*(\d+(?:[.,]\d+)?)/i);
+   const dimension=line.match(/(\d+(?:[.,]\d+)?)\s*x\s*(\d+(?:[.,]\]\d+)?)/i);
    let p=null,uncertain=false;
    if(spliceFiberQuantity){p=byCode("41");}
    else if(/kanalet|kanaleta|kanalete|kanal plastik/.test(normalized)&&dimension){
@@ -3065,6 +3066,7 @@ async function formReport(){
     else if(/\b(fryrje|fryr|presion|blow)\b/.test(normalized))p=byCode(tier?"30."+tier:null);
     else if(/\b(futje|fut|terheqje|terheq|gyp|kanalizim|duct)\b/.test(normalized))p=byCode(tier?"29."+tier:null);
     else if(/\b(brenda|galeri|tavan|horizontal|vertikal|pa gyp|pa kanaleta)\b/.test(normalized))p=byCode(tier?"31."+tier:null);
+    else if(/\b(shtrir|shtrirje)\b/.test(normalized))p=byCode("32");
     else uncertain=true;
    }
    if(p){const r=item(p,q,line);if(r)parsed.push(r);continue}
@@ -3094,12 +3096,12 @@ async function formReport(){
    if(quantity)quantity.value=String(item.quantity);
    if(unit){unit.value=item.unit||"";if(!item.position_id)unit.readOnly=false}
    if(search){search.value=item.ambiguous?"":(item.label||"");if(item.ambiguous)search.placeholder="Zgjidh: ajror / në gyp / brenda";else search.placeholder="Kërko pozicionin..."}
-   if(item.ambiguous&&item.candidateIds?.length){row.dataset.candidateIds=item.candidateIds.join(",");if(search)filterReportPosition(search)}
+   if(item.ambiguous&&item.candidateIds?.length)row.dataset.candidateIds=item.candidateIds.join(",");
    targetIndex++;
   }
   saveReportDraft();
   const unresolved=parsed.some(item=>item.ambiguous);
-  if(parsed.length)showFeedback(unresolved?"EVO plotësoi sasinë, por mënyra e shtrirjes nuk përmendet. Zgjidh një nga pozicionet e propozuara.":"EVO identifikoi "+parsed.length+" pozicion(e) nga përshkrimi dhe plotësoi sasinë/njësinë. Kontrolloji para dërgimit.",unresolved);
+  if(parsed.length)showFeedback(unresolved?"EVO plotësoi sasinë, por nuk e zgjodhi pozicionin e kabllit sepse mungon mënyra e shtrirjes. Zgjidh pozicionin e saktë nga emri i qartë.":"EVO identifikoi "+parsed.length+" pozicion(e) nga përshkrimi dhe plotësoi sasinë/njësinë. Kontrolloji para dërgimit.",unresolved);
  };
  const itemRow='<div class="row reportitem" style="align-items:end;margin-bottom:10px"><div class="field"><label>Pozicioni *</label><input class="ri-search" type="search" placeholder="Kërko pozicionin..." oninput="filterReportPosition(this)" onfocus="filterReportPosition(this)" autocomplete="off"><select class="ri-position" required><option value="">Zgjidh pozicionin</option>'+reportPositionOptions("")+'</select></div><div class="field"><label>Sasia *</label><input class="ri-quantity" type="number" min="0.001" step="0.001" inputmode="decimal" placeholder="0" required></div><div class="field"><label>Njësia *</label><input class="ri-unit" maxlength="40" placeholder="Automatike" required></div><button type="button" class="ri-remove" onclick="this.closest(\'.reportitem\').remove()">Hiq</button></div>';
  $("reportform").innerHTML='<div class="card"><h3>Raport i ri i punës</h3><p class="small muted">Mund të krijosh disa raporte edhe për të njëjtën ditë. Çdo raport ruhet veçmas dhe nuk kufizohet nga raportet e mëparshme. Plotëso projektin, datën dhe pozicionet e realizuara.</p><form id="fr" class="formgrid" novalidate><div class="field full"><label>Projekti *</label><select name="project_id" required><option value="">Zgjidh projektin</option>'+projectOpts+'</select><small class="muted">Zgjedh projektin ku është kryer puna.</small></div><div class="field"><label>Data e punës *</label><input type="date" name="report_date" value="'+today+'" required></div><div class="field full"><label>Përshkrimi i përgjithshëm</label><textarea name="description" maxlength="5000" placeholder="Shënime për realizimin e ditës..."></textarea></div><div class="field full"><label>Pozicionet e realizuara</label><div id="reportitems">'+itemRow+'</div><button type="button" id="addReportItem">+ Shto pozicion tjetër</button></div><div id="reportFeedback" class="field full" role="status" aria-live="polite"></div><div class="field full"><button class="primary" type="submit" id="submitWorkReport">Mbyll raportin ditor dhe dërgo për miratim</button></div></form></div>';
