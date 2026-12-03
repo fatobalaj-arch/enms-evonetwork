@@ -110,8 +110,6 @@ const bootEvoApp=()=>{
   document.head.appendChild(loader);
  };
 const startEnms=()=>{
-// Initialize the auth startup coordinator before any login/auth callbacks can call start().
-let activeStartupToken=null,activeStartupPromise=null,completedStartupToken=null;
   if(window.__evoAppInitStarted)return;
   window.__evoAppInitStarted=true;
  let completedStartupToken=null,activeStartupToken=null,activeStartupPromise=null;
