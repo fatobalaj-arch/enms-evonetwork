@@ -1980,4 +1980,36 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
  #app>.side>.sidefoot{position:sticky!important;bottom:0!important}
 }
 </style>
+
+<style id="evo-clean-brand-no-flag-v1">
+/* EVO final identity correction: no national flag or eagle artwork in the app shell. */
+#evo-flag-watermark,
+#evo-eagle-watermark,
+.evo-header-eagle,
+#app .evo-header-eagle,
+#app[data-role="worker"] .evo-header-eagle,
+.evo-director-dashboard::before,
+.evo-director-dashboard:before{
+ display:none!important;
+ visibility:hidden!important;
+ background-image:none!important;
+ content:none!important;
+}
+/* When login is visible, never expose the dashboard header or mobile navigation behind it. */
+#auth:not(.hidden)~#app,
+#auth:not(.hidden)~#app #evoMobileNav{
+ display:none!important;
+ visibility:hidden!important;
+ pointer-events:none!important;
+}
+#auth:not(.hidden){
+ z-index:10000!important;
+ background:#050608!important;
+}
+#auth:not(.hidden) .authbox{
+ position:relative!important;
+ z-index:10001!important;
+}
+</style>
+
 </body></html>
