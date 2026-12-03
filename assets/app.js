@@ -3129,7 +3129,13 @@ async function formReport(){
   const item=(p,q,line)=>p?{position_id:p.id,quantity:q,unit:p.unit||"m",label:workerPositionLabel(p),source_line:line}:null;
   for(const line of lines){
    const normalized=normalizeEvoReportText(line);
-   const spliceAction=/\b(?:xhunt|spaj\w*|splaj\w*|splicing|fusion)\b/i.test(normalized);
+   if(/\bxhunt\b/i.test(normalized)){
+    const jointCount=line.match(/\b(\d+(?:[.,]\d+)?)\s*xhunt\b/i);
+    const jointPosition=byCode("40");
+    parsed.push({ambiguous:true,quantity:jointCount?Number(jointCount[1].replace(",",".")):null,unit:"copë",candidateIds:jointPosition?[jointPosition.id]:[],label:"Xhuntë – verifikim manual; mos e llogarit si spajsim"});
+    continue;
+   }
+   const spliceAction=/\b(?:spaj\w*|splaj\w*|splicing|fusion)\b/i.test(normalized);
    const spliceFiberMatch=spliceAction?line.match(/\b(\d{1,3})\s*f(?:ije|ij[eë])?\b/i):null;
    const spliceFiberQuantity=spliceFiberMatch?Number(spliceFiberMatch[1]):null;
    const m=spliceFiberQuantity?null:line.match(/(\d+(?:[.,]\d+)?)\s*(m(?:2|3)?|m²|m³|metra?|meter|meters|ml|km|m2|m3|cop[eë]|cope|pcs?|fije|fij[eë])\b/i);
@@ -3148,7 +3154,7 @@ async function formReport(){
    else if(/\b(rack|orman)\b/.test(normalized))p=byCode(/28\s*u/.test(normalized)?"35.2":/18\s*u/.test(normalized)?"35.1":null);
    else if(/\b(splitter|spliter)\b/.test(normalized))p=byCode("36");
    else if(/\b(otdr|matje optike)\b/.test(normalized))p=byCode("45");
-   else if(/\b(spajs|splajs|splicing|xhunt|fusion)\b/.test(normalized))p=byCode("41");
+   else if(/\b(spajs|splajs|splicing|fusion)\b/.test(normalized))p=byCode("41");
    else if(/\b(kabllo|kabll|flet|adss|fiber|fib[eë]r optik)\b/.test(normalized)){
     const tier=fiberTier(countFibers(normalized));
     if(/\b(ajror|shtyll)\b/.test(normalized))p=byCode("32");
