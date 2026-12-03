@@ -163,13 +163,13 @@ test("single-flight auth startup state is initialized before auth callbacks", ()
   assert.equal((app.match(/let completedStartupToken=null,activeStartupToken=null,activeStartupPromise=null;/g) || []).length, 1);
 });
 
-test("project closeout keeps work/materials separate and blocks incomplete official Excel", () => {
+test("project closeout keeps work/materials separate and blocks incomplete billable lines while preserving unused plan positions", () => {
   assert.ok(app.includes('window.__evoCloseAfterExportProjectId=id;'));
   assert.ok(app.includes('financeSection="settlement";'));
   assert.ok(app.includes('go("finances");'));
   assert.ok(app.includes("const unlinkedRows=billableRows.filter(row=>!row.match||row.isExtra);"));
-  assert.ok(app.includes("const invalidMaterialRows=materialRows.filter(row=>!row.materialCatalogItem||row.price===null||row.price===\"CONFLICT\");"));
-  assert.ok(app.includes("if(unlinkedRows.length||invalidPriceRows.length||invalidMaterialRows.length||unresolvedProjectPositions.length)"));
+  assert.ok(app.includes("const invalidMaterialRows=materialRows.filter(row=>(!row.materialCatalogItem&&!row.materialCode)||row.price===null||row.price===\"CONFLICT\");"));
+  assert.ok(app.includes("if(unlinkedRows.length||invalidPriceRows.length||invalidMaterialRows.length)"));
   assert.ok(app.includes('db.functions.invoke("evo-project-closeout-worker"'));
   assert.ok(app.includes("materialContractTotal+workContractTotal"));
   assert.ok(app.includes("Evidenca operative"));
