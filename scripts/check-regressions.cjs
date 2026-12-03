@@ -195,6 +195,10 @@ assert.match(workerManagementApi, /profile\.role!=="admin"/,
 console.log("PASS API authorization regression guards (JWT, active profiles, role separation, intervention ownership, atomic completion).");
 
 const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
+const closeoutPromiseMatch = closeoutWorker.match(/const \[([^\]]+)\]=await Promise\.all\(\[([\s\S]*?)\]\);/);
+assert.ok(closeoutPromiseMatch, "closeout worker must declare its source queries in one Promise.all block");
+assert.equal(closeoutPromiseMatch[1].split(",").length, (closeoutPromiseMatch[2].match(/\brows\(/g)||[]).length,
+  "closeout worker Promise.all results must align one-to-one with their source variables");
 assert.match(closeoutWorker, /evo_historical_work_imports[\s\S]*?evo_historical_work_import_lines/,
   "automatic project closeout must include posted historical PDF import lines");
 assert.match(closeoutWorker, /evo_billing_entries[\s\S]*?source_module.*installation[\s\S]*?billing_status.*posted/,
@@ -265,6 +269,8 @@ assert.match(app, /projectMaterialForm[\s\S]*?source_catalog_id:item\.id,contrac
   "project material entries must use the official material catalog and must not be added as contract work");
 assert.match(app, /TOTALI MATERIALI[\s\S]*?TOTALI PUNËT[\s\S]*?TOTALI I PROJEKTIT/,
   "official closeout Excel must show separate material, work, and project totals");
+assert.match(app, /sourceCode=line=>line\.is_billable\?\(line\.work_code\|\|line\.item_code\|\|"—"\):\(line\.item_code\|\|line\.work_code\|\|"—"\)/,
+  "official workbook material rows must display their original item code, while construction rows keep their work code");
 assert.match(app, /TOTALI I PROJEKTIT",materialContractTotal\+workContractTotal,"",total/,
   "official closeout total must place realized value in the realized-total column");
 console.log("PASS project open-view separation and official Excel totals regression guards.");

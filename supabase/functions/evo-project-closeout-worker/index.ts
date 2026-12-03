@@ -6,7 +6,7 @@ const unit=(v:unknown)=>norm(v).replace(/\s+/g," ");
 async function rows(table:string,select="*",configure?:(q:any)=>any){const out:any[]=[];for(let from=0;;from+=1000){let q:any=db.from(table).select(select);if(configure)q=configure(q);const {data,error}=await q.range(from,from+999);if(error)throw new Error(table+": "+error.message);out.push(...(data||[]));if(!data||data.length<1000)break;}return out;}
 async function refresh(p:any){
  const pid=p.id,{data:st,error:se}=await db.from("evo_project_closeout_state").select("source_revision").eq("project_id",pid).maybeSingle();if(se)throw se;const rev=Number(st?.source_revision||0);
- const [reports,items,gponReports,gponItems,positions,contractItems,batches,installs,entries,projectPositions,mappings,settings,tasks,finances,finItems,expenseReports,expenseItems,historicalImports,historicalLines,installationBillingRows,materialCatalogRows]=await Promise.all([
+ const [reports,items,gponReports,gponItems,positions,contractItems,batches,installs,entries,projectPositions,mappings,tasks,finances,finItems,expenseReports,expenseItems,historicalImports,historicalLines,installationBillingRows,materialCatalogRows]=await Promise.all([
  rows("work_reports","*",q=>q.eq("project_id",pid).eq("status","approved").is("source_intervention_task_id",null)),rows("work_report_items"),
  rows("evo_gpon_reports","*",q=>q.eq("project_id",pid).eq("status","approved")),rows("evo_gpon_report_items"),
  rows("work_positions","id,name,unit,code,source_catalog_id,qualification_position_id"),rows("evo_contract_items","*",q=>q.order("item_code")),
