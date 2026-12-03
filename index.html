@@ -1985,41 +1985,4 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
  #app>.side>.sidefoot{position:sticky!important;bottom:0!important}
 }
 </style>
-
-<style id="evo-mobile-drawer-layout-fix">
-/* Mobile navigation layout only: preserve all page and finance workflows. */
-@media (max-width:850px){
-  #app>.side,
-  #app>.side.open{
-    position:fixed!important;
-    inset:0 auto 0 0!important;
-    width:min(280px,calc(100vw - 56px))!important;
-    min-width:0!important;
-    max-width:280px!important;
-    height:100vh!important;
-    height:100dvh!important;
-    max-height:100dvh!important;
-    margin:0!important;
-    overflow-x:hidden!important;
-    overflow-y:auto!important;
-    box-sizing:border-box!important;
-    flex:none!important;
-    z-index:120!important;
-  }
-  #app>.side:not(.open){display:none!important}
-  #app>.side.open{display:flex!important}
-  #app.menu-open{position:relative!important}
-  #app.menu-open::after{
-    content:""!important;
-    position:fixed!important;
-    inset:0!important;
-    z-index:110!important;
-    background:rgba(0,0,0,.68)!important;
-    pointer-events:auto!important;
-  }
-  #app>.main{position:relative!important;min-width:0!important;width:100%!important}
-  body:has(#app.menu-open){overflow:hidden!important}
-}
-</style>
-
 </body></html>
