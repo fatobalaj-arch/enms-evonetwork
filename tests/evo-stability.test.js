@@ -108,7 +108,7 @@ test("worker report description maps cable laying and splice quantities to separ
     { code: "LOT4-41", quantity: 24, unit: "fije", ambiguous: false }
   ]);
   assert.ok(Array.from(parsed)[1].label.includes("mos e llogarit si spajsim"));
-  assert.deepEqual(Array.from(parsed)[1].candidateIds, ["mount"]);
+  assert.equal(Array.from(parsed)[1].candidateIds.join(","), "mount");
 });
 
 test("mobile Supabase session verification uses the same-origin JWT-validated worker proxy", () => {
