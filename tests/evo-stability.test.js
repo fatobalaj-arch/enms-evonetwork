@@ -92,9 +92,10 @@ test("worker report description maps cable laying and splice quantities to separ
     { id: "duct", code: "LOT4-29.1", name: "Kabllo optike në gyp", unit: "metër", is_active: true },
     { id: "inside", code: "LOT4-31.1", name: "Kabllo brenda", unit: "metër", is_active: true },
     { id: "aerial", code: "LOT4-32", name: "Shtrirja ajrore 1-72 fije", unit: "metër", is_active: true },
+    { id: "mount", code: "LOT4-40", name: "Montimi i ODF/kuti shpërndarëse/xhuntë", unit: "copë", is_active: true },
     { id: "splice", code: "LOT4-41", name: "Spajsimi i fibrave optike", unit: "fije", is_active: true }
   ];
-  const parsed = createParser(positions)("Jan shtrir 1800m FLET 12 fije\n1 xhunt 24 fije");
+  const parsed = createParser(positions)("Jan shtrir 1800m FLET 12 fije\n1 xhunt 24 fije\n24 fije spajsim");
   const result = Array.from(parsed, item => ({
     code: positions.find(p => p.id === item.position_id)?.code || null,
     quantity: item.quantity,
@@ -103,8 +104,11 @@ test("worker report description maps cable laying and splice quantities to separ
   }));
   assert.deepEqual(result, [
     { code: "LOT4-32", quantity: 1800, unit: "metër", ambiguous: false },
+    { code: null, quantity: 1, unit: "copë", ambiguous: true },
     { code: "LOT4-41", quantity: 24, unit: "fije", ambiguous: false }
   ]);
+  assert.ok(Array.from(parsed)[1].label.includes("mos e llogarit si spajsim"));
+  assert.deepEqual(Array.from(parsed)[1].candidateIds, ["mount"]);
 });
 
 test("mobile Supabase session verification uses the same-origin JWT-validated worker proxy", () => {
