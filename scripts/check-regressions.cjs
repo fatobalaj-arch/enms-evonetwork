@@ -320,6 +320,8 @@ assert.match(closeoutUi, /savedContractItem=contractItems\.find\(c=>c\.id===save
   "saved UI closeout mapping must be validated against the selected project's contract");
 assert.match(closeoutUi, /category==="Materiali"[\s\S]*?materialCatalogItem/,
   "official catalog material rows must be classified separately from construction work");
+assert.match(closeoutUi, /approvedExpenseTaskIds=new Set\(interventionReports\.filter\(x=>closedPriorityTaskIds\.has\(x\.priority_task_id\)\)/,
+  "only closed tasks with approved new intervention reports may suppress legacy intervention rows");
 assert.match(closeoutUi, /evo_intervention_finance_items[\s\S]*?LOT4-[\s\S]*?position_no/,
   "project closeout must include legacy closed-intervention rows and map confirmed LOT4 codes to the matching contract position");
 assert.match(closeoutUi, /nonBillableTestEvidence[\s\S]*?nonBillableReason/,
