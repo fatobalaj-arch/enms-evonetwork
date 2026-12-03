@@ -272,9 +272,9 @@ assert.match(app, /PAJISJE NDIHMËSE[\s\S]*?EVIDENCË OPERATIVE — PA FATURIM A
   "included cable accessories and unresolved project positions must be shown in separate groups");
 assert.match(app, /data-project-position-link-save[\s\S]*?contract_item_id:null,source_catalog_id:item\.id,code:item\.code,name:item\.name,unit:item\.unit,category:"Materiali"/,
   "an administrator must be able to explicitly link an unresolved project position to the official material catalog");
-assert.match(closeoutUi, /unresolvedProjectPositions[\s\S]*?invalidMaterialRows\.length\|\|unresolvedProjectPositions\.length/,
+assert.match(closeoutUi, /unresolvedProjectPositions[\s\S]*?Pozicionet e planit pa raportim ruhen në projekt dhe nuk hyjnë në kolaudim[\s\S]*?if\(unlinkedRows\.length\|\|invalidPriceRows\.length\|\|invalidMaterialRows\.length\)/,
   "closeout Excel must be blocked while active project-plan positions remain unresolved");
-assert.match(closeoutUi, /unresolvedLatestPositions[\s\S]*?pozicione aktive të projektit mbeten pa lidhje/,
+assert.match(closeoutWorker, /rows\("project_positions"[\s\S]*?Number\(last\?\.source_revision\|\|0\)!==rev/,
   "final project closure must recheck unresolved positions from the database");
 console.log("PASS project-position linking and unresolved closeout blocker regression guards.");
 
