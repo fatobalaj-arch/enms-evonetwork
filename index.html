@@ -2018,7 +2018,8 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
 @media (max-width: 850px) {
   html, body { width:100%!important; min-width:0!important; overflow-x:hidden!important; }
   body { -webkit-text-size-adjust:100%; }
-  #app.app {
+  #app.app,
+  #app.app:not(.hidden) {
     display:block!important;
     width:100%!important;
     min-width:0!important;
@@ -2147,7 +2148,8 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
   #app .evo-approved-dashboard .evo-approved-stat { padding:9px!important; }
 }
 @media (min-width: 851px) {
-  #app.app { display:grid!important;grid-template-columns:245px minmax(0,1fr)!important; }
+  #app.app,
+  #app.app:not(.hidden) { display:grid!important;grid-template-columns:245px minmax(0,1fr)!important; }
   #app>.side { display:flex!important;position:sticky!important;top:0!important;height:100vh!important; }
   #app>.main { min-width:0!important;width:auto!important; }
   #app #evoMobileNav { display:none!important; }
