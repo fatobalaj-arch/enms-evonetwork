@@ -195,6 +195,10 @@ assert.match(workerManagementApi, /profile\.role!=="admin"/,
 console.log("PASS API authorization regression guards (JWT, active profiles, role separation, intervention ownership, atomic completion).");
 
 const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
+const closeoutPromiseMatch = closeoutWorker.match(/const \[([^\]]+)\]=await Promise\.all\(\[([\s\S]*?)\]\);/);
+assert.ok(closeoutPromiseMatch, "closeout worker must declare its source queries in one Promise.all block");
+assert.equal(closeoutPromiseMatch[1].split(",").length, (closeoutPromiseMatch[2].match(/\brows\(/g)||[]).length,
+  "closeout worker Promise.all results must align one-to-one with their source variables");
 assert.match(closeoutWorker, /evo_historical_work_imports[\s\S]*?evo_historical_work_import_lines/,
   "automatic project closeout must include posted historical PDF import lines");
 assert.match(closeoutWorker, /evo_billing_entries[\s\S]*?source_module.*installation[\s\S]*?billing_status.*posted/,
@@ -259,22 +263,24 @@ assert.match(app, /async function closeProject\(id\)[\s\S]*?window\.__evoCloseAf
 assert.match(closeoutWorker, /db\.auth\.getUser\(bearer\)[\s\S]*?profile\?\.role==="admin"/,
   "on-demand closeout refresh must require an authenticated active administrator");
 console.log("PASS project closure workflow regression guards (refresh snapshot, export first, admin-only on-demand refresh).");
-assert.match(app, /displayPositions=\[\{__section:"MATERIALI"\}[\s\S]*?__section:"PUNËT NDËRTIMORE DHE PROFESIONALE"/,
+assert.match(app, /displayPositions=\[\{__section:"MATERIALI"\}[\s\S]*?__section:"PUNËT KONTRAKTUALE"/,
   "project positions must remain separated into material and contract-work sections while the project is open");
 assert.match(app, /projectMaterialForm[\s\S]*?source_catalog_id:item\.id,contract_item_id:null,code:item\.code,name:item\.name,category:"Materiali"/,
   "project material entries must use the official material catalog and must not be added as contract work");
 assert.match(app, /TOTALI MATERIALI[\s\S]*?TOTALI PUNËT[\s\S]*?TOTALI I PROJEKTIT/,
   "official closeout Excel must show separate material, work, and project totals");
+assert.match(app, /sourceCode=line=>line\.is_billable\?\(line\.work_code\|\|line\.item_code\|\|"—"\):\(line\.item_code\|\|line\.work_code\|\|"—"\)/,
+  "official workbook material rows must display their original item code, while construction rows keep their work code");
 assert.match(app, /TOTALI I PROJEKTIT",materialContractTotal\+workContractTotal,"",total/,
   "official closeout total must place realized value in the realized-total column");
 console.log("PASS project open-view separation and official Excel totals regression guards.");
-assert.match(app, /PAJISJE NDIHMËSE[\s\S]*?POZICIONE PA LIDHJE — KONTROLL PARA KOLAUDIMIT/,
+assert.match(app, /PAJISJE NDIHMËSE[\s\S]*?EVIDENCË OPERATIVE — PA FATURIM AUTOMATIK/,
   "included cable accessories and unresolved project positions must be shown in separate groups");
 assert.match(app, /data-project-position-link-save[\s\S]*?contract_item_id:null,source_catalog_id:item\.id,code:item\.code,name:item\.name,unit:item\.unit,category:"Materiali"/,
   "an administrator must be able to explicitly link an unresolved project position to the official material catalog");
-assert.match(closeoutUi, /unresolvedProjectPositions[\s\S]*?invalidMaterialRows\.length\|\|unresolvedProjectPositions\.length/,
+assert.match(closeoutUi, /unresolvedProjectPositions[\s\S]*?Pozicionet e planit pa raportim ruhen në projekt dhe nuk hyjnë në kolaudim[\s\S]*?if\(unlinkedRows\.length\|\|invalidPriceRows\.length\|\|invalidMaterialRows\.length\)/,
   "closeout Excel must be blocked while active project-plan positions remain unresolved");
-assert.match(closeoutUi, /unresolvedLatestPositions[\s\S]*?pozicione aktive të projektit mbeten pa lidhje/,
+assert.match(closeoutWorker, /rows\("project_positions"[\s\S]*?Number\(last\?\.source_revision\|\|0\)!==rev/,
   "final project closure must recheck unresolved positions from the database");
 console.log("PASS project-position linking and unresolved closeout blocker regression guards.");
 
