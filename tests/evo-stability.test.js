@@ -176,6 +176,10 @@ test("project closeout keeps work/materials separate and blocks incomplete billa
   assert.ok(app.includes("if(unlinkedRows.length||invalidPriceRows.length||invalidMaterialRows.length)"));
   assert.ok(app.includes('db.functions.invoke("evo-project-closeout-worker"'));
   assert.ok(app.includes("materialContractTotal+workContractTotal"));
+  assert.ok(app.includes("Number(c.position_no)===Number(codePosition)"), "legacy LOT4 codes must match numeric contract positions such as 39 and 39.0");
+  const closeoutWorker = fs.readFileSync("supabase/functions/evo-project-closeout-worker/index.ts", "utf8");
+  assert.ok(closeoutWorker.includes("Number(c.position_no)===Number(codePosition)"));
+  assert.ok(closeoutWorker.includes("Testim/matje sinjali – evidencë operative pa faturim"));
   assert.ok(app.includes("Evidenca operative"));
   assert.ok(app.includes("window.__evoCloseoutExportedRevision=Number(exportState.source_revision)"));
   assert.ok(app.includes('update({status:"completed"})'));
