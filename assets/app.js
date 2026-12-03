@@ -1141,7 +1141,7 @@ async function renderProjectKolaudim(root,eur){
    const interventionReportItemsResult=interventionReportIds.size?await db.from("evo_intervention_expense_report_items").select("*").in("report_id",[...interventionReportIds]):{data:[],error:null};
    if(interventionReportItemsResult.error)throw interventionReportItemsResult.error;
    const closedPriorityTaskIds=new Set((priorityTasks.data||[]).filter(x=>x.closed_at!=null).map(x=>x.id));
-   const approvedExpenseTaskIds=new Set(interventionReports.map(x=>x.priority_task_id));
+   const approvedExpenseTaskIds=new Set(interventionReports.filter(x=>closedPriorityTaskIds.has(x.priority_task_id)).map(x=>x.priority_task_id));
    const legacyFinanceResult=priorityTaskIds.length?await db.from("evo_intervention_finance").select("id,priority_task_id").in("priority_task_id",priorityTaskIds):{data:[],error:null};
    if(legacyFinanceResult.error)throw legacyFinanceResult.error;
    const legacyFinanceIds=new Set((legacyFinanceResult.data||[]).filter(x=>closedPriorityTaskIds.has(x.priority_task_id)&&!approvedExpenseTaskIds.has(x.priority_task_id)).map(x=>x.id));
