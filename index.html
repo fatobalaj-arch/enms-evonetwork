@@ -1826,4 +1826,16 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
 
 
 
+<style id="evo-sidebar-sticky-footer-fix">
+/* Keep account actions visible while the navigation list scrolls. */
+#app>.side{display:flex!important;flex-direction:column!important;min-height:100dvh}
+#app>.side>.nav{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain}
+#app>.side>.sidefoot{position:sticky!important;bottom:0!important;z-index:4!important;flex:0 0 auto!important;margin-top:0!important;padding:12px 3px calc(10px + env(safe-area-inset-bottom))!important;background:linear-gradient(180deg,rgba(3,13,27,.96),#030d1b 24%)!important;border-top:1px solid rgba(226,28,43,.38)!important}
+#app>.side>.sidefoot #logout{display:block!important;visibility:visible!important}
+@media(max-width:850px){
+ #app>.side{height:100dvh!important;max-height:100dvh!important;overflow:hidden!important}
+ #app>.side>.nav{flex:1 1 auto!important;overflow-y:auto!important}
+ #app>.side>.sidefoot{position:sticky!important;bottom:0!important}
+}
+</style>
 </body></html>
