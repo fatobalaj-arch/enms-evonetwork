@@ -1168,7 +1168,7 @@ async function renderProjectKolaudim(root,eur){
     const p=positions.get(x.position_id);
     const codeMatch=String(p?.code||"").match(/^LOT4-(\d+(?:\.\d+)?)$/i);
     const codePosition=codeMatch?String(Number(codeMatch[1].split(".")[0])):null;
-    const mapped=codePosition?contractItems.find(c=>String(c.position_no)===codePosition&&kolaudUnit(c.unit)===kolaudUnit(x.unit||p?.unit||"")&&kolaudNormalize(c.description).includes("degezuese")&&kolaudNormalize(p?.name||"").includes("degezuese")):null;
+    const mapped=codePosition?contractItems.find(c=>Number(c.position_no)===Number(codePosition)&&kolaudUnit(c.unit)===kolaudUnit(x.unit||p?.unit||"")&&kolaudNormalize(c.description).includes("degezuese")&&kolaudNormalize(p?.name||"").includes("degezuese")):null;
     source.push({key:"intervention:"+x.id,source:"Intervenimet e mbyllura",name:p?.name||"Pozicion intervenimi",unit:x.unit||p?.unit||"",contractItemId:mapped?.id||null,contractItemCode:mapped?.item_code||null,contractItemCodes:mapped?[mapped.item_code]:[],quantity:Number(x.quantity||0),price:x.unit_price==null?null:Number(x.unit_price),sourceId:x.id});
    });
    const billedWorkLineIds=new Set((wbe.data||[]).filter(x=>!interventionWorkReportIds.has(x.source_record_id)).map(x=>x.source_line_key));
