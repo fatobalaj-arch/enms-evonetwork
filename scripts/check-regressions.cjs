@@ -268,7 +268,7 @@ assert.match(app, /TOTALI MATERIALI[\s\S]*?TOTALI PUNËT[\s\S]*?TOTALI I PROJEKT
 assert.match(app, /TOTALI I PROJEKTIT",materialContractTotal\+workContractTotal,"",total/,
   "official closeout total must place realized value in the realized-total column");
 console.log("PASS project open-view separation and official Excel totals regression guards.");
-assert.match(app, /PAJISJE NDIHMËSE[\s\S]*?POZICIONE PA LIDHJE — KONTROLL PARA KOLAUDIMIT/,
+assert.match(app, /PAJISJE NDIHMËSE[\s\S]*?EVIDENCË OPERATIVE — PA FATURIM AUTOMATIK/,
   "included cable accessories and unresolved project positions must be shown in separate groups");
 assert.match(app, /data-project-position-link-save[\s\S]*?contract_item_id:null,source_catalog_id:item\.id,code:item\.code,name:item\.name,unit:item\.unit,category:"Materiali"/,
   "an administrator must be able to explicitly link an unresolved project position to the official material catalog");
