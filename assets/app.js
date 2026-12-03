@@ -108,6 +108,8 @@ const bootEvoApp=()=>{
   document.head.appendChild(loader);
  };
 const startEnms=()=>{
+// Initialize the auth startup coordinator before any login/auth callbacks can call start().
+let activeStartupToken=null,activeStartupPromise=null,completedStartupToken=null;
   if(window.__evoAppInitStarted)return;
   window.__evoAppInitStarted=true;
  if(!window.supabase){const box=document.getElementById("authmsg");if(box)box.innerHTML="<div class=\"notice error\">Shërbimi i hyrjes nuk u ngarkua. Kontrollo lidhjen dhe provo përsëri.</div>";return;}
@@ -3245,7 +3247,6 @@ async function startSession(s){
   }else{$("app").classList.add("hidden");$("auth").classList.remove("hidden");authMessage("Gabim gjatë hapjes së profilit: "+String(err?.message||err||"Gabim i panjohur")+". Të dhënat nuk janë prekur. Provo përsëri.",true);}
  }
 }
-let activeStartupToken=null,activeStartupPromise=null,completedStartupToken=null;
 async function start(s){
  if(!s){activeStartupToken=null;activeStartupPromise=null;completedStartupToken=null;return startSession(null)}
  const token=s.access_token;
