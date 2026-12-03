@@ -213,6 +213,10 @@ assert.match(closeoutWorker, /savedContractItem=ci\.find\(\(c:any\)=>c\.id===m\?
   "saved closeout mappings must be validated against the project's contract items before being used");
 assert.match(closeoutWorker, /r\.match=m\?\.is_extra\?null/,
   "an explicitly marked extra position must not be auto-mapped back to a contract item");
+assert.match(closeoutWorker, /LOT4-[\s\S]*?position_no/,
+  "legacy LOT4 intervention positions must map only to the matching numbered contract item");
+assert.match(closeoutWorker, /testSignalEvidence[\s\S]*?isNonBillableEvidence:testSignalEvidence[\s\S]*?non_billable_reason/,
+  "explicitly non-billable splitter tests must be preserved as operational evidence in the closeout snapshot");
 assert.match(closeoutWorker, /isNonBillableEvidence/,
   "patch cables must remain visible as non-billable evidence, not financial extras");
 assert.match(closeoutWorker, /included_in_cable_laying/,
@@ -316,6 +320,12 @@ assert.match(closeoutUi, /savedContractItem=contractItems\.find\(c=>c\.id===save
   "saved UI closeout mapping must be validated against the selected project's contract");
 assert.match(closeoutUi, /category==="Materiali"[\s\S]*?materialCatalogItem/,
   "official catalog material rows must be classified separately from construction work");
+assert.match(closeoutUi, /approvedExpenseTaskIds=new Set\(interventionReports\.filter\(x=>closedPriorityTaskIds\.has\(x\.priority_task_id\)\)/,
+  "only closed tasks with approved new intervention reports may suppress legacy intervention rows");
+assert.match(closeoutUi, /evo_intervention_finance_items[\s\S]*?LOT4-[\s\S]*?position_no/,
+  "project closeout must include legacy closed-intervention rows and map confirmed LOT4 codes to the matching contract position");
+assert.match(closeoutUi, /nonBillableTestEvidence[\s\S]*?nonBillableReason/,
+  "explicit test/signal evidence must remain visible as non-billable and must not be mislabeled as patch cable");
 assert.match(closeoutUi, /invalidMaterialRows=materialRows\.filter/,
   "material positions without a verified catalog item/price must block official Excel export");
 assert.match(closeoutUi, /unlinkedRows\.length\|\|invalidPriceRows\.length\|\|invalidMaterialRows\.length/,
