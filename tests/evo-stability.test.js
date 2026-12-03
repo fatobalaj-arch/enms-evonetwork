@@ -121,7 +121,7 @@ test("EVO header uses the compact approved identity and refreshes shell caches",
   assert.ok(html.includes('evo-header-brand-logo"><img src="/evo-icon-v2.svg" alt="EVO">'));
   assert.ok(html.includes("/assets/app.js?v=73"));
   const sw = fs.readFileSync("public-sw.js", "utf8");
-  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v20"'));
+  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v21"'));
 });
 
 test("EVO application has no browser geolocation collection and loads the local Supabase SDK first", () => {
@@ -138,7 +138,7 @@ test("login and application shell cannot be visible together and startup errors 
   assert.ok(html.includes('id="evo-auth-app-visibility-contract"'));
   assert.ok(html.includes("#auth:not(.hidden)~#app{display:none!important"));
   assert.ok(html.includes("#app.app.hidden{display:none!important"));
-  assert.ok(app.includes("Detaje teknike: "+safeDetail"));
+  assert.ok(app.includes('Detaje teknike: \"+safeDetail+\"</div>'));
   assert.ok(app.includes("const safeDetail=String(detail).replace"));
 });
 
