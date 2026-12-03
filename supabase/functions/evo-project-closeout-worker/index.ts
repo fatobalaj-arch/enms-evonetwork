@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
-const norm=(v:unknown)=>String(v??"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim().toLocaleLowerCase("sq").normalize("NFKC");
+const norm=(v:unknown)=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLocaleLowerCase("sq").normalize("NFKC");
 const unit=(v:unknown)=>{const value=norm(v).replace(/\s+/g," ");return value==="cop"||value==="cope"?"copë":value;};
 async function rows(table:string,select="*",configure?:(q:any)=>any){const out:any[]=[];for(let from=0;;from+=1000){let q:any=db.from(table).select(select);if(configure)q=configure(q);const {data,error}=await q.range(from,from+999);if(error)throw new Error(table+": "+error.message);out.push(...(data||[]));if(!data||data.length<1000)break;}return out;}
 async function refresh(p:any){
