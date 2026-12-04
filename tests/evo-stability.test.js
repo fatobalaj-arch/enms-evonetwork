@@ -214,6 +214,7 @@ test("worker report parser requires an explicit cable method and respects offici
   const matcherSource = app.slice(matcherStart, matcherEnd);
   const factorySource = "function createParser(positions) {\n" +
     "const pos = positions;\n" +
+    matcherSource + "\\n" +
     "const normalizeEvoReportText = text => String(text || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();\n" +
     "const workerPositionLabel = p => String(p.code || '') + ' — ' + String(p.name || '');\n" +
     parserSource + "\nreturn parseReportDescription;\n}";
