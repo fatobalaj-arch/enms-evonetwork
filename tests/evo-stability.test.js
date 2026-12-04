@@ -237,3 +237,36 @@ test("intervention closeout fills catalog units and safely recognizes explicit c
   assert.ok(app.includes('quantity.value=String(q);unit.value=position.unit||"";'), "autofill must populate quantity and official catalog unit");
   assert.ok(app.includes('min-width:180px') && app.includes('flex-wrap:wrap'), "intervention position, quantity and unit fields must wrap instead of compressing");
 });
+
+test("construction work matcher recognizes manhole cleaning and keeps ambiguous wall drilling unpriced", () => {
+  const start = app.indexOf("function parseEvoConstructionWork(description,positions){");
+  const end = app.indexOf("function bindPriorityTaskToggles(root){", start);
+  assert.ok(start >= 0 && end > start, "shared construction matcher must exist");
+  const source = app.slice(start, end);
+  const matcher = vm.runInNewContext("(" + source + "; parseEvoConstructionWork)");
+  const positions = [
+    { id: "clean", code: "25.0", name: "Pastrimi i pusetave", unit: "copë", is_active: true },
+    { id: "wall", code: "12.0", name: "Shpimi i mureve të brendshme", unit: "copë", is_active: true },
+    { id: "concrete", code: "13.0", name: "Shpimi i pllakës dhe mureve nga betoni", unit: "copë", is_active: true },
+    { id: "dig", code: "1.0", name: "Trasimi, mihja dhe mbulimi i kanalit", unit: "m³", is_active: true }
+  ];
+  const cleaned = matcher("Janë pastruar 4 puseta", positions);
+  assert.equal(cleaned[0]?.position_id, "clean");
+  assert.equal(cleaned[0]?.quantity, 4);
+  assert.equal(cleaned[0]?.unit, "copë");
+  const drilled = matcher("Janë bërë 8 vrima në mur betoni", positions);
+  assert.equal(drilled[0]?.position_id, "concrete");
+  assert.equal(drilled[0]?.quantity, 8);
+  const ambiguous = matcher("Janë bërë 8 vrima në mur", positions);
+  assert.equal(ambiguous[0]?.ambiguous, true);
+  assert.equal(ambiguous[0]?.position_id, undefined);
+  const excavated = matcher("U mihën 12 m3 kanal në kategori të dytë", positions);
+  assert.equal(excavated[0]?.position_id, "dig");
+  assert.equal(excavated[0]?.quantity, 12);
+});
+
+test("intervention closeout and daily reports share construction work recognition", () => {
+  assert.ok(app.includes("parseEvoConstructionWork(comment.value,cache.positions||[])"));
+  assert.ok(app.includes("parseEvoConstructionWork(line,pos)"));
+  assert.ok(app.includes("EVO identifikoi"));
+});
