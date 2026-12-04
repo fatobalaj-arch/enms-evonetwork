@@ -3157,7 +3157,7 @@ async function formReport(){
    else if(/\b(spajs|splajs|splicing|fusion)\b/.test(normalized))p=byCode("41");
    else if(/\b(kabllo|kabll|flet|adss|fiber|fib[eë]r optik)\b/.test(normalized)){
     const tier=fiberTier(countFibers(normalized));
-    if(/\b(ajror|shtyll)\b/.test(normalized))p=byCode("32");
+    if(/\b(ajror\w*|shtyll\w*)\b/.test(normalized))p=byCode("32");
     else if(/\b(fryrje|fryr|presion|blow)\b/.test(normalized))p=byCode(tier?"30."+tier:null);
     else if(/\b(terheqje|terheq|terhiq|tërheqje|tërheq)\b/.test(normalized)&&/\b(gyp|gypa|kanalizim|kanalizimit|duct)\b/.test(normalized))p=byCode(tier?"29."+tier:null);
     else if(/\b(brenda|galeri|tavan|horizontal|vertikal|pa gyp|pa kanaleta)\b/.test(normalized))p=byCode(tier?"31."+tier:null);
