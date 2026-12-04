@@ -3125,7 +3125,7 @@ async function formReport(){
   const lines=String(description||"").split(/[\n;]+|,(?=\s*\d)|\b(?:dhe|edhe)\s+(?=(?:mont|shtr|fut|terheq|fry|spaj|splaj|instal|vendos|mat|kemi|pun|realiz)|(?:\d+(?:[.,]\d+)?\s*(?:fdb|odf|patch\s*panel|rack|splitter|kanaleta|kanalete|kanalet|xhunt|spaj|splaj|splicing|fusion)\b)|(?:\d{1,3}\s*f(?:ije|ij[eë])?\s*(?:spaj|splaj|xhunt|fusion)\b))/i).map(x=>x.trim()).filter(Boolean);
   const byCode=code=>pos.find(p=>p.is_active!==false&&String(p.code||"").replace(/^LOT4-/i,"")===code);
   const countFibers=text=>{const m=text.match(/\b(\d{1,3})\s*(?:fije|fij[eë]|f)\b/i);return m?Number(m[1]):null};
-  const fiberTier=n=>n&&n<=12?"1":n&&n<=60?"2":n&&n<=144?"3":null;
+  const fiberTier=n=>n>=1&&n<=12?"1":n>=24&&n<=60?"2":n>=72&&n<=144?"3":null;
   const item=(p,q,line)=>p?{position_id:p.id,quantity:q,unit:p.unit||"m",label:workerPositionLabel(p),source_line:line}:null;
   for(const line of lines){
    const normalized=normalizeEvoReportText(line);
@@ -3159,13 +3159,13 @@ async function formReport(){
     const tier=fiberTier(countFibers(normalized));
     if(/\b(ajror|shtyll)\b/.test(normalized))p=byCode("32");
     else if(/\b(fryrje|fryr|presion|blow)\b/.test(normalized))p=byCode(tier?"30."+tier:null);
-    else if(/\b(futje|fut|terheqje|terheq|gyp|kanalizim|duct)\b/.test(normalized))p=byCode(tier?"29."+tier:null);
+    else if(/\b(terheqje|terheq|terhiq|tërheqje|tërheq)\b/.test(normalized)&&/\b(gyp|gypa|kanalizim|kanalizimit|duct)\b/.test(normalized))p=byCode(tier?"29."+tier:null);
     else if(/\b(brenda|galeri|tavan|horizontal|vertikal|pa gyp|pa kanaleta)\b/.test(normalized))p=byCode(tier?"31."+tier:null);
-    else if(/\b(shtrir|shtrirje)\b/.test(normalized))p=byCode("32");
+    else if(/\b(shtrir|shtrirje)\b/.test(normalized))uncertain=true;
     else uncertain=true;
    }
    if(p){const r=item(p,q,line);if(r)parsed.push(r);continue}
-   if(uncertain){const n=countFibers(normalized),tier=fiberTier(n),candidates=[byCode(tier?"29."+tier:null),byCode(tier?"31."+tier:null),byCode("32")].filter(Boolean);parsed.push({ambiguous:true,quantity:q,unit:"m",candidateIds:candidates.map(x=>x.id),label:"Zgjidh mënyrën e shtrirjes"});continue}
+   if(uncertain){const n=countFibers(normalized),tier=fiberTier(n),candidates=[byCode(tier?"29."+tier:null),byCode(tier?"30."+tier:null),byCode(tier?"31."+tier:null),byCode("32")].filter(Boolean);parsed.push({ambiguous:true,quantity:q,unit:"m",candidateIds:candidates.map(x=>x.id),label:"Zgjidh mënyrën e shtrirjes"});continue}
    const action=/\b(mont|shtr|fut|terheq|fry|spaj|instal|vendos|mat|hap|mih|ripar|ngrit|heq|pastr)\w*/.test(normalized);
    const tokens=normalized.split(" ").filter(w=>w.length>=4&&!["montu","montim","shtrir","shtrirje","realiz","punet","pune","jane","kemi","metra","meter","kabllo","kabllos","kabllon"].includes(w));
    const ranked=pos.filter(x=>x.is_active!==false).map(x=>{const text=normalizeEvoReportText([x.name,x.description].filter(Boolean).join(" "));return{x,n:tokens.filter(w=>text.includes(w)).length}}).sort((a,b)=>b.n-a.n);
