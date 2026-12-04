@@ -441,11 +441,56 @@ async function releasePriorityTask(taskId,button){
   alert(error?.message||"Detyra nuk u lirua.");
  }
 }
+function parseEvoConstructionWork(description,positions){
+ const normalize=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}.]+/gu," ").trim();
+ const segments=String(description||"").split(/[\n;]+|\b(?:dhe|edhe)\s+(?=\d|jan\b|kemi\b|eshte\b|u\b)/i).map(x=>x.trim()).filter(Boolean),out=[];
+ const find=code=>(positions||[]).find(p=>p.is_active!==false&&String(p.code||p.position_no||"").replace(/^LOT4-/i,"").replace(/\.0$/,"")===String(code).replace(/\.0$/,""));
+ const qty=(text,pattern)=>{const m=text.match(pattern);return m?Number(m[1].replace(",",".")):null};
+ for(const line of segments){const n=normalize(line);let code=null,q=null,unit=null,ambiguous=false,candidates=[];
+  const put=(c,v,u)=>{code=c;q=v;unit=u};
+  if(/\b(puset|puseta|pusetat)\b/.test(n)&&/\b(pastr|pastrimi|pastruar|pastrimin|llum|berllok|uje|ujit)\w*/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:puseta|pusetat)\b/);put("25",q,"copë")}
+  else if(/\b(vrima|vrime|shpim|shpime|shpuar)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:vrima|vrime|shpime?)\b/);if(/\b(beton|betonarme|pllake|puset|arme)\w*/.test(n))put("13",q,"copë");else if(/\b(mur i brendshem|mure te brendshme|mur tulle|tulle|mur suvatuar|mur gipsi)\b/.test(n))put("12",q,"copë");else{ambiguous=true;unit="copë";candidates=["12","13"].map(find).filter(Boolean)}}
+  else if(/\b(trase|kanal|grop|mih|germ|trasim)\w*/.test(n)&&/\b(m3|m³|meter kub|metra kub)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m3|m³|meter kub|metra kub)\b/);put(/\b(kategoria 4|kategoria e katert|kategoria 5|kategoria e peste)\b/.test(n)?"2":"1",q,"m³")}
+  else if(/\b(rere|reres|ranor)\b/.test(n)&&/\b(m3|m³)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m3|m³)\b/);put("4",q,"m³")}
+  else if(/\b(zhavor|zhavorit|fraksion iv)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m3|m³)\b/);put("5",q,"m³")}
+  else if(/\b(beton mb 30|beton mb30|betonarme|betonim)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m3|m³)\b/);put("6",q,"m³")}
+  else if(/\b(kub[eë]za|pllaka|trotuar|asfalt|kthim ne gjendjen paraprake)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m2|m²|metra katror[eë])\b/);put("10",q,"m²")}
+  else if(/\b(mont|vendos|instal)\w*\b/.test(n)&&/\b(puset|pusetat)\b/.test(n)&&/\b(prefabrik|beton|diameter 1000)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa|puseta)\b/);put("15",q,"copë")}
+  else if(/\b(bart|transport|largim)\w*\b/.test(n)&&/\b(dhe|dheut|depo|mbetje)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m3|m³)\b/);put("22",q,"m³")}
+  else if(/\b(test|testimi|kontroll)\w*\b/.test(n)&&/\b(depertueshmeri|gypave|kanalizim)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|meter|metra)\b/);put("26.2",q,"metër")}
+  else if(/\b(fut|terheq|terheqje)\w*\b/.test(n)&&/\b(kabll|flet|adss|fiber)\w*\b/.test(n)&&/\b(gyp|gypa|kanalizim)\w*\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|metra|meter)\b/);const f=qty(n,/(\d{1,3})\s*(?:fije|f)\b/),tier=f>=1&&f<=12?"1":f>=24&&f<=60?"2":f>=72&&f<=144?"3":null;put(tier?"29."+tier:null,q,"metër");if(!tier)ambiguous=true}
+  else if(/\b(shtrir|shtrirje)\w*\b/.test(n)&&/\b(kabll|flet|adss|fiber)\w*\b/.test(n)&&/\b(ajror|shtyll)\w*\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|metra|meter)\b/);put("32",q,"metër")}
+  else if(/\b(patch panel)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa)\b/);const f=qty(n,/(\d{1,3})\s*fije\b/);put(f===24?"34.2":"34.1",q,"copë")}
+  else if(/\b(odf|dollap distributiv|kuti shperndares|xhunt)\b/.test(n)&&/\b(mont|instal|vendos)\w*/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa|xhunta)\b/);put("40",q,"copë")}
+  else if(/\b(spaj|splaj|splicing|fusion)\w*\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:fije|f)\b/);put("41",q,"fije")}
+  else if(/\b(otdr|matje optike|testim optik)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:fije|f)\b/);put("45",q,"fije")}
+  else if(/\b(dokumentacion|skeme e trases|projektim teknik)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|metra|meter)\b/);put("46",q,"metër")}
+  if(ambiguous){out.push({ambiguous:true,quantity:q,unit:unit||"copë",candidateIds:candidates.map(x=>x.id),label:"Përshkrimi nuk e dallon llojin e murit; zgjidh pozicionin e saktë.",source_line:line});continue}
+  if(code&&q>0){const p=find(code);if(p)out.push({position_id:p.id,quantity:q,unit:p.unit||unit,label:(p.code||code)+" — "+p.name,source_line:line})}
+ }
+ return out;
+}
 function bindPriorityTaskToggles(root){
  if(!root||root.dataset.priorityHandlersBound==="true")return;
  root.dataset.priorityHandlersBound="true";
  root.addEventListener("change",event=>{const select=event.target.closest("[data-intervention-item] select[name=\"position_id\"]");if(!select||!root.contains(select))return;const row=select.closest("[data-intervention-item]"),unit=row?.querySelector("input[name=\"unit\"]"),selected=select.selectedOptions?.[0];if(unit&&selected?.dataset.unit)unit.value=selected.dataset.unit;});
- root.addEventListener("input",event=>{const comment=event.target.closest("form[data-intervention-close-form] textarea[name=\"comment\"]");if(!comment||!root.contains(comment))return;const form=comment.closest("form"),text=String(comment.value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();const qty=text.match(/\b(\d+(?:[.,]\d+)?)\s*(?:m|metra?|meter)\b/),fibers=text.match(/\b(\d{1,3})\s*(?:fije|fij[eë]|f)\b/);const ductPull=/\b(fut|futje|futja|terheq|terheqje|terhiq)\w*\b/.test(text)&&/\b(gyp|gypa|kanalizim|kanalizimit)\b/.test(text)&&/\b(flet|adss|kabll|fiber|fib[eë]r)\w*\b/.test(text);if(!qty||!fibers||!ductPull)return;const n=Number(fibers[1]),q=Number(qty[1].replace(",","."));if(!(n>=1&&n<=12&&q>0))return;const position=(cache.positions||[]).find(p=>p.is_active!==false&&String(p.code||"").replace(/^LOT4-/i,"")==="29.1");if(!position)return;const row=form.querySelector("[data-intervention-item]");if(!row)return;const select=row.querySelector("select[name=\"position_id\"]"),quantity=row.querySelector("input[name=\"quantity\"]"),unit=row.querySelector("input[name=\"unit\"]");if(!select||!quantity||!unit)return;select.value=position.id;quantity.value=String(q);unit.value=position.unit||"";const notice=form.querySelector("[data-intervention-autofill]");if(notice)notice.textContent="EVO e identifikoi si tërheqje të kabllos 1–12 fije në gyp (pozicioni 29.1). Kontrollo të dhënat para ruajtjes.";});
+ root.addEventListener("input",event=>{
+  const comment=event.target.closest("form[data-intervention-close-form] textarea[name="comment"]");
+  if(!comment||!root.contains(comment))return;
+  const form=comment.closest("form"),parsed=parseEvoConstructionWork(comment.value,cache.positions||[]);
+  if(!parsed.length)return;
+  const rows=[...form.querySelectorAll("[data-intervention-item]")];let index=0;
+  for(const item of parsed){
+   let row=rows[index];
+   if(row&&row.dataset.autoParsed!=="true"&&(row.querySelector('select[name="position_id"]')?.value||row.querySelector('input[name="quantity"]')?.value)){index++;row=null}
+   if(!row){const box=form.querySelector("[data-intervention-items]");const options='<option value="">Zgjidh pozicionin</option>'+(cache.positions||[]).filter(p=>p.is_active!==false).map(p=>'<option value="'+esc(p.id)+'" data-unit="'+esc(p.unit||"")+'">'+esc(admin()?p.name:shortWorkerPositionName(p.name))+'</option>').join("");box?.insertAdjacentHTML("beforeend",interventionItemRow(options));row=box?.lastElementChild}
+   if(!row)continue;row.dataset.autoParsed="true";
+   const select=row.querySelector('select[name="position_id"]'),quantity=row.querySelector('input[name="quantity"]'),unit=row.querySelector('input[name="unit"]');
+   if(select)select.value=item.position_id||"";if(quantity)quantity.value=item.quantity==null?"":String(item.quantity);if(unit)unit.value=item.unit||"";index++;
+  }
+  const notice=form.querySelector("[data-intervention-autofill]");
+  if(notice)notice.textContent=parsed.some(x=>x.ambiguous)?"EVO gjeti punë që kërkojnë sqarim. Zgjidh pozicionin e saktë para ruajtjes.":"EVO identifikoi "+parsed.length+" punë nga përshkrimi. Kontrolloji para ruajtjes.";
+ });
  root.addEventListener("submit",async event=>{
   const expenseForm=event.target.closest("form[data-intervention-expense-form]");
   if(expenseForm&&root.contains(expenseForm)){
@@ -3151,6 +3196,8 @@ async function formReport(){
   const fiberTier=n=>n>=1&&n<=12?"1":n>=24&&n<=60?"2":n>=72&&n<=144?"3":null;
   const item=(p,q,line)=>p?{position_id:p.id,quantity:q,unit:p.unit||"m",label:workerPositionLabel(p),source_line:line}:null;
   for(const line of lines){
+   const construction=parseEvoConstructionWork(line,pos);
+   if(construction.length){parsed.push(...construction);continue;}
    const normalized=normalizeEvoReportText(line);
    if(/\bxhunt\b/i.test(normalized)){
     const jointCount=line.match(/\b(\d+(?:[.,]\d+)?)\s*xhunt\b/i);
