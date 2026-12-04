@@ -475,7 +475,7 @@ function bindPriorityTaskToggles(root){
  root.dataset.priorityHandlersBound="true";
  root.addEventListener("change",event=>{const select=event.target.closest("[data-intervention-item] select[name=\"position_id\"]");if(!select||!root.contains(select))return;const row=select.closest("[data-intervention-item]"),unit=row?.querySelector("input[name=\"unit\"]"),selected=select.selectedOptions?.[0];if(unit&&selected?.dataset.unit)unit.value=selected.dataset.unit;});
  root.addEventListener("input",event=>{
-  const comment=event.target.closest("form[data-intervention-close-form] textarea[name="comment"]");
+  const comment=event.target.closest("form[data-intervention-close-form] textarea[name=\\"comment\\"]");
   if(!comment||!root.contains(comment))return;
   const form=comment.closest("form"),parsed=parseEvoConstructionWork(comment.value,cache.positions||[]);
   if(!parsed.length)return;
