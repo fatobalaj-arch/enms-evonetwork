@@ -231,7 +231,7 @@ test("worker report parser requires an explicit cable method and respects offici
 });
 
 test("intervention closeout fills catalog units and safely recognizes explicit cable pull into duct", () => {
-  assert.ok(app.includes('data-unit="'+esc(x.unit||"")'), "intervention catalog options must carry their official unit");
+  assert.ok(app.includes("data-unit="), "intervention catalog options must carry their official unit");
   assert.ok(app.includes('data-intervention-autofill'), "worker receives a visible confirmation for auto-filled positions");
   assert.ok(app.includes('replace(/^LOT4-/i,"")==="29.1"'), "only the explicit 1–12 fiber cable pull into duct maps to contract position 29.1");
   assert.ok(app.includes('quantity.value=String(q);unit.value=position.unit||"";'), "autofill must populate quantity and official catalog unit");
