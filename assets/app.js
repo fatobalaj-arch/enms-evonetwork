@@ -444,7 +444,7 @@ async function releasePriorityTask(taskId,button){
 function parseEvoConstructionWork(description,positions){
  const normalize=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}.]+/gu," ").trim();
  const segments=String(description||"").split(/[\n;]+|\b(?:dhe|edhe)\s+(?=\d|jan\b|kemi\b|eshte\b|u\b)/i).map(x=>x.trim()).filter(Boolean),out=[];
- const find=code=>(positions||[]).find(p=>p.is_active!==false&&(!p.category||p.category==="Punët ndërtimore dhe profesionale")&&String(p.code||p.position_no||"").replace(/^LOT4-/i,"").replace(/\.0$/,"")===String(code).replace(/\.0$/,""));
+ const find=code=>(positions||[]).find(p=>p.is_active!==false&&(!p.category||(!p.category||p.category==="Punët ndërtimore dhe profesionale"))&&String(p.code||p.position_no||"").replace(/^LOT4-/i,"").replace(/\.0$/,"")===String(code).replace(/\.0$/,""));
  const qty=(text,pattern)=>{const m=text.match(pattern);return m?Number(m[1].replace(",",".")):null};
  for(const line of segments){const n=normalize(line);let code=null,q=null,unit=null,ambiguous=false,candidates=[];
   const put=(c,v,u)=>{code=c;q=v;unit=u};
@@ -470,7 +470,7 @@ function parseEvoConstructionWork(description,positions){
    if(q==null&&amount)q=Number(amount[1].replace(",","."));
    const action=/\\b(mont|shtr|fut|terheq|terhiq|fry|spaj|splaj|instal|vendos|mat|hap|mih|germ|ripar|ngrit|heq|pastr|bart|transport|test|ndert|ndër)\\w*/.test(n);
    const ignored=new Set(["dhe","ose","per","nga","ne","me","sipas","deri","gjate","gjatesi","punet","pune","eshte","jane","kemi","u","te","i","e","të","në","për","nga","kabllo","kabllos","kabllon","optik","optike","rrjetit"]);
-   const tokens=[...new Set(n.split(" ").filter(w=>w.length>=3&&!ignored.has(w)&&!/^\\d/.test(w)))];
+   const tokens=[...new Set(n.split(" ").filter(w=>w.length>=3&&!ignored.has(w)&&!/^\\d/.test(w)).map(w=>w.length>=6?w.slice(0,5):w))];
    const ranked=(positions||[]).filter(p=>p.is_active!==false&&p.category==="Punët ndërtimore dhe profesionale"&&String(p.code||"").startsWith("LOT4-")).map(p=>{
     const text=normalize([p.name,p.description].filter(Boolean).join(" "));
     return {p,score:tokens.filter(w=>text.includes(w)).length};
