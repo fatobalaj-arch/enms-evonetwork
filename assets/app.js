@@ -2487,19 +2487,19 @@ async function reviewProjectTextReport(id,status){
  try{
   const {data:report,error:re}=await db.from("evo_project_text_reports").select("*").eq("id",id).single();if(re)throw re;
   if(status==="approved"){
-   const norm=x=>String(x||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim();
+   const norm=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim();
    const {data:positions,error:pe}=await db.from("project_positions").select("id,name,category,unit,is_active,contract_item_id").eq("project_id",report.project_id).eq("is_active",true);if(pe)throw pe;
    const projectContractId=cache.projects.find(p=>p.id===report.project_id)?.contract_id;
    const {data:contractItems,error:contractPriceError}=projectContractId?await db.from("evo_contract_items").select("id,item_code,description,specification,unit,unit_price").eq("contract_id",projectContractId):{data:[],error:null};if(contractPriceError)throw contractPriceError;
    const contractPriceById=new Map((contractItems||[]).map(item=>[item.id,Number(item.unit_price)]));
    const contractItemByCode=new Map((contractItems||[]).map(item=>[String(item.item_code||"").trim(),item]));
    const priceMap=new Map((positions||[]).filter(p=>p.contract_item_id&&contractPriceById.has(p.contract_item_id)).map(p=>[p.id,contractPriceById.get(p.contract_item_id)]));
-   const pieces=String(report.description||"").split(/[,;\\n]+|\\s+dhe\\s+/i).map(x=>x.trim()).filter(Boolean),parsed=[];
+   const pieces=String(report.description||"").split(/[,;\n]+|\s+dhe\s+/i).map(x=>x.trim()).filter(Boolean),parsed=[];
    for(const part of pieces){
-    const m=part.match(/(\\d+(?:[.,]\\d+)?)\\s*(?:m(?:etra)?|metra|km|cope|copa|copë|cope|fije|f|njësi|njesi)\\b/i)||part.match(/(\\d+(?:[.,]\\d+)?)\\s+([a-zëç]+)/i);
+    const m=part.match(/(\d+(?:[.,]\d+)?)\s*(?:m(?:etra)?|metra|km|cope|copa|copë|cope|fije|f|njësi|njesi)\b/i)||part.match(/(\d+(?:[.,]\d+)?)\s+([a-zëç]+)/i);
     if(!m)continue;
     let qty=Number(m[1].replace(",","."));if(!Number.isFinite(qty)||qty<=0)continue;
-    const unitToken=(m[0].match(/(km|metra|m|cope|copa|copë|fije|f|njësi|njesi)\\b/i)||[])[1]||"";
+    const unitToken=(m[0].match(/(km|metra|m|cope|copa|copë|fije|f|njësi|njesi)\b/i)||[])[1]||"";
     let unit=/^km$/i.test(unitToken)?"km":/^(m|metra)$/i.test(unitToken)?"m":/^(f|fije)$/i.test(unitToken)?"fije":"cope";if(unit==="km"){qty*=1000;unit="m";}
     const desc=part.replace(m[0]," ").trim(),d=norm(desc);
     const fiber=(d.match(/\b(\d{1,3})\s*(?:f|fije)\b/)||[])[1]||null;
@@ -2528,7 +2528,7 @@ async function reviewProjectTextReport(id,status){
      if(fiber&&!combined.includes(fiber+"f")&&!combined.includes(fiber+" f")&&!combined.includes(fiber+" fije"))return false;
      if(/fundore/.test(d))return /fundore/.test(combined);
      if(/hallka/.test(d))return /hallka/.test(combined);
-     if(/\\bfdb\\b/.test(d))return /\\bfdb\\b/.test(combined);
+     if(/\bfdb\b/.test(d))return /\bfdb\b/.test(combined);
      if(/xhunt/.test(d))return /xhunt/.test(combined);
      if(/spais|spajs|splais|splice/.test(d))return /spais|spajs|splais|splice|spajsime/.test(combined);
      if(/flet|flat/.test(d))return /flet|flat/.test(combined)&&(!fiber||combined.includes(fiber));
@@ -2566,14 +2566,14 @@ async function reviewProjectTextReport(id,status){
     });
     let chosen=options.length===1?options[0]:null;
     if(options.length>1){
-     const choice=prompt("Raporti: "+item.source_text+"\\nZgjidh pozicionin e saktë (numrin):\\n"+options.slice(0,20).map((p,i)=>(i+1)+". "+p.name+" ["+p.unit+"]"+(priceMap.has(p.id)?" · "+priceMap.get(p.id)+" €":" · PA ÇMIM")).join("\\n"));
+     const choice=prompt("Raporti: "+item.source_text+"\nZgjidh pozicionin e saktë (numrin):\n"+options.slice(0,20).map((p,i)=>(i+1)+". "+p.name+" ["+p.unit+"]"+(priceMap.has(p.id)?" · "+priceMap.get(p.id)+" €":" · PA ÇMIM")).join("\n"));
      const n=Number(choice);if(Number.isInteger(n)&&n>=1&&n<=Math.min(20,options.length))chosen=options[n-1];
     }
     if(chosen){
      const cat=norm(chosen.category),price=priceMap.get(chosen.id)??null;
      let kind=/(material|kabllo|depo|pajisje|aksesore)/.test(cat)?"material":/(pune|ndertim|profesional|instalim|montim|spajsime)/.test(cat)?"work":"unknown";
      if(kind==="unknown"){
-      const answer=prompt("Pozicioni: "+chosen.name+"\\nShkruaj 1 për PUNË (llogaritet në të ardhura) ose 2 për MATERIAL (nuk llogaritet si e ardhur).");
+      const answer=prompt("Pozicioni: "+chosen.name+"\nShkruaj 1 për PUNË (llogaritet në të ardhura) ose 2 për MATERIAL (nuk llogaritet si e ardhur).");
       kind=answer==="1"?"work":answer==="2"?"material":"unknown";
      }
      await db.from("evo_project_text_report_items").update({matched_position_id:chosen.id,item_type:kind,match_status:"matched",approved_unit_price:price}).eq("id",item.id);
