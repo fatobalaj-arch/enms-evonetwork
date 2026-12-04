@@ -80,8 +80,12 @@ test("worker report description maps cable laying and splice quantities to separ
   const end = app.indexOf("const applyDescriptionPositions=()=>{", start);
   assert.ok(start >= 0 && end > start, "report parser must exist");
   const parserSource = app.slice(start, end);
+  const matcherStart = app.indexOf("function parseEvoConstructionWork(description,positions){");
+  const matcherEnd = app.indexOf("function bindPriorityTaskToggles(root){", matcherStart);
+  const matcherSource = app.slice(matcherStart, matcherEnd);
   const factorySource = `function createParser(positions) {
     const pos = positions;
+    ${matcherSource}
     const matcherStart = app.indexOf("function parseEvoConstructionWork(description,positions){");
     const matcherEnd = app.indexOf("function bindPriorityTaskToggles(root){", matcherStart);
     const matcherSource = app.slice(matcherStart, matcherEnd);
@@ -209,6 +213,9 @@ test("worker report parser requires an explicit cable method and respects offici
   const end = app.indexOf("const applyDescriptionPositions=()=>{", start);
   assert.ok(start >= 0 && end > start, "report parser must exist");
   const parserSource = app.slice(start, end);
+  const matcherStart = app.indexOf("function parseEvoConstructionWork(description,positions){");
+  const matcherEnd = app.indexOf("function bindPriorityTaskToggles(root){", matcherStart);
+  const matcherSource = app.slice(matcherStart, matcherEnd);
   const factorySource = "function createParser(positions) {\n" +
     "const pos = positions;\n" +
     "const normalizeEvoReportText = text => String(text || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();\n" +
