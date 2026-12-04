@@ -82,6 +82,10 @@ test("worker report description maps cable laying and splice quantities to separ
   const parserSource = app.slice(start, end);
   const factorySource = `function createParser(positions) {
     const pos = positions;
+    const matcherStart = app.indexOf("function parseEvoConstructionWork(description,positions){");
+    const matcherEnd = app.indexOf("function bindPriorityTaskToggles(root){", matcherStart);
+    const matcherSource = app.slice(matcherStart, matcherEnd);
+    ${matcherSource}
     const normalizeEvoReportText = text => String(text || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
     const workerPositionLabel = p => String(p.code || "") + " — " + String(p.name || "");
     ${parserSource}
@@ -233,7 +237,7 @@ test("worker report parser requires an explicit cable method and respects offici
 test("intervention closeout fills catalog units and safely recognizes explicit cable pull into duct", () => {
   assert.ok(app.includes("data-unit="), "intervention catalog options must carry their official unit");
   assert.ok(app.includes('data-intervention-autofill'), "worker receives a visible confirmation for auto-filled positions");
-  assert.ok(app.includes('replace(/^LOT4-/i,"")==="29.1"'), "only the explicit 1–12 fiber cable pull into duct maps to contract position 29.1");
+  assert.ok(app.includes("parseEvoConstructionWork(comment.value,cache.positions||[])"), "interventions use the shared construction matcher");
   assert.ok(app.includes('quantity.value=String(q);unit.value=position.unit||"";'), "autofill must populate quantity and official catalog unit");
   assert.ok(app.includes('min-width:180px') && app.includes('flex-wrap:wrap'), "intervention position, quantity and unit fields must wrap instead of compressing");
 });
@@ -243,7 +247,7 @@ test("construction work matcher recognizes manhole cleaning and keeps ambiguous 
   const end = app.indexOf("function bindPriorityTaskToggles(root){", start);
   assert.ok(start >= 0 && end > start, "shared construction matcher must exist");
   const source = app.slice(start, end);
-  const matcher = vm.runInNewContext("(" + source + "; parseEvoConstructionWork)");
+  const matcher = vm.runInNewContext("(function(){ " + source + " return parseEvoConstructionWork; })()");
   const positions = [
     { id: "clean", code: "25.0", name: "Pastrimi i pusetave", unit: "copë", is_active: true },
     { id: "wall", code: "12.0", name: "Shpimi i mureve të brendshme", unit: "copë", is_active: true },
