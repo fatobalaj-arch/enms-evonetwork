@@ -123,9 +123,9 @@ test("mobile Supabase session verification uses the same-origin JWT-validated wo
 test("EVO header uses the compact approved identity and refreshes shell caches", () => {
   assert.ok(html.includes('evo-header-brand-copy"><b>EvoNetwork</b><small><em>By: Fatos Balaj</em></small></span>'));
   assert.ok(html.includes('evo-header-brand-logo"><img src="/evo-icon-v2.svg" alt="EVO">'));
-  assert.ok(html.includes("/assets/app.js?v=74"));
+  assert.ok(html.includes("/assets/app.js?v=75"));
   const sw = fs.readFileSync("public-sw.js", "utf8");
-  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v23"'));
+  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v24"'));
 });
 
 test("EVO application has no browser geolocation collection and loads the local Supabase SDK first", () => {
@@ -191,8 +191,8 @@ test("worker dashboard layout has explicit final styles and fresh shell assets",
   assert.ok(html.includes('id="evo-worker-dashboard-final-polish"'));
   assert.ok(html.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
   assert.ok(html.includes("grid-template-columns:repeat(2,minmax(0,1fr))!important"));
-  assert.ok(html.includes('app.js?v=74'));
-  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v23";'));
+  assert.ok(html.includes('app.js?v=75'));
+  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v24";'));
 });
 
 test("startup no longer exports the missing install status setter", () => {
@@ -228,4 +228,12 @@ test("worker report parser requires an explicit cable method and respects offici
   assert.equal(Boolean(unspecified[0]?.ambiguous), true);
   assert.ok(!unspecified[0]?.position_id);
   assert.equal(parse("500m FLET 18F futje me terheqje ne gyp").length, 0);
+});
+
+test("intervention closeout fills catalog units and safely recognizes explicit cable pull into duct", () => {
+  assert.ok(app.includes('data-unit="'+esc(x.unit||"")+'"'), "intervention catalog options must carry their official unit");
+  assert.ok(app.includes('data-intervention-autofill'), "worker receives a visible confirmation for auto-filled positions");
+  assert.ok(app.includes('replace(/^LOT4-/i,"")==="29.1"'), "only the explicit 1–12 fiber cable pull into duct maps to contract position 29.1");
+  assert.ok(app.includes('quantity.value=String(q);unit.value=position.unit||"";'), "autofill must populate quantity and official catalog unit");
+  assert.ok(app.includes('min-width:180px') && app.includes('flex-wrap:wrap'), "intervention position, quantity and unit fields must wrap instead of compressing");
 });
