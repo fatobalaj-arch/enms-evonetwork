@@ -2502,7 +2502,27 @@ async function reviewProjectTextReport(id,status){
     const unitToken=(m[0].match(/(km|metra|m|cope|copa|copë|fije|f|njësi|njesi)\\b/i)||[])[1]||"";
     let unit=/^km$/i.test(unitToken)?"km":/^(m|metra)$/i.test(unitToken)?"m":/^(f|fije)$/i.test(unitToken)?"fije":"cope";if(unit==="km"){qty*=1000;unit="m";}
     const desc=part.replace(m[0]," ").trim(),d=norm(desc);
-    const fiber=(d.match(/\\b(2|4|8|12|24|48|72|96|144)\\s*(?:f|fije)\\b/)||[])[1]||null;
+    const fiber=(d.match(/\\b(\\d{1,3})\\s*(?:f|fije)\\b/)||[])[1]||null;
+    const cableMention=/\\b(kabllo|kabll|flet|flat|adss|fiber|fibre)\\b/.test(d);
+    if(cableMention&&unit==="m"){
+     const fiberCount=fiber?Number(fiber):null;
+     const tier=fiberCount>=1&&fiberCount<=12?"1":fiberCount>=24&&fiberCount<=60?"2":fiberCount>=72&&fiberCount<=144?"3":null;
+     const aerial=/\\b(ajror|ajrore|shtyll|shtylla)\\b/.test(d);
+     const blowing=/\\b(fryrje|fryr|presion|blow)\\b/.test(d);
+     const pulling=/\\b(terheqje|terheq|terhiq)\\b/.test(d)&&/\\b(gyp|gypa|kanalizim|kanalizimit|duct)\\b/.test(d);
+     const inside=/\\b(brenda|galeri|tavan|pa gyp|pa kanaleta|pa kanalete)\\b/.test(d);
+     let itemCode=null;
+     if(aerial&&fiberCount>=1&&fiberCount<=72)itemCode="32.0";
+     else if(tier&&blowing)itemCode="30."+tier;
+     else if(tier&&pulling)itemCode="29."+tier;
+     else if(tier&&inside)itemCode="31."+tier;
+     const officialItem=itemCode?contractItemByCode.get(itemCode):null;
+     const mapped=(positions||[]).filter(p=>officialItem&&p.is_active!==false&&p.contract_item_id===officialItem.id);
+     const preferred=mapped.find(p=>fiber&&norm(p.name).includes(fiber+"f"))||mapped[0]||null;
+     const matched=!!(preferred&&officialItem&&officialItem.unit_price!==null&&officialItem.unit_price!==undefined);
+     parsed.push({source_text:part,item_name:desc,quantity:qty,unit,dimensions:fiber?fiber+"F":null,item_type:matched?"work":"unknown",matched_position_id:matched?preferred.id:null,match_status:matched?"matched":"needs_review",approved_unit_price:matched?Number(officialItem.unit_price):null});
+     continue;
+    }
     const terms=d.split(" ").filter(x=>x.length>2),candidates=(positions||[]).filter(p=>{
      const pn=norm(p.name),pc=norm(p.category),combined=pn+" "+pc,positionUnit=norm(p.unit);if(positionUnit!==norm(unit)&&!(positionUnit==="cope"&&unit==="cope"))return false;
      if(fiber&&!combined.includes(fiber+"f")&&!combined.includes(fiber+" f")&&!combined.includes(fiber+" fije"))return false;
@@ -2530,6 +2550,7 @@ async function reviewProjectTextReport(id,status){
    let unresolved=stored.filter(x=>x.match_status!=="matched"||x.item_type==="unknown"||(x.item_type==="work"&&(x.approved_unit_price===null||x.approved_unit_price===undefined)));
    for(const item of unresolved){
     const d=norm(item.item_name),terms=d.split(" ").filter(x=>x.length>2);
+    if(/\\b(kabllo|kabll|flet|flat|adss|fiber|fibre)\\b/.test(d))continue;
     let options=(positions||[]).filter(p=>{
      const combined=norm(p.name)+" "+norm(p.category);
      if(norm(p.unit)!==norm(item.unit))return false;
