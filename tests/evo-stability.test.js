@@ -95,7 +95,7 @@ test("worker report description maps cable laying and splice quantities to separ
     { id: "mount", code: "LOT4-40", name: "Montimi i ODF/kuti shpërndarëse/xhuntë", unit: "copë", is_active: true },
     { id: "splice", code: "LOT4-41", name: "Spajsimi i fibrave optike", unit: "fije", is_active: true }
   ];
-  const parsed = createParser(positions)("Jan shtrir 1800m FLET 12 fije\n1 xhunt 24 fije\n24 fije spajsim");
+  const parsed = createParser(positions)("Jan shtrir 1800m FLET 12 fije ajrore\n1 xhunt 24 fije\n24 fije spajsim");
   const result = Array.from(parsed, item => ({
     code: positions.find(p => p.id === item.position_id)?.code || null,
     quantity: item.quantity,
@@ -197,4 +197,35 @@ test("worker dashboard layout has explicit final styles and fresh shell assets",
 
 test("startup no longer exports the missing install status setter", () => {
   assert.ok(!app.includes("setInstallStatus"));
+});
+
+
+test("worker report parser requires an explicit cable method and respects official fiber bands", () => {
+  const start = app.indexOf("const parseReportDescription=description=>{");
+  const end = app.indexOf("const applyDescriptionPositions=()=>{", start);
+  assert.ok(start >= 0 && end > start, "report parser must exist");
+  const parserSource = app.slice(start, end);
+  const factorySource = "function createParser(positions) {\n" +
+    "const pos = positions;\n" +
+    "const normalizeEvoReportText = text => String(text || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();\n" +
+    "const workerPositionLabel = p => String(p.code || '') + ' — ' + String(p.name || '');\n" +
+    parserSource + "\nreturn parseReportDescription;\n}";
+  const createParser = vm.runInNewContext("(" + factorySource + ")");
+  const positions = [
+    { id: "pull12", code: "LOT4-29.1", name: "Kabllo optike me tërheqje në gyp 1-12 fije", unit: "metër", is_active: true },
+    { id: "pull60", code: "LOT4-29.2", name: "Kabllo optike me tërheqje në gyp 24-60 fije", unit: "metër", is_active: true },
+    { id: "pull72", code: "LOT4-29.3", name: "Kabllo optike me tërheqje në gyp 72-144 fije", unit: "metër", is_active: true },
+    { id: "blow12", code: "LOT4-30.1", name: "Kabllo optike me fryrje 1-12 fije", unit: "metër", is_active: true },
+    { id: "blow72", code: "LOT4-30.3", name: "Kabllo optike me fryrje 72-144 fije", unit: "metër", is_active: true },
+    { id: "inside12", code: "LOT4-31.1", name: "Kabllo optike brenda pa gyp 1-12 fije", unit: "metër", is_active: true },
+    { id: "aerial", code: "LOT4-32", name: "Shtrirja ajrore 1-72 fije", unit: "metër", is_active: true }
+  ];
+  const parse = createParser(positions);
+  assert.equal(parse("2000m FLET 72F futje me terheqje ne gyp")[0]?.position_id, "pull72");
+  assert.equal(parse("200m ADSS 72F futje me fryrje ne gyp")[0]?.position_id, "blow72");
+  assert.equal(parse("500m FLET 12F shtrirje ajrore ne shtylla")[0]?.position_id, "aerial");
+  const unspecified = parse("500m FLET 12F shtrirje kabllo");
+  assert.equal(Boolean(unspecified[0]?.ambiguous), true);
+  assert.ok(!unspecified[0]?.position_id);
+  assert.equal(parse("500m FLET 18F futje me terheqje ne gyp").length, 0);
 });
