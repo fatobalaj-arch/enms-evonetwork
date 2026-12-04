@@ -2490,8 +2490,9 @@ async function reviewProjectTextReport(id,status){
    const norm=x=>String(x||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim();
    const {data:positions,error:pe}=await db.from("project_positions").select("id,name,category,unit,is_active,contract_item_id").eq("project_id",report.project_id).eq("is_active",true);if(pe)throw pe;
    const projectContractId=cache.projects.find(p=>p.id===report.project_id)?.contract_id;
-   const {data:contractItems,error:contractPriceError}=projectContractId?await db.from("evo_contract_items").select("id,unit_price").eq("contract_id",projectContractId):{data:[],error:null};if(contractPriceError)throw contractPriceError;
+   const {data:contractItems,error:contractPriceError}=projectContractId?await db.from("evo_contract_items").select("id,item_code,description,specification,unit,unit_price").eq("contract_id",projectContractId):{data:[],error:null};if(contractPriceError)throw contractPriceError;
    const contractPriceById=new Map((contractItems||[]).map(item=>[item.id,Number(item.unit_price)]));
+   const contractItemByCode=new Map((contractItems||[]).map(item=>[String(item.item_code||"").trim(),item]));
    const priceMap=new Map((positions||[]).filter(p=>p.contract_item_id&&contractPriceById.has(p.contract_item_id)).map(p=>[p.id,contractPriceById.get(p.contract_item_id)]));
    const pieces=String(report.description||"").split(/[,;\\n]+|\\s+dhe\\s+/i).map(x=>x.trim()).filter(Boolean),parsed=[];
    for(const part of pieces){
