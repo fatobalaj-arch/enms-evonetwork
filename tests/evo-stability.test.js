@@ -256,7 +256,8 @@ test("construction work matcher recognizes manhole cleaning and keeps ambiguous 
     { id: "clean", code: "25.0", name: "Pastrimi i pusetave", unit: "copë", is_active: true },
     { id: "wall", code: "12.0", name: "Shpimi i mureve të brendshme", unit: "copë", is_active: true },
     { id: "concrete", code: "13.0", name: "Shpimi i pllakës dhe mureve nga betoni", unit: "copë", is_active: true },
-    { id: "dig", code: "1.0", name: "Trasimi, mihja dhe mbulimi i kanalit", unit: "m³", is_active: true }
+    { id: "dig", code: "1.0", name: "Trasimi, mihja dhe mbulimi i kanalit", unit: "m³", is_active: true },
+    { id: "canaleta", code: "19.1", name: "1.6x1.6 cm", description: "Montimi i kanaletave plastike me të gjitha pjesët përcjellëse. Specifikimi: 1.6x1.6 cm", unit: "m", is_active: true }
   ];
   const cleaned = matcher("Janë pastruar 4 puseta", positions);
   assert.equal(cleaned[0]?.position_id, "clean");
@@ -271,6 +272,10 @@ test("construction work matcher recognizes manhole cleaning and keeps ambiguous 
   const excavated = matcher("U mihën 12 m3 kanal në kategori të dytë", positions);
   assert.equal(excavated[0]?.position_id, "dig");
   assert.equal(excavated[0]?.quantity, 12);
+  const channel = matcher("U montuan 120 m kanaletë plastike 1.6x1.6 cm", positions);
+  assert.equal(channel[0]?.position_id, "canaleta");
+  assert.equal(channel[0]?.quantity, 120);
+  assert.equal(channel[0]?.unit, "m");
 });
 
 test("intervention closeout and daily reports share construction work recognition", () => {
