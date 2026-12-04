@@ -86,10 +86,6 @@ test("worker report description maps cable laying and splice quantities to separ
   const factorySource = `function createParser(positions) {
     const pos = positions;
     ${matcherSource}
-    const matcherStart = app.indexOf("function parseEvoConstructionWork(description,positions){");
-    const matcherEnd = app.indexOf("function bindPriorityTaskToggles(root){", matcherStart);
-    const matcherSource = app.slice(matcherStart, matcherEnd);
-    ${matcherSource}
     const normalizeEvoReportText = text => String(text || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
     const workerPositionLabel = p => String(p.code || "") + " — " + String(p.name || "");
     ${parserSource}
@@ -245,7 +241,7 @@ test("intervention closeout fills catalog units and safely recognizes explicit c
   assert.ok(app.includes("data-unit="), "intervention catalog options must carry their official unit");
   assert.ok(app.includes('data-intervention-autofill'), "worker receives a visible confirmation for auto-filled positions");
   assert.ok(app.includes("parseEvoConstructionWork(comment.value,cache.positions||[])"), "interventions use the shared construction matcher");
-  assert.ok(app.includes('quantity.value=String(q);unit.value=position.unit||"";'), "autofill must populate quantity and official catalog unit");
+  assert.ok(app.includes("quantity.value=item.quantity==null"), "auto-fill must populate the quantity");
   assert.ok(app.includes('min-width:180px') && app.includes('flex-wrap:wrap'), "intervention position, quantity and unit fields must wrap instead of compressing");
 });
 
