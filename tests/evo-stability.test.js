@@ -359,6 +359,7 @@ test("construction matcher recognizes additional official LOT4 work descriptions
   assert.equal(matcher("80m gyp i brinjezuar vendosje",positions)[0]?.ambiguous,true,"missing corrugated duct diameter must not be guessed");
   assert.equal(matcher("1 cope montim ODF",positions)[0]?.ambiguous,true,"ODF without fiber capacity must not default to 48 fibers");
   assert.equal(matcher("1 cope montim Patch Panel",positions)[0]?.ambiguous,true,"Patch Panel without 12/24 fiber capacity must not be guessed");
+  assert.equal(matcher("Patch Panel",positions)[0]?.ambiguous,true,"Patch Panel fallback must not default to 12 fibers");
 });
 
 test("intervention description auto-fill removes stale rows and preserves manually edited rows", () => {
