@@ -116,18 +116,7 @@ const startEnms=()=>{
  if(!window.supabase){const box=document.getElementById("authmsg");if(box)box.innerHTML="<div class=\"notice error\">Shërbimi i hyrjes nuk u ngarkua. Kontrollo lidhjen dhe provo përsëri.</div>";return;}
 const SUPABASE_URL="https://nuuwdhqifawprtdcghkz.supabase.co";
 const SUPABASE_KEY="sb_publishable_-pYlC7eWmxmMNS1EBWa5DQ_2lWqHt8O";
-const evoAuthFetch=async(input,init={})=>{
- const requestUrl=typeof input==="string"?input:(input&&input.url)||String(input||"");
- if(requestUrl.includes("/auth/v1/user")){
-  const requestHeaders=new Headers(init.headers||(input&&input.headers)||{});
-  const authorization=requestHeaders.get("Authorization")||"";
-  if(!authorization)return new Response(JSON.stringify({message:"Missing authorization"}),{status:401,headers:{"Content-Type":"application/json"}});
-  const proxyResponse=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Authorization":authorization,"Cache-Control":"no-store"},cache:"no-store",signal:init.signal||(input&&input.signal),body:JSON.stringify({action:"verify_session"})});
-  let proxyData={};try{proxyData=await proxyResponse.json()}catch(_){}
-  return new Response(JSON.stringify(proxyResponse.ok&&proxyData.user?proxyData.user:proxyData),{status:proxyResponse.status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
- }
- return fetch(input,init);
-};
+const evoAuthFetch=window.EvoAuthSession.createEvoAuthFetch(fetch);
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{global:{fetch:evoAuthFetch}});
 let session=null,profile=null,page="dashboard";
 let cache={projects:[],positions:[],historyPositions:[],prices:[],profiles:[],reports:[],items:[],priorityTasks:[],priorityUpdates:[],priorityWorkers:[],installations:[],installationBatches:[],installationEntries:[],installationWorkers:[],installationError:null};
@@ -441,79 +430,7 @@ async function releasePriorityTask(taskId,button){
   alert(error?.message||"Detyra nuk u lirua.");
  }
 }
-function parseEvoConstructionWork(description,positions){
- const normalize=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}.]+/gu," ").trim();
- const segments=String(description||"").split(/[\n;]+|\b(?:dhe|edhe)\s+(?=\d|jan\b|kemi\b|eshte\b|u\b)/i).map(x=>x.trim()).filter(Boolean),out=[];
- const find=code=>(positions||[]).find(p=>p.is_active!==false&&(!p.category||p.category==="Punët ndërtimore dhe profesionale")&&String(p.code||p.position_no||"").replace(/^LOT4-/i,"").replace(/\.0$/,"")===String(code).replace(/\.0$/,""));
- const qty=(text,pattern)=>{const m=text.match(pattern);return m?Number(m[1].replace(",",".")):null};
- for(const line of segments){const n=normalize(line);let code=null,q=null,unit=null,ambiguous=false,candidates=[];
-  const put=(c,v,u)=>{code=c;q=v;unit=u};
-  if(/\b(puset|puseta|pusetat)\b/.test(n)&&/\b(pastr|pastrimi|pastruar|pastrimin|llum|berllok|uje|ujit)\w*/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:puseta|pusetat)\b/);put("25",q,"copë")}
-  else if(/\b(vrima|vrime|shpim|shpime|shpuar)\b/.test(n)&&!(/\b(nen rruge|rruges)\b/.test(n)&&/\b(gyp|pehd|110|125)\b/.test(n))){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:vrima|vrime|shpime?)\b/);if(/\b(beton|betonarme|pllake|puset|arme)\w*/.test(n))put("13",q,"copë");else if(/\b(mur i brendshem|mure te brendshme|mur tulle|tulle|mur suvatuar|mur gipsi)\b/.test(n))put("12",q,"copë");else{ambiguous=true;unit="copë";candidates=["12","13"].map(find).filter(Boolean)}}
-  else if(/\b(trase|kanal|grop|mih|germ|trasim)\w*/.test(n)&&/\b(m3|m³|meter kub|metra kub)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m3|m³|meter kub|metra kub)\b/);put(/\b(kategoria 4|kategoria e katert|kategoria 5|kategoria e peste)\b/.test(n)?"2":"1",q,"m³")}
-  else if(/\b(rere|reres|ranor)\b/.test(n)&&/\b(m3|m³)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m3|m³)\b/);put("4",q,"m³")}
-  else if(/\b(zhavor|zhavorit|fraksion iv)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m3|m³)\b/);put("5",q,"m³")}
-  else if(/\b(beton mb 30|beton mb30|betonarme|betonim)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m3|m³)\b/);put("6",q,"m³")}
-  else if(/\b(kub[eë]za|pllaka|trotuar|asfalt|kthim ne gjendjen paraprake)\b/.test(n)&&/\d+(?:[.,]\d+)?\s*(?:m2|m²|metra katror[eë])\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m2|m²|metra katror[eë])\b/);put("10",q,"m²")}
-  else if(/\b(mont|vendos|instal)\w*\b/.test(n)&&/\b(puset|pusetat)\b/.test(n)&&/\b(prefabrik|beton|diameter 1000)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa|puseta)\b/);put("15",q,"copë")}
-  else if(/\b(bart|transport|largim)\w*\b/.test(n)&&/\b(dhe|dheut|depo|mbetje)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m3|m³)\b/);put("22",q,"m³")}
-  else if(/\b(test|testimi|kontroll)\w*\b/.test(n)&&/\b(depertueshmeri|depertueshmerie|gypave|kanalizim)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|meter|metra)\b/);const d=n.match(/(?:ø|diametri?\s*)(\d{2,3})\b/);put(d?(Number(d[1])<=70?"26.1":"26.2"):null,q,"metër");if(!d){ambiguous=true;candidates=["26.1","26.2"].map(find).filter(Boolean)}}
-  else if(/\b(fryrje|fryr|presion|blow)\w*\b/.test(n)&&/\b(kabll|flet|adss|fiber)\w*\b/.test(n)&&/\b(gyp|gypa|kanalizim)\w*\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|metra|meter)\b/);const f=qty(n,/(\d{1,3})\s*(?:fije|f)\b/),tier=f>=1&&f<=12?"1":f>=24&&f<=60?"2":f>=72&&f<=144?"3":null;put(tier?"30."+tier:null,q,"metër");if(!tier)continue}
-  else if(/\b(fut|terheq|terheqje)\w*\b/.test(n)&&/\b(kabll|flet|adss|fiber)\w*\b/.test(n)&&/\b(gyp|gypa|kanalizim)\w*\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|metra|meter)\b/);const f=qty(n,/(\d{1,3})\s*(?:fije|f)\b/),tier=f>=1&&f<=12?"1":f>=24&&f<=60?"2":f>=72&&f<=144?"3":null;put(tier?"29."+tier:null,q,"metër");if(!tier)continue}
-  else if(/\b(trase|trasim|kanal|mih|germim)\w*\b/.test(n)&&/\b(makine speciale|frez|asfalt|beton|zhavor i ngjeshur)\b/.test(n)&&/\d+(?:[.,]\d+)?\s*(?:m|meter|metra)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|meter|metra)\b/);put("3",q,"metër")}
-  else if(/\b(thyer|prer|rren|demol)\w*\b/.test(n)&&/\b(beton|asfalt|trotuar|rruge)\w*\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m3|m³)\b/);put("7",q,"m³")}
-  else if(/\b(asfalt|asfaltim|asfaltuar)\w*\b/.test(n)&&/\b(m3|m³)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m3|m³)\b/);put("8",q,"m3")}
-  else if(/\b(armatur|hekur|rrjete armature)\w*\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*kg\b/);put("9",q,"kg")}
-  else if(/\b(skajor|skajore|bordur)\w*\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|meter|metra)\b/);put("11",q,"m")}
-  else if(/\b(shpim|shpuar|shpimi)\w*\b/.test(n)&&/\b(nen rruge|rruges)\b/.test(n)&&/\b(gyp|pehd|110|125)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|meter|metra)\b/);put("14",q,"metër")}
-  else if(/\b(shtyll|shtylla)\w*\b/.test(n)&&/\b(dru|druri)\b/.test(n)&&/\b(mont|ngrit|vendos|hap)\w*/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa|shtylla|shtylle)\b/);put("16",q,"copë")}
-  else if(/\b(shtyll|shtylla)\w*\b/.test(n)&&/\b(beton|betoni)\b/.test(n)&&/\b(mont|ngrit|vendos|hap)\w*/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa|shtylla|shtylle)\b/);put("17",q,"copë")}
-  else if(/\b(fezn|fe zn|gyp metalik)\b/.test(n)&&/\b(ure|ura|ndertese)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|meter|metra)\b/);put("18",q,"metër")}
-  else if(/\b(kapak|kapaku|kapake)\b/.test(n)&&/\b(puset|pusete|pusetes)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa|kapak|kapake)\b/);put("21",q,"copë")}
-  else if(/\b(pehd|gyp pe|gypa pe|tub pe)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|meter|metra)\b/);const d=n.match(/(?:ø|diametri?\s*)(32|50)\b/),dbl=/\b(2x|dy gyp|dy gypa)\b/.test(n);const code=d?.[1]==="32"?"23.1":d?.[1]==="50"?(dbl?"23.4":"23.2"):null;put(code,q,"metër");if(!code){ambiguous=true;candidates=["23.1","23.2","23.4"].map(find).filter(Boolean)}}
-  else if(/\b(gyp i brinjezuar|gypa te brinjezuar|gyp fleksibel)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|meter|metra)\b/);const d=n.match(/(?:ø|diametri?\s*)(16|32)\b/);put(d?"24."+(d[1]==="16"?"1":"2"):null,q,"metër");if(!d){ambiguous=true;candidates=["24.1","24.2"].map(find).filter(Boolean)}}
-  else if(/\b(test|testimi|kontroll)\w*\b/.test(n)&&/\b(depertueshmeri|gypave|kanalizim)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|meter|metra)\b/);const d=n.match(/(?:ø|diametri?\s*)(\d{2,3})\b/);put(d&&Number(d[1])<=70?"26.1":d?"26.2":null,q,"metër");if(!d){ambiguous=true;candidates=["26.1","26.2"].map(find).filter(Boolean)}}
-  else if(/\b(nxjerr|njerr|heq)\w*\b/.test(n)&&/\b(kabll|optik|bakri|pehd)\w*\b/.test(n)&&/\b(depo|kanalizim|kanal)\w*\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|meter|metra)\b/);const gauge=qty(n,/(?:mbi\s*)?(\d{1,3})\s*x\s*4\b/);put(gauge&&gauge>150?"27.3":gauge&&gauge>40?"27.2":/\b(pehd|gyp)\b/.test(n)?"27.2":"27.1",q,"metër")}
-  else if(/\b(ripar|suvat|rigips|fasad|keramik)\w*\b/.test(n)&&/\b(mure|mur|siperfaq|vrime)\w*\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa|riparime)\b/);put("28",q,"copë")}
-  else if(/\bodf\b/.test(n)&&/\b(mont|instal|vendos)\w*/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa|njesi)\b/);const f=qty(n,/(48|72)\s*(?:fije|f)\b/);if(f===48)put("33.1",q,"copë");else if(f===72)put("33.2",q,"copë");else{ambiguous=true;unit="copë";candidates=["33.1","33.2"].map(find).filter(Boolean)}}
-  else if(/\bpatch panel\b/.test(n)&&/\b(mont|instal|vendos)\w*/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa|njesi)\b/);const f=qty(n,/(12|24)\s*(?:fije|f)\b/);if(f===12)put("34.1",q,"copë");else if(f===24)put("34.2",q,"copë");else{ambiguous=true;unit="copë";candidates=["34.1","34.2"].map(find).filter(Boolean)}}
-  else if(/\b(kabinet|kabinete|dollap|dollape)\w*\b/.test(n)&&/\b(jasht|mont|instal)\w*/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa|njesi)\b/);const u=qty(n,/(18|28)\s*u\b/);put(u===28?"35.2":"35.1",q,"copë");if(!u){ambiguous=true;candidates=["35.1","35.2"].map(find).filter(Boolean)}}
-  else if(/\b(splitter|spliter|ndares optik)\w*\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa|njesi)\b/);put("36",q,"copë")}
-  else if(/\b(mbajtes|mbajtesi|mbajtesit)\w*\b/.test(n)&&/\b(metal|kabll|optik)\w*\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa|njesi)\b/);put("37",q,"copë")}
-  else if(/\b(priz|priza|prize|adapter|pigtail)\w*\b/.test(n)&&/\b(optik|sc|pc)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa|priza)\b/);put("38",q,"copë")}
-  else if(/\b(kuti degez|kuti shperndar|kuti terminal)\w*\b/.test(n)&&/\b(mont|instal|vendos)\w*/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa|kuti)\b/);put("39",q,"copë")}
-  else if(/\b(instalim klient|instalimi klient|ont|cpe|stb)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:klient|konsumator|instalime)\b/);put("43",q,"konsumator")}
-  else if(/\b(drop|rrjet sekondar)\b/.test(n)&&/\b(klient|konsumator|prize)\w*\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:klient|konsumator|priza)\b/);put("44",q,"konsumator")}
-  else if(/\b(rrjet i brendshem|instalim i brendshem)\b/.test(n)&&/\b(klient|konsumator|shtepi|banes)\w*\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:klient|konsumator|shtepi|banesa)\b/);put("42",q,"konsumator")}
-  else if(/\b(punetor|inxhinier|bagerist|teknik instalues)\b/.test(n)&&/\b(ore|ore)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*ore\b/);put(/\b(inxhinier|udheheqes|kualifikuar)\b/.test(n)?"48.1":"48.2",q,"orë")}
-  else if(/\b(kanalet|kanaleta|kanalete)\w*\b/.test(n)&&/\b(plastik|metal|u profil)\w*/.test(n)){const d=n.match(/(1\.6\s*x\s*1\.6|4\s*x\s*2\.5|4\s*x\s*4|6\.3\s*x\s*10|6\.3\s*x\s*13)/);const key=d?(d[1].replace(/\s/g,"")==="1.6x1.6"?"19.1":d[1].replace(/\s/g,"")==="4x2.5"?"19.2":d[1].replace(/\s/g,"")==="4x4"?"19.3":d[1].replace(/\s/g,"")==="6.3x10"?"20.1":"20.2"):null;q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|metra|meter)\b/);put(key,q,"metër");if(!key)ambiguous=true}
-  else if(/\b(shtrir|shtrirje)\w*\b/.test(n)&&/\b(kabll|flet|adss|fiber)\w*\b/.test(n)&&/\b(ajror|shtyll)\w*\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|metra|meter)\b/);put("32",q,"metër")}
-  else if(/\b(patch panel)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa|njesi)\b/);const f=qty(n,/(12|24)\s*(?:fije|f)\b/);if(f===12)put("34.1",q,"copë");else if(f===24)put("34.2",q,"copë");else{ambiguous=true;unit="copë";candidates=["34.1","34.2"].map(find).filter(Boolean)}}
-  else if(/\b(odf|dollap distributiv|kuti shperndares|xhunt|fdb)\b/.test(n)&&/\b(mont|instal|vendos)\w*/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa|xhunta|fdb)\b/);put("40",q,"copë")}
-  else if(/\b(spaj|splaj|splicing|fusion)\w*\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:fije|f)\b/);put("41",q,"fije")}
-  else if(/\b(otdr|matje optike|testim optik)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:fije|f)\b/);put("45",q,"fije")}
-  else if(/\b(dokumentacion|skeme e trases|projektim teknik)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|metra|meter)\b/);put("46",q,"metër")}
-  if(!code&&!ambiguous){
-   const amount=line.match(/(\d+(?:[.,]\d+)?)\s*(m³|m3|m²|m2|metra?|meter|copë|cope|konsumatorë?|fije|orë|ore|kg)\b/i);
-   if(q==null&&amount)q=Number(amount[1].replace(",","."));
-   const action=/\b(mont|shtr|fut|terheq|terhiq|fry|spaj|splaj|instal|vendos|mat|hap|mih|germ|ripar|ngrit|heq|pastr|bart|transport|test|ndert|ndër)\w*/.test(n);
-   const ignored=new Set(["dhe","ose","per","nga","ne","me","sipas","deri","gjate","gjatesi","punet","pune","eshte","jane","kemi","u","te","i","e","të","në","për","nga","kabllo","kabllos","kabllon","optik","optike","rrjetit"]);
-   const tokens=[...new Set(n.split(" ").filter(w=>w.length>=3&&!ignored.has(w)&&!/^\d/.test(w)).map(w=>w.length>=6?w.slice(0,5):w))];
-   const ranked=(positions||[]).filter(p=>p.is_active!==false&&(!p.category||p.category==="Punët ndërtimore dhe profesionale")&&String(p.code||"").startsWith("LOT4-")).map(p=>{
-    const text=normalize([p.name,p.description].filter(Boolean).join(" "));
-    return {p,score:tokens.filter(w=>text.includes(w)).length};
-   }).sort((a,b)=>b.score-a.score);
-   if(action&&ranked[0]?.score>=2&&ranked[0].score-(ranked[1]?.score||0)>=2){
-    const p=ranked[0].p;code=String(p.code||"").replace(/^LOT4-/i,"");unit=p.unit||unit;
-   }else if(action&&ranked[0]?.score>=2){
-    ambiguous=true;candidates=ranked.filter(x=>x.score>=ranked[0].score-1).slice(0,4).map(x=>x.p);unit=ranked[0].p.unit||unit;
-   }
-  }
-  if(ambiguous){out.push({ambiguous:true,quantity:q,unit:unit||"copë",candidateIds:candidates.map(x=>x.id),label:"Përshkrimi kërkon verifikim. Zgjidh pozicionin e saktë të kontratës.",source_line:line});continue}
-  if(code&&q>0){const p=find(code);if(p)out.push({position_id:p.id,quantity:q,unit:p.unit||unit,label:(p.code||code)+" — "+p.name,source_line:line})}
- }
- return out;
-}
+const parseEvoConstructionWork=(description,positions)=>window.EvoContractRecognition.parse(description,positions);
 function bindPriorityTaskToggles(root){
  if(!root||root.dataset.priorityHandlersBound==="true")return;
  root.dataset.priorityHandlersBound="true";
@@ -817,121 +734,7 @@ function installImportScript(url,globalName){
   document.head.appendChild(script);
  });
 }
-function installNormalizeHeader(value){return String(value||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()}
-function installMapRecords(rows){
- const aliases={
-  customer_name:["emri dhe mbiemri","emri mbiemri","emri i klientit","emri klientit","klienti","abonenti","customer name","customer","full name","name","emri"],
-  address:["adresa e instalimit","adresa","address","rruga","lokacioni","installation address"],
-  area:["fshati","zona","qyteti","vendbanimi","area","region","municipality","komuna"],
-  phone:["nr telefoni","nr tel","telefoni","telefon","phone","mobile","contact","kontakt","msisdn"],
-  external_order_no:["id e porosise","id porosise","nr porosise","numri i porosise","order id","order number","order no","external order no","reference"],
-  lc:["lc","lc code","kodi lc","kod lc","contract lc"],
-  username:["username","user name","user","login","account username"],
-  ott_username:["ott username","username ott","ott user","ott user name","ott login","ott account","ott email","email ott"],
-  ott_code:["kodi ott","ott code","ott password","password ott","password","pin","activation code","activation pin","kodi"],
-  modem_code:["modemi","modem","modem code","serial modem","model modem","router code"]
- };
- const normalize=installNormalizeHeader;
- const normalized=(rows||[]).map(row=>Object.fromEntries(Object.entries(row||{}).map(([key,value])=>[normalize(key),String(value??"").trim()])));
- return normalized.filter(row=>Object.values(row).some(Boolean)).map(row=>{
-  const order={};for(const [key,names] of Object.entries(aliases)){
-   const match=names.map(normalize).find(name=>row[name]!==undefined&&row[name]!=="");
-   order[key]=match?row[match]:"";
-  }
-  return order;
- }).filter(x=>x.customer_name.length>1);
-}
-function installTelekomRow(b,c,e,f){
- const raw=String(e||"").trim();
- if(!raw)return null;
- const normalized=raw.replace(/[‐‑‒–—]/g,"-").replace(/\s+/g," ").trim();
- const match=normalized.match(/^(.*?)\s*-\s*(\+?\d[\d\s()-]{6,18})\s*-\s*(.+)$/i);
- const parts=String(f||"").split(",").map(x=>x.trim()).filter(Boolean);
- const name=match?match[1].trim():normalized;
- const phone=match?match[2].replace(/\D/g,""):"";
- let modem="",ott="";
- if(match){
-  const tail=match[3].replace(/\s+/g,"").replace(/\s*-\s*OTT\s*-\s*/ig,"-OTT-");
-  const ottMatch=tail.match(/^(.*?)-OTT-([A-Z0-9]{4,})$/i);
-  if(ottMatch){modem=ottMatch[1].replace(/-+$/,"");ott=ottMatch[2]}
-
- }
- return {customer_name:name,address:String(b||"").trim(),area:String(c||"").trim(),phone,modem_code:modem,ott_username:parts[0]||"",ott_code:ott};
-}
-function installParseTelekomSheet(sheet,XLSX){
- const matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:"",raw:false});
- if(!matrix.length)return [];
- const norm=installNormalizeHeader;
- const headerAliases=["customer name","full name","emri i klientit","emri","ott username","username","ott code","kodi ott","phone","telefoni","address","adresa"];
- let headerIndex=-1,bestScore=0;
- for(let i=0;i<Math.min(matrix.length,15);i++){
-  const cells=(matrix[i]||[]).map(norm);
-  const score=headerAliases.filter(h=>cells.includes(norm(h))).length;
-  if(score>bestScore){bestScore=score;headerIndex=i}
- }
- if(bestScore>=2){
-  const headers=matrix[headerIndex].map((h,i)=>String(h||"Kolona "+(i+1)).trim());
-  const records=matrix.slice(headerIndex+1).filter(row=>(row||[]).some(v=>String(v??"").trim())).map(row=>Object.fromEntries(headers.map((h,i)=>[h,row?.[i]??""])));
-  const mapped=installMapRecords(records);
-  if(mapped.length)return mapped;
- }
- // Legacy Telekom export: keep the historic layout as a fallback only when no usable header row exists.
- const data=matrix.map(r=>installTelekomRow(r[1],r[2],r[4],r[5])).filter(Boolean);
- if(data.length)return data;
- return installMapRecords(XLSX.utils.sheet_to_json(sheet,{defval:"",raw:false}));
-}
-function installParseLabeledOcr(text){
- const lines=String(text||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- const find=re=>{for(const line of lines){const m=line.match(re);if(m&&m[1])return m[1].replace(/^[:：= -]+|[:：= -]+$/g,"").trim()}return ""};
- const name=find(/^(?:EMRI(?:\s+I\s+KLIENTIT)?|KLIENTI|CUSTOMER(?:\s+NAME)?|FULL\s+NAME)\s*[:：= -]?\s*(.+)$/i);
- const area=find(/^(?:ZONA|FSHATI|QYTETI|VENDBANIMI|AREA)\s*[:：= -]?\s*(.+)$/i);
- const phoneRaw=find(/^(?:NUMRI(?:\s+I)?|NR(?:\s+TEL)?|TELEFONI|PHONE|MOBILE)\s*[:：= -]?\s*(.+)$/i);
- const modem=find(/^(?:MODEMI|MODEM(?:\s+CODE)?)\s*[:：= -]?\s*(.+)$/i);
- const ott=find(/^(?:OTT(?:\s+CODE)?|KODI\s+OTT)\s*[:：= -]?\s*(.+)$/i);
- const username=find(/^(?:USERNAME(?:\s+OTT)?|OTT\s+USERNAME|USER\s+NAME)\s*[:：= -]?\s*(.+)$/i);
- const phone=phoneRaw.replace(/[^\d+]/g,"");
- if(name.length<3||phone.replace(/\D/g,"").length<8)return [];
- return [{customer_name:name,area,phone,modem_code:modem,ott_code:ott,ott_username:username,_ocr_line:"Verifiko të gjitha fushat e lexuara nga formulari para ruajtjes."}];
-}
-function installParseTelekomOcr(words,width){
- const valid=(words||[]).filter(w=>w.text&&w.text.trim()&&w.confidence>=35&&w.bbox);
- const normalized=valid.map(w=>({text:w.text.trim(),x:(w.bbox.x0+w.bbox.x1)/2,y:(w.bbox.y0+w.bbox.y1)/2,h:w.bbox.y1-w.bbox.y0})).sort((a,b)=>a.y-b.y);
- const heights=normalized.map(w=>w.h).filter(h=>h>0).sort((a,b)=>a-b);
- const medianH=heights.length?heights[Math.floor(heights.length/2)]:18;
- const tolerance=Math.max(4,Math.min(9,medianH*.34));
- const rows=[];
- for(const word of normalized){
-  let row=null,best=Infinity;
-  for(const candidate of rows){
-   const delta=Math.abs(candidate.y-word.y);
-   if(delta<=tolerance&&delta<best){row=candidate;best=delta}
-  }
-  if(!row){row={y:word.y,words:[]};rows.push(row)}
-  row.words.push(word);
-  const ys=row.words.map(w=>w.y).sort((a,b)=>a-b);
-  row.y=ys[Math.floor(ys.length/2)];
- }
- const orders=[];
- for(const row of rows.sort((a,b)=>a.y-b.y)){
-  const cells=["","","",""];
-  for(const w of row.words.sort((a,b)=>a.x-b.x)){
-   const p=w.x/width,idx=p<.268?0:p<.325?1:p<.735?2:3;
-   cells[idx]+=(cells[idx]?" ":"")+w.text;
-  }
-  const parsed=installTelekomRow("",[cells[0],cells[1]].filter(Boolean).join(" "),cells[2],cells[3]);
-  if(parsed&&parsed.customer_name.length>2&&parsed.phone.length>=8){
-   parsed.customer_name=parsed.customer_name.replace(/^[-–\s]+|[-–\s]+$/g,"").trim();
-   orders.push(parsed);
-  }
- }
- return orders;
-}
-function installParseCsv(text){
- const records=[],rows=[];let field="",row=[],quoted=false;
- for(let i=0;i<text.length;i++){const ch=text[i];if(ch==='"'){if(quoted&&text[i+1]==='"'){field+='"';i++}else quoted=!quoted}else if(ch===','&&!quoted){row.push(field);field=""}else if((ch==='\n'||ch==='\r')&&!quoted){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(field);rows.push(row);row=[];field=""}else field+=ch}
- row.push(field);if(row.some(x=>x.trim()))rows.push(row);
- const head=rows.shift()||[];for(const cells of rows)records.push(Object.fromEntries(head.map((key,i)=>[key,cells[i]||""])));return records;
-}
+const { installNormalizeHeader, installMapRecords, installTelekomRow, installParseTelekomSheet, installParseLabeledOcr, installParseTelekomOcr, installParseCsv }=window.EvoInstallationImport;
 async function installReadUpload(file){
  const name=file.name.toLowerCase();
  if(file.size>12*1024*1024)throw Error("Skedari duhet të jetë më i vogël se 12 MB.");
@@ -1538,17 +1341,7 @@ async function renderProjectKolaudim(root,eur){
  projectSelect.onchange=()=>{window.__evoCloseoutExportedProjectId=null;load();};await load();
 }
 window.openEvoContractSettings=()=>{financeSection="contracts";go("finances")};
-function evoContractNorm(v){return String(v??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()}
-function evoReadContractExcel(wb,XLSX){
- const aliases={code:["kodi","kodi i pozicionit","nr pozicionit","item code","code","position code"],position:["poz","poz nr","position","position no"],description:["pershkrimi","pershkrimi i pozicionit","description","item description","emertimi"],specification:["specifikimi","specification"],unit:["njesia","njesia matese","unit"],quantity:["sasia","quantity","estimated quantity"],price:["cmimi","cmimi njesi","cmimi per njesi","unit price","price"]};
- const norm=evoContractNorm,items=[];
- for(const sheetName of wb.SheetNames){const matrix=XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,defval:"",raw:false});let header=-1,cols={};
-  for(let i=0;i<Math.min(matrix.length,20);i++){const cells=(matrix[i]||[]).map(norm),found={};for(const [k,a] of Object.entries(aliases)){const ix=cells.findIndex(x=>a.some(y=>norm(y)===x));if(ix>=0)found[k]=ix}if(["code","description","unit","price"].filter(k=>found[k]!=null).length===4){header=i;cols=found;break}}
-  if(header<0)continue;
-  for(const row of matrix.slice(header+1)){const get=k=>cols[k]==null?"":String(row?.[cols[k]]??"").trim();const code=get("code")||get("position"),description=get("description"),unit=get("unit");if(!code&&!description)continue;const parse=v=>{let x=String(v||"").replace(/[^0-9,.-]/g,"");if(x.includes(",")&&x.includes("."))x=x.replace(/\./g,"").replace(",",".");else x=x.replace(",",".");return x?Number(x):null};const price=parse(get("price")),quantity=parse(get("quantity"));if(!code||!description||!unit||price==null||!Number.isFinite(price)||price<0)throw Error("Rresht jo i vlefshëm në fletën "+sheetName+": "+(code||description));items.push({item_code:code,position_no:get("position")||null,description,specification:get("specification")||null,unit,estimated_quantity:quantity,unit_price:price,sheet:sheetName})}
- }
- const seen=new Set();for(const x of items){const k=evoContractNorm(x.item_code);if(seen.has(k))throw Error("Kodi i dyfishtë: "+x.item_code);seen.add(k)}if(!items.length)throw Error("Nuk u gjetën kolona Kodi, Përshkrimi, Njësia dhe Çmimi.");return items;
-}
+const { evoContractNorm, evoReadContractExcel }=window.EvoFinanceContractTools;
 async function renderFinanceManagement(){
  if(!admin()){$("view").innerHTML=msg("Vetëm administratori ka qasje.","error");return}
  const v=$("view"),eur=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"}),today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"}),month=today.slice(0,7);
@@ -1931,35 +1724,8 @@ async function renderGponPage(){
   };
   const statuses={submitted:"Në pritje",approved:"Aprovuar",returned:"Kthyer për korrigjim"};
   const quantitySummary=new Map();
-   const normalizeGponProduct=(item)=>{
-    const identity=[item.position_code,item.position_name].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
-    const raw=[identity,item.category||""].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
-    const fiber=(identity.match(/\b(\d{1,3})\s*(?:fije|f|fib(?:er|re))\b/)||identity.match(/\b(?:xhunt|flet|flat|adss)\s*(\d{1,3})\b/)||[])[1];
-    if(/spl[ae]is|spaj(?:sim|sime)|splice|splicing/.test(identity))return "Splaisime";
-    if(/\badss\b/.test(identity)&&/ankor|mbajt|fundore/.test(identity))return "PAJISJE ANKORUESE ADSS";
-    if(/pajisje ankoruese per flet|\bkapse\s*flat\b/.test(identity))return "PAJISJE ANKORUESE PËR FLET";
-    if(/\bfundore\b/.test(identity))return "PAJISJE ANKORUESE – LLOJI PËR VERIFIKIM";
-    if(/\b(?:xhunt|xhunte)\b/.test(identity))return fiber?("XHUNT "+fiber+"F"):"XHUNT";
-    if(/\bfdb\b|\bf\s*\.?d\s*\.?b\b|\bftb\s*1x8\b|1x8.{0,30}sc\s*\/\s*upc|kuti\s+shperndares.{0,80}spliter\s+te\s+integruar|16\s*fije.*(?:kuti|shperndar|distribut)|(?:kuti|shperndar|distribut).*16\s*fije/.test(identity+" "+raw))return "FDB";
-    if(/\bsplitter\b|\bspliter\b/.test(identity))return "SPLITER";
-    if(/gjetja.*pastrimi.*puset|pastrimi.*puset/.test(identity))return "PASTRIMI I PUSETEVE";
-    // Legacy generic 12F optical-cable labels in GPON reports are FLET 12F, not an unspecified cable type. Apply this rule to every report before aggregation.
-    if(/\bkabllo(?:\s+optike)?\s+12\s*(?:f|fije|fib(?:er|re))\b/.test(identity))return "Flet 12F";
-    if(/\bkabllo optike 12f\b/.test(identity))return "Flet 12F";
-    if(/\b(?:flet|flat)\b/.test(identity))return fiber&&["2","4","8","12"].includes(fiber)?("Flet "+fiber+"F"):"Flet (kapaciteti për verifikim)";
-    if(/\bkabllo optike 72f\b/.test(identity))return "ADSS 72F";
-    if(/\badss\b/.test(identity)||(/kabllot optike ajrore adss/.test(raw)&&fiber))return fiber==="18"?"ADSS (kapaciteti për verifikim)":fiber?("ADSS "+fiber+"F"):"ADSS (lloji për verifikim)";
-    if(/\bkaset(?:e|a)?\b/.test(identity))return "Kasetë";
-    return String(item.position_name||item.position_code||"Pozicion pa emër").trim().replace(/\s+/g," ");
-   };
-   const normalizeGponUnit=(unit)=>{
-    const value=String(unit||"").trim().toLocaleLowerCase("sq-AL");
-    if(["cop","copë","cope","copë.","cop."].includes(value))return "copë";
-    if(["m","metër","meter","metra"].includes(value))return "m";
-    if(["fije","fijë"].includes(value))return "fije";
-    return String(unit||"").trim();
-   };
-   for(const report of reports){
+   const { normalizeGponProduct, normalizeGponUnit }=window.EvoGponNormalization;
+for(const report of reports){
     // Only approved worker reports feed the official project quantities and financial total.
     if(report.status!=="approved")continue;
     for(const item of report.evo_gpon_report_items||[]){
@@ -2679,63 +2445,14 @@ async function reviewProjectTextReport(id,status){
  try{
   const {data:report,error:re}=await db.from("evo_project_text_reports").select("*").eq("id",id).single();if(re)throw re;
   if(status==="approved"){
-   const norm=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim();
    const {data:positions,error:pe}=await db.from("project_positions").select("id,name,category,unit,is_active,contract_item_id").eq("project_id",report.project_id).eq("is_active",true);if(pe)throw pe;
    const projectContractId=cache.projects.find(p=>p.id===report.project_id)?.contract_id;
    const {data:contractItems,error:contractPriceError}=projectContractId?await db.from("evo_contract_items").select("id,item_code,description,specification,unit,unit_price").eq("contract_id",projectContractId):{data:[],error:null};if(contractPriceError)throw contractPriceError;
-   const contractPriceById=new Map((contractItems||[]).map(item=>[item.id,Number(item.unit_price)]));
-   const contractItemByCode=new Map((contractItems||[]).map(item=>[String(item.item_code||"").trim(),item]));
-   const priceMap=new Map((positions||[]).filter(p=>p.contract_item_id&&contractPriceById.has(p.contract_item_id)).map(p=>[p.id,contractPriceById.get(p.contract_item_id)]));
    const pieces=String(report.description||"").split(/[,;\n]+|\s+dhe\s+/i).map(x=>x.trim()).filter(Boolean),parsed=[];
    for(const part of pieces){
     const m=part.match(/(\d+(?:[.,]\d+)?)\s*(?:m(?:etra)?|metra|km|cope|copa|copë|cope|fije|f|njësi|njesi)\b/i)||part.match(/(\d+(?:[.,]\d+)?)\s+([a-zëç]+)/i);
     if(!m)continue;
-    let qty=Number(m[1].replace(",","."));if(!Number.isFinite(qty)||qty<=0)continue;
-    const unitToken=(m[0].match(/(km|metra|m|cope|copa|copë|fije|f|njësi|njesi)\b/i)||[])[1]||"";
-    let unit=/^km$/i.test(unitToken)?"km":/^(m|metra)$/i.test(unitToken)?"m":/^(f|fije)$/i.test(unitToken)?"fije":"cope";if(unit==="km"){qty*=1000;unit="m";}
-    const desc=part.replace(m[0]," ").trim(),d=norm(desc);
-    const fiber=(d.match(/\b(\d{1,3})\s*(?:f|fije)\b/)||[])[1]||null;
-    const cableMention=/\b(kabllo|kabll|flet|flat|adss|fiber|fibre)\b/.test(d);
-    if(cableMention&&unit==="m"){
-     const fiberCount=fiber?Number(fiber):null;
-     const tier=fiberCount>=1&&fiberCount<=12?"1":fiberCount>=24&&fiberCount<=60?"2":fiberCount>=72&&fiberCount<=144?"3":null;
-     const aerial=/\b(ajror|ajrore|shtyll|shtylla)\b/.test(d);
-     const blowing=/\b(fryrje|fryr|presion|blow)\b/.test(d);
-     const pulling=/\b(terheqje|terheq|terhiq)\b/.test(d)&&/\b(gyp|gypa|kanalizim|kanalizimit|duct)\b/.test(d);
-     const inside=/\b(brenda|galeri|tavan|pa gyp|pa kanaleta|pa kanalete)\b/.test(d);
-     let itemCode=null;
-     if(aerial&&fiberCount>=1&&fiberCount<=72)itemCode="32.0";
-     else if(tier&&blowing)itemCode="30."+tier;
-     else if(tier&&pulling)itemCode="29."+tier;
-     else if(tier&&inside)itemCode="31."+tier;
-     const officialItem=itemCode?contractItemByCode.get(itemCode):null;
-     const mapped=(positions||[]).filter(p=>officialItem&&p.is_active!==false&&p.contract_item_id===officialItem.id);
-     const preferred=mapped.find(p=>fiber&&norm(p.name).includes(fiber+"f"))||mapped[0]||null;
-     const matched=!!(preferred&&officialItem&&officialItem.unit_price!==null&&officialItem.unit_price!==undefined);
-     parsed.push({source_text:part,item_name:desc,quantity:qty,unit,dimensions:fiber?fiber+"F":null,item_type:matched?"work":"unknown",matched_position_id:matched?preferred.id:null,match_status:matched?"matched":"needs_review",approved_unit_price:matched?Number(officialItem.unit_price):null});
-     continue;
-    }
-    const terms=d.split(" ").filter(x=>x.length>2),candidates=(positions||[]).filter(p=>{
-     const pn=norm(p.name),pc=norm(p.category),combined=pn+" "+pc,positionUnit=norm(p.unit);if(positionUnit!==norm(unit)&&!(positionUnit==="cope"&&unit==="cope"))return false;
-     if(fiber&&!combined.includes(fiber+"f")&&!combined.includes(fiber+" f")&&!combined.includes(fiber+" fije"))return false;
-     if(/fundore/.test(d))return /fundore/.test(combined);
-     if(/hallka/.test(d))return /hallka/.test(combined);
-     if(/\bfdb\b/.test(d))return /\bfdb\b/.test(combined);
-     if(/xhunt/.test(d))return /xhunt/.test(combined);
-     if(/spais|spajs|splais|splice/.test(d))return /spais|spajs|splais|splice|spajsime/.test(combined);
-     if(/flet|flat/.test(d))return /flet|flat/.test(combined)&&(!fiber||combined.includes(fiber));
-     if(/adss/.test(d))return /adss/.test(combined)&&(!fiber||combined.includes(fiber));
-     const hits=terms.filter(t=>combined.includes(t));return hits.length>=Math.min(2,terms.length)&&terms.length>0;
-    });
-    const position=candidates.length===1?candidates[0]:null,category=norm(position?.category);
-    const itemType=!position?"unknown":/(material|kabllo|depo|pajisje|aksesore)/.test(category)?"material":/(pune|ndertim|profesional|instalim|montim|spajsime)/.test(category)?"work":"unknown";
-    parsed.push({source_text:part,item_name:desc,quantity:qty,unit,dimensions:fiber?fiber+"F":null,item_type:itemType,matched_position_id:position?.id||null,match_status:position?"matched":"needs_review",approved_unit_price:position&&priceMap.has(position.id)?priceMap.get(position.id):null});
-   }
-   if(!parsed.length)throw new Error("Nuk u identifikuan sasi të qarta në raport. Korrigjo përshkrimin para aprovimit.");
-   const {data:existingItems,error:existingError}=await db.from("evo_project_text_report_items").select("*").eq("report_id",id).order("line_no");if(existingError)throw existingError;
-   let stored=existingItems||[];
-   if(!stored.some(x=>x.match_status==="approved")){
-    const {error:del}=await db.from("evo_project_text_report_items").delete().eq("report_id",id);if(del)throw del;
+   const {parsed,priceMap,norm}=window.EvoProjectReportParser.parse(report.description,positions,contractItems);
     const rows=parsed.map((x,i)=>({...x,report_id:id,line_no:i+1}));
     const {data:inserted,error:ins}=await db.from("evo_project_text_report_items").insert(rows).select("*");if(ins)throw ins;stored=inserted||[];
    }
