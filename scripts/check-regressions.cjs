@@ -250,6 +250,8 @@ assert.match(closeoutMigration, /REVOKE ALL ON FUNCTION public\.evo_closeout_mar
 
 console.log("PASS closeout migration regression guards (source invalidation, review blockers, readiness gate, restricted trigger functions).");
 const strictCloseoutGuard = read("supabase/migrations/20261202205000_strengthen_project_closeout_contract_guard.sql");
+assert.match(closeoutWorker, /unknown=result\.filter\(\(r:any\)=>!r\.isMaterial&&!r\.isIncluded&&!r\.isNonBillableEvidence&&\(r\.price===null\|\|r\.price==="CONFLICT"\)\)/,
+  "materials already classified as material evidence must not block closeout as missing-price work lines");
 assert.match(closeoutWorker, /unmatched=result\.filter\(\(r:any\)=>!r\.match&&!r\.isIncluded&&!r\.isNonBillableEvidence&&!r\.isMaterial\)/,
   "any unlinked closeout row, including a row marked extra, must keep the snapshot from ready status");
 assert.doesNotMatch(closeoutWorker, /unmatched=result\.filter\(\(r:any\)=>!r\.match&&!r\.isIncluded&&!r\.isNonBillableEvidence&&!r\.isExtra\)/,
