@@ -163,3 +163,17 @@ The current closeout grouping key used only contract item ID + unit, so all cabl
 - Regression guards cover the separate cable grouping and implemented-material label.
 
 Do not refresh the production closeout snapshot or deploy the edge function until the workbench branch passes CI and is reviewed together with the remaining closeout/export rules.
+
+
+### Additional source-link integrity audit — Rahovica (2026-12-05)
+
+The 9 GPON-to-worker source links are unique, but two links connect different position names and units and must not be silently treated as the same work:
+
+- Worker source: fiber splicing, 16 fibers → GPON line: FDB, 16 pieces.
+- Worker source: fiber splicing, 24 fibers → GPON line: ADSS 24F, 24 meters.
+
+These are held as explicit source-link review blockers in the staged closeout logic; no production report item was edited.
+
+Two other worker source lines describe 1X8 SC/UPC integrated splitter boxes (6 + 1 pieces). They map to official material catalog item 16.3 at €8.41 each, while the GPON lines represent FDB installation under work position 40.0. The staged closeout now preserves the seven 1X8 SC/UPC units as separate material rows instead of suppressing them because a GPON work line references the source report item.
+
+Matching FDB, splice, and XHUNT source links remain deduplicated where their source position and GPON position agree (including the explicit XHUNT 24F naming variant).
