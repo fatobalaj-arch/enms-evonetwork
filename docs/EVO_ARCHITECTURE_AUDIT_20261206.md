@@ -25,18 +25,22 @@ The current application is a single-page JavaScript application with a large bro
 
 ## High-priority findings
 
-### 1. GPON approval is not atomic at the API boundary — HIGH
+### 1. GPON submit and approval are not atomic at the API boundary — HIGH
 
-In `api/gpon/reports.js`, the approval path updates each `evo_gpon_report_items` row in a loop, then updates the parent report status, then inserts an event. These are separate PostgREST requests, not one database transaction.
+The submit path inserts the report header, inserts report items in a separate request, and attempts a compensating header delete if item insertion fails. The submission event is then inserted separately and its error is ignored. This can leave missing audit events or an orphaned/partially cleaned submission if compensation fails.
+
+The approval path updates each `evo_gpon_report_items` row in a loop, then updates the parent report status, then inserts an event. These are separate PostgREST requests, not one database transaction.
 
 Consequences:
-- If an item update fails after earlier updates succeeded, the report can be left with a partially changed set of approved quantities/prices.
+- If report-item insertion fails and the compensating report delete also fails, a report header may remain without its full item set.
+- Submission can be reported successful even when the submitted event was not persisted.
+- If an item update fails after earlier approval updates succeeded, the report can be left with a partially changed set of approved quantities/prices.
 - The parent report update is not visibly guarded by a compare-and-set condition such as `status IN ('submitted','returned')`; concurrent administrators can race after the initial status read.
 - The event insert result is not checked, so the API can report success even if the audit event was not stored.
 
 The database trigger `evo_finalize_gpon_report_approval` fills approved quantity/price defaults when the report status changes to approved. It does not make the preceding multi-request API sequence atomic.
 
-**Required direction:** move validation, all item updates, status transition, event insertion, and billing-trigger side effects into one narrowly scoped PostgreSQL RPC transaction. The RPC must lock the report row, verify active admin identity, validate the complete item set, reject stale status, and return a stable result. The API should call only that RPC. Build and test this against an isolated test database before adding any Production migration.
+**Required direction:** move submission header+items+event into one narrowly scoped PostgreSQL RPC transaction. Separately, move validation, all approval item updates, status transition, event insertion, and billing-trigger side effects into one narrowly scoped PostgreSQL RPC transaction. The RPC must lock the report row, verify active admin identity, validate the complete item set, reject stale status, and return a stable result. The API should call only that RPC. Build and test this against an isolated test database before adding any Production migration.
 
 ### 2. GPON finalization is multi-step and race-prone — HIGH
 
