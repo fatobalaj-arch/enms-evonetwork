@@ -203,7 +203,7 @@ assert.match(closeoutWorker, /evo_historical_work_imports[\s\S]*?evo_historical_
   "automatic project closeout must include posted historical PDF import lines");
 assert.match(closeoutWorker, /evo_billing_entries[\s\S]*?source_module.*installation[\s\S]*?billing_status.*posted/,
   "automatic project closeout must use posted installation billing snapshots");
-assert.ok(closeoutWorker.includes('key=x.catalogItemId?"catalog:"+x.catalogItemId+"|"+unitKey:x.contractItemId?"contract:"+x.contractItemId+"|"+unitKey'),
+assert.ok(closeoutWorker.includes('key=cableType?"cable:"+cableType+"|"+unitKey:x.catalogItemId?"catalog:"+x.catalogItemId+"|"+unitKey:x.contractItemId?"contract:"+x.contractItemId+"|"+unitKey'),
   "closeout grouping must preserve unit boundaries for catalog and contract positions");
 assert.doesNotMatch(closeoutWorker, /Number\(install42\.unit_price\)\+Number\(install43\.unit_price\)/,
   "installation closeout must not recompute the old two-position €58.40 amount");
