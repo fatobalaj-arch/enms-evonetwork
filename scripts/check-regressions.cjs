@@ -207,8 +207,8 @@ assert.match(app, /implementedMaterialRows=rows\.filter\(r=>r\.materialStatus===
   "FLET 12F must remain billable under contract position 32.0 while being visibly classified as implemented material in the UI and workbook");
 assert.match(app, /cableType=\/\^\(\?:adss\|flet\)\\s\+\\d\+\\s\*f\$\/i\.test\(kolaudNormalize\(x\.name\)\)[\s\S]*?key=cableType\?"cable:"\+cableType\+"\|"\+unitKey/,
   "closeout UI must keep ADSS and FLET cable evidence as separate rows when sharing contract position 32.0");
-assert.ok(closeoutWorker.includes('key=x.catalogItemId?"catalog:"+x.catalogItemId+"|"+unitKey:x.contractItemId?"contract:"+x.contractItemId+"|"+unitKey'),
-  "closeout grouping must preserve unit boundaries for catalog and contract positions");
+assert.match(closeoutWorker, /x\.catalogItemId\?"catalog:"\+x\.catalogItemId\+"\|"\+unitKey:x\.contractItemId\?"contract:"\+x\.contractItemId\+"\|"\+unitKey/,
+  "closeout grouping fallback must preserve unit boundaries for catalog and contract positions");
 assert.match(closeoutWorker, /cableType=\/\^\(\?:adss\|flet\)\\s\+\\d\+\\s\*f\$\/i\.test\(norm\(x\.name\)\)[\s\S]*?key=cableType\?"cable:"\+cableType\+"\|"\+unitKey/,
   "ADSS and FLET cable types must stay as separate evidence rows even when they share contract position 32.0");
 assert.match(closeoutWorker, /if\(norm\(r\.name\)==="flet 12f"\)r\.materialStatus="implemented"/,
