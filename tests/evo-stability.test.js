@@ -372,3 +372,18 @@ test("intervention description auto-fill removes stale rows and preserves manual
   assert.ok(handlers.includes('row.dataset.autoParsed==="true"&&!usedAutoRows.has(row)'), "stale auto-filled rows must be removed when the description changes");
   assert.ok(!handlers.includes("if(!parsed.length)return"), "an empty or unmatched description must still clear stale auto-filled rows");
 });
+
+
+test("EVO Intelligence is admin-only, read-only, and checks real operational sources", () => {
+  assert.ok(html.includes('data-page="intelligence"'), "admin navigation must expose EVO Intelligence");
+  assert.ok(app.includes('async function renderEvoIntelligence(){'), "the intelligence page must have a dedicated renderer");
+  const intelligence = app.slice(app.indexOf("async function renderEvoIntelligence(){"), app.indexOf("async function render(){", app.indexOf("async function renderEvoIntelligence(){")));
+  assert.ok(intelligence.includes('if(!admin())'), "the intelligence page must enforce the administrator role");
+  for (const table of ["projects", "evo_project_closeout_state", "evo_billing_entries", "evo_operating_expenses", "work_reports", "evo_gpon_reports"]) {
+    assert.ok(intelligence.includes('from("' + table + '")'), "intelligence must read " + table);
+  }
+  assert.ok(!/\\.insert\\(|\\.update\\(|\\.upsert\\(|\\.delete\\(/.test(intelligence), "intelligence must not mutate operational records");
+  assert.ok(intelligence.includes("source_revision") && intelligence.includes("refreshed_revision"), "project closeout revision drift must be checked");
+  assert.ok(intelligence.includes("arithmeticErrors") && intelligence.includes("missingLinks"), "billing link and arithmetic anomalies must be checked");
+  assert.ok(intelligence.includes("nuk paraqiten si fitim neto"), "the page must not misrepresent billed amounts as net profit");
+});
