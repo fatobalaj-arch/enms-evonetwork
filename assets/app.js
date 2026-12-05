@@ -1047,7 +1047,29 @@ function openInstallUpdate(id){
  }));
  textarea.focus();
 }
-async function addInstallEntry(id){const description=prompt("Materiali / puna / shpenzimi (p.sh. Drop 150m, pigtail, splicing):");if(description===null)return;const quantity=prompt("Sasia:","1");if(quantity===null)return;const unit=prompt("Njësia:","m");if(unit===null)return;const type=prompt("Lloji: material, work ose expense","material");if(type===null)return;const amount=type==="expense"?prompt("Shuma në euro:","0"):null;try{await installationApi({action:"add_entry",installation_id:id,description,quantity,unit,entry_type:type,amount});await refresh();go("installations")}catch(e){alert(e.message)}}
+async function addInstallEntry(id){
+ const overlay=document.createElement("div");
+ overlay.className="modal-backdrop";
+ overlay.style.cssText="position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto";
+ overlay.innerHTML='<section class="card" role="dialog" aria-modal="true" aria-labelledby="evoEntryTitle" style="width:min(100%,520px);max-height:90vh;overflow:auto;padding:20px"><h2 id="evoEntryTitle">Shto evidencë të instalimit</h2><form id="evoInstallEntryForm" class="formgrid"><div class="field full"><label for="evoEntryDescription">Materiali / puna / shpenzimi *</label><input id="evoEntryDescription" name="description" maxlength="250" required placeholder="p.sh. Drop, pigtail, splicing"></div><div class="field"><label for="evoEntryQuantity">Sasia *</label><input id="evoEntryQuantity" name="quantity" type="number" min="0.001" step="0.001" inputmode="decimal" value="1" required></div><div class="field"><label for="evoEntryUnit">Njësia *</label><input id="evoEntryUnit" name="unit" maxlength="40" required placeholder="m, copë, set"></div><div class="field full"><label for="evoEntryType">Kategoria *</label><select id="evoEntryType" name="entry_type" required><option value="material">Material</option><option value="work">Punë</option><option value="expense">Shpenzim</option></select></div><div class="field full" id="evoEntryAmountWrap" hidden><label for="evoEntryAmount">Shuma (€) *</label><input id="evoEntryAmount" name="amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></div><div class="field full" id="evoEntryFeedback" role="status" aria-live="polite"></div><div class="row" style="justify-content:flex-end;gap:10px"><button type="button" id="evoEntryCancel">Anulo</button><button type="submit" class="primary" id="evoEntrySave">Ruaj evidencën</button></div></form></section>';
+ document.body.appendChild(overlay);
+ const form=overlay.querySelector("#evoInstallEntryForm"),type=overlay.querySelector("#evoEntryType"),amountWrap=overlay.querySelector("#evoEntryAmountWrap"),amount=overlay.querySelector("#evoEntryAmount"),save=overlay.querySelector("#evoEntrySave"),feedback=overlay.querySelector("#evoEntryFeedback");
+ const close=()=>overlay.remove();
+ overlay.querySelector("#evoEntryCancel").addEventListener("click",close);
+ overlay.addEventListener("click",event=>{if(event.target===overlay)close()});
+ type.addEventListener("change",()=>{const expense=type.value==="expense";amountWrap.hidden=!expense;amount.required=expense;if(!expense)amount.value=""});
+ form.addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!form.reportValidity())return;
+  const data=new FormData(form),description=String(data.get("description")||"").trim(),quantity=Number(data.get("quantity")),unit=String(data.get("unit")||"").trim(),entryType=String(data.get("entry_type")||"");
+  const amountValue=entryType==="expense"?Number(data.get("amount")):null;
+  if(!description||!unit||!Number.isFinite(quantity)||quantity<=0||(entryType==="expense"&&(!Number.isFinite(amountValue)||amountValue<0))){feedback.innerHTML=msg("Kontrollo përshkrimin, sasinë, njësinë dhe shumën.","error");return}
+  save.disabled=true;save.textContent="Duke ruajtur…";
+  try{await installationApi({action:"add_entry",installation_id:id,description,quantity,unit,entry_type:entryType,amount:amountValue});close();await refresh();go("installations")}
+  catch(error){feedback.innerHTML=msg(error.message||"Evidenca nuk u ruajt. Provo përsëri.","error");save.disabled=false;save.textContent="Ruaj evidencën"}
+ });
+ overlay.querySelector("#evoEntryDescription").focus();
+}
 async function reopenInstall(id){if(!confirm("Riktheje instalimin në listën e lirë?"))return;try{await installationApi({action:"reopen",installation_id:id});await refresh();go("installations")}catch(e){alert(e.message)}}
 async function releaseInstall(id){if(!admin())return;if(!confirm("Liroje këtë instalim dhe ktheje te lista e lirë për të gjithë punëtorët? Punëtori aktual hiqet nga caktimi, ndërsa historiku ruhet."))return;try{await installationApi({action:"release",installation_id:id,note:"Drejtori e liroi instalimin nga paneli i instalimeve."});await refresh();go("installations");alert("Instalimi u lirua dhe është përsëri i disponueshëm.")}catch(e){alert(e.message||"Instalimi nuk u lirua.")}}
 
