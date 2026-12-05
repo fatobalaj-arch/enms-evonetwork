@@ -195,7 +195,7 @@ test("worker dashboard layout has explicit final styles and fresh shell assets",
   assert.ok(html.includes('id="evo-worker-dashboard-final-polish"'));
   assert.ok(html.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
   assert.ok(html.includes("grid-template-columns:repeat(2,minmax(0,1fr))!important"));
-  assert.ok(html.includes('app.js?v=76'));
+  assert.ok(html.includes('app.js?v=77'));
   assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v26";'));
 });
 
