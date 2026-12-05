@@ -265,6 +265,16 @@ assert.match(strictCloseoutGuard, /snapshot->'summary'->>'unpriced_or_conflictin
 console.log("PASS strict project closeout guard (same project contract, no extras, no unresolved pricing).");
 assert.match(closeoutWorker, /materialById=new Map\(materialCatalogRows\.filter\(\(x:any\)=>x\.category==="Materiali"\)/,
   "closeout must classify material rows using the official Materiali catalog, not free-text names");
+assert.match(closeoutWorker, /linkedGponBySource=new Map[\\s\\S]*?materialItem=materialCatalogRows\.find[\\s\\S]*?source:"Materialet e raportuara"/,
+  "official catalog materials linked to GPON work must still appear as separate material closeout rows");
+assert.match(closeoutWorker, /source:"Kontrolli i lidhjes GPON"[\\s\\S]*?price:null[\\s\\S]*?isSourceMismatch:true/,
+  "mismatched worker-to-GPON source links must become explicit review blockers, not be silently suppressed");
+assert.match(closeoutWorker, /is_source_mismatch:!!r\.isSourceMismatch/,
+  "the closeout snapshot must retain GPON source-link mismatch classification");
+assert.match(app, /linkedGponBySourceId=new Map[\\s\\S]*?materialCatalogItem\?\.category==="Materiali"[\\s\\S]*?source:"Materialet e raportuara"/,
+  "closeout UI must preserve catalog materials linked to GPON work lines");
+assert.match(app, /source:"Kontrolli i lidhjes GPON"[\\s\\S]*?price:null[\\s\\S]*?isSourceMismatch:true[\\s\\S]*?Mospërputhje në lidhjen GPON — verifikim/,
+  "closeout UI must visibly flag mismatched GPON source links and block export");
 assert.match(closeoutWorker, /is_material:!!r\.isMaterial,material_catalog_id:r\.materialCatalogId/,
   "closeout snapshot must retain material catalog identity separately from billable contract work");
 console.log("PASS closeout material catalog regression guards (official material code/price and separate snapshot classification).");
