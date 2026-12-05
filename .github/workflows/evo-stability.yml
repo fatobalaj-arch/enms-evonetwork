@@ -5,9 +5,11 @@ on:
     branches:
       - feat/evo-lightweight-contract-recognition
       - feat/evo-intelligence
+      - cleanup/evo-source-consolidation-20261206
   pull_request:
     branches:
       - feat/evo-lightweight-contract-recognition
+      - cleanup/evo-source-consolidation-20261206
 
 permissions:
   contents: read
