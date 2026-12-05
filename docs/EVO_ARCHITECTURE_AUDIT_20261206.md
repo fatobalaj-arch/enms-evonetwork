@@ -80,19 +80,21 @@ This is a real destructive operation, not an archive/reset. It removes the evide
 
 The live `evo_claim_installation` function uses a conditional update (`status='available'`, `claimed_by IS NULL`, and published batch only) and writes the claim event in the same PostgreSQL transaction. `evo_update_installation_status`, publish, release, reopen, and admin edit functions also use row locking/transactional event writes. This is a sound foundation for preventing two workers from claiming the same order.
 
-Still required: verify function EXECUTE grants and RLS behavior; run concurrent-claim tests; verify event history is preserved through reopen/release; and ensure the destructive reset cannot erase that history.
+Verified EXECUTE grants for claim/status functions are restricted to `service_role` and `postgres`; the claim function is invoker-security (not SECURITY DEFINER), and the API validates the worker session/role before invoking it. Still required: run concurrent-claim tests; verify event history is preserved through reopen/release; and ensure the destructive reset cannot erase that history.
 
 ### 7. Intervention expense workflow — GOOD ATOMIC DATABASE BOUNDARY
 
 The worker submission path calls `evo_submit_priority_intervention_expense_report`, which locks the task, validates worker ownership, project/active contract and every catalog mapping, then inserts the report and all lines in one PostgreSQL function transaction. The admin review path uses `evo_review_intervention_expense_report`, locks the report, snapshots contract prices, posts billing entries, and updates status within one transaction.
 
-This is the model to follow for GPON. Remaining tests: duplicate concurrent submissions for one task, concurrent approvals, already-reviewed idempotency, and contract change behavior after a report has been submitted.
+This is the model to follow for GPON. The report submission function locks the task before checking for an existing report, so duplicate submissions for the same task are serialized. Remaining tests: duplicate concurrent submissions for one task, concurrent approvals, already-reviewed idempotency, and contract change behavior after a report has been submitted.
 
 ### 8. Regular daily reports still use compensating rollback — MEDIUM/HIGH
 
 The regular reports API inserts a report header and report items in separate requests. It attempts to delete the header if item insertion fails and logs when rollback itself fails. This is more observable than the GPON path, but still not atomic. The `client_submission_id` lookup helps prevent retries, but a lookup-before-insert alone is race-prone unless backed by a unique database constraint and an atomic write path.
 
-**Required direction:** verify a unique constraint on `(worker_id, client_submission_id)` and move report header + items + contract price snapshot + audit event into one RPC transaction. Preserve the existing idempotency contract.
+**Verified database protection:** a unique partial index exists on `work_reports(client_submission_id)` when the value is not null, so duplicate IDs cannot be inserted concurrently. The API lookup is scoped by worker, while the unique index is global; generated UUIDs make accidental cross-worker collision unlikely, but the conflict path should be explicitly reconciled to the owning report rather than returning an opaque insert failure.
+
+**Required direction:** keep the unique index and move report header + items + contract price snapshot + audit event into one RPC transaction. Preserve the existing idempotency contract.
 
 ### 9. Director notice claim is a multi-step claim — MEDIUM
 
