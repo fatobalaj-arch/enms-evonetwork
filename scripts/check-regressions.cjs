@@ -396,3 +396,17 @@ assert.match(apiSources.interventionExpenses, /profile\.role !== \"admin\"/,
   "intervention expense review and financial listing must remain admin-only");
 
 console.log("PASS API authorization regression guards (JWT validation, active roles, admin-only management, worker-scoped actions, GPON and intervention finance).");
+
+const gponApi = read("api/gpon/reports.js");
+const workerApi = read("api/workers/manage.js");
+assert.match(gponApi, /!\/\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\//,
+  "GPON report dates must use digit regex escapes, not literal backslash sequences");
+assert.match(gponApi, /\/\^kuti\(\?:\\b\|\\s\*\[–-\]\)\//,
+  "GPON KUTI exclusion must recognize word boundaries and whitespace");
+assert.match(gponApi, /replace\(\/\[\\u0300-\\u036f\]\/g/,
+  "GPON duplicate identity normalization must remove Unicode combining marks");
+assert.match(gponApi, /replace\(\/\\s\+\/g/,
+  "GPON duplicate identity normalization must collapse whitespace");
+assert.match(workerApi, /!\/\^\[\^\\s@\]\+@\[\^\\s@\]\+\\\.\[\^\\s@\]\+\$\//,
+  "worker invitation must validate ordinary email whitespace and dot separators");
+console.log("PASS regex behavior guards (GPON dates, KUTI filtering, duplicate normalization, worker email validation).");
