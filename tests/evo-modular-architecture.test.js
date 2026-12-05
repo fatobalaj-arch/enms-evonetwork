@@ -15,7 +15,7 @@ function loadBrowserModule(file, globalName) {
 test("EVO entry point loads modular styles and feature helpers in dependency order", () => {
   const html = fs.readFileSync("index.html", "utf8");
   const app = fs.readFileSync("assets/app.js", "utf8");
-  assert.ok(!/<style\\b/i.test(html), "index.html must not retain inline CSS blocks");
+  assert.ok(!/<style\b/i.test(html), "index.html must not retain inline CSS blocks");
   const coreCss = html.indexOf("/assets/css/evo-core.css");
   const overridesCss = html.indexOf("/assets/css/evo-overrides.css");
   const contract = html.indexOf("/assets/modules/contract-recognition.js");
@@ -26,11 +26,11 @@ test("EVO entry point loads modular styles and feature helpers in dependency ord
   assert.ok(coreCss >= 0 && coreCss < overridesCss, "core CSS must load before ordered overrides");
   assert.ok(contract >= 0 && install > contract && finance > install && gpon > finance && appScript > gpon,
     "feature modules must load before the app core");
-  assert.match(app, /window\\.EvoContractRecognition\\.parse/);
-  assert.match(app, /window\\.EvoInstallationImport/);
-  assert.match(app, /window\\.EvoFinanceContractTools/);
-  assert.match(app, /window\\.EvoGponNormalization/);
-  assert.doesNotMatch(app, /function parseEvoConstructionWork\\(/);
+  assert.match(app, /window\.EvoContractRecognition\.parse/);
+  assert.match(app, /window\.EvoInstallationImport/);
+  assert.match(app, /window\.EvoFinanceContractTools/);
+  assert.match(app, /window\.EvoGponNormalization/);
+  assert.doesNotMatch(app, /function parseEvoConstructionWork\(/);
 });
 
 test("construction matcher preserves official cable position mapping", () => {
@@ -47,7 +47,7 @@ test("construction matcher preserves official cable position mapping", () => {
 
 test("installation import parser normalizes CSV customer fields", () => {
   const module = loadBrowserModule("assets/modules/installation-import.js", "EvoInstallationImport");
-  const csv = module.installParseCsv('EMRI,TELEFONI\\nTest Klient,044123456');
+  const csv = module.installParseCsv('EMRI,TELEFONI\nTest Klient,044123456');
   const rows = module.installMapRecords(csv);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].customer_name, "Test Klient");
