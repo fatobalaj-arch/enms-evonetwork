@@ -134,3 +134,32 @@ No changes from this workbench branch go to production individually. Complete ch
 - Deactivated positions are hidden from the active plan. Final Excel export and final closure recheck active plan positions and block unresolved items rather than omitting them silently.
 - Read-only production schema audit confirmed project_positions.source_catalog_id and nullable contract_item_id support this workflow. The material catalog currently has 121 material entries and all 121 have a price.
 - Read-only project-plan audit found 5 active non-accessory positions without a contract/catalog link across active projects; these will need explicit mapping or removal from the active plan before closeout can complete. No production data was modified.
+
+
+## Additional production audit — GPON cable evidence (2026-12-05)
+
+Read-only production checks for project **Rahovica** found 5 approved GPON reports and 71 approved report items. There are 9 unique worker-source links, 62 historical/imported lines, and no duplicate source_report_item_id values. The 14 rows without a direct contract_item_id are accessory/evidence rows; the closeout snapshot currently classifies fundore, KAPSE FLAT, and anchoring devices as included in cable position 32.0, rather than adding separate billable contract positions.
+
+### Cable quantities that must remain distinct in project evidence
+
+| Cable type | Approved quantity |
+|---|---:|
+| ADSS 12F | 610 m |
+| ADSS 24F | 924 m |
+| ADSS 48F | 2,335 m |
+| ADSS 72F | 2,540 m |
+| FLET 2F | 6,680 m |
+| FLET 12F | 36,685 m |
+| **Total cable laying evidence** | **49,774 m** |
+
+The current closeout grouping key used only contract item ID + unit, so all cable types linked to contract item 32.0 were merged into one line. This concealed the FLET 12F material-implemented classification.
+
+### Staged correction on evo-closeout-workbench (not production)
+
+- The closeout worker and browser closeout UI now group ADSS/FLET cable evidence by normalized cable type + unit, even when all are mapped to contract position 32.0.
+- FLET 12F remains a billable activity under contract position 32.0, while retaining the explicit materialStatus="implemented" classification.
+- The UI displays the classification as **Material i implementuar — përfshihet në pozicionin 32.0**.
+- The official Excel export adds a separate evidence note for implemented FLET 12F without adding a second financial amount or double-counting the 32.0 contract quantity.
+- Regression guards cover the separate cable grouping and implemented-material label.
+
+Do not refresh the production closeout snapshot or deploy the edge function until the workbench branch passes CI and is reviewed together with the remaining closeout/export rules.
