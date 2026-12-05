@@ -364,3 +364,9 @@ assert.match(closeoutUi, /window\.__evoCloseoutExportedRevision=Number\(exportSt
 assert.match(closeoutUi, /Number\(state\.source_revision\)!==Number\(window\.__evoCloseoutExportedRevision\)/,
   "project closure must reject an Excel export made before the latest project change");
 console.log("PASS closeout export freshness guards (stable read revision, exported revision, stale-export closure blocked).");
+
+assert.match(closeoutUi, /materialRows\.map\(r=>[\s\S]*?r\.materialStatus===\"implemented\"\?\"Material i implementuar — i vendosur në terren\"/,
+  "the closeout material table must visibly label implemented materials");
+assert.match(closeoutUi, /billableRows\.map\(\(r,i\)=>[\s\S]*?r\.materialStatus===\"implemented\"\?\"Material i implementuar — përfshihet në pozicionin 32\.0\"/,
+  "FLET 12F must remain visible as implemented material while being billed only through contract position 32.0");
+console.log("PASS implemented-material visibility and single-contract-billing regression guards.");
