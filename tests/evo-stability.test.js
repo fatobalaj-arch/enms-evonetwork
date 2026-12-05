@@ -283,3 +283,75 @@ test("intervention closeout and daily reports share construction work recognitio
   assert.ok(app.includes("parseEvoConstructionWork(line,pos)"));
   assert.ok(app.includes("EVO identifikoi"));
 });
+
+
+test("construction matcher recognizes additional official LOT4 work descriptions without guessing missing specifications", () => {
+  const start=app.indexOf("function parseEvoConstructionWork(description,positions){");
+  const end=app.indexOf("function bindPriorityTaskToggles(root){",start);
+  assert.ok(start>=0&&end>start);
+  const matcher=vm.runInNewContext("(function(){"+app.slice(start,end)+"return parseEvoConstructionWork;})()");
+  const positions=[
+    ["3","Trasimi me makine speciale", "metër"],["7","Prerja dhe thyerja e asfaltit", "m³"],
+    ["8","Furnizimi dhe shtrirja e asfaltit", "m3"],["9","Armaturë e brirëzuar", "kg"],
+    ["11","Heqja e skajorëve", "m"],["14","Shpimi nën rrugë dhe vendosja e gypit PE", "metër"],
+    ["16","Ngritja e shtyllës së drurit", "copë"],["17","Ngritja e shtyllës së betonit", "copë"],
+    ["18","Montimi i gypave FeZn në ura", "metër"],["21","Vendosja e kapakut të pusetës", "copë"],
+    ["23.1","Gyp PEHD Ø32mm", "metër"],["23.2","Gyp PEHD Ø50mm", "metër"],
+    ["23.4","Dy gypa PEHD Ø50mm", "metër"],["24.1","Gyp i brinjëzuar Ø16mm", "metër"],
+    ["24.2","Gyp i brinjëzuar Ø32mm", "metër"],["26.1","Test depërtueshmërie Ø50", "metër"],
+    ["26.2","Test depërtueshmërie Ø110", "metër"],["27.1","Nxjerrja e kabllos optike deri 40x4", "metër"],
+    ["27.2","Nxjerrja e kabllos 100x4", "metër"],["27.3","Nxjerrja e kabllos 300x4", "metër"],
+    ["28","Riparimi i sipërfaqes", "copë"],["33.1","Montimi i ODF 48 fije", "copë"],
+    ["33.2","Montimi i ODF 72 fije", "copë"],["35.1","Montimi kabinet 18U", "copë"],
+    ["35.2","Montimi kabinet 28U", "copë"],["36","Montimi i splitterit optik", "copë"],
+    ["37","Montimi i mbajtësit metalik të kabllos optike", "copë"],
+    ["38","Montimi i prizës optike SC", "copë"],["39","Montimi i kutisë degëzuese", "copë"],
+    ["42","Ndërtimi i rrjetit të brendshëm", "konsumator"],["43","Instalimi i klientëve ONT", "konsumator"],
+    ["44","Ndërtimi i rrjetit sekondar drop te klienti", "konsumator"],
+    ["48.1","Punëtor inxhinier i kualifikuar", "orë"],["48.2","Punëtor teknik instalues", "orë"]
+  ].map(([code,name,unit])=>({id:code,code:"LOT4-"+code,name,unit,is_active:true}));
+  const cases=[
+    ["30m trasim me makine speciale ne asfalt","3",30],
+    ["2 m3 thyerje dhe prerje betoni","7",2],
+    ["3 m3 asfalt","8",3],
+    ["120 kg armature","9",120],
+    ["40m skajore rruge","11",40],
+    ["18m shpim nen rruge dhe vendosje gyp PEHD 110","14",18],
+    ["2 shtylla druri u ngriten","16",2],
+    ["1 shtylle betoni u ngrit","17",1],
+    ["12m gyp FeZn ne ure","18",12],
+    ["3 kapake pusete u vendosen","21",3],
+    ["100m gyp PEHD Ø32","23.1",100],
+    ["100m gyp PEHD Ø50","23.2",100],
+    ["100m dy gypa PEHD Ø50","23.4",100],
+    ["80m gyp i brinjezuar Ø16","24.1",80],
+    ["80m gyp i brinjezuar Ø32","24.2",80],
+    ["100m test depertueshmerie gyp Ø50","26.1",100],
+    ["100m test depertueshmerie gyp Ø110","26.2",100],
+    ["200m nxjerrje kabllo optike deri 40x4 ne depo","27.1",200],
+    ["200m nxjerrje kabllo bakri 100x4 ne depo","27.2",200],
+    ["200m nxjerrje kabllo 300x4 ne depo","27.3",200],
+    ["4 cope riparim siperfaqe muri","28",4],
+    ["1 cope montim ODF 48 fije","33.1",1],
+    ["1 cope montim ODF 72 fije","33.2",1],
+    ["2 cope montim kabinet 18U","35.1",2],
+    ["2 cope montim kabinet 28U","35.2",2],
+    ["3 cope montim splitter optik","36",3],
+    ["4 cope montim mbajtes metalik kabllo optike","37",4],
+    ["5 cope montim prize optike SC","38",5],
+    ["2 cope montim kuti degezuese","39",2],
+    ["3 konsumator ndertim rrjet i brendshem","42",3],
+    ["2 klient instalim ONT","43",2],
+    ["2 klient drop rrjet sekondar","44",2],
+    ["8 ore punetor inxhinier i kualifikuar","48.1",8],
+    ["8 ore punetor teknik instalues","48.2",8]
+  ];
+  for(const [description,code,quantity] of cases){
+    const result=matcher(description,positions);
+    assert.equal(result.length,1,description);
+    assert.equal(result[0].position_id,code,description);
+    assert.equal(result[0].quantity,quantity,description);
+  }
+  assert.equal(matcher("80m gyp PEHD vendosje",positions)[0]?.ambiguous,true,"missing PEHD diameter must not be guessed");
+  assert.equal(matcher("80m gyp i brinjezuar vendosje",positions)[0]?.ambiguous,true,"missing corrugated duct diameter must not be guessed");
+});
