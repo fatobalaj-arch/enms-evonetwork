@@ -203,7 +203,7 @@ assert.match(closeoutWorker, /evo_historical_work_imports[\s\S]*?evo_historical_
   "automatic project closeout must include posted historical PDF import lines");
 assert.match(closeoutWorker, /evo_billing_entries[\s\S]*?source_module.*installation[\s\S]*?billing_status.*posted/,
   "automatic project closeout must use posted installation billing snapshots");
-assert.ok(closeoutWorker.includes('key=x.catalogItemId?"catalog:"+x.catalogItemId+"|"+unitKey:x.contractItemId?"contract:"+x.contractItemId+"|"+unitKey'),
+assert.ok(closeoutWorker.includes('key=cableType?"cable:"+cableType+"|"+unitKey:x.catalogItemId?"catalog:"+x.catalogItemId+"|"+unitKey:x.contractItemId?"contract:"+x.contractItemId+"|"+unitKey'),
   "closeout grouping must preserve unit boundaries for catalog and contract positions");
 assert.doesNotMatch(closeoutWorker, /Number\(install42\.unit_price\)\+Number\(install43\.unit_price\)/,
   "installation closeout must not recompute the old two-position €58.40 amount");
@@ -344,3 +344,16 @@ assert.match(closeoutUi, /window\.__evoCloseoutExportedRevision=Number\(exportSt
 assert.match(closeoutUi, /Number\(state\.source_revision\)!==Number\(window\.__evoCloseoutExportedRevision\)/,
   "project closure must reject an Excel export made before the latest project change");
 console.log("PASS closeout export freshness guards (stable read revision, exported revision, stale-export closure blocked).");
+
+
+const closeoutUiFinal = section(app, "async function renderProjectKolaudim", "window.openEvoContractSettings");
+assert.match(closeoutUiFinal, /implementedMaterialRows=rows\.filter\(r=>r\.materialStatus==="implemented"\)/, "implemented FLET material must be surfaced separately in closeout");
+assert.match(closeoutUiFinal, /Material i implementuar — përfshihet në pozicionin 32\.0/, "FLET 12F must remain contract-billed through position 32.0");
+assert.match(closeoutUiFinal, /MATERIAL I IMPLEMENTUAR[\s\S]*?PËRFSHIRË NË 32\.0/, "implemented material evidence must be shown without adding a second charge");
+const closeoutWorkerFinal = read("supabase/functions/evo-project-closeout-worker/index.ts");
+assert.match(closeoutWorkerFinal, /cableType=\/\^\(\?:adss\|flet\)\\s\+\\d\+\\s\*f\$\/i\.test\(norm\(x\.name\)\)[\s\S]*?key=cableType\?"cable:"\+cableType/, "ADSS and FLET cable types must not merge in the server closeout snapshot");
+console.log("PASS production-base closeout guards (FLET implemented evidence, one billing position, separate cable types).");
+
+assert.match(closeoutWorkerFinal, /accessory=\[\"fundore\",\"kapse flat\",\"pajisje ankoruese adss\",\"pajisje ankoruese per flet\",\"pajisje ankoruese për flet\"\]/, "aerial-cable accessories must be classified as included rather than separately billed");
+assert.match(closeoutWorkerFinal, /r\.contractItemCode=\"32\.0\"[\s\S]*?r\.isIncluded=true[\s\S]*?r\.materialStatus=\"included_in_cable_laying\"/, "aerial-cable accessories must be included in position 32.0 with no extra charge");
+assert.match(closeoutWorkerFinal, /testSignalEvidence[\s\S]*?nuk lidhet me financa\|pa faturim kontraktual\|pa pozicion kontraktual/, "signal testing without a contract position must remain non-billable evidence");
