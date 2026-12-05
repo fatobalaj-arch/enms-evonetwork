@@ -205,6 +205,10 @@ assert.match(closeoutWorker, /evo_billing_entries[\s\S]*?source_module.*installa
   "automatic project closeout must use posted installation billing snapshots");
 assert.ok(closeoutWorker.includes('key=x.catalogItemId?"catalog:"+x.catalogItemId+"|"+unitKey:x.contractItemId?"contract:"+x.contractItemId+"|"+unitKey'),
   "closeout grouping must preserve unit boundaries for catalog and contract positions");
+assert.match(closeoutWorker, /cableType=\/\^\(\?:adss\|flet\)\\s\+\\d\+\\s\*f\$\/i\.test\(norm\(x\.name\)\)[\s\S]*?key=cableType\?"cable:"\+cableType\+"\|"\+unitKey/,
+  "ADSS and FLET cable types must stay as separate evidence rows even when they share contract position 32.0");
+assert.match(closeoutWorker, /if\(norm\(r\.name\)==="flet 12f"\)r\.materialStatus="implemented"/,
+  "FLET 12F must remain explicitly classified as implemented material");
 assert.doesNotMatch(closeoutWorker, /Number\(install42\.unit_price\)\+Number\(install43\.unit_price\)/,
   "installation closeout must not recompute the old two-position €58.40 amount");
 assert.match(closeoutWorker, /const contractId=p\.contract_id\|\|null;[\s\S]*?if\(!contractId\)throw new Error\("Projekti nuk ka kontratë të lidhur\."\)/,
