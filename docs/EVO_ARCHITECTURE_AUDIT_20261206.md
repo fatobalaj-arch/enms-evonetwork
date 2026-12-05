@@ -66,14 +66,45 @@ The live project's current Supabase issue scan reports:
 
 These findings need review, not blanket deletion. Realtime policies may be intentional and must be checked against the actual client subscription model. Do not weaken RLS, remove policies, or grant broader access just to silence warnings.
 
+### 5. Installation reset permanently deletes operational history — CRITICAL
+
+The live database function `evo_reset_installations_cycle` deletes, in order, installation events, installation entries, all installation rows, and all installation batches. The API exposes this through the admin-only `reset_cycle` action with a fixed confirmation phrase.
+
+This is a real destructive operation, not an archive/reset. It removes the evidence needed to reconstruct previous claims, work status, comments, and published batches. A fixed phrase is not a backup or a second-person approval.
+
+**Required direction:** disable the reset action in the UI/API until an archive-first workflow exists. The replacement must create a complete immutable archive (including all related entries/events and batch metadata), verify archive counts/checksums, and only then allow a separately authorized cycle reset. Do not execute this function during cleanup or routine maintenance.
+
+### 6. Installation claim and status lifecycle — GOOD FOUNDATION, NEED TESTS
+
+The live `evo_claim_installation` function uses a conditional update (`status='available'`, `claimed_by IS NULL`, and published batch only) and writes the claim event in the same PostgreSQL transaction. `evo_update_installation_status`, publish, release, reopen, and admin edit functions also use row locking/transactional event writes. This is a sound foundation for preventing two workers from claiming the same order.
+
+Still required: verify function EXECUTE grants and RLS behavior; run concurrent-claim tests; verify event history is preserved through reopen/release; and ensure the destructive reset cannot erase that history.
+
+### 7. Intervention expense workflow — GOOD ATOMIC DATABASE BOUNDARY
+
+The worker submission path calls `evo_submit_priority_intervention_expense_report`, which locks the task, validates worker ownership, project/active contract and every catalog mapping, then inserts the report and all lines in one PostgreSQL function transaction. The admin review path uses `evo_review_intervention_expense_report`, locks the report, snapshots contract prices, posts billing entries, and updates status within one transaction.
+
+This is the model to follow for GPON. Remaining tests: duplicate concurrent submissions for one task, concurrent approvals, already-reviewed idempotency, and contract change behavior after a report has been submitted.
+
+### 8. Regular daily reports still use compensating rollback — MEDIUM/HIGH
+
+The regular reports API inserts a report header and report items in separate requests. It attempts to delete the header if item insertion fails and logs when rollback itself fails. This is more observable than the GPON path, but still not atomic. The `client_submission_id` lookup helps prevent retries, but a lookup-before-insert alone is race-prone unless backed by a unique database constraint and an atomic write path.
+
+**Required direction:** verify a unique constraint on `(worker_id, client_submission_id)` and move report header + items + contract price snapshot + audit event into one RPC transaction. Preserve the existing idempotency contract.
+
+### 9. Director notice claim is a multi-step claim — MEDIUM
+
+The director notice claim path conditionally assigns `claimed_by`, then separately updates the worker assignment status. It attempts to clear the claim if the second update fails. This is a compensating sequence rather than a single transaction; it should be moved to a row-locking RPC before being treated as fully race-safe.
+
 ## Structural improvements recommended
 
 1. **Modularize the browser application incrementally.** Extract one bounded feature at a time behind stable interfaces. Start with shared utilities/API client and one low-risk screen. Keep the existing entry point operational during transition; do not perform a wholesale rewrite.
 2. **Separate styles from markup.** Move CSS into versioned local stylesheets only after visual regression checks for desktop and mobile. The login view and mobile navigation are critical regression areas.
 3. **Establish a real package workflow.** `package.json` currently has no scripts and no lockfile is present in the repository tree. Add explicit `check`, `test`, and later `build` scripts only after defining deterministic commands; pin dependencies and commit the generated lockfile in a controlled dependency update.
-4. **Consolidate GitHub Actions carefully.** There are six workflows, with overlapping stability and quality checks and inconsistent branch filters. Before removing or renaming any workflow, verify branch protection and required status-check names. Branch protection could not be verified during this audit.
-5. **Keep server-side boundaries explicit.** Browser code must not receive service-role secrets. API routes must validate the bearer token with Supabase Auth, load the authoritative profile, enforce active status/role/ownership, and use atomic database operations for claims, approvals, and closeout.
-6. **Add end-to-end coverage.** Current CI is static syntax/configuration/regression checking. It is not a substitute for admin/worker login, daily report, intervention, installation claim, GPON approval/finalization, finance, PWA cache, and mobile navigation tests.
+4. **Protect destructive operations.** Remove the direct reset action from ordinary workflows until archive-first verification is implemented; never use it as a cleanup tool.
+5. **Consolidate GitHub Actions carefully.** There are six workflows, with overlapping stability and quality checks and inconsistent branch filters. Before removing or renaming any workflow, verify branch protection and required status-check names. Branch protection could not be verified during this audit.
+6. **Keep server-side boundaries explicit.** Browser code must not receive service-role secrets. API routes must validate the bearer token with Supabase Auth, load the authoritative profile, enforce active status/role/ownership, and use atomic database operations for claims, approvals, and closeout.
+7. **Add end-to-end coverage.** Current CI is static syntax/configuration/regression checking. It is not a substitute for admin/worker login, daily report, intervention, installation claim, GPON approval/finalization, finance, PWA cache, and mobile navigation tests.
 
 ## Preserve these components
 
@@ -87,14 +118,15 @@ Do not remove or casually rewrite:
 
 ## Next safe implementation sequence
 
-1. Finish read-only audit of reports, interventions, installation lifecycle, billing triggers, and closeout.
-2. Design the GPON approval/finalization RPCs with explicit concurrency and rollback guarantees.
-3. Establish an isolated Supabase test environment and test migration history before any schema change.
-4. Add transaction and idempotency tests, plus API regression tests.
-5. Consolidate CI only after branch-protection requirements are known.
-6. Begin small, reversible frontend module extraction.
-7. Run desktop/mobile end-to-end tests and a recovery rehearsal.
-8. Only then prepare a reviewed Production release.
+1. Protect the installation reset path and design an archive-first replacement.
+2. Finish read-only audit of reports, interventions, installation lifecycle, billing triggers, and closeout.
+3. Design the GPON submission/approval/finalization RPCs with explicit concurrency and rollback guarantees.
+4. Establish an isolated Supabase test environment and test migration history before any schema change.
+5. Add transaction and idempotency tests, plus API regression tests.
+6. Consolidate CI only after branch-protection requirements are known.
+7. Begin small, reversible frontend module extraction.
+8. Run desktop/mobile end-to-end tests and a recovery rehearsal.
+9. Only then prepare a reviewed Production release.
 
 ## Current status
 
