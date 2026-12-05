@@ -118,9 +118,11 @@ test("worker report description maps cable laying and splice quantities to separ
 
 test("mobile Supabase session verification uses the same-origin JWT-validated worker proxy", () => {
   const api = fs.readFileSync("api/workers/manage.js", "utf8");
-  assert.ok(app.includes('requestUrl.includes("/auth/v1/user")'));
-  assert.ok(app.includes('fetch("/api/workers/manage"'));
-  assert.ok(app.includes('body:JSON.stringify({action:"verify_session"})'));
+  const auth = fs.readFileSync("assets/modules/auth-session.js", "utf8");
+  assert.ok(app.includes("EvoAuthSession.createEvoAuthFetch(fetch)"));
+  assert.ok(auth.includes('requestUrl.includes("/auth/v1/user")'));
+  assert.ok(auth.includes('fetchImpl("/api/workers/manage"'));
+  assert.ok(auth.includes('body:JSON.stringify({action:"verify_session"})'));
   assert.ok(api.includes('userClient.auth.getUser(token)'));
   assert.ok(api.includes('if(body.action==="verify_session") return res.status(200).json({user:userData.user});'));
 });
