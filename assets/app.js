@@ -674,8 +674,6 @@ function renderInstallations(){
   try{const formRoot=$("installationForm");if(!formRoot)throw new Error("Formulari nuk u gjet.");showInstallationForm(singleBatch?.id||null);formRoot.scrollIntoView({behavior:"smooth",block:"start"})}
   catch(error){console.error("[EVO open installation form]",error);alert("Nuk u hap formulari: "+(error?.message||"Gabim i panjohur."))}
  });
- const resetButton=$("resetInstallationsBtn");
- if(resetButton)resetButton.addEventListener("click",resetInstallationCycle);
  if(isAdmin){
   const total=(cache.installations||[]).length,completed=(cache.installations||[]).filter(x=>x.status==="completed").length;
   $("installationBatches").innerHTML='<div class="installation-batch-row"><div class="installation-batch-meta"><b>Instalimet Telekom</b><div class="small muted">'+total+' instalime në listën e vetme · '+completed+'/140 të përfunduara</div>'+(completed>=140?'<div class="pill green">✓ Cikli arriti 140 instalime të përfunduara — gati për mbyllje</div>':"")+'</div><div class="installation-batch-actions">'+(singleBatch?.is_published?'<span class="pill green">✓ Publikuar</span>':'<span class="pill">Lista nuk është publikuar</span>')+'<button type="button" onclick="showInstallationForm('+(singleBatch?"'"+singleBatch.id+"'":"null")+')">＋ Shto instalime</button></div></div>';
