@@ -1,0 +1,78 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+
+function loadBrowserModule(file, globalName) {
+  const sandbox = { window: {} };
+  vm.runInNewContext(fs.readFileSync(file, "utf8"), sandbox, { filename: file });
+  assert.ok(sandbox.window[globalName], file + " must publish " + globalName);
+  return sandbox.window[globalName];
+}
+
+test("EVO entry point loads modular styles and feature helpers in dependency order", () => {
+  const html = fs.readFileSync("index.html", "utf8");
+  const app = fs.readFileSync("assets/app.js", "utf8");
+  assert.ok(!/<style\\b/i.test(html), "index.html must not retain inline CSS blocks");
+  const coreCss = html.indexOf("/assets/css/evo-core.css");
+  const overridesCss = html.indexOf("/assets/css/evo-overrides.css");
+  const contract = html.indexOf("/assets/modules/contract-recognition.js");
+  const install = html.indexOf("/assets/modules/installation-import.js");
+  const finance = html.indexOf("/assets/modules/finance-contract-tools.js");
+  const gpon = html.indexOf("/assets/modules/gpon-normalization.js");
+  const appScript = html.indexOf("/assets/app.js");
+  assert.ok(coreCss >= 0 && coreCss < overridesCss, "core CSS must load before ordered overrides");
+  assert.ok(contract >= 0 && install > contract && finance > install && gpon > finance && appScript > gpon,
+    "feature modules must load before the app core");
+  assert.match(app, /window\\.EvoContractRecognition\\.parse/);
+  assert.match(app, /window\\.EvoInstallationImport/);
+  assert.match(app, /window\\.EvoFinanceContractTools/);
+  assert.match(app, /window\\.EvoGponNormalization/);
+  assert.doesNotMatch(app, /function parseEvoConstructionWork\\(/);
+});
+
+test("construction matcher preserves official cable position mapping", () => {
+  const module = loadBrowserModule("assets/modules/contract-recognition.js", "EvoContractRecognition");
+  const positions = [
+    { id: "aerial", code: "32", name: "Shtrirja ajrore e kabllos", unit: "metër", category: "Punët ndërtimore dhe profesionale", is_active: true }
+  ];
+  const parsed = module.parse("Jan shtrir 1200m FLET 12 fije ajrore", positions);
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].position_id, "aerial");
+  assert.equal(parsed[0].quantity, 1200);
+  assert.equal(parsed[0].unit, "metër");
+});
+
+test("installation import parser normalizes CSV customer fields", () => {
+  const module = loadBrowserModule("assets/modules/installation-import.js", "EvoInstallationImport");
+  const csv = module.installParseCsv('EMRI,TELEFONI\\nTest Klient,044123456');
+  const rows = module.installMapRecords(csv);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].customer_name, "Test Klient");
+  assert.equal(rows[0].phone, "044123456");
+});
+
+test("contract workbook reader preserves official position code and unit price", () => {
+  const module = loadBrowserModule("assets/modules/finance-contract-tools.js", "EvoFinanceContractTools");
+  const workbook = { SheetNames: ["Kontrata"], Sheets: { Kontrata: {} } };
+  const xlsx = { utils: { sheet_to_json: () => [
+    ["Kodi", "Përshkrimi", "Njësia", "Çmimi"],
+    ["32", "Shtrirje kabllo ajrore", "m", "0.34"]
+  ] } };
+  const rows = module.evoReadContractExcel(workbook, xlsx);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].item_code, "32");
+  assert.equal(rows[0].unit, "m");
+  assert.equal(rows[0].unit_price, 0.34);
+});
+
+test("GPON normalization keeps FLET, ADSS, FDB and accessory categories distinct", () => {
+  const module = loadBrowserModule("assets/modules/gpon-normalization.js", "EvoGponNormalization");
+  assert.equal(module.normalizeGponProduct({ position_name: "Kabllo optike 12F" }), "Flet 12F");
+  assert.equal(module.normalizeGponProduct({ position_name: "ADSS 72F" }), "ADSS 72F");
+  assert.equal(module.normalizeGponProduct({ position_name: "FDB 1x8" }), "FDB");
+  assert.equal(module.normalizeGponProduct({ position_name: "Kapse FLAT" }), "PAJISJE ANKORUESE PËR FLET");
+  assert.equal(module.normalizeGponUnit("copë."), "copë");
+});
