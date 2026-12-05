@@ -22,9 +22,10 @@ test("EVO entry point loads modular styles and feature helpers in dependency ord
   const install = html.indexOf("/assets/modules/installation-import.js");
   const finance = html.indexOf("/assets/modules/finance-contract-tools.js");
   const gpon = html.indexOf("/assets/modules/gpon-normalization.js");
+  const reportParser = html.indexOf("/assets/modules/project-report-parser.js");
   const appScript = html.indexOf("/assets/app.js");
   assert.ok(coreCss >= 0 && coreCss < overridesCss, "core CSS must load before ordered overrides");
-  assert.ok(contract >= 0 && install > contract && finance > install && gpon > finance && appScript > gpon,
+  assert.ok(contract >= 0 && install > contract && finance > install && gpon > finance && reportParser > gpon && appScript > reportParser,
     "feature modules must load before the app core");
   assert.match(app, /window\.EvoContractRecognition\.parse/);
   assert.match(app, /window\.EvoInstallationImport/);
@@ -75,4 +76,30 @@ test("GPON normalization keeps FLET, ADSS, FDB and accessory categories distinct
   assert.equal(module.normalizeGponProduct({ position_name: "FDB 1x8" }), "FDB");
   assert.equal(module.normalizeGponProduct({ position_name: "Kapse FLAT" }), "PAJISJE ANKORUESE PËR FLET");
   assert.equal(module.normalizeGponUnit("copë."), "copë");
+});
+
+test("project text report parser matches cable work to official contract position", () => {
+  const module = loadBrowserModule("assets/modules/project-report-parser.js", "EvoProjectReportParser");
+  const contractItems = [{ id: "contract-32", item_code: "32.0", unit: "m", unit_price: 0.34 }];
+  const positions = [{
+    id: "position-32", name: "Shtrirje kabllo ajrore FLET 12F",
+    category: "Punët ndërtimore dhe profesionale", unit: "m",
+    contract_item_id: "contract-32", is_active: true
+  }];
+  const result = module.parse("Jan shtrir 1200m FLET 12 fije ajrore", positions, contractItems);
+  assert.equal(result.parsed.length, 1);
+  assert.equal(result.parsed[0].quantity, 1200);
+  assert.equal(result.parsed[0].unit, "m");
+  assert.equal(result.parsed[0].item_type, "work");
+  assert.equal(result.parsed[0].matched_position_id, "position-32");
+  assert.equal(result.parsed[0].approved_unit_price, 0.34);
+  assert.equal(result.priceMap.get("position-32"), 0.34);
+});
+
+test("project text report parser never invents a contract price", () => {
+  const module = loadBrowserModule("assets/modules/project-report-parser.js", "EvoProjectReportParser");
+  const result = module.parse("Vendosje e një materiali të panjohur 4 copë", [], []);
+  assert.equal(result.parsed[0].item_type, "unknown");
+  assert.equal(result.parsed[0].match_status, "needs_review");
+  assert.equal(result.parsed[0].approved_unit_price, null);
 });
