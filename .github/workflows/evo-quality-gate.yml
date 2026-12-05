@@ -4,12 +4,14 @@ on:
   pull_request:
     branches:
       - main
+      - feat/evo-lightweight-contract-recognition
   push:
     branches:
       - main
       - evo-closeout-workbench
       - production-stable-*
       - evo-global-contract-selector
+      - evo-prod-closeout-integration
       - feat/evo-2.0-*
 
 permissions:
