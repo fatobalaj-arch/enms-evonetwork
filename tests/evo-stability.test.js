@@ -302,7 +302,7 @@ test("construction matcher recognizes additional official LOT4 work descriptions
     ["26.2","Test depërtueshmërie Ø110", "metër"],["27.1","Nxjerrja e kabllos optike deri 40x4", "metër"],
     ["27.2","Nxjerrja e kabllos 100x4", "metër"],["27.3","Nxjerrja e kabllos 300x4", "metër"],
     ["28","Riparimi i sipërfaqes", "copë"],["33.1","Montimi i ODF 48 fije", "copë"],
-    ["33.2","Montimi i ODF 72 fije", "copë"],["35.1","Montimi kabinet 18U", "copë"],
+    ["33.2","Montimi i ODF 72 fije", "copë"],["34.1","Montimi i Patch Panel 12 fije", "copë"],["34.2","Montimi i Patch Panel 24 fije", "copë"],["40","Montimi i kutive FDB", "copë"],["35.1","Montimi kabinet 18U", "copë"],
     ["35.2","Montimi kabinet 28U", "copë"],["36","Montimi i splitterit optik", "copë"],
     ["37","Montimi i mbajtësit metalik të kabllos optike", "copë"],
     ["38","Montimi i prizës optike SC", "copë"],["39","Montimi i kutisë degëzuese", "copë"],
@@ -334,6 +334,9 @@ test("construction matcher recognizes additional official LOT4 work descriptions
     ["4 cope riparim siperfaqe muri","28",4],
     ["1 cope montim ODF 48 fije","33.1",1],
     ["1 cope montim ODF 72 fije","33.2",1],
+    ["1 cope montim Patch Panel 12 fije","34.1",1],
+    ["1 cope montim Patch Panel 24 fije","34.2",1],
+    ["5 fdb montuar","40",5],
     ["2 cope montim kabinet 18U","35.1",2],
     ["2 cope montim kabinet 28U","35.2",2],
     ["3 cope montim splitter optik","36",3],
@@ -354,6 +357,8 @@ test("construction matcher recognizes additional official LOT4 work descriptions
   }
   assert.equal(matcher("80m gyp PEHD vendosje",positions)[0]?.ambiguous,true,"missing PEHD diameter must not be guessed");
   assert.equal(matcher("80m gyp i brinjezuar vendosje",positions)[0]?.ambiguous,true,"missing corrugated duct diameter must not be guessed");
+  assert.equal(matcher("1 cope montim ODF",positions)[0]?.ambiguous,true,"ODF without fiber capacity must not default to 48 fibers");
+  assert.equal(matcher("1 cope montim Patch Panel",positions)[0]?.ambiguous,true,"Patch Panel without 12/24 fiber capacity must not be guessed");
 });
 
 test("intervention description auto-fill removes stale rows and preserves manually edited rows", () => {
