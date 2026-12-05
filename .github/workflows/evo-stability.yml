@@ -1,0 +1,28 @@
+name: EVO stability checks
+
+on:
+  push:
+    branches:
+      - feat/evo-lightweight-contract-recognition
+      - feat/evo-intelligence
+  pull_request:
+    branches:
+      - feat/evo-lightweight-contract-recognition
+
+permissions:
+  contents: read
+
+jobs:
+  stability:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check application JavaScript syntax
+        run: node --check assets/app.js
+      - name: Run EVO regression tests
+        run: node --test tests/evo-stability.test.js
