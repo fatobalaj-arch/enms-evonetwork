@@ -2320,8 +2320,9 @@ async function renderEvoIntelligence(){
   ["Mbylljet",()=>db.from("evo_project_closeout_state").select("project_id,status,snapshot,source_revision,refreshed_revision,refreshed_at,last_error")],
   ["Faturimi",()=>db.from("evo_billing_entries").select("id,source_module,contract_item_id,quantity,unit_price_snapshot,total_amount,billing_status").in("billing_status",["posted","void"]).range(0,9999)],
   ["Shpenzimet",()=>db.from("evo_operating_expenses").select("id,expense_date,category,amount").range(0,9999)],
-  ["Raportet e punës",()=>db.from("work_reports").select("id,status").eq("status","pending")],
-  ["Raportet GPON",()=>db.from("evo_gpon_reports").select("id,status").eq("status","pending")]
+  ["Raportet e punës",()=>db.from("work_reports").select("id,status,calculated_total,source_intervention_task_id").in("status",["pending","approved"])],
+  ["Raportet GPON",()=>db.from("evo_gpon_reports").select("id,status").in("status",["pending","approved"])],
+  ["Pagat",()=>db.from("evo_worker_payroll").select("id,payroll_month,total_amount,paid_amount").range(0,9999)]
  ];
  const settled=await Promise.allSettled(specs.map(([,load])=>load()));
  const data={},failures=[];
@@ -2341,7 +2342,10 @@ async function renderEvoIntelligence(){
  const postedTotal=posted.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
  const expenseTotal=expenses.reduce((sum,x)=>sum+Number(x.amount||0),0);
  const uncategorized=expenses.filter(x=>!String(x.category||"").trim()).length;
- const pendingWork=(data["Raportet e punës"]||[]).length,pendingGpon=(data["Raportet GPON"]||[]).length;
+ const workRows=data["Raportet e punës"]||[],gponRows=data["Raportet GPON"]||[],payrollRows=data["Pagat"]||[];
+ const pendingWork=workRows.filter(x=>x.status==="pending").length,pendingGpon=gponRows.filter(x=>x.status==="pending").length;
+ const approvedWork=workRows.filter(x=>x.status==="approved"&&!x.source_intervention_task_id).length,approvedGpon=gponRows.filter(x=>x.status==="approved").length;
+ const payrollTotal=payrollRows.reduce((sum,x)=>sum+Number(x.total_amount||0),0),payrollPaid=payrollRows.reduce((sum,x)=>sum+Number(x.paid_amount||0),0),payrollUnpaid=Math.max(0,payrollTotal-payrollPaid);
  const statusCard=(label,value,detail,tone="")=>'<article class="card" style="margin:0"><div class="small muted">'+label+'</div><div class="stat">'+value+'</div><div class="small muted">'+detail+'</div></article>';
  const projectRows=projects.map(p=>{
   const c=closeoutByProject.get(p.id),ready=!!c&&c.status==="ready"&&Number(c.source_revision)===Number(c.refreshed_revision)&&!c.last_error;
@@ -2354,6 +2358,7 @@ async function renderEvoIntelligence(){
  if(missingLinks)findings.push({level:"danger",title:missingLinks+" pozicione të faturuara pa lidhje me kontratën",detail:"Kontrollo lidhjen e pozicionit para përdorimit të këtyre vlerave."});
  if(arithmeticErrors)findings.push({level:"danger",title:arithmeticErrors+" rreshta me mospërputhje aritmetike",detail:"Totali nuk përputhet me sasinë × çmimin e ruajtur."});
  if(uncategorized)findings.push({level:"warning",title:uncategorized+" shpenzim(e) pa kategori",detail:"Plotëso kategorinë që raportimi i kostove të jetë i saktë."});
+ if(payrollUnpaid>0)findings.push({level:"warning",title:eur(payrollUnpaid)+" paga të paregjistruara si të paguara",detail:"Kjo është diferenca në regjistrin e pagave; EVO nuk supozon pagesë pa regjistrim."});
  if(pendingWork+pendingGpon)findings.push({level:"warning",title:(pendingWork+pendingGpon)+" raporte në pritje",detail:pendingWork+" raporte pune dhe "+pendingGpon+" raporte GPON."});
  if(!findings.length)findings.push({level:"success",title:"Nuk u gjetën sinjale kritike në burimet e lexuara",detail:"Ky rezultat vlen vetëm për kontrollet e paraqitura dhe burimet që u lexuan me sukses."});
  const findingHtml=findings.map(f=>'<article class="notice '+(f.level==="danger"?"error":f.level==="success"?"success":"")+'"><b>'+esc(f.title)+'</b><div class="small" style="margin-top:4px">'+esc(f.detail)+'</div></article>').join("");
@@ -2367,6 +2372,8 @@ async function renderEvoIntelligence(){
  statusCard("Shpenzime operative",eur(expenseTotal),expenses.length+" regjistrime")+
  statusCard("Raporte në pritje",String(pendingWork+pendingGpon),pendingWork+" punë · "+pendingGpon+" GPON")+
  statusCard("Kontrolle financiare",String(missingLinks+arithmeticErrors),"Lidhje kontrate dhe llogaritje")+
+ statusCard("Raporte të aprovuara",String(approvedWork+approvedGpon),"Punë: "+approvedWork+" · GPON: "+approvedGpon)+
+ statusCard("Paga të paregjistruara si të paguara",eur(payrollUnpaid),payrollRows.length+" regjistrime në listën e pagave")+
  '</div><section class="card"><h3>Sinjalet dhe rekomandimet</h3><p class="small muted">Çdo sinjal bazohet në rregulla të qarta dhe të dhëna të lexuara nga EVO. Asnjë veprim nuk kryhet automatikisht.</p>'+findingHtml+'</section>'+
  '<section class="card"><h3>Gjendja e projekteve aktive</h3><div class="tablewrap"><table><thead><tr><th>Projekti</th><th>Mbyllja</th><th>Revision i rifreskuar / burimi</th><th>Rifreskuar</th><th>Gabimi i fundit</th></tr></thead><tbody>'+(projectRows||'<tr><td colspan="5">Nuk ka projekte aktive.</td></tr>')+'</tbody></table></div></section>'+
  '<section class="card"><h3>Kontrolli i faturimit</h3><div class="grid">'+statusCard("Pozicione pa kontratë",String(missingLinks),"Nga rreshtat posted")+statusCard("Mospërputhje aritmetike",String(arithmeticErrors),"Toleranca €0.01")+statusCard("Shpenzime pa kategori",String(uncategorized),"Kërkojnë klasifikim")+'</div><p class="small muted" style="margin-top:12px">Vlera e faturimit dhe shpenzimet nuk paraqiten si fitim neto. Për fitim real duhet të jenë të plota edhe pagat, kostot direkte dhe detyrimet e tjera.</p></section>';

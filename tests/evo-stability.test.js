@@ -195,8 +195,8 @@ test("worker dashboard layout has explicit final styles and fresh shell assets",
   assert.ok(html.includes('id="evo-worker-dashboard-final-polish"'));
   assert.ok(html.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
   assert.ok(html.includes("grid-template-columns:repeat(2,minmax(0,1fr))!important"));
-  assert.ok(html.includes('app.js?v=77'));
-  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v26";'));
+  assert.ok(html.includes('app.js?v=78'));
+  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v27";'));
 });
 
 test("startup no longer exports the missing install status setter", () => {
@@ -386,4 +386,7 @@ test("EVO Intelligence is admin-only, read-only, and checks real operational sou
   assert.ok(intelligence.includes("source_revision") && intelligence.includes("refreshed_revision"), "project closeout revision drift must be checked");
   assert.ok(intelligence.includes("arithmeticErrors") && intelligence.includes("missingLinks"), "billing link and arithmetic anomalies must be checked");
   assert.ok(intelligence.includes("nuk paraqiten si fitim neto"), "the page must not misrepresent billed amounts as net profit");
+  assert.ok(intelligence.includes('from("evo_worker_payroll")'), "payroll must be read from the payroll register");
+  assert.ok(intelligence.includes("payrollUnpaid"), "unpaid payroll must be surfaced as a register difference");
+  assert.ok(intelligence.includes("approvedWork+approvedGpon"), "approved report counts must be separated from pending reports");
 });
