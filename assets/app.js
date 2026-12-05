@@ -152,7 +152,7 @@ async function go(p,fromPop=false){
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  $("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja"};
+ const names={dashboard:"Paneli kryesor",intelligence:"EVO Intelligence",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja"};
  $("topTitle").textContent=names[p]||p;
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -2308,6 +2308,70 @@ function workerPremiumDashboardHtml(){
   '</section>'+
  '</div>';
 }
+
+async function renderEvoIntelligence(){
+ if(!admin()){$("view").innerHTML=msg("Vetëm administratori ka qasje.","error");return}
+ const v=$("view"),eur=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"});
+ v.innerHTML=shell("EVO Intelligence","Analizë automatike e të dhënave reale. Ky modul vetëm lexon dhe sinjalizon; nuk ndryshon raporte, çmime apo pagesa.",'<button type="button" id="evoIntelRefresh">↻ Analizo përsëri</button>')+
+ '<div id="evoIntelStatus" class="notice">Duke analizuar të dhënat e sistemit…</div><div id="evoIntelBody"></div>';
+ $("evoIntelRefresh").onclick=()=>renderEvoIntelligence();
+ const specs=[
+  ["Projektet",()=>db.from("projects").select("id,name,status,contract_id,created_at").eq("status","active")],
+  ["Mbylljet",()=>db.from("evo_project_closeout_state").select("project_id,status,snapshot,source_revision,refreshed_revision,refreshed_at,last_error")],
+  ["Faturimi",()=>db.from("evo_billing_entries").select("id,source_module,contract_item_id,quantity,unit_price_snapshot,total_amount,billing_status").in("billing_status",["posted","void"]).range(0,9999)],
+  ["Shpenzimet",()=>db.from("evo_operating_expenses").select("id,expense_date,category,amount").range(0,9999)],
+  ["Raportet e punës",()=>db.from("work_reports").select("id,status").eq("status","pending")],
+  ["Raportet GPON",()=>db.from("evo_gpon_reports").select("id,status").eq("status","pending")]
+ ];
+ const settled=await Promise.allSettled(specs.map(([,load])=>load()));
+ const data={},failures=[];
+ settled.forEach((result,i)=>{
+  const name=specs[i][0];
+  if(result.status!=="fulfilled"){failures.push(name+": "+(result.reason?.message||String(result.reason)));return}
+  const response=result.value;
+  if(response.error){failures.push(name+": "+response.error.message);return}
+  data[name]=response.data||[];
+ });
+ const projects=data["Projektet"]||[],closeouts=data["Mbylljet"]||[],billing=data["Faturimi"]||[],expenses=data["Shpenzimet"]||[];
+ const closeoutByProject=new Map(closeouts.map(x=>[x.project_id,x]));
+ const reviewProjects=projects.filter(p=>{const c=closeoutByProject.get(p.id);return !c||c.status!=="ready"||Number(c.source_revision)!==Number(c.refreshed_revision)||!!c.last_error});
+ const posted=billing.filter(x=>x.billing_status==="posted");
+ const missingLinks=posted.filter(x=>!x.contract_item_id).length;
+ const arithmeticErrors=posted.filter(x=>!Number.isFinite(Number(x.quantity))||!Number.isFinite(Number(x.unit_price_snapshot))||!Number.isFinite(Number(x.total_amount))||Math.abs(Number(x.total_amount)-Number(x.quantity)*Number(x.unit_price_snapshot))>0.01).length;
+ const postedTotal=posted.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
+ const expenseTotal=expenses.reduce((sum,x)=>sum+Number(x.amount||0),0);
+ const uncategorized=expenses.filter(x=>!String(x.category||"").trim()).length;
+ const pendingWork=(data["Raportet e punës"]||[]).length,pendingGpon=(data["Raportet GPON"]||[]).length;
+ const statusCard=(label,value,detail,tone="")=>'<article class="card" style="margin:0"><div class="small muted">'+label+'</div><div class="stat">'+value+'</div><div class="small muted">'+detail+'</div></article>';
+ const projectRows=projects.map(p=>{
+  const c=closeoutByProject.get(p.id),ready=!!c&&c.status==="ready"&&Number(c.source_revision)===Number(c.refreshed_revision)&&!c.last_error;
+  const state=!c?"Pa gjendje":ready?"Gati":c.status==="review_needed"?"Kërkon kontroll":c.status==="pending"?"Në pritje":String(c.status||"Pa status");
+  const revision=c?(Number(c.refreshed_revision||0)+"/"+Number(c.source_revision||0)):"—";
+  return '<tr><td><b>'+esc(p.name||"Projekt pa emër")+'</b></td><td><span class="pill '+(ready?"green":c?.status==="review_needed"?"amber":"red")+'">'+esc(state)+'</span></td><td>'+esc(revision)+'</td><td>'+esc(c?.refreshed_at?new Date(c.refreshed_at).toLocaleString("sq-AL"):"—")+'</td><td>'+esc(c?.last_error||"—")+'</td></tr>';
+ }).join("");
+ const findings=[];
+ if(reviewProjects.length)findings.push({level:"warning",title:reviewProjects.length+" projekte kërkojnë kontroll para mbylljes",detail:reviewProjects.map(p=>p.name).join(", ")});
+ if(missingLinks)findings.push({level:"danger",title:missingLinks+" pozicione të faturuara pa lidhje me kontratën",detail:"Kontrollo lidhjen e pozicionit para përdorimit të këtyre vlerave."});
+ if(arithmeticErrors)findings.push({level:"danger",title:arithmeticErrors+" rreshta me mospërputhje aritmetike",detail:"Totali nuk përputhet me sasinë × çmimin e ruajtur."});
+ if(uncategorized)findings.push({level:"warning",title:uncategorized+" shpenzim(e) pa kategori",detail:"Plotëso kategorinë që raportimi i kostove të jetë i saktë."});
+ if(pendingWork+pendingGpon)findings.push({level:"warning",title:(pendingWork+pendingGpon)+" raporte në pritje",detail:pendingWork+" raporte pune dhe "+pendingGpon+" raporte GPON."});
+ if(!findings.length)findings.push({level:"success",title:"Nuk u gjetën sinjale kritike në burimet e lexuara",detail:"Ky rezultat vlen vetëm për kontrollet e paraqitura dhe burimet që u lexuan me sukses."});
+ const findingHtml=findings.map(f=>'<article class="notice '+(f.level==="danger"?"error":f.level==="success"?"success":"")+'"><b>'+esc(f.title)+'</b><div class="small" style="margin-top:4px">'+esc(f.detail)+'</div></article>').join("");
+ const warning=failures.length?'<section class="notice error"><b>Disa burime nuk u lexuan.</b><div class="small">'+failures.map(esc).join("<br>")+'</div><div class="small">Për këto burime nuk nxirret përfundim. Kontrollo lejet ose lidhjen dhe provo përsëri.</div></section>':"";
+ $("evoIntelStatus").textContent="Analiza përfundoi · "+new Date().toLocaleString("sq-AL")+" · vetëm lexim";
+ $("evoIntelBody").innerHTML=warning+
+ '<div class="grid">'+
+ statusCard("Projekte aktive",String(projects.length),"Në regjistrin aktual")+
+ statusCard("Projekte për kontroll",String(reviewProjects.length),"Gjendja e mbylljes")+
+ statusCard("Faturim i postuar",eur(postedTotal),posted.length+" rreshta · vetëm regjistri posted")+
+ statusCard("Shpenzime operative",eur(expenseTotal),expenses.length+" regjistrime")+
+ statusCard("Raporte në pritje",String(pendingWork+pendingGpon),pendingWork+" punë · "+pendingGpon+" GPON")+
+ statusCard("Kontrolle financiare",String(missingLinks+arithmeticErrors),"Lidhje kontrate dhe llogaritje")+
+ '</div><section class="card"><h3>Sinjalet dhe rekomandimet</h3><p class="small muted">Çdo sinjal bazohet në rregulla të qarta dhe të dhëna të lexuara nga EVO. Asnjë veprim nuk kryhet automatikisht.</p>'+findingHtml+'</section>'+
+ '<section class="card"><h3>Gjendja e projekteve aktive</h3><div class="tablewrap"><table><thead><tr><th>Projekti</th><th>Mbyllja</th><th>Revision i rifreskuar / burimi</th><th>Rifreskuar</th><th>Gabimi i fundit</th></tr></thead><tbody>'+(projectRows||'<tr><td colspan="5">Nuk ka projekte aktive.</td></tr>')+'</tbody></table></div></section>'+
+ '<section class="card"><h3>Kontrolli i faturimit</h3><div class="grid">'+statusCard("Pozicione pa kontratë",String(missingLinks),"Nga rreshtat posted")+statusCard("Mospërputhje aritmetike",String(arithmeticErrors),"Toleranca €0.01")+statusCard("Shpenzime pa kategori",String(uncategorized),"Kërkojnë klasifikim")+'</div><p class="small muted" style="margin-top:12px">Vlera e faturimit dhe shpenzimet nuk paraqiten si fitim neto. Për fitim real duhet të jenë të plota edhe pagat, kostot direkte dhe detyrimet e tjera.</p></section>';
+}
+
 async function render(){
  if(!profile)return;const v=$("view");
  if(page==="dashboard"){
@@ -2349,6 +2413,8 @@ async function render(){
   v.innerHTML=shell("Raportet e punës",admin()?"Historiku i raporteve sipas datës, punëtorit ose projektit. Çmimet e reja llogariten nga kontrata bazë.":"Regjistro realizimet ditore. Pas dërgimit, raporti kalon te administratori.",admin()?'<div class="row"><button class="primary" onclick="formReport()">+ Raport i ri</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':'<button class="primary" onclick="formReport()">+ Raport i ri</button>')+
    '<div id="reportform"></div>'+(admin()?reportArchiveHtml():'<div class="card"><h3>Raportet e dërguara</h3><p class="muted">Raportet e konfirmuara dërgohen te administratori. Për historikun dhe miratimin, kontakto administratorin.</p></div>');
   if(admin())renderReportArchive();else formReport();
+ }else if(page==="intelligence"){
+  await renderEvoIntelligence();
  }else if(page==="finances"){
   if(!admin()){go("dashboard");return}
   await renderFinanceManagement()
