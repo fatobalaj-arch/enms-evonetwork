@@ -13,6 +13,7 @@ on:
       - evo-global-contract-selector
       - evo-prod-closeout-integration
       - feat/evo-2.0-*
+      - cleanup/evo-source-consolidation-20261206
 
 permissions:
   contents: read

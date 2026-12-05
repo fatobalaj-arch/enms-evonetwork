@@ -146,7 +146,7 @@ module.exports = async function handler(req, res) {
     }
     if(body.action==="invite_worker") {
       const email=String(body.email||"").trim().toLowerCase(),fullName=String(body.full_name||"").trim(),phone=String(body.phone||"").trim();
-      if(!email||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||!fullName)return res.status(400).json({error:"Emri dhe emaili i vlefshëm janë të detyrueshëm."});
+      if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!fullName)return res.status(400).json({error:"Emri dhe emaili i vlefshëm janë të detyrueshëm."});
       const {count:workerCount,error:countError}=await admin.from("profiles").select("id",{count:"exact",head:true}).eq("role","worker");
       if(countError)return res.status(500).json({error:"Nuk mund të verifikohet kufiri i llogarive të punëtorëve."});
       if((workerCount||0)>=20)return res.status(409).json({error:"Është arritur kufiri fillestar prej 20 llogarive të punëtorëve."});

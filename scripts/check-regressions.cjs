@@ -357,3 +357,73 @@ console.log("PASS production-base closeout guards (FLET implemented evidence, on
 assert.match(closeoutWorkerFinal, /accessory=\[\"fundore\",\"kapse flat\",\"pajisje ankoruese adss\",\"pajisje ankoruese per flet\",\"pajisje ankoruese për flet\"\]/, "aerial-cable accessories must be classified as included rather than separately billed");
 assert.match(closeoutWorkerFinal, /r\.contractItemCode=\"32\.0\"[\s\S]*?r\.isIncluded=true[\s\S]*?r\.materialStatus=\"included_in_cable_laying\"/, "aerial-cable accessories must be included in position 32.0 with no extra charge");
 assert.match(closeoutWorkerFinal, /testSignalEvidence[\s\S]*?nuk lidhet me financa\|pa faturim kontraktual\|pa pozicion kontraktual/, "signal testing without a contract position must remain non-billable evidence");
+
+
+// API authorization regression guards: service-role endpoints must authenticate
+// the caller and enforce the EVO profile role before protected operations.
+const apiSources = {
+  workers: read("api/workers/manage.js"),
+  installations: read("api/installations.js"),
+  priorities: read("api/priority-tasks.js"),
+  notices: read("api/director-notices.js"),
+  reports: read("api/reports.js"),
+  gpon: read("api/gpon/reports.js"),
+  interventionExpenses: read("api/intervention-expenses.js")
+};
+for (const [name, source] of Object.entries(apiSources)) {
+  assert.match(source, /auth\.getUser\(token\)/,
+    name + " API must validate the Supabase access token before protected actions");
+}
+assert.match(apiSources.workers, /profile\.role!==\"admin\"/,
+  "worker management actions must require an active administrator profile");
+assert.match(apiSources.installations, /if\(!admin\)return send\(res,403/,
+  "installation batch creation, imports, publishing and administration must remain admin-only");
+assert.match(apiSources.installations, /evo_claim_installation/,
+  "installation claims must remain delegated to the atomic database claim function");
+assert.match(apiSources.priorities, /if\(p\.role!==\"admin\"\)/,
+  "priority task administration must remain admin-only");
+assert.match(apiSources.priorities, /if\(p\.role!==\"worker\"\)/,
+  "priority task claim and worker updates must remain worker-only");
+assert.match(apiSources.notices, /if\(profile\.role!==\"admin\"\)/,
+  "director notice creation and editing must remain admin-only");
+assert.match(apiSources.notices, /eq\(\"worker_id\",auth\.user\.id\)/,
+  "director notice worker actions must be scoped to the authenticated worker");
+assert.match(apiSources.reports, /!\[\"admin\", \"worker\"\]\.includes\(profile\.role\)/,
+  "daily report submission must reject profiles outside the admin/worker roles");
+assert.match(apiSources.gpon, /if\(!isAdmin\)return res\.status\(403/,
+  "GPON approval, correction, finalization and export actions must remain admin-only");
+assert.match(apiSources.interventionExpenses, /profile\.role !== \"admin\"/,
+  "intervention expense review and financial listing must remain admin-only");
+
+console.log("PASS API authorization regression guards (JWT validation, active roles, admin-only management, worker-scoped actions, GPON and intervention finance).");
+
+const gponApi = read("api/gpon/reports.js");
+const workerApi = read("api/workers/manage.js");
+assert.match(gponApi, /!\/\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\//,
+  "GPON report dates must use digit regex escapes, not literal backslash sequences");
+assert.match(gponApi, /\/\^kuti\(\?:\\b\|\\s\*\[–-\]\)\//,
+  "GPON KUTI exclusion must recognize word boundaries and whitespace");
+assert.match(gponApi, /replace\(\/\[\\u0300-\\u036f\]\/g/,
+  "GPON duplicate identity normalization must remove Unicode combining marks");
+assert.match(gponApi, /replace\(\/\\s\+\/g/,
+  "GPON duplicate identity normalization must collapse whitespace");
+assert.match(workerApi, /!\/\^\[\^\\s@\]\+@\[\^\\s@\]\+\\\.\[\^\\s@\]\+\$\//,
+  "worker invitation must validate ordinary email whitespace and dot separators");
+console.log("PASS regex behavior guards (GPON dates, KUTI filtering, duplicate normalization, worker email validation).");
+
+
+// Destructive installation-cycle reset must remain blocked until a complete,
+// verified archive-first workflow replaces the permanent-delete routine.
+const installationReset = section(installationsApi, 'if(action==="reset_cycle"){', 'if(action==="list"){');
+assert.match(installationReset, /return send\(res,409/ ,
+  "installation reset must remain blocked until archive-first retention is implemented");
+assert.match(installationReset, /çaktivizuar për sigurinë e historikut/,
+  "the reset response must explain that operational history is protected");
+assert.doesNotMatch(installationReset, /evo_reset_installations_cycle/,
+  "the API must not call the permanent-delete installation reset RPC");
+console.log("PASS installation history safety guard (destructive reset disabled until verified archive-first workflow).");
+
+assert.doesNotMatch(app, /resetInstallationsBtn|resetInstallationCycle|confirmInstallationReset/,
+  "the director UI must not expose a destructive installation reset until archive-first reset exists");
+assert.match(app, /Listat e reja shtohen pa humbur historikun ekzistues/,
+  "the installation UI must communicate append-only history retention");

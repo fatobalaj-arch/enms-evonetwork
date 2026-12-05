@@ -50,12 +50,10 @@ module.exports=async function handler(req,res){
   if(pe||!profile||profile.is_active===false||!["admin","worker"].includes(profile.role))return send(res,403,{error:"Llogaria nuk është aktive."});
   const admin=profile.role==="admin",b=req.body||{},action=clean(b.action,40),uid=auth.user.id;
   if(action==="reset_cycle"){
-   if(!admin)return send(res,403,{error:"Vetëm drejtori mund të bëjë reset të ciklit."});
-   const confirmation=clean(b.confirmation,40);
-   if(confirmation!=="RESET INSTALIMET TELEKOM")return send(res,400,{error:"Konfirmimi i reset-it nuk është i saktë."});
-   const {data,error}=await db.rpc("evo_reset_installations_cycle",{p_admin_id:uid,p_confirmation:confirmation});
-   if(error)throw error;
-   return send(res,200,{reset:true,details:data||{}});
+   if(!admin)return send(res,403,{error:"Vetëm drejtori mund të menaxhojë ciklin e instalimeve."});
+   // Safety lock: the database routine permanently deletes batches, installations,
+   // entries and events. Keep it unreachable until an archive-first reset exists.
+   return send(res,409,{error:"Reset-i është çaktivizuar për sigurinë e historikut. Së pari duhet të krijohet dhe verifikohet arkivi i plotë i listave, instalimeve, evidencave dhe ngjarjeve."});
   }
   if(action==="list"){
    let q=db.from("evo_installations").select("*").order("created_at",{ascending:false});
