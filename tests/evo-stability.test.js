@@ -355,3 +355,14 @@ test("construction matcher recognizes additional official LOT4 work descriptions
   assert.equal(matcher("80m gyp PEHD vendosje",positions)[0]?.ambiguous,true,"missing PEHD diameter must not be guessed");
   assert.equal(matcher("80m gyp i brinjezuar vendosje",positions)[0]?.ambiguous,true,"missing corrugated duct diameter must not be guessed");
 });
+
+test("intervention description auto-fill removes stale rows and preserves manually edited rows", () => {
+  const start = app.indexOf('root.addEventListener("change",event=>{', app.indexOf("function bindPriorityTaskToggles(root){"));
+  const end = app.indexOf('root.addEventListener("submit",async event=>{', start);
+  assert.ok(start >= 0 && end > start, "intervention handlers must exist");
+  const handlers = app.slice(start, end);
+  assert.ok(handlers.includes('editedRow.dataset.autoParsed="manual"'), "manual edits must not be overwritten by later description changes");
+  assert.ok(handlers.includes("usedAutoRows=new Set()"), "the current parse must track auto-filled rows");
+  assert.ok(handlers.includes('row.dataset.autoParsed==="true"&&!usedAutoRows.has(row)'), "stale auto-filled rows must be removed when the description changes");
+  assert.ok(!handlers.includes("if(!parsed.length)return"), "an empty or unmatched description must still clear stale auto-filled rows");
+});
