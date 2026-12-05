@@ -38,16 +38,16 @@ Each RPC must:
 
 The API should derive `p_worker_id` only from the verified Supabase Auth user, never from request-body input.
 
-## 2. Priority interventions: stronger claim foundation, remaining multi-step paths
+## 2. Priority interventions: stronger claim foundation
 
 Reviewed: `api/priority-tasks.js` and the Production schema baseline.
 
-Positive finding:
+Positive findings:
 - Claiming a priority task uses `claim_evo_priority_task`, a PostgreSQL function that performs the conditional task claim and creates/updates the worker status row in one database transaction. This is materially stronger than the director-notice claim sequence.
+- The `update_status` action explicitly rejects `completed` and directs the worker to the financial report/close flow. The authoritative close path calls `evo_complete_intervention_report`; preserve this guard so an intervention cannot be marked complete without its required report.
 
-Remaining risks to test and address:
-- Creating a priority task inserts the task and worker assignment rows in separate API requests. If assignment insertion fails, the API attempts to delete the newly created task. This is a compensating action, not an atomic transaction; it can fail independently.
-- The legacy `update_status` path updates the worker status row and then separately marks the parent task inactive when completing. A failure between those writes can produce a completed worker status with an active task. The dedicated financial close path uses `evo_complete_intervention_report`; keep that transactional path authoritative and test that legacy completion cannot bypass it.
+Remaining risk:
+- Creating a priority task inserts the task and worker assignment rows in separate API requests. If assignment insertion fails, the API attempts to delete the newly created task. This is a compensating action, not an atomic transaction; it can fail independently. Move task creation and assignment creation into one narrow RPC when an isolated test project is available.
 - `assign_project` uses a conditional update and is appropriately resistant to overwriting an already assigned project, but it still needs role/ownership and concurrency tests.
 - Push notifications are external side effects. They must remain after the durable database transaction and must never determine whether the underlying task/report is considered saved.
 
@@ -65,9 +65,9 @@ Before implementing the RPCs, provision a dedicated disposable Supabase project 
 6. Owner completes twice: second request is idempotent; one completion timestamp/state.
 7. Notice is unpublished while a claim is attempted: claim rejected.
 8. Worker becomes inactive or loses worker role: new claim/completion rejected.
-9. Two workers race to complete/claim: final owner/status combination remains consistent.
+9. Two workers race to claim/complete: final owner/status combination remains consistent.
 10. Task creation assignment insertion fails: no orphan task remains, or transaction rolls back entirely.
-11. Legacy status completion is attempted: cannot close an intervention without the required report/financial transaction.
+11. Attempt to use the legacy status endpoint to complete an intervention: rejected; financial close path remains mandatory.
 12. Push delivery fails after commit: saved database state remains correct and retry does not duplicate work.
 
 ## 4. Implementation gate
