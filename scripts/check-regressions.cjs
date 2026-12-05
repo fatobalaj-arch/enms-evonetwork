@@ -203,6 +203,8 @@ assert.match(closeoutWorker, /evo_historical_work_imports[\s\S]*?evo_historical_
   "automatic project closeout must include posted historical PDF import lines");
 assert.match(closeoutWorker, /evo_billing_entries[\s\S]*?source_module.*installation[\s\S]*?billing_status.*posted/,
   "automatic project closeout must use posted installation billing snapshots");
+assert.match(app, /cableType=\/\^\(\?:adss\|flet\)\\s\+\\d\+\\s\*f\$\/i\.test\(kolaudNormalize\(x\.name\)\)[\s\S]*?key=cableType\?"cable:"\+cableType\+"\|"\+unitKey/,
+  "closeout UI must keep ADSS and FLET cable evidence as separate rows when sharing contract position 32.0");
 assert.ok(closeoutWorker.includes('key=x.catalogItemId?"catalog:"+x.catalogItemId+"|"+unitKey:x.contractItemId?"contract:"+x.contractItemId+"|"+unitKey'),
   "closeout grouping must preserve unit boundaries for catalog and contract positions");
 assert.match(closeoutWorker, /cableType=\/\^\(\?:adss\|flet\)\\s\+\\d\+\\s\*f\$\/i\.test\(norm\(x\.name\)\)[\s\S]*?key=cableType\?"cable:"\+cableType\+"\|"\+unitKey/,
