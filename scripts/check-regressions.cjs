@@ -410,3 +410,15 @@ assert.match(gponApi, /replace\(\/\\s\+\/g/,
 assert.match(workerApi, /!\/\^\[\^\\s@\]\+@\[\^\\s@\]\+\\\.\[\^\\s@\]\+\$\//,
   "worker invitation must validate ordinary email whitespace and dot separators");
 console.log("PASS regex behavior guards (GPON dates, KUTI filtering, duplicate normalization, worker email validation).");
+
+
+// Destructive installation-cycle reset must remain blocked until a complete,
+// verified archive-first workflow replaces the permanent-delete routine.
+const installationReset = section(installationsApi, 'if(action==="reset_cycle"){', 'if(action==="list"){');
+assert.match(installationReset, /return send\(res,409/ ,
+  "installation reset must remain blocked until archive-first retention is implemented");
+assert.match(installationReset, /çaktivizuar për sigurinë e historikut/,
+  "the reset response must explain that operational history is protected");
+assert.doesNotMatch(installationReset, /evo_reset_installations_cycle/,
+  "the API must not call the permanent-delete installation reset RPC");
+console.log("PASS installation history safety guard (destructive reset disabled until verified archive-first workflow).");
