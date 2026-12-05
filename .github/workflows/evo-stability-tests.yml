@@ -2,9 +2,9 @@ name: EVO stability tests
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/evo-lightweight-contract-recognition]
   push:
-    branches: [evo-closeout-workbench]
+    branches: [evo-closeout-workbench, evo-prod-closeout-integration]
 
 jobs:
   stability:
