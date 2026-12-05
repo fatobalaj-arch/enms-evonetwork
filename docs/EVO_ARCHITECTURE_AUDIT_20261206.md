@@ -72,7 +72,9 @@ The live database function `evo_reset_installations_cycle` deletes, in order, in
 
 This is a real destructive operation, not an archive/reset. It removes the evidence needed to reconstruct previous claims, work status, comments, and published batches. A fixed phrase is not a backup or a second-person approval.
 
-**Required direction:** disable the reset action in the UI/API until an archive-first workflow exists. The replacement must create a complete immutable archive (including all related entries/events and batch metadata), verify archive counts/checksums, and only then allow a separately authorized cycle reset. Do not execute this function during cleanup or routine maintenance.
+**Safety fix implemented on the cleanup branch:** the director reset button, confirmation flow, and event binding were removed from the UI; the API now returns HTTP 409 and does not call the destructive database function. A regression guard verifies that neither the UI nor API can invoke the reset from this branch. Production is unchanged because the PR remains unmerged.
+
+**Long-term direction:** The replacement must create a complete immutable archive (including all related entries/events and batch metadata), verify archive counts/checksums, and only then allow a separately authorized cycle reset. Do not execute this function during cleanup or routine maintenance.
 
 ### 6. Installation claim and status lifecycle — GOOD FOUNDATION, NEED TESTS
 
@@ -133,4 +135,5 @@ Do not remove or casually rewrite:
 - Cleanup PR #186: open, draft, unmerged.
 - Latest PR checks on commit `54ef2838d4c56cbc288ac8cbd223e8dd83521bc4`: EVO stability checks PASS; EVO quality gate PASS; EVO stability tests PASS.
 - No Production deployment or Supabase database changes were made by this audit.
-- GPON atomic approval/finalization, migration source reconciliation, full E2E coverage, branch-protection verification, and recovery rehearsal remain open.
+- Installation reset is blocked in the cleanup branch pending archive-first replacement.
+- GPON atomic submission/approval/finalization, migration source reconciliation, regular-report transaction/idempotency, full E2E coverage, branch-protection verification, and recovery rehearsal remain open.
