@@ -23,9 +23,10 @@ test("EVO entry point loads modular styles and feature helpers in dependency ord
   const finance = html.indexOf("/assets/modules/finance-contract-tools.js");
   const gpon = html.indexOf("/assets/modules/gpon-normalization.js");
   const reportParser = html.indexOf("/assets/modules/project-report-parser.js");
+  const authSession = html.indexOf("/assets/modules/auth-session.js");
   const appScript = html.indexOf("/assets/app.js");
   assert.ok(coreCss >= 0 && coreCss < overridesCss, "core CSS must load before ordered overrides");
-  assert.ok(contract >= 0 && install > contract && finance > install && gpon > finance && reportParser > gpon && appScript > reportParser,
+  assert.ok(contract >= 0 && install > contract && finance > install && gpon > finance && reportParser > gpon && authSession > reportParser && appScript > authSession,
     "feature modules must load before the app core");
   assert.match(app, /window\.EvoContractRecognition\.parse/);
   assert.match(app, /window\.EvoInstallationImport/);
@@ -102,4 +103,36 @@ test("project text report parser never invents a contract price", () => {
   assert.equal(result.parsed[0].item_type, "unknown");
   assert.equal(result.parsed[0].match_status, "needs_review");
   assert.equal(result.parsed[0].approved_unit_price, null);
+});
+
+test("auth session transport proxies user verification with bearer token", async () => {
+  const sandbox = { window: {}, Headers, Response };
+  vm.runInNewContext(fs.readFileSync("assets/modules/auth-session.js", "utf8"), sandbox);
+  const module = sandbox.window.EvoAuthSession;
+  const calls = [];
+  const fetchImpl = async (input, init) => {
+    calls.push({ input, init });
+    return new Response(JSON.stringify({ user: { id: "worker-1" } }), {
+      status: 200, headers: { "Content-Type": "application/json" }
+    });
+  };
+  const request = module.createEvoAuthFetch(fetchImpl);
+  const missing = await request("/auth/v1/user", {});
+  assert.equal(missing.status, 401);
+  assert.equal(calls.length, 0);
+  const response = await request("/auth/v1/user", { headers: { Authorization: "Bearer test-token" } });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).id, "worker-1");
+  assert.equal(calls[0].input, "/api/workers/manage");
+  assert.equal(calls[0].init.headers.Authorization, "Bearer test-token");
+  assert.deepEqual(JSON.parse(calls[0].init.body), { action: "verify_session" });
+});
+
+test("auth session transport passes unrelated Supabase requests through unchanged", async () => {
+  const sandbox = { window: {}, Headers, Response };
+  vm.runInNewContext(fs.readFileSync("assets/modules/auth-session.js", "utf8"), sandbox);
+  const marker = new Response("normal request");
+  const request = sandbox.window.EvoAuthSession.createEvoAuthFetch(async () => marker);
+  const result = await request("/rest/v1/profiles", { method: "GET" });
+  assert.equal(result, marker);
 });
