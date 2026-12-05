@@ -89,7 +89,7 @@ module.exports=async function(req,res){
    if(!Array.isArray(body.items)||!body.items.length||body.items.length>100)return res.status(400).json({error:"Raporti duhet të ketë 1–100 pozicione."});
    const reportDate=String(body.report_date||"");
    const parsedDate=new Date(reportDate+"T00:00:00Z");
-   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(reportDate)||!Number.isFinite(parsedDate.getTime())||parsedDate.toISOString().slice(0,10)!==reportDate)return res.status(400).json({error:"Data nuk është valide."});
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(reportDate)||!Number.isFinite(parsedDate.getTime())||parsedDate.toISOString().slice(0,10)!==reportDate)return res.status(400).json({error:"Data nuk është valide."});
    if(!isAdmin&&profile.role!=="worker")return res.status(403).json({error:"Nuk keni leje."});
    const positionIds=[...new Set(body.items.map(x=>String(x.position_id||"")).filter(id=>UUID.test(id)))];
    let catalogById=new Map();
@@ -111,12 +111,12 @@ module.exports=async function(req,res){
     const normUnit=v=>({m:"metër",metra:"metër",meter:"metër",metre:"metër",cop:"copë",cope:"copë",copa:"copë"}[String(v||"").trim().toLocaleLowerCase("sq-AL")]||String(v||"").trim().toLocaleLowerCase("sq-AL"));
     if(selected&&normUnit(x.unit||selected.unit)!==normUnit(selected.unit))return res.status(400).json({error:"Njësia nuk përputhet me katalogun e pozicionit të zgjedhur."});
     const canonical=canonicalGponItem(name,x.category,unit);
-    if(/^kuti(?:\\b|\\s*[–-])/.test(canonical.position_name.toLocaleLowerCase("sq-AL"))||/objekti 9 vizioni/i.test(name))return res.status(400).json({error:"Pozicioni KUTI regjistrohet vetëm në projektet e objekteve banesore, jo në GPON Rahovica."});
+    if(/^kuti(?:\b|\s*[–-])/.test(canonical.position_name.toLocaleLowerCase("sq-AL"))||/objekti 9 vizioni/i.test(name))return res.status(400).json({error:"Pozicioni KUTI regjistrohet vetëm në projektet e objekteve banesore, jo në GPON Rahovica."});
     clean.push({position_id:positionId,position_code:String(x.position_code||selected?.code||"").slice(0,50)||null,position_name:canonical.position_name,category:canonical.category||selected?.category||null,unit:canonical.unit||unit,quantity:qty,note:String(x.note||"").slice(0,1000)||null});
    }
    const itemKeys=new Set();
    for(const item of clean){
-    const key=item.position_id?"id:"+item.position_id:"name:"+item.position_name.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/\\s+/g," ").trim()+"|"+item.unit.toLocaleLowerCase("sq-AL");
+    const key=item.position_id?"id:"+item.position_id:"name:"+item.position_name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/\s+/g," ").trim()+"|"+item.unit.toLocaleLowerCase("sq-AL");
     if(itemKeys.has(key))return res.status(400).json({error:"I njëjti pozicion është përsëritur në raportin GPON. Bashko sasitë në një rresht."});
     itemKeys.add(key);
    }
