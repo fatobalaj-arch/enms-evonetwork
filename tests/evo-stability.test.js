@@ -145,8 +145,8 @@ test("EVO application has no browser geolocation collection and loads the local 
 
 test("login and application shell cannot be visible together and startup errors include safe diagnostics", () => {
   assert.ok(styles.includes("#auth.hidden{display:none!important"));
-  assert.ok(html.includes("#auth:not(.hidden)~#app{display:none!important"));
-  assert.ok(html.includes("#app.app.hidden{display:none!important"));
+  assert.ok(styles.includes("#auth:not(.hidden)~#app{display:none!important"));
+  assert.ok(styles.includes("#app.app.hidden{display:none!important"));
   assert.ok(app.includes('Detaje teknike: \"+safeDetail+\"</div>'));
   assert.ok(app.includes("const safeDetail=String(detail).replace"));
 });
