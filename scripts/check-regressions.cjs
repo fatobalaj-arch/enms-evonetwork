@@ -344,3 +344,12 @@ assert.match(closeoutUi, /window\.__evoCloseoutExportedRevision=Number\(exportSt
 assert.match(closeoutUi, /Number\(state\.source_revision\)!==Number\(window\.__evoCloseoutExportedRevision\)/,
   "project closure must reject an Excel export made before the latest project change");
 console.log("PASS closeout export freshness guards (stable read revision, exported revision, stale-export closure blocked).");
+
+
+const closeoutUiFinal = section(app, "async function renderProjectKolaudim", "window.openEvoContractSettings");
+assert.match(closeoutUiFinal, /implementedMaterialRows=rows\.filter\(r=>r\.materialStatus==="implemented"\)/, "implemented FLET material must be surfaced separately in closeout");
+assert.match(closeoutUiFinal, /Material i implementuar — përfshihet në pozicionin 32\.0/, "FLET 12F must remain contract-billed through position 32.0");
+assert.match(closeoutUiFinal, /MATERIAL I IMPLEMENTUAR[\s\S]*?PËRFSHIRË NË 32\.0/, "implemented material evidence must be shown without adding a second charge");
+const closeoutWorkerFinal = read("supabase/functions/evo-project-closeout-worker/index.ts");
+assert.match(closeoutWorkerFinal, /cableType=\/\^\(\?:adss\|flet\)\\s\+\\d\+\\s\*f\$\/i\.test\(norm\(x\.name\)\)[\s\S]*?key=cableType\?"cable:"\+cableType/, "ADSS and FLET cable types must not merge in the server closeout snapshot");
+console.log("PASS production-base closeout guards (FLET implemented evidence, one billing position, separate cable types).");
