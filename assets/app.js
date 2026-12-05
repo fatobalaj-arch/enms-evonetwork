@@ -1352,17 +1352,7 @@ async function renderProjectKolaudim(root,eur){
  projectSelect.onchange=()=>{window.__evoCloseoutExportedProjectId=null;load();};await load();
 }
 window.openEvoContractSettings=()=>{financeSection="contracts";go("finances")};
-function evoContractNorm(v){return String(v??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()}
-function evoReadContractExcel(wb,XLSX){
- const aliases={code:["kodi","kodi i pozicionit","nr pozicionit","item code","code","position code"],position:["poz","poz nr","position","position no"],description:["pershkrimi","pershkrimi i pozicionit","description","item description","emertimi"],specification:["specifikimi","specification"],unit:["njesia","njesia matese","unit"],quantity:["sasia","quantity","estimated quantity"],price:["cmimi","cmimi njesi","cmimi per njesi","unit price","price"]};
- const norm=evoContractNorm,items=[];
- for(const sheetName of wb.SheetNames){const matrix=XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,defval:"",raw:false});let header=-1,cols={};
-  for(let i=0;i<Math.min(matrix.length,20);i++){const cells=(matrix[i]||[]).map(norm),found={};for(const [k,a] of Object.entries(aliases)){const ix=cells.findIndex(x=>a.some(y=>norm(y)===x));if(ix>=0)found[k]=ix}if(["code","description","unit","price"].filter(k=>found[k]!=null).length===4){header=i;cols=found;break}}
-  if(header<0)continue;
-  for(const row of matrix.slice(header+1)){const get=k=>cols[k]==null?"":String(row?.[cols[k]]??"").trim();const code=get("code")||get("position"),description=get("description"),unit=get("unit");if(!code&&!description)continue;const parse=v=>{let x=String(v||"").replace(/[^0-9,.-]/g,"");if(x.includes(",")&&x.includes("."))x=x.replace(/\./g,"").replace(",",".");else x=x.replace(",",".");return x?Number(x):null};const price=parse(get("price")),quantity=parse(get("quantity"));if(!code||!description||!unit||price==null||!Number.isFinite(price)||price<0)throw Error("Rresht jo i vlefshëm në fletën "+sheetName+": "+(code||description));items.push({item_code:code,position_no:get("position")||null,description,specification:get("specification")||null,unit,estimated_quantity:quantity,unit_price:price,sheet:sheetName})}
- }
- const seen=new Set();for(const x of items){const k=evoContractNorm(x.item_code);if(seen.has(k))throw Error("Kodi i dyfishtë: "+x.item_code);seen.add(k)}if(!items.length)throw Error("Nuk u gjetën kolona Kodi, Përshkrimi, Njësia dhe Çmimi.");return items;
-}
+const { evoContractNorm, evoReadContractExcel }=window.EvoFinanceContractTools;
 async function renderFinanceManagement(){
  if(!admin()){$("view").innerHTML=msg("Vetëm administratori ka qasje.","error");return}
  const v=$("view"),eur=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"}),today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"}),month=today.slice(0,7);
@@ -1745,35 +1735,8 @@ async function renderGponPage(){
   };
   const statuses={submitted:"Në pritje",approved:"Aprovuar",returned:"Kthyer për korrigjim"};
   const quantitySummary=new Map();
-   const normalizeGponProduct=(item)=>{
-    const identity=[item.position_code,item.position_name].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
-    const raw=[identity,item.category||""].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
-    const fiber=(identity.match(/\b(\d{1,3})\s*(?:fije|f|fib(?:er|re))\b/)||identity.match(/\b(?:xhunt|flet|flat|adss)\s*(\d{1,3})\b/)||[])[1];
-    if(/spl[ae]is|spaj(?:sim|sime)|splice|splicing/.test(identity))return "Splaisime";
-    if(/\badss\b/.test(identity)&&/ankor|mbajt|fundore/.test(identity))return "PAJISJE ANKORUESE ADSS";
-    if(/pajisje ankoruese per flet|\bkapse\s*flat\b/.test(identity))return "PAJISJE ANKORUESE PËR FLET";
-    if(/\bfundore\b/.test(identity))return "PAJISJE ANKORUESE – LLOJI PËR VERIFIKIM";
-    if(/\b(?:xhunt|xhunte)\b/.test(identity))return fiber?("XHUNT "+fiber+"F"):"XHUNT";
-    if(/\bfdb\b|\bf\s*\.?d\s*\.?b\b|\bftb\s*1x8\b|1x8.{0,30}sc\s*\/\s*upc|kuti\s+shperndares.{0,80}spliter\s+te\s+integruar|16\s*fije.*(?:kuti|shperndar|distribut)|(?:kuti|shperndar|distribut).*16\s*fije/.test(identity+" "+raw))return "FDB";
-    if(/\bsplitter\b|\bspliter\b/.test(identity))return "SPLITER";
-    if(/gjetja.*pastrimi.*puset|pastrimi.*puset/.test(identity))return "PASTRIMI I PUSETEVE";
-    // Legacy generic 12F optical-cable labels in GPON reports are FLET 12F, not an unspecified cable type. Apply this rule to every report before aggregation.
-    if(/\bkabllo(?:\s+optike)?\s+12\s*(?:f|fije|fib(?:er|re))\b/.test(identity))return "Flet 12F";
-    if(/\bkabllo optike 12f\b/.test(identity))return "Flet 12F";
-    if(/\b(?:flet|flat)\b/.test(identity))return fiber&&["2","4","8","12"].includes(fiber)?("Flet "+fiber+"F"):"Flet (kapaciteti për verifikim)";
-    if(/\bkabllo optike 72f\b/.test(identity))return "ADSS 72F";
-    if(/\badss\b/.test(identity)||(/kabllot optike ajrore adss/.test(raw)&&fiber))return fiber==="18"?"ADSS (kapaciteti për verifikim)":fiber?("ADSS "+fiber+"F"):"ADSS (lloji për verifikim)";
-    if(/\bkaset(?:e|a)?\b/.test(identity))return "Kasetë";
-    return String(item.position_name||item.position_code||"Pozicion pa emër").trim().replace(/\s+/g," ");
-   };
-   const normalizeGponUnit=(unit)=>{
-    const value=String(unit||"").trim().toLocaleLowerCase("sq-AL");
-    if(["cop","copë","cope","copë.","cop."].includes(value))return "copë";
-    if(["m","metër","meter","metra"].includes(value))return "m";
-    if(["fije","fijë"].includes(value))return "fije";
-    return String(unit||"").trim();
-   };
-   for(const report of reports){
+   const { normalizeGponProduct, normalizeGponUnit }=window.EvoGponNormalization;
+for(const report of reports){
     // Only approved worker reports feed the official project quantities and financial total.
     if(report.status!=="approved")continue;
     for(const item of report.evo_gpon_report_items||[]){
