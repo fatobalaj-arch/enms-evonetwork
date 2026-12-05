@@ -125,7 +125,7 @@ test("EVO header uses the compact approved identity and refreshes shell caches",
   assert.ok(html.includes('evo-header-brand-logo"><img src="/evo-icon-v2.svg" alt="EVO">'));
   assert.ok(html.includes("/assets/app.js?v=74"));
   const sw = fs.readFileSync("public-sw.js", "utf8");
-  assert.match(sw, /const CACHE_NAME="evo-shell-v\\d+"/);
+  assert.match(sw, /const CACHE_NAME="evo-shell-v[0-9]+"/);
 });
 
 test("EVO application has no browser geolocation collection and loads the local Supabase SDK first", () => {
@@ -192,7 +192,7 @@ test("worker dashboard layout has explicit final styles and fresh shell assets",
   assert.ok(html.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
   assert.ok(html.includes("grid-template-columns:repeat(2,minmax(0,1fr))!important"));
   assert.ok(html.includes('app.js?v=74'));
-  assert.match(serviceWorker, /const CACHE_NAME="evo-shell-v\\d+";/);
+  assert.match(serviceWorker, /const CACHE_NAME="evo-shell-v[0-9]+";/);
 });
 
 test("startup no longer exports the missing install status setter", () => {
