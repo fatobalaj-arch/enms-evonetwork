@@ -466,8 +466,8 @@ function parseEvoConstructionWork(description,positions){
   else if(/\b(armatur|hekur|rrjete armature)\w*\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*kg\b/);put("9",q,"kg")}
   else if(/\b(skajor|skajore|bordur)\w*\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|meter|metra)\b/);put("11",q,"m")}
   else if(/\b(shpim|shpuar|shpimi)\w*\b/.test(n)&&/\b(nen rruge|rruges)\b/.test(n)&&/\b(gyp|pehd|110|125)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|meter|metra)\b/);put("14",q,"metër")}
-  else if(/\b(shtyll|shtylla)\w*\b/.test(n)&&/\b(dru|druri)\b/.test(n)&&/\b(mont|ngrit|vendos|hap)\w*/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa|shtylla)\b/);put("16",q,"copë")}
-  else if(/\b(shtyll|shtylla)\w*\b/.test(n)&&/\b(beton|betoni)\b/.test(n)&&/\b(mont|ngrit|vendos|hap)\w*/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa|shtylla)\b/);put("17",q,"copë")}
+  else if(/\b(shtyll|shtylla)\w*\b/.test(n)&&/\b(dru|druri)\b/.test(n)&&/\b(mont|ngrit|vendos|hap)\w*/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa|shtylla|shtylle)\b/);put("16",q,"copë")}
+  else if(/\b(shtyll|shtylla)\w*\b/.test(n)&&/\b(beton|betoni)\b/.test(n)&&/\b(mont|ngrit|vendos|hap)\w*/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa|shtylla|shtylle)\b/);put("17",q,"copë")}
   else if(/\b(fezn|fe zn|gyp metalik)\b/.test(n)&&/\b(ure|ura|ndertese)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|meter|metra)\b/);put("18",q,"metër")}
   else if(/\b(kapak|kapaku)\b/.test(n)&&/\b(puset|pusete|pusetes)\b/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:cope|copa|kapak)\b/);put("21",q,"copë")}
   else if(/\b(pehd|gyp pe|gypa pe|tub pe)\b/.test(n)&&/\b(shtrir|vendos|fut|mont)\w*/.test(n)){q=qty(n,/(\d+(?:[.,]\d+)?)\s*(?:m|meter|metra)\b/);const d=n.match(/(?:ø|diametri?\s*)(32|50)\b/),dbl=/\b(2x|dy gyp|dy gypa)\b/.test(n);const code=d?.[1]==="32"?"23.1":d?.[1]==="50"?(dbl?"23.4":"23.2"):null;put(code,q,"metër");if(!code){ambiguous=true;candidates=["23.1","23.2","23.4"].map(find).filter(Boolean)}}
