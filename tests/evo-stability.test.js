@@ -386,4 +386,7 @@ test("EVO Intelligence is admin-only, read-only, and checks real operational sou
   assert.ok(intelligence.includes("source_revision") && intelligence.includes("refreshed_revision"), "project closeout revision drift must be checked");
   assert.ok(intelligence.includes("arithmeticErrors") && intelligence.includes("missingLinks"), "billing link and arithmetic anomalies must be checked");
   assert.ok(intelligence.includes("nuk paraqiten si fitim neto"), "the page must not misrepresent billed amounts as net profit");
+  assert.ok(intelligence.includes('from("evo_worker_payroll")'), "payroll must be read from the payroll register");
+  assert.ok(intelligence.includes("payrollUnpaid"), "unpaid payroll must be surfaced as a register difference");
+  assert.ok(intelligence.includes("approvedWork+approvedGpon"), "approved report counts must be separated from pending reports");
 });
