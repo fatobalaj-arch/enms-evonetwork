@@ -516,23 +516,29 @@ function parseEvoConstructionWork(description,positions){
 function bindPriorityTaskToggles(root){
  if(!root||root.dataset.priorityHandlersBound==="true")return;
  root.dataset.priorityHandlersBound="true";
- root.addEventListener("change",event=>{const select=event.target.closest("[data-intervention-item] select[name=\"position_id\"]");if(!select||!root.contains(select))return;const row=select.closest("[data-intervention-item]"),unit=row?.querySelector("input[name=\"unit\"]"),selected=select.selectedOptions?.[0];if(unit&&selected?.dataset.unit)unit.value=selected.dataset.unit;});
+ root.addEventListener("change",event=>{
+  const editedRow=event.target.closest("[data-intervention-item]");
+  if(editedRow&&root.contains(editedRow)&&editedRow.dataset.autoParsed==="true")editedRow.dataset.autoParsed="manual";
+  const select=event.target.closest("[data-intervention-item] select[name="position_id"]");if(!select||!root.contains(select))return;const row=select.closest("[data-intervention-item]"),unit=row?.querySelector("input[name="unit"]"),selected=select.selectedOptions?.[0];if(unit&&selected?.dataset.unit)unit.value=selected.dataset.unit;
+ });
  root.addEventListener("input",event=>{
+  const editedRow=event.target.closest("[data-intervention-item]");
+  if(editedRow&&root.contains(editedRow)&&editedRow.dataset.autoParsed==="true"){editedRow.dataset.autoParsed="manual";return}
   const comment=event.target.closest('form[data-intervention-close-form] textarea[name="comment"]');
   if(!comment||!root.contains(comment))return;
   const form=comment.closest("form"),parsed=parseEvoConstructionWork(comment.value,cache.positions||[]);
-  if(!parsed.length)return;
-  const rows=[...form.querySelectorAll("[data-intervention-item]")];let index=0;
+  const rows=[...form.querySelectorAll("[data-intervention-item]")],usedAutoRows=new Set();let index=0;
   for(const item of parsed){
    let row=rows[index];
    if(row&&row.dataset.autoParsed!=="true"&&(row.querySelector('select[name="position_id"]')?.value||row.querySelector('input[name="quantity"]')?.value)){index++;row=null}
    if(!row){const box=form.querySelector("[data-intervention-items]");const options='<option value="">Zgjidh pozicionin</option>'+(cache.positions||[]).filter(p=>p.is_active!==false).map(p=>'<option value="'+esc(p.id)+'" data-unit="'+esc(p.unit||"")+'">'+esc(admin()?p.name:shortWorkerPositionName(p.name))+'</option>').join("");box?.insertAdjacentHTML("beforeend",interventionItemRow(options));row=box?.lastElementChild}
-   if(!row)continue;row.dataset.autoParsed="true";
+   if(!row)continue;row.dataset.autoParsed="true";usedAutoRows.add(row);
    const select=row.querySelector('select[name="position_id"]'),quantity=row.querySelector('input[name="quantity"]'),unit=row.querySelector('input[name="unit"]');
    if(select)select.value=item.position_id||"";if(quantity)quantity.value=item.quantity==null?"":String(item.quantity);if(unit)unit.value=item.unit||"";index++;
   }
+  rows.forEach(row=>{if(row.dataset.autoParsed==="true"&&!usedAutoRows.has(row))row.remove()});
   const notice=form.querySelector("[data-intervention-autofill]");
-  if(notice)notice.textContent=parsed.some(x=>x.ambiguous)?"EVO gjeti punë që kërkojnë sqarim. Zgjidh pozicionin e saktë para ruajtjes.":"EVO identifikoi "+parsed.length+" punë nga përshkrimi. Kontrolloji para ruajtjes.";
+  if(notice)notice.textContent=parsed.some(x=>x.ambiguous)?"EVO gjeti punë që kërkojnë sqarim. Zgjidh pozicionin e saktë para ruajtjes.":parsed.length?"EVO identifikoi "+parsed.length+" punë nga përshkrimi. Kontrolloji para ruajtjes.":"Nuk u identifikuan pozicione automatike. Plotësoji manualisht.";
  });
  root.addEventListener("submit",async event=>{
   const expenseForm=event.target.closest("form[data-intervention-expense-form]");
