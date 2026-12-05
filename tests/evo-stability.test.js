@@ -127,9 +127,9 @@ test("mobile Supabase session verification uses the same-origin JWT-validated wo
 test("EVO header uses the compact approved identity and refreshes shell caches", () => {
   assert.ok(html.includes('evo-header-brand-copy"><b>EvoNetwork</b><small><em>By: Fatos Balaj</em></small></span>'));
   assert.ok(html.includes('evo-header-brand-logo"><img src="/evo-icon-v2.svg" alt="EVO">'));
-  assert.ok(html.includes("/assets/app.js?v=77"));
+  assert.ok(html.includes("/assets/app.js?v=78"));
   const sw = fs.readFileSync("public-sw.js", "utf8");
-  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v26"'));
+  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v27"'));
 });
 
 test("EVO application has no browser geolocation collection and loads the local Supabase SDK first", () => {
