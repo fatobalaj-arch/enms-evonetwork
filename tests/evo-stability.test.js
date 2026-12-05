@@ -5,6 +5,10 @@ const vm = require("node:vm");
 
 const app = fs.readFileSync("assets/app.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
+const styles = fs.readFileSync("assets/css/evo-core.css", "utf8") + "\n" + fs.readFileSync("assets/css/evo-overrides.css", "utf8");
+const contractRecognitionContext = { window: {} };
+vm.runInNewContext(fs.readFileSync("assets/modules/contract-recognition.js", "utf8"), contractRecognitionContext);
+const parseEvoConstructionWork = contractRecognitionContext.window.EvoContractRecognition.parse;
 
 function getTodaySummarySource() {
   const start = app.indexOf("function directorTodayWorkSummaryHtml(){");
@@ -16,8 +20,8 @@ function getTodaySummarySource() {
 test("director dashboard includes today's daily work summary and its responsive styles", () => {
   assert.equal((app.match(/function directorTodayWorkSummaryHtml\(\)\{/g) || []).length, 1);
   assert.ok(app.includes("directorTodayWorkSummaryHtml()+"), "summary must render on the director dashboard");
-  assert.ok(html.includes('id="evo-director-today-summary"'), "summary CSS must be present");
-  assert.ok(html.includes("@media(max-width:600px)"), "summary must adapt to mobile");
+  assert.ok(styles.includes(".evo-today-work-summary"), "summary CSS must be present");
+  assert.ok(styles.includes("@media(max-width:600px)"), "summary must adapt to mobile");
 });
 
 test("daily summary keeps catalog positions separate and excludes intervention reports", () => {
@@ -80,18 +84,15 @@ test("worker report description maps cable laying and splice quantities to separ
   const end = app.indexOf("const applyDescriptionPositions=()=>{", start);
   assert.ok(start >= 0 && end > start, "report parser must exist");
   const parserSource = app.slice(start, end);
-  const matcherStart = app.indexOf("function parseEvoConstructionWork(description,positions){");
-  const matcherEnd = app.indexOf("function bindPriorityTaskToggles(root){", matcherStart);
-  const matcherSource = app.slice(matcherStart, matcherEnd);
   const factorySource = `function createParser(positions) {
     const pos = positions;
-    ${matcherSource}
+    const parseEvoConstructionWork = __parseEvoConstructionWork;
     const normalizeEvoReportText = text => String(text || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
     const workerPositionLabel = p => String(p.code || "") + " — " + String(p.name || "");
     ${parserSource}
     return parseReportDescription;
   }`;
-  const createParser = vm.runInNewContext("(" + factorySource + ")");
+  const createParser = vm.runInNewContext("(" + factorySource + ")", { __parseEvoConstructionWork: parseEvoConstructionWork });
   const positions = [
     { id: "duct", code: "LOT4-29.1", name: "Kabllo optike në gyp", unit: "metër", is_active: true },
     { id: "inside", code: "LOT4-31.1", name: "Kabllo brenda", unit: "metër", is_active: true },
@@ -143,7 +144,7 @@ test("EVO application has no browser geolocation collection and loads the local 
 });
 
 test("login and application shell cannot be visible together and startup errors include safe diagnostics", () => {
-  assert.ok(html.includes('id="evo-auth-app-visibility-contract"'));
+  assert.ok(styles.includes("#auth.hidden{display:none!important"));
   assert.ok(html.includes("#auth:not(.hidden)~#app{display:none!important"));
   assert.ok(html.includes("#app.app.hidden{display:none!important"));
   assert.ok(app.includes('Detaje teknike: \"+safeDetail+\"</div>'));
@@ -152,9 +153,9 @@ test("login and application shell cannot be visible together and startup errors 
 
 test("mobile navigation labels are compact and installation cards wrap long text", () => {
   for (const label of ["Instalim", "Interv.", "Raport", "Projekt", "Menu"]) assert.ok(html.includes("<span>" + label + "</span>"));
-  assert.ok(html.includes('id="evo-mobile-compact-layout"'));
-  assert.ok(html.includes(".evo-install-data-cell>b{display:block!important"));
-  assert.ok(html.includes("calc(78px + env(safe-area-inset-bottom))"));
+  assert.ok(styles.includes(".evo-install-data-cell>b{display:block!important"));
+  assert.ok(styles.includes(".evo-install-data-cell>b{display:block!important"));
+  assert.ok(styles.includes("calc(78px + env(safe-area-inset-bottom))"));
 });
 
 test("expired push endpoints are cleaned quietly and cleanup errors remain observable", () => {
@@ -192,9 +193,9 @@ test("project closeout keeps work/materials separate and blocks incomplete billa
 
 test("worker dashboard layout has explicit final styles and fresh shell assets", () => {
   const serviceWorker = fs.readFileSync("public-sw.js", "utf8");
-  assert.ok(html.includes('id="evo-worker-dashboard-final-polish"'));
-  assert.ok(html.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
-  assert.ok(html.includes("grid-template-columns:repeat(2,minmax(0,1fr))!important"));
+  assert.ok(styles.includes(".evo-approved-dashboard"));
+  assert.ok(styles.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
+  assert.ok(styles.includes("grid-template-columns:repeat(2,minmax(0,1fr))!important"));
   assert.ok(html.includes('app.js?v=78'));
   assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v27";'));
 });
@@ -209,16 +210,13 @@ test("worker report parser requires an explicit cable method and respects offici
   const end = app.indexOf("const applyDescriptionPositions=()=>{", start);
   assert.ok(start >= 0 && end > start, "report parser must exist");
   const parserSource = app.slice(start, end);
-  const matcherStart = app.indexOf("function parseEvoConstructionWork(description,positions){");
-  const matcherEnd = app.indexOf("function bindPriorityTaskToggles(root){", matcherStart);
-  const matcherSource = app.slice(matcherStart, matcherEnd);
   const factorySource = "function createParser(positions) {\n" +
     "const pos = positions;\n" +
-    matcherSource + "\n" +
+    "const parseEvoConstructionWork = __parseEvoConstructionWork;\n" +
     "const normalizeEvoReportText = text => String(text || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();\n" +
     "const workerPositionLabel = p => String(p.code || '') + ' — ' + String(p.name || '');\n" +
     parserSource + "\nreturn parseReportDescription;\n}";
-  const createParser = vm.runInNewContext("(" + factorySource + ")");
+  const createParser = vm.runInNewContext("(" + factorySource + ")", { __parseEvoConstructionWork: parseEvoConstructionWork });
   const positions = [
     { id: "pull12", code: "LOT4-29.1", name: "Kabllo optike me tërheqje në gyp 1-12 fije", unit: "metër", is_active: true },
     { id: "pull60", code: "LOT4-29.2", name: "Kabllo optike me tërheqje në gyp 24-60 fije", unit: "metër", is_active: true },
@@ -247,11 +245,8 @@ test("intervention closeout fills catalog units and safely recognizes explicit c
 });
 
 test("construction work matcher recognizes manhole cleaning and keeps ambiguous wall drilling unpriced", () => {
-  const start = app.indexOf("function parseEvoConstructionWork(description,positions){");
-  const end = app.indexOf("function bindPriorityTaskToggles(root){", start);
-  assert.ok(start >= 0 && end > start, "shared construction matcher must exist");
-  const source = app.slice(start, end);
-  const matcher = vm.runInNewContext("(function(){ " + source + " return parseEvoConstructionWork; })()");
+  assert.equal(typeof parseEvoConstructionWork, "function", "shared construction matcher module must load");
+  const matcher = parseEvoConstructionWork;
   const positions = [
     { id: "clean", code: "25.0", name: "Pastrimi i pusetave", unit: "copë", is_active: true },
     { id: "wall", code: "12.0", name: "Shpimi i mureve të brendshme", unit: "copë", is_active: true },
@@ -286,10 +281,8 @@ test("intervention closeout and daily reports share construction work recognitio
 
 
 test("construction matcher recognizes additional official LOT4 work descriptions without guessing missing specifications", () => {
-  const start=app.indexOf("function parseEvoConstructionWork(description,positions){");
-  const end=app.indexOf("function bindPriorityTaskToggles(root){",start);
-  assert.ok(start>=0&&end>start);
-  const matcher=vm.runInNewContext("(function(){"+app.slice(start,end)+"return parseEvoConstructionWork;})()");
+  assert.equal(typeof parseEvoConstructionWork, "function");
+  const matcher = parseEvoConstructionWork;
   const positions=[
     ["3","Trasimi me makine speciale", "metër"],["7","Prerja dhe thyerja e asfaltit", "m³"],
     ["8","Furnizimi dhe shtrirja e asfaltit", "m3"],["9","Armaturë e brirëzuar", "kg"],
