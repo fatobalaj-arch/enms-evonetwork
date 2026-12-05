@@ -353,3 +353,7 @@ assert.match(closeoutUiFinal, /MATERIAL I IMPLEMENTUAR[\s\S]*?PËRFSHIRË NË 32
 const closeoutWorkerFinal = read("supabase/functions/evo-project-closeout-worker/index.ts");
 assert.match(closeoutWorkerFinal, /cableType=\/\^\(\?:adss\|flet\)\\s\+\\d\+\\s\*f\$\/i\.test\(norm\(x\.name\)\)[\s\S]*?key=cableType\?"cable:"\+cableType/, "ADSS and FLET cable types must not merge in the server closeout snapshot");
 console.log("PASS production-base closeout guards (FLET implemented evidence, one billing position, separate cable types).");
+
+assert.match(closeoutWorkerFinal, /accessory=\[\"fundore\",\"kapse flat\",\"pajisje ankoruese adss\",\"pajisje ankoruese per flet\",\"pajisje ankoruese për flet\"\]/, "aerial-cable accessories must be classified as included rather than separately billed");
+assert.match(closeoutWorkerFinal, /r\.contractItemCode=\"32\.0\"[\s\S]*?r\.isIncluded=true[\s\S]*?r\.materialStatus=\"included_in_cable_laying\"/, "aerial-cable accessories must be included in position 32.0 with no extra charge");
+assert.match(closeoutWorkerFinal, /testSignalEvidence[\s\S]*?nuk lidhet me financa\|pa faturim kontraktual\|pa pozicion kontraktual/, "signal testing without a contract position must remain non-billable evidence");
