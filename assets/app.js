@@ -519,7 +519,7 @@ function bindPriorityTaskToggles(root){
  root.addEventListener("change",event=>{
   const editedRow=event.target.closest("[data-intervention-item]");
   if(editedRow&&root.contains(editedRow)&&editedRow.dataset.autoParsed==="true")editedRow.dataset.autoParsed="manual";
-  const select=event.target.closest("[data-intervention-item] select[name="position_id"]");if(!select||!root.contains(select))return;const row=select.closest("[data-intervention-item]"),unit=row?.querySelector("input[name="unit"]"),selected=select.selectedOptions?.[0];if(unit&&selected?.dataset.unit)unit.value=selected.dataset.unit;
+  const select=event.target.closest('[data-intervention-item] select[name="position_id"]');if(!select||!root.contains(select))return;const row=select.closest("[data-intervention-item]"),unit=row?.querySelector('input[name="unit"]'),selected=select.selectedOptions?.[0];if(unit&&selected?.dataset.unit)unit.value=selected.dataset.unit;
  });
  root.addEventListener("input",event=>{
   const editedRow=event.target.closest("[data-intervention-item]");
