@@ -177,3 +177,17 @@ These are held as explicit source-link review blockers in the staged closeout lo
 Two other worker source lines describe 1X8 SC/UPC integrated splitter boxes (6 + 1 pieces). They map to official material catalog item 16.3 at €8.41 each, while the GPON lines represent FDB installation under work position 40.0. The staged closeout now preserves the seven 1X8 SC/UPC units as separate material rows instead of suppressing them because a GPON work line references the source report item.
 
 Matching FDB, splice, and XHUNT source links remain deduplicated where their source position and GPON position agree (including the explicit XHUNT 24F naming variant).
+
+
+### Additional closeout readiness correction — material evidence (2026-12-05)
+
+Production Intervenimet had one row named “Fundore – evidencë, pa pagesë”, 204 pieces, already marked as official material evidence. The browser UI excluded material rows from the missing-price blocker, but the Edge closeout worker did not. This caused a false `review_needed` status.
+
+The staged worker now excludes `isMaterial` rows from missing-price work blockers, matching the UI behavior. It does not assign a price or create a new billable position for the 204 fundore.
+
+### Current staged quality gates
+
+- EVO stability tests: PASS.
+- Application syntax and static checks: PASS.
+- EVO regression guards: PASS.
+- No production project snapshots, reports, GPON items, or financial ledger rows were modified by this workbench pass.
