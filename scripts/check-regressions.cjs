@@ -422,3 +422,8 @@ assert.match(installationReset, /çaktivizuar për sigurinë e historikut/,
 assert.doesNotMatch(installationReset, /evo_reset_installations_cycle/,
   "the API must not call the permanent-delete installation reset RPC");
 console.log("PASS installation history safety guard (destructive reset disabled until verified archive-first workflow).");
+
+assert.doesNotMatch(app, /resetInstallationsBtn|resetInstallationCycle|confirmInstallationReset/,
+  "the director UI must not expose a destructive installation reset until archive-first reset exists");
+assert.match(app, /Listat e reja shtohen pa humbur historikun ekzistues/,
+  "the installation UI must communicate append-only history retention");
