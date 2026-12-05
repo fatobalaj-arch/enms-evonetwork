@@ -203,6 +203,8 @@ assert.match(closeoutWorker, /evo_historical_work_imports[\s\S]*?evo_historical_
   "automatic project closeout must include posted historical PDF import lines");
 assert.match(closeoutWorker, /evo_billing_entries[\s\S]*?source_module.*installation[\s\S]*?billing_status.*posted/,
   "automatic project closeout must use posted installation billing snapshots");
+assert.match(app, /implementedMaterialRows=rows\.filter\(r=>r\.materialStatus==="implemented"\)[\s\S]*?Material i implementuar — përfshihet në pozicionin 32\.0[\s\S]*?PËRFSHIRË NË 32\.0/,
+  "FLET 12F must remain billable under contract position 32.0 while being visibly classified as implemented material in the UI and workbook");
 assert.match(app, /cableType=\/\^\(\?:adss\|flet\)\\s\+\\d\+\\s\*f\$\/i\.test\(kolaudNormalize\(x\.name\)\)[\s\S]*?key=cableType\?"cable:"\+cableType\+"\|"\+unitKey/,
   "closeout UI must keep ADSS and FLET cable evidence as separate rows when sharing contract position 32.0");
 assert.ok(closeoutWorker.includes('key=x.catalogItemId?"catalog:"+x.catalogItemId+"|"+unitKey:x.contractItemId?"contract:"+x.contractItemId+"|"+unitKey'),
