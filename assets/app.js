@@ -460,16 +460,7 @@ function bindPriorityTaskToggles(root){
    catch(error){if(button){button.disabled=false;button.textContent="Dërgo raportin e shpenzimeve"}alert(error.message||"Raporti i shpenzimeve nuk u dërgua.");}
    return;
   }
-  const form=event.target.closest("form[data-intervention-close-form]");
-  if(!form||!root.contains(form))return;
-  event.preventDefault();
-  const button=form.querySelector('button[type="submit"]'),comment=form.querySelector('textarea[name="comment"]')?.value.trim()||"";
-  const items=[...form.querySelectorAll("[data-intervention-item]")].map(row=>({position_id:row.querySelector('[name="position_id"]')?.value||"",quantity:Number(row.querySelector('[name="quantity"]')?.value),unit:row.querySelector('[name="unit"]')?.value.trim()||"",description:""}));
-  if(comment.length<3){alert("Shkruaj punën e kryer (së paku 3 karaktere).");return}
-  if(!items.length||items.some(x=>!x.position_id||!Number.isFinite(x.quantity)||x.quantity<=0||!x.unit)){alert("Plotëso së paku një pozicion, sasi dhe njësi.");return}
-  if(button){button.disabled=true;button.textContent="Duke ruajtur raportin financiar..."}
-  try{const result=await priorityApi({action:"close",task_id:form.dataset.taskId,completion_comment:comment,items});alert("Intervenimi u mbyll. Vlera e llogaritur: "+Number(result.calculated_total||0).toFixed(2)+" €");await refresh();}
-  catch(error){if(button){button.disabled=false;button.textContent="Ruaj raportin dhe mbyll intervenimin"}alert(error.message||"Raporti financiar nuk u ruajt; intervenimi mbetet i hapur.");}
+
  });
  root.addEventListener("click",async event=>{
   const addItem=event.target.closest("[data-intervention-add-item]");
@@ -1006,7 +997,7 @@ function renderPriorityTasks(){
     +updateHistory
     +(!adminMode&&!closed&&!task.claimed_by?'<button type="button" data-priority-claim="true" data-task-id="'+esc(task.id)+'">Merr përsipër</button>':"")
     +(!adminMode&&!closed&&task.claimed_by&&task.claimed_by!==profile.id?'<div class="notice">E mori përsipër: '+esc(person)+'</div>':"")
-    +(!adminMode&&!closed&&task.claimed_by===profile.id?'<form data-intervention-close-form="true" data-task-id="'+esc(task.id)+'" style="display:grid;gap:9px;margin-top:4px"><b>Raporti i punës dhe financave</b><label>Komenti i punës<textarea name="comment" rows="2" maxlength="3000" required placeholder="Përshkruaj riparimin dhe punën e kryer..."></textarea></label><div data-intervention-items>'+interventionItemRow(positionOptions)+'</div><button type="button" data-intervention-add-item>+ Shto pozicion</button><p class="small muted">Zgjedh pozicionin dhe sasinë. EVO ruan raportin, llogarit vlerën sipas kontratës dhe e mbyll intervenimin në një veprim.</p><button class="primary" type="submit">Ruaj raportin dhe mbyll intervenimin</button></form>':"")
+    +(!adminMode&&!closed&&task.claimed_by===profile.id?'<button type="button" class="primary" data-priority-action="true" data-task-id="'+esc(task.id)+'" data-next-status="completed">Raporto punën dhe mbyll intervenimin</button>':"")
     +(adminMode?'<div class="small muted">'+(task.claimed_by?'Përgjegjës: '+esc(person):"Ende pa përgjegjës")+(claimantUpdate?.completed_at?' · Përfunduar: '+new Date(claimantUpdate.completed_at).toLocaleString("sq-AL"):"")+'</div>':"")
     +(adminMode&&!task.project_id?'<div class="field"><label>Lidhe me projektin</label><select data-priority-project><option value="">Zgjidh projektin</option>'+(cache.projects||[]).filter(x=>x.status==="active"&&String(x.name||"").trim().toLocaleLowerCase("sq-AL")==="intervenimet").map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("")+'</select><button type="button" data-priority-assign-project="true" data-task-id="'+esc(task.id)+'">Ruaj projektin</button></div>':(task.project_id?'<div class="small muted">Projekti: '+esc((cache.projects||[]).find(x=>x.id===task.project_id)?.name||"I lidhur")+'</div>':""))
     +(adminMode&&task.is_active?'<button type="button" data-priority-release="true" data-task-id="'+esc(task.id)+'">↩ Liro intervenimin</button>':"")
