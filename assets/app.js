@@ -1246,7 +1246,7 @@ async function renderProjectKolaudim(root,eur){
     // "Hallka" is the worker shorthand for the metallic PKV-22 pole ring, size 130–150 mm.
     // Keep it as material-contract evidence (catalog item 31.1), never as a billable work item.
     const isMetalPoleRing=/\bhallka\b|\bunaza metalike\b|\bunaze metalike\b/.test(normalizedMaterialName);
-    const metalPoleRingCatalogItem=isMetalPoleRing?[...catalogById.values()].find(item=>item.category==="Materiali"&&String(item.code)==="31.1"&&kolaudUnit(item.unit)==="copë"):null;
+    const metalPoleRingCatalogItem=isMetalPoleRing?[...catalogById.values()].find(item=>{const catalogName=kolaudNormalize(item.name);return item.category==="Materiali"&&String(item.code)==="31.1"&&kolaudUnit(item.unit)==="copë"&&catalogName.includes("pkv 22")&&catalogName.includes("130 150");}):null;
     const materialItem=r.catalogItemIds.map(id=>catalogById.get(id)).find(item=>item&&item.category==="Materiali")||metalPoleRingCatalogItem;
     if(materialItem){
      r.isMaterial=true;r.materialCatalogItem=materialItem;r.materialCatalogId=materialItem.id;
