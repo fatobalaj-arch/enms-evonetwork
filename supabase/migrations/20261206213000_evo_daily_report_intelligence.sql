@@ -180,7 +180,7 @@ begin
       when lower(trim(coalesce(v_position.unit,''))) in ('m','meter','metra','metër','metre','meters') then 'm'
       when lower(trim(coalesce(v_position.unit,''))) in ('cope','copë','copa','pcs','pc','njësi','njesi') then 'cope'
       when lower(trim(coalesce(v_position.unit,''))) in ('fije','fiber','fibers','fibre','fibra','f') then 'fije'
-      else regexp_replace(lower(trim(coalesce(v_position.unit,'')), '\\s+', '', 'g')
+      else regexp_replace(lower(trim(coalesce(v_position.unit,''))), '\\s+', '', 'g')
     end;
     if v_item_unit <> v_position_unit then
       raise exception 'Njësia e rreshtit (%) nuk përputhet me pozicionin (%).', v_item.unit, v_position.unit
