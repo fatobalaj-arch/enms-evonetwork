@@ -400,3 +400,9 @@ assert.ok(closeoutUi.includes('rows.filter(r=>r.isMaterial&&!r.isNonBillableEvid
 assert.ok(closeoutWorker.includes('noChargeEvidence=!materialItem&&/pa pages[eë]/'),
   "server closeout snapshot must apply the same no-charge evidence rule");
 console.log("PASS no-charge historical material classification guards (UI, server snapshot, export separation).");
+
+assert.match(closeoutUi, /id="kolaudPrint"/,
+  "project closeout must offer a dedicated A4 print action");
+assert.match(closeoutUi, /popup\.document\.write/);
+assert.match(closeoutUi, /@page\{size:A4 landscape/);
+console.log("PASS A4 closeout print guards (separate printable report, A4 layout, Excel remains official).");
