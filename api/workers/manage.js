@@ -243,9 +243,28 @@ module.exports = async function handler(req, res) {
       const {data:updated,error}=await admin.from("work_reports")
         .update({status,review_note:note,reviewed_by:userData.user.id,reviewed_at:new Date().toISOString()})
         .eq("id",id).eq("status","pending").select("id").maybeSingle();
-      if(error) return res.status(400).json({error:"Miratimi i raportit dështoi."});
+      if(error) return res.status(400).json({error:"Miratimi i raportit dështoi: "+error.message});
       if(!updated) return res.status(409).json({error:"Raporti është shqyrtuar nga një administrator tjetër. Rifresko listën."});
       return res.status(200).json({ok:true});
+    }
+    if(body.action==="resolve_work_report_intelligence_item") {
+      const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      const itemId=String(body.item_id||"");
+      const positionId=String(body.position_id||"");
+      const asMaterial=body.as_material===true;
+      if(!uuid.test(itemId)) return res.status(400).json({error:"Rreshti i raportit nuk u identifikua."});
+      if(!asMaterial&&!uuid.test(positionId)) return res.status(400).json({error:"Zgjidh pozicionin e kontratës ose konfirmo se është material."});
+      const {data,error}=await admin.rpc("evo_resolve_work_report_intelligence_item",{
+        p_item_id:itemId,
+        p_position_id:asMaterial?null:positionId,
+        p_as_material:asMaterial,
+        p_admin_id:userData.user.id
+      });
+      if(error) {
+        console.warn("[EVO report intelligence resolution]",{code:error.code,message:error.message});
+        return res.status(409).json({error:error.message||"Rreshti nuk u klasifikua. Kontrollo kontratën dhe njësinë."});
+      }
+      return res.status(200).json(data||{ok:true});
     }
     if(body.action==="delete_worker") {
       // Preserve worker identity and all linked operational history.
