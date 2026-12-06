@@ -223,8 +223,8 @@ assert.match(closeoutWorker, /evo_historical_work_imports[\s\S]*?evo_historical_
   "automatic project closeout must include posted historical PDF import lines");
 assert.match(closeoutWorker, /evo_billing_entries[\s\S]*?source_module.*installation[\s\S]*?billing_status.*posted/,
   "automatic project closeout must use posted installation billing snapshots");
-assert.ok(closeoutWorker.includes('key=x.catalogItemId?"catalog:"+x.catalogItemId+"|"+unitKey:x.contractItemId?"contract:"+x.contractItemId+"|"+unitKey'),
-  "closeout grouping must preserve unit boundaries for catalog and contract positions");
+assert.ok(closeoutWorker.includes('key=cableType?"cable:"+cableType+"|"+unitKey:x.catalogItemId?"catalog:"+x.catalogItemId+"|"+unitKey:x.contractItemId?"contract:"+x.contractItemId+"|"+unitKey'),
+  "closeout grouping must preserve unit boundaries for catalog and contract positions after keeping cable capacities distinct");
 assert.ok(closeoutWorker.includes('cableType?"cable:"+cableType+"|"+unitKey:x.catalogItemId?'),
   "closeout grouping must keep ADSS/FLET fiber capacities separate even when they share one contractual cable-laying item");
 assert.doesNotMatch(closeoutWorker, /Number\(install42\.unit_price\)\+Number\(install43\.unit_price\)/,
