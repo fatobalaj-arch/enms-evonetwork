@@ -124,8 +124,8 @@ async function submitHandler(req, res) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(reportDate) || !Number.isFinite(parsedReportDate.getTime()) || parsedReportDate.toISOString().slice(0, 10) !== reportDate) {
       return res.status(400).json({ error: "Data e raportit nuk është e vlefshme." });
     }
-    if (!Array.isArray(items) || items.length < 1 || items.length > 100) {
-      return res.status(400).json({ error: "Raporti duhet të ketë nga 1 deri në 100 pozicione." });
+    if (!Array.isArray(items) || items.length > 100) {
+      return res.status(400).json({ error: "Të dhënat e pozicioneve nuk janë në format të vlefshëm." });
     }
 
     const cleanItems = [];
@@ -160,6 +160,49 @@ async function submitHandler(req, res) {
     }
     if (project.status !== "active") {
       return res.status(400).json({ error: "Projekti '" + (project.name || "") + "' është joaktiv. Administratori duhet ta aktivizojë." });
+    }
+
+    // Free-text reports are first-class submissions. Workers are not required to
+    // select catalogue positions, units, or prices. The raw description is retained
+    // for later director review; finance remains unpriced until contract mapping is certain.
+    if (cleanItems.length === 0) {
+      const { data: freeReport, error: freeReportError } = await admin.from("work_reports").insert({
+        worker_id: authData.user.id, project_id: projectId, report_date: reportDate, description,
+        status: "pending",
+        review_note: "Raport i lirë: klasifikimi i pozicioneve dhe çmimi i kontratës presin verifikim.",
+        client_submission_id: clientSubmissionId, calculated_total: null
+      }).select("id").single();
+      if (freeReportError && freeReportError.code === "23505") {
+        const { data: duplicateReport } = await admin.from("work_reports").select("id")
+          .eq("client_submission_id", clientSubmissionId).eq("worker_id", authData.user.id).maybeSingle();
+        if (duplicateReport) return res.status(200).json({ ok: true, report_id: duplicateReport.id, duplicate_prevented: true });
+      }
+      if (freeReportError || !freeReport) {
+        console.error("[ENMS free-text report insert]", { code: freeReportError?.code, message: freeReportError?.message });
+        return res.status(400).json({ error: "Raporti nuk u ruajt. Provo përsëri.", diagnostic_code: freeReportError?.code || "FREE_TEXT_REPORT_INSERT_FAILED" });
+      }
+      let notificationsSent = 0;
+      if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT) {
+        try {
+          webpush.setVapidDetails(process.env.VAPID_SUBJECT, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+          const [{ data: workerProfile }, { data: directors }] = await Promise.all([
+            admin.from("profiles").select("full_name").eq("id", authData.user.id).maybeSingle(),
+            admin.from("profiles").select("id").eq("role", "admin").eq("is_active", true)
+          ]);
+          const ids = (directors || []).map(d => d.id);
+          if (ids.length) {
+            const { data: subscriptions } = await admin.from("push_subscriptions").select("subscription").in("user_id", ids);
+            const payload = JSON.stringify({ title: "EVO – Raport i ri i punës",
+              body: (workerProfile?.full_name || authData.user.email || "Punëtori") + " dërgoi raport të lirë për " + reportDate + (project.name ? " · " + project.name : ""),
+              url: "/?page=reports", tag: "evo-report-" + freeReport.id });
+            for (const target of subscriptions || []) {
+              try { await webpush.sendNotification(target.subscription, payload); notificationsSent++; }
+              catch (pushError) { if (pushError.statusCode !== 404 && pushError.statusCode !== 410) console.error("[ENMS free report push]", { message: pushError.message }); }
+            }
+          }
+        } catch (pushError) { console.error("[ENMS free report notification]", { message: pushError?.message }); }
+      }
+      return res.status(201).json({ ok: true, report_id: freeReport.id, classification_status: "review", notifications_sent: notificationsSent });
     }
 
     // This building-only catalog item must never be accepted on unrelated projects.
