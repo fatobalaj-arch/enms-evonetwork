@@ -117,7 +117,7 @@
         const dia=diameter(all);
         return dia&&dia<=70?"26.1":dia&&dia>70?"26.2":null;
       }
-      if(has(/\b(nxjerr|njerr|heq)\w*\b/)&&has(/\b(kabll|optik|bakri|pehd)\w*\b/)&&has(/\b(depo|kanalizim|kanal)\w*\b/)){
+      if(has(/\b(nxjerr|njerr|heq)\w*\b/)&&has(/\b(kabll|optik|bakri|pehd)\w*\b/)){
         const gauge=all.match(/\b(\d{1,3})\s*x\s*4\b/);
         const size=gauge?Number(gauge[1]):null;
         return size&&size>150?"27.3":size&&size>40?"27.2":has(/\b(pehd|gyp)\b/)?"27.2":"27.1";
