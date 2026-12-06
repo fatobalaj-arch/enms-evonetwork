@@ -1250,7 +1250,8 @@ async function renderProjectKolaudim(root,eur){
     // Keep it as material-contract evidence (catalog item 31.1), never as a billable work item.
     const isMetalPoleRing=/\bhallka\b|\bunaza metalike\b|\bunaze metalike\b/.test(normalizedMaterialName);
     const metalPoleRingCatalogItem=isMetalPoleRing?[...catalogById.values()].find(item=>{const catalogName=kolaudNormalize(item.name);return item.category==="Materiali"&&String(item.code)==="31.1"&&kolaudUnit(item.unit)==="copë"&&catalogName.includes("pkv 22")&&catalogName.includes("130 150");}):null;
-    const materialItem=r.catalogItemIds.map(id=>catalogById.get(id)).find(item=>item&&item.category==="Materiali")||metalPoleRingCatalogItem;
+    const fundoreDefaultMaterial=normalizedMaterialName==="fundore"?catalogItems.find(item=>item.category==="Materiali"&&String(item.code).trim()==="24.2"&&kolaudUnit(item.unit)==="copë"&&kolaudNormalize(item.name).includes("9.6mm")&&kolaudNormalize(item.name).includes("10.5mm")):null;
+    const materialItem=r.catalogItemIds.map(id=>catalogById.get(id)).find(item=>item&&item.category==="Materiali")||metalPoleRingCatalogItem||fundoreDefaultMaterial;
     if(materialItem){
      r.isMaterial=true;r.materialCatalogItem=materialItem;r.materialCatalogId=materialItem.id;
      r.name=materialItem.name;r.unit=materialItem.unit;r.materialCode=materialItem.code;
@@ -1275,7 +1276,7 @@ async function renderProjectKolaudim(root,eur){
     r.contractItemCodes=r.contractItemCodes.length?r.contractItemCodes:(resolved?.item_code?[resolved.item_code]:[]);
     if(resolved?.unit_price!=null&&r.price!==null&&r.price!=="CONFLICT"&&Math.abs(Number(r.price)-Number(resolved.unit_price))>0.000001)r.price="CONFLICT";
     const normalizedName=kolaudNormalize(r.name);
-    const accessoryNames=new Set(["fundore","kapse flat","pajisje ankoruese adss","pajisje ankoruese per flet"]);
+    const accessoryNames=new Set(["kapse flat","pajisje ankoruese adss","pajisje ankoruese per flet"]);
     if(accessoryNames.has(normalizedName)){
      r.match=cableContractItem?.id||r.match;r.contractItemCode="32.0";r.contractItemCodes=["32.0"];r.price=null;r.includedInContractItem=cableContractItem?.id||null;r.isIncluded=true;r.materialStatus="included_in_cable_laying";
     }
@@ -1289,7 +1290,7 @@ async function renderProjectKolaudim(root,eur){
    });
    const materialRows=rows.filter(r=>r.isMaterial&&!r.isNonBillableEvidence);
    const includedAccessoryNamesForPlan=new Set(["fundore","kapse flat","pajisje ankoruese adss","pajisje ankoruese per flet"]);
-   const unresolvedProjectPositions=(ppos.data||[]).filter(p=>{if(p.is_active===false)return false;const contractItemId=p.contract_item_id||(p.source_catalog_id?catalogContractMap.get(p.source_catalog_id):null);if(contractItemId&&contractItems.some(c=>c.id===contractItemId))return false;const catalogItem=p.source_catalog_id?catalogById.get(p.source_catalog_id):null;if(catalogItem?.category==="Materiali")return false;if(includedAccessoryNamesForPlan.has(kolaudNormalize(p.name)))return false;return true;});
+   const unresolvedProjectPositions=(ppos.data||[]).filter(p=>{if(p.is_active===false)return false;const contractItemId=p.contract_item_id||(p.source_catalog_id?catalogContractMap.get(p.source_catalog_id):null);if(contractItemId&&contractItems.some(c=>c.id===contractItemId))return false;const catalogItem=p.source_catalog_id?catalogById.get(p.source_catalog_id):null;if(catalogItem?.category==="Materiali")return false;if(kolaudNormalize(p.name)==="fundore"&&catalogItems.some(item=>item.category==="Materiali"&&String(item.code).trim()==="24.2"&&kolaudUnit(item.unit)==="copë"))return false;if(includedAccessoryNamesForPlan.has(kolaudNormalize(p.name)))return false;return true;});
    const unknown=rows.filter(r=>!r.isMaterial&&!r.isIncluded&&!r.isNonBillableEvidence&&(r.price===null||r.price==="CONFLICT")).length;
    const extras=rows.filter(r=>!r.isMaterial&&!r.match&&!r.isIncluded&&!r.isNonBillableEvidence).length;
    const billableRows=rows.filter(r=>!r.isMaterial&&!r.isIncluded&&!r.isNonBillableEvidence);
