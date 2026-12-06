@@ -5,6 +5,7 @@ const vm = require("node:vm");
 
 const app = fs.readFileSync("assets/app.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
+const appAssetVersion = html.split("/assets/app.js?v=")[1]?.split('"')[0];
 
 function getTodaySummarySource() {
   const start = app.indexOf("function directorTodayWorkSummaryHtml(){");
@@ -75,44 +76,25 @@ test("daily summary does not convert missing quantities into a displayed zero", 
   assert.ok(!output.includes("<strong>0 m</strong>"));
 });
 
-test("worker report description maps cable laying and splice quantities to separate contract lines", () => {
-  const start = app.indexOf("const parseReportDescription=description=>{");
-  const end = app.indexOf("const applyDescriptionPositions=()=>{", start);
-  assert.ok(start >= 0 && end > start, "report parser must exist");
-  const parserSource = app.slice(start, end);
-  const matcherStart = app.indexOf("function parseEvoConstructionWork(description,positions){");
-  assert.ok(matcherStart >= 0 && matcherStart < start, "construction matcher must precede the daily parser");
-  const matcherSource = app.slice(matcherStart, start);
-  const factorySource = `function createParser(positions) {
-    const pos = positions;
-    const normalizeEvoReportText = text => String(text || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
-    const workerPositionLabel = p => String(p.code || "") + " — " + String(p.name || "");
-    ${matcherSource}
-    ${parserSource}
-    return parseReportDescription;
-  }`;
-  const createParser = vm.runInNewContext("(" + factorySource + ")");
+test("daily free-text report parser maps aerial cable, xhunt and splicing through contract intelligence", () => {
+  const reportIntel = require("../assets/evo-report-intelligence.js");
   const positions = [
-    { id: "duct", code: "LOT4-29.1", name: "Kabllo optike në gyp", unit: "metër", is_active: true },
-    { id: "inside", code: "LOT4-31.1", name: "Kabllo brenda", unit: "metër", is_active: true },
-    { id: "aerial", code: "LOT4-32", name: "Shtrirja ajrore 1-72 fije", unit: "metër", is_active: true },
-    { id: "mount", code: "LOT4-40", name: "Montimi i ODF/kuti shpërndarëse/xhuntë", unit: "copë", is_active: true },
-    { id: "splice", code: "LOT4-41", name: "Spajsimi i fibrave optike", unit: "fije", is_active: true }
+    {id:"aerial",name:"Shtrirja ajrore 1-72 fije",unit:"m",contract_item_id:"ci-32",contract_item_code:"32.0",contract_item_unit:"m",is_active:true},
+    {id:"mount",name:"Montimi i ODF/kuti shpërndarëse/xhuntë",unit:"copë",contract_item_id:"ci-40",contract_item_code:"40.0",contract_item_unit:"copë",is_active:true},
+    {id:"splice",name:"Spajsimi i fibrave optike",unit:"fije",contract_item_id:"ci-41",contract_item_code:"41.0",contract_item_unit:"fije",is_active:true}
   ];
-  const parsed = createParser(positions)("Jan shtrir 1800 metra FLET 12 fije\n1 xhunt 24 fije\n24 fije spajsim");
-  const result = Array.from(parsed, item => ({
-    code: positions.find(p => p.id === item.position_id)?.code || null,
-    quantity: item.quantity,
-    unit: item.unit,
-    ambiguous: Boolean(item.ambiguous)
-  }));
-  assert.deepEqual(result, [
-    { code: "LOT4-32", quantity: 1800, unit: "metër", ambiguous: false },
-    { code: null, quantity: 1, unit: "copë", ambiguous: true },
-    { code: "LOT4-41", quantity: 24, unit: "fije", ambiguous: false }
+  const prices = new Map([["aerial",0.34],["mount",2.10],["splice",1.16]]);
+  const parsed = reportIntel.parse("Jan shtrir 1800m ADSS 72 fije ajror, 1 xhunt 24f, 24 fije spajsim",positions,prices);
+  assert.deepEqual(parsed.map(item => ({
+    code:item.contract_item_code,
+    quantity:item.quantity,
+    unit:item.unit,
+    ambiguous:item.match_status!=="matched"
+  })),[
+    {code:"32.0",quantity:1800,unit:"m",ambiguous:false},
+    {code:"40.0",quantity:1,unit:"copë",ambiguous:false},
+    {code:"41.0",quantity:24,unit:"fije",ambiguous:false}
   ]);
-  assert.ok(Array.from(parsed)[1].label.includes("mos e llogarit si spajsim"));
-  assert.equal(Array.from(parsed)[1].candidateIds.join(","), "mount");
 });
 
 test("mobile Supabase session verification uses the same-origin JWT-validated worker proxy", () => {
@@ -127,7 +109,7 @@ test("mobile Supabase session verification uses the same-origin JWT-validated wo
 test("EVO header uses the compact approved identity and refreshes shell caches", () => {
   assert.ok(html.includes('evo-header-brand-copy"><b>EvoNetwork</b><small><em>By: Fatos Balaj</em></small></span>'));
   assert.ok(html.includes('evo-header-brand-logo"><img src="/evo-icon-v2.svg" alt="EVO">'));
-  assert.ok(html.includes("/assets/app.js?v=83"));
+  assert.ok(appAssetVersion && html.includes("/assets/app.js?v="+appAssetVersion));
   const sw = fs.readFileSync("public-sw.js", "utf8");
   assert.match(sw,/const CACHE_NAME="evo-shell-v[0-9]+"/);
 });
@@ -196,7 +178,7 @@ test("worker dashboard layout has explicit final styles and fresh shell assets",
   assert.ok(html.includes('id="evo-worker-dashboard-final-polish"'));
   assert.ok(html.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
   assert.ok(html.includes("grid-template-columns:repeat(2,minmax(0,1fr))!important"));
-  assert.ok(html.includes('app.js?v=83'));
+  assert.ok(appAssetVersion && html.includes('app.js?v='+appAssetVersion));
   assert.match(serviceWorker,/const CACHE_NAME="evo-shell-v[0-9]+";/);
 });
 
@@ -205,43 +187,54 @@ test("startup no longer exports the missing install status setter", () => {
 });
 
 
-test("EVO construction matcher is integrated into daily reports and keeps ambiguous work unpriced", () => {
-  assert.ok(app.includes("function parseEvoConstructionWork(description,positions){"));
-  assert.ok(app.includes("const construction=parseEvoConstructionWork(line,pos);"));
-  const start=app.indexOf("function parseEvoConstructionWork(description,positions){");
-  const end=app.indexOf("\n}\n",start);
-  assert.ok(start>=0&&end>start);
-  const matcher=vm.runInNewContext("(function(){"+app.slice(start,end+2)+";return parseEvoConstructionWork;})()");
-  const positions=[
-    {id:"drill-wall",code:"12",name:"Shpimi i mureve të brendshme",unit:"copë",is_active:true,category:"Punët ndërtimore dhe profesionale"},
-    {id:"drill-concrete",code:"13",name:"Shpimi i pllakës dhe mureve nga betoni",unit:"copë",is_active:true,category:"Punët ndërtimore dhe profesionale"},
-    {id:"duct-pull",code:"29.1",name:"Kabllo optike me tërheqje në gyp 1-12 fije",unit:"metër",is_active:true,category:"Punët ndërtimore dhe profesionale"},
-    {id:"splice",code:"41",name:"Spajsimi i fibrave optike",unit:"fije",is_active:true,category:"Punët ndërtimore dhe profesionale"}
+test("shared contract intelligence resolves exact positions and leaves ambiguous work unpriced", () => {
+  const reportIntel = require("../assets/evo-report-intelligence.js");
+  const positions = [
+    {id:"duct-pull",name:"Kabllo optike me tërheqje në gyp",unit:"m",contract_item_id:"ci-29-1",contract_item_code:"29.1",contract_item_unit:"m",is_active:true},
+    {id:"splice",name:"Spajsimi i fibrave optike",unit:"fije",contract_item_id:"ci-41",contract_item_code:"41.0",contract_item_unit:"fije",is_active:true}
   ];
-  const pull=matcher("200m FLET 12F futje me terheqje ne gyp",positions);
-  assert.equal(pull[0]?.position_id,"duct-pull");
+  const prices = new Map([["duct-pull",0.26],["splice",1.16]]);
+  const pull = reportIntel.parse("200m FLET 12F futje me tërheqje në gyp",positions,prices);
+  assert.equal(pull[0]?.matched_position_id,"duct-pull");
   assert.equal(pull[0]?.quantity,200);
-  const splice=matcher("24 fije spajsim",positions);
-  assert.equal(splice[0]?.position_id,"splice");
+  assert.equal(pull[0]?.contract_item_code,"29.1");
+  const splice = reportIntel.parse("24 fije spajsim",positions,prices);
+  assert.equal(splice[0]?.matched_position_id,"splice");
   assert.equal(splice[0]?.quantity,24);
-  const ambiguous=matcher("8 vrima ne mur",positions);
-  assert.equal(ambiguous[0]?.ambiguous,true);
-  assert.equal(ambiguous[0]?.position_id,undefined);
+  const ambiguous = reportIntel.parse("8 vrima në mur",positions,prices);
+  assert.equal(ambiguous[0]?.match_status,"needs_review");
+  assert.equal(ambiguous[0]?.matched_position_id,null);
 });
 
-test("daily report options expose catalog links and restrict indoor 24F/72F to residential buildings", () => {
+test("worker daily reports are free-text first and do not require catalog positions", () => {
+  const start = app.indexOf("async function formReport(){");
+  const end = app.indexOf("function formWorker(){", start);
+  assert.ok(start >= 0 && end > start, "worker report form boundaries must exist");
+  const form = app.slice(start, end);
+  assert.ok(form.includes("items:[]"), "daily free-text reports must be sent without forced catalogue rows");
+  assert.ok(form.includes("Nuk ke nevojë të zgjedhësh pozicione"), "workers must be told that catalogue positions and prices are not required");
+  assert.ok(!form.includes("ri-position") && !form.includes("reportitems"), "worker report form must not render forced position selectors");
+});
+
+test("daily report API enforces Indoor residential-only restrictions while worker UI stays free-text", () => {
   const reportsApi = fs.readFileSync("api/reports.js", "utf8");
-  assert.ok(reportsApi.includes('select("id,name,code,unit,is_active,source_catalog_id")'));
+  const intelligenceMigration = fs.readFileSync("supabase/migrations/20261206211946_evo_daily_report_intelligence_20261206.sql", "utf8");
   assert.ok(reportsApi.includes('const residentialIndoorCatalogIds = new Set(['));
-  assert.ok(reportsApi.includes('projectId !== residentialProjectId && positions.some(position =>'));
-  assert.ok(app.includes('const residentialIndoorCatalogIds=new Set(["7ef00f5d-9da8-42ad-8e83-c9dc59b0a86d","86363289-888e-4ed0-8ce5-9e10839cb3cd"])'));
-  assert.ok(app.includes('projectId===residentialProjectId'));
-  assert.ok(app.includes('applyReportProjectPositionScope();saveReportDraft()'));
-  assert.ok(app.includes('"31.3":["indoor 72f","72f indoor","adss 72f indoor"'));
-  assert.ok(app.includes('"31.2":["indoor 24f","24f indoor","adss 24f indoor"'));
+  assert.ok(reportsApi.includes('projectId !== residentialProjectId && ('));
+  assert.ok(reportsApi.includes('cleanItems.some(item =>'));
+  assert.ok(reportsApi.includes('item.description || ""'));
+  assert.ok(reportsApi.includes('isIndoorCableLine'));
+  assert.ok(intelligenceMigration.includes("lower(coalesce(v_item.item_name,'')) like '%indoor%'"));
   assert.ok(reportsApi.includes('require("../lib/evo-intelligence.cjs")'));
   assert.ok(reportsApi.includes('normalizeUnit(item.unit)'));
+  const formStart = app.indexOf("async function formReport(){");
+  const formEnd = app.indexOf("function formWorker(){", formStart);
+  const reportForm = app.slice(formStart, formEnd);
+  assert.ok(reportForm.includes("Nuk ke nevojë të zgjedhësh pozicione"));
+  assert.ok(!reportForm.includes("applyReportProjectPositionScope"));
+  assert.ok(!reportForm.includes("ri-position"));
 });
+
 
 test("EVO permanently disables GPS and browser geolocation", () => {
   assert.ok(!app.includes("navigator.geolocation"));
