@@ -172,10 +172,13 @@ assert.equal(parseContractLine("100m heqje kabllo optike 20x4").contract_item_co
 assert.equal(parseContractLine("100m heqje kabllo bakri 50x4").contract_item_code, "27.2");
 assert.equal(parseContractLine("100m heqje kabllo bakri 200x4").contract_item_code, "27.3");
 assert.equal(parseContractLine("2 riparime suvatim muri").contract_item_code, "28.0");
+assert.equal(parseContractLine("100m FLET 12f fut në gyp").contract_item_code, "29.1");
 assert.equal(parseContractLine("100m FLET 48f fut në gyp").contract_item_code, "29.2");
 assert.equal(parseContractLine("100m FLET 72f fut në gyp").contract_item_code, "29.3");
+assert.equal(parseContractLine("100m FLET 12f fryrje").contract_item_code, "30.1");
 assert.equal(parseContractLine("100m FLET 48f fryrje").contract_item_code, "30.2");
 assert.equal(parseContractLine("100m FLET 72f fryrje").contract_item_code, "30.3");
+assert.equal(parseContractLine("100m FLET 12f shtrirë").contract_item_code, "31.1");
 assert.equal(parseContractLine("100m Indoor 24f shtrirë").contract_item_code, "31.2");
 assert.equal(parseContractLine("100m Indoor 72f shtrirë").contract_item_code, "31.3");
 assert.equal(parseContractLine("100m ADSS 72f shtrirë").contract_item_code, "32.0");
