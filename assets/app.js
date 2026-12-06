@@ -2981,9 +2981,21 @@ function filterReportPosition(input){
  let results=field.querySelector(".ri-search-results");
  if(!results){results=document.createElement("div");results.className="ri-search-results";results.style.cssText="display:none;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px;background:#10131d;position:relative;z-index:4";input.insertAdjacentElement("afterend",results);}
  if(!select._allOptions)select._allOptions=[...select.options].map(o=>({value:o.value,label:o.textContent,unit:o.dataset.unit||""}));
- const q=input.value.trim().toLocaleLowerCase("sq");
+ const normalize=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq").replace(/[^\p{L}\p{N}.]+/gu," ").trim();
+ const q=normalize(input.value);
+ const aliasesByCode={
+  "31.2":["indoor 24f","24f indoor","adss 24f indoor","kabllo indoor 24f","indoor 24 fije"],
+  "31.3":["indoor 72f","72f indoor","adss 72f indoor","kabllo indoor 72f","indoor 72 fije"]
+ };
  results.replaceChildren();
- const matches=select._allOptions.filter((o,i)=>i>0&&(!q||o.label.toLocaleLowerCase("sq").includes(q)));
+ const matches=select._allOptions.filter((o,i)=>{
+  if(i===0)return false;
+  if(!q)return true;
+  const label=normalize(o.label);
+  const code=label.match(/^(?:lot4 )?(\d+(?:\.\d+)?)/)?.[1]||"";
+  const aliases=aliasesByCode[code]||[];
+  return label.includes(q)||aliases.some(alias=>normalize(alias).includes(q)||q.includes(normalize(alias)));
+ });
  if(!matches.length){const empty=document.createElement("div");empty.textContent=q?"Nuk u gjet pozicion me këtë kërkim.":"Shkruaj për të kërkuar pozicionin.";empty.style.cssText="padding:12px;color:#c7c8ce;font-size:14px";results.appendChild(empty);}
  else matches.slice(0,60).forEach(item=>{
   const button=document.createElement("button");button.type="button";button.textContent=item.label;
