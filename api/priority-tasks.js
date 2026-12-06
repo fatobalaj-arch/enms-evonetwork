@@ -18,7 +18,7 @@ module.exports=async function handler(req,res){
   if(pe||!p||p.is_active===false||!["admin","worker"].includes(p.role))return send(res,403,{error:"Llogaria nuk është aktive."});
   const b=req.body||{},action=String(b.action||"");
   if(action==="list"){
-   const {data:allTasks,error:te}=await db.from("evo_priority_tasks").select("id,title,client_name,description,location,due_date,project_id,created_by,created_at,is_active,claimed_by,claimed_at,closed_at,resolution_note").order("created_at",{ascending:false});if(te)throw te;
+   const {data:allTasks,error:te}=await db.from("evo_priority_tasks").select("id,title,client_name,description,location,due_date,project_id,target_project_id,target_subproject_id,created_by,created_at,is_active,claimed_by,claimed_at,closed_at,resolution_note").order("created_at",{ascending:false});if(te)throw te;
    const updateColumns="id,task_id,worker_id,status,accepted_at,started_at,completed_at,completion_comment,updated_at";
    let allUpdates=[];
    if(p.role==="admin"){const {data,error}=await db.from("evo_priority_task_updates").select(updateColumns).order("updated_at",{ascending:false});if(error)throw error;allUpdates=data||[];}
@@ -79,6 +79,28 @@ module.exports=async function handler(req,res){
    if(taskError)throw taskError;
    if(!task||task.claimed_by!==auth.user.id)return send(res,403,{error:"Vetëm punëtori përgjegjës mund ta mbyllë intervenimin."});
    if(task.project_id!==interventionProject.id)return send(res,409,{error:'Intervenimi duhet të mbetet në projektin "Intervenimet".'});
+
+   let targetSubprojectId=String(b.project_subproject_id||"");
+   const {data:targetSubprojects,error:subprojectError}=await db.from("evo_project_subprojects")
+    .select("id,name,location_aliases").eq("project_id",targetProject.id).eq("is_active",true);
+   if(subprojectError)throw subprojectError;
+   if(targetSubprojectId){
+    if(!uuid.test(targetSubprojectId)||!(targetSubprojects||[]).some(x=>x.id===targetSubprojectId))
+     return send(res,400,{error:"Nënprojekti nuk i përket projektit të zgjedhur."});
+   }else if((targetSubprojects||[]).length){
+    const source=[task.title,task.location,task.description,comment].join(" ").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL");
+    const matches=(targetSubprojects||[]).filter(sub=>[sub.name,...(sub.location_aliases||[])].some(alias=>{
+     const key=String(alias||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL");
+     return key.length>=3&&source.includes(key);
+    }));
+    const unique=[...new Map(matches.map(x=>[x.id,x])).values()];
+    if(unique.length===1)targetSubprojectId=unique[0].id;
+    else return send(res,400,{error:unique.length>1?"Raporti përmend disa nënprojekte. Zgjidhe lokacionin e saktë.":"Zgjidhe nënprojektin/lokacionin ku u krye intervenimi."});
+   }
+   const {error:targetLinkError}=await db.from("evo_priority_tasks").update({
+    target_project_id:targetProject.id,target_subproject_id:targetSubprojectId||null,updated_at:new Date().toISOString()
+   }).eq("id",id);
+   if(targetLinkError)throw targetLinkError;
 
    let cleanItems=[];
    let intelligenceRows=[];
