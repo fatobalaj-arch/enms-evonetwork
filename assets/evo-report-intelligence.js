@@ -175,7 +175,7 @@
         return value===18?"35.1":value===28?"35.2":null;
       }
       if(has(/\b(splitter|spliter|ndares optik)\b/))return "36.0";
-      if(has(/\b(mbajtes|mbajtesi|mbajtesit)\b/)&&has(/\b(metal|kabll|optik)\w*\b/))return "37.0";
+      if(has(/\b(mbajtes\w*)\b/)&&has(/\b(metal|kabll|optik)\w*\b/))return "37.0";
       if(has(/\b(priz|priza|prize|adapter|pigtail)\w*\b/)&&has(/\b(optik|sc|pc|pigtail|adapter)\b/))return "38.0";
       if(has(/\b(kuti degez\w*|kuti shperndar\w*|kuti terminal\w*)\b/)&&has(/\b(kaset|spllas|splais|katet|degez)\w*\b/))return "39.0";
       if(has(/\b(fdb|ftb|xhunt|xhunta|junt|xhuntat|dollap distributiv|kuti shperndares optike)\b/))return "40.0";
