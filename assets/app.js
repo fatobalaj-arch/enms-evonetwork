@@ -1080,8 +1080,7 @@ function showPriorityCompletionForm(taskId){
   if(!items.length||items.some(x=>!x.position_id||!Number.isFinite(x.quantity)||x.quantity<=0||!x.unit)){alert("Plotëso pozicionet, sasitë dhe njësitë.");return}
   save.disabled=true;save.textContent="Duke ruajtur raportin...";
   try{
-   if(projectId!==task?.project_id)await priorityApi({action:"assign_project",task_id:taskId,project_id:projectId});
-   const result=await priorityApi({action:"close",task_id:taskId,completion_comment:comment,items});
+   const result=await priorityApi({action:"close",task_id:taskId,project_id:projectId,completion_comment:comment,items});
    alert("Raporti u ruajt dhe intervenimi u mbyll. Vlera sipas kontratës: "+Number(result.calculated_total||0).toFixed(2)+" €");
    close();await refresh();
   }catch(error){save.disabled=false;save.textContent="Ruaj raportin dhe mbyll intervenimin";alert(error.message||"Raporti nuk u ruajt; intervenimi mbetet i hapur.")}
