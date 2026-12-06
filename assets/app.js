@@ -2921,6 +2921,13 @@ function renderReportArchive(){
  }).sort((a,b)=>String(b.report_date||"").localeCompare(String(a.report_date||""))||String(b.created_at||"").localeCompare(String(a.created_at||"")));
  root.innerHTML='<div class="report-archive-result-head"><b>'+filtered.length+' raport(e) të gjetura</b><span class="small muted">'+(reportArchiveFrom||"Fillimi")+' – '+(reportArchiveTo||"Sot")+'</span></div>'+reportTable(filtered);
 }
+function reportUnitKey(value){
+ const unit=String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").trim().toLocaleLowerCase("sq");
+ if(["m","meter","metra","metre","meters"].includes(unit))return "m";
+ if(["cope","copa","pcs","pc","njesi","njësi"].includes(unit))return "cope";
+ if(["fije","fiber","fibers","fibre","fibra","f"].includes(unit))return "fije";
+ return unit;
+}
 function reportTable(list){
  if(!list.length)return empty("Nuk ka raporte ende.");
  return '<div class="report-list"><table class="report-table"><thead><tr><th>Data</th><th>Punëtori</th><th>Projekti</th><th>Përshkrimi / pozicionet</th><th>Statusi</th><th>Veprime</th></tr></thead><tbody>'+
@@ -2936,7 +2943,7 @@ function reportTable(list){
    const qty=line.quantity==null?"":String(line.quantity)+" "+String(line.unit||"");
    const price=line.line_total==null?"":' · '+Number(line.line_total).toLocaleString("sq-AL",{style:"currency",currency:"EUR"});
    const reason=({indoor_only_residential_buildings:"Indoor lejohet vetëm në projektet banesore.",contract_price_missing:"Çmimi kontraktual mungon.",cable_operation_or_fiber_range_missing:"Duhet sqaruar lloji i vendosjes ose numri i fijeve."}[line.match_reason]||"Kontrollo lidhjen me pozicionin e kontratës.");
-   const options=cache.positions.filter(p=>p.is_active!==false).map(p=>'<option value="'+esc(p.id)+'" '+(line.matched_position_id===p.id?'selected':'')+'>'+esc((p.code?p.code+" · ":"")+p.name)+'</option>').join("");
+   const options=cache.positions.filter(p=>p.is_active!==false&&reportUnitKey(p.unit)===reportUnitKey(line.unit)).map(p=>'<option value="'+esc(p.id)+'" '+(line.matched_position_id===p.id?'selected':'')+'>'+esc((p.code?p.code+" · ":"")+p.name)+'</option>').join("");
    const resolver=admin()&&line.match_status==="needs_review"&&line.quantity!=null&&line.unit?'<div class="actions" style="display:flex;flex-wrap:wrap;gap:6px"><select id="evoResolvePosition_'+esc(line.id)+'" aria-label="Pozicioni i kontratës" style="max-width:340px"><option value="">Zgjidh pozicionin e kontratës…</option>'+options+'</select><button type="button" onclick="resolveWorkReportIntelligenceItem(\''+esc(line.id)+'\',false)">Lidhe me kontratën</button><button type="button" class="secondary" onclick="resolveWorkReportIntelligenceItem(\''+esc(line.id)+'\',true)">Shëno material</button></div>':"";
    return '<div style="border-top:1px solid var(--border,#333);padding-top:7px"><div><b>'+esc(line.item_name||line.source_text||"Rresht")+'</b> · '+esc(qty)+' · '+esc(label)+esc(price)+'</div>'+(line.match_status==="needs_review"?'<div class="muted">'+esc(reason)+'</div>':"")+resolver+'</div>';
   }).join("")+'</div></details>':"";
