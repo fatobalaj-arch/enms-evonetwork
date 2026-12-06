@@ -1044,11 +1044,14 @@ async function claimPriorityTask(taskId){
  }
 }
 async function updatePriorityStatus(taskId,status,completionComment=""){await priorityApi({action:"update_status",task_id:taskId,status,completion_comment:completionComment});await refresh();if(page!=="dashboard")go("priorities")}
-function showPriorityCompletionForm(taskId){
+async function showPriorityCompletionForm(taskId){
  const prior=document.getElementById("priorityCompletionModal");if(prior)prior.remove();
  const task=(cache.priorityTasks||[]).find(x=>x.id===taskId);
  const activeProjects=(cache.projects||[]).filter(x=>x.status==="active"&&String(x.name||"").trim().toLocaleLowerCase("sq-AL")!=="intervenimet");
  const residential=activeProjects.find(x=>String(x.name||"").trim().toLocaleLowerCase("sq-AL")==="objektet banesore – faza 3");
+ const {data:subprojects,error:subprojectLoadError}=await db.from("evo_project_subprojects").select("id,project_id,name,location_aliases").eq("is_active",true).order("name");
+ if(subprojectLoadError){alert("Nënprojektet nuk u ngarkuan: "+subprojectLoadError.message);return}
+ const activeSubprojects=subprojects||[];
  const isOdf=/\bodf\b/i.test([task?.title,task?.location,task?.description].filter(Boolean).join(" "));
  const normalizeProjectText=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim();
  const stopWords=new Set(["dhe","per","nga","ne","te","me","nga","projekt","pune","punet","faza","objekt","objekti"]);
@@ -1066,13 +1069,14 @@ function showPriorityCompletionForm(taskId){
  };
  const preferred=isOdf&&residential?residential.id:inferProject([task?.title,task?.location,task?.description].filter(Boolean).join(" "))||(activeProjects.some(x=>x.id===task?.project_id)?task.project_id:"");
  const projectOptions='<option value="">Zgjidh projektin…</option>'+activeProjects.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===preferred?'selected':'')+'>'+esc(x.name)+'</option>').join("");
+ const subprojectOptions=projectId=>'<option value="">Zgjidh nënprojektin / lokacionin…</option>'+activeSubprojects.filter(x=>x.project_id===projectId).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
  const modal=document.createElement("div");modal.id="priorityCompletionModal";
  modal.style.cssText="position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px";
- modal.innerHTML='<section class="card" role="dialog" aria-modal="true" aria-labelledby="priorityCompletionTitle" style="width:min(620px,100%);max-height:90dvh;overflow:auto;background:var(--card,#09090d);border:2px solid var(--accent,#e21c2b);padding:20px"><h3 id="priorityCompletionTitle">Raporto punën e kryer</h3><p class="small muted">Shkruaj lirshëm çfarë u realizua. EVO e lidh raportin me projektin dhe i identifikon pozicionet e kontratës automatikisht.</p><form id="priorityCompletionForm" style="display:grid;gap:12px"><label>Projekti (EVO e propozon automatikisht)<select id="priorityCompletionProject" required>'+projectOptions+'</select></label><textarea id="priorityCompletionComment" rows="5" maxlength="3000" required minlength="3" placeholder="P.sh. Sot kemi shtrirë 180m FLET 12 fije, montuar 2 FDB dhe kryer 24 fije spajsim..." style="width:100%;box-sizing:border-box"></textarea><p class="small muted">Nuk ke nevojë të zgjedhësh pozicione, njësi apo çmime. EVO i kontrollon sipas kontratës. Çdo paqartësi dërgohet për verifikim, pa shpikur çmime.</p><div class="row" style="justify-content:flex-end;gap:10px"><button type="button" id="priorityCompletionCancel">Anulo</button><button class="primary" type="submit">Ruaj raportin dhe mbyll intervenimin</button></div></form></section>';
+ modal.innerHTML='<section class="card" role="dialog" aria-modal="true" aria-labelledby="priorityCompletionTitle" style="width:min(620px,100%);max-height:90dvh;overflow:auto;background:var(--card,#09090d);border:2px solid var(--accent,#e21c2b);padding:20px"><h3 id="priorityCompletionTitle">Raporto punën e kryer</h3><p class="small muted">Shkruaj lirshëm çfarë u realizua. EVO e lidh raportin me projektin dhe i identifikon pozicionet e kontratës automatikisht.</p><form id="priorityCompletionForm" style="display:grid;gap:12px"><label>Projekti (EVO e propozon automatikisht)<select id="priorityCompletionProject" required>'+projectOptions+'</select></label><label>Nënprojekti / lokacioni<select id="priorityCompletionSubproject">'+subprojectOptions(preferred)+'</select></label><textarea id="priorityCompletionComment" rows="5" maxlength="3000" required minlength="3" placeholder="P.sh. Sot kemi shtrirë 180m FLET 12 fije, montuar 2 FDB dhe kryer 24 fije spajsim..." style="width:100%;box-sizing:border-box"></textarea><p class="small muted">Nuk ke nevojë të zgjedhësh pozicione, njësi apo çmime. EVO i kontrollon sipas kontratës. Çdo paqartësi dërgohet për verifikim, pa shpikur çmime.</p><div class="row" style="justify-content:flex-end;gap:10px"><button type="button" id="priorityCompletionCancel">Anulo</button><button class="primary" type="submit">Ruaj raportin dhe mbyll intervenimin</button></div></form></section>';
  document.body.appendChild(modal);
- const form=modal.querySelector("#priorityCompletionForm"),field=modal.querySelector("#priorityCompletionComment"),projectField=modal.querySelector("#priorityCompletionProject"),save=form.querySelector('[type="submit"]');
+ const form=modal.querySelector("#priorityCompletionForm"),field=modal.querySelector("#priorityCompletionComment"),projectField=modal.querySelector("#priorityCompletionProject"),subprojectField=modal.querySelector("#priorityCompletionSubproject"),save=form.querySelector('[type="submit"]');
  const close=()=>modal.remove();modal.querySelector("#priorityCompletionCancel").addEventListener("click",close);modal.addEventListener("click",e=>{if(e.target===modal)close()});
- projectField.addEventListener("change",()=>{projectField.dataset.userSelected="true"});
+ projectField.addEventListener("change",()=>{projectField.dataset.userSelected="true";subprojectField.innerHTML=subprojectOptions(projectField.value)});
  field.addEventListener("input",()=>{
   if(projectField.dataset.userSelected!=="true"){
    const suggestion=inferProject([task?.title,task?.location,task?.description,field.value].filter(Boolean).join(" "));
@@ -1085,7 +1089,7 @@ function showPriorityCompletionForm(taskId){
   if(!projectId){alert("EVO nuk e identifikoi projektin. Zgjidhe projektin ku u krye puna.");projectField.focus();return}
   save.disabled=true;save.textContent="EVO po analizon raportin...";
   try{
-   const result=await priorityApi({action:"close",task_id:taskId,project_id:projectId,completion_comment:comment,items:[]});
+   const result=await priorityApi({action:"close",task_id:taskId,project_id:projectId,project_subproject_id:subprojectField.value,completion_comment:comment,items:[]});
    if(result.classification_status==="review"){
     alert("Intervenimi u mbyll dhe raporti u ruajt. Disa rreshta kërkojnë verifikim të kontratës; vlera përfundimtare nuk është llogaritur ende.");
    }else if(result.classification_status==="unparsed"){
