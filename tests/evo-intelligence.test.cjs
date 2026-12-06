@@ -84,5 +84,7 @@ assert.equal(reportIntel.parse("200m FLET 12f fryrje", reportPositions, reportPr
 assert.equal(reportIntel.parse("200m FLET 12f", reportPositions, reportPrices)[0].match_status, "needs_review");
 assert.equal(reportIntel.parse("200m kabllo pa pozicion të lidhur", [], new Map())[0].match_status, "needs_review");
 assert.equal(reportIntel.parse("58 K.O.", reportPositions, reportPrices)[0].item_type, "material");
+assert.equal(reportIntel.parse("100000001m FLET 12f shtrirë", reportPositions, reportPrices).length, 0);
+assert.equal(reportIntel.parse("200m FLET 12f shtrirjen", reportPositions, reportPrices)[0].contract_item_code, "31.1");
 
 console.log("PASS EVO intelligence engine tests");
