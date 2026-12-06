@@ -223,7 +223,7 @@ assert.match(workerManagementApi, /profile\.role!=="admin"/,
 
 console.log("PASS API authorization regression guards (JWT, active profiles, role separation, intervention ownership, atomic completion).");
 
-const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
+
 const closeoutPromiseMatch = closeoutWorker.match(/const \[([^\]]+)\]=await Promise\.all\(\[([\s\S]*?)\]\);/);
 assert.ok(closeoutPromiseMatch, "closeout worker must declare its source queries in one Promise.all block");
 assert.equal(closeoutPromiseMatch[1].split(",").length, (closeoutPromiseMatch[2].match(/\brows\(/g)||[]).length,
