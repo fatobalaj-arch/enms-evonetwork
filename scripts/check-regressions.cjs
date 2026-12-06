@@ -500,6 +500,8 @@ assert.match(dailyReportIntelligenceMigration, /evo_resolve_work_report_intellig
   "manual line resolution must be atomic and server-only");
 assert.match(dailyReportIntelligenceMigration, /'intelligence_items'/,
   "monthly report archive must preserve parsed intelligence line history");
-assert.match(dailyReportIntelligenceMigration, /private\.evo_reset_work_reports/,
-  "monthly reset must retain the intelligence details inside the immutable archive");
+assert.match(dailyReportIntelligenceMigration, /evo_enrich_work_reports_archive_intelligence/,
+  "monthly archive inserts must retain parsed intelligence lines before source reports are cleared");
+assert.match(app, /legacyAudit/,
+  "legacy reports with incomplete contract totals must be visibly flagged without backfilling them");
 console.log("PASS daily report intelligence regression guards (contract-only parsing, review gate, admin resolution, RLS and monthly archive).");
