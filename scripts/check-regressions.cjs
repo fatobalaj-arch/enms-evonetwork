@@ -168,6 +168,12 @@ assert.match(dashboardInterventions, /Merr përsipër/,
   "the worker claim action label must remain available");
 assert.match(dashboardInterventions, /Raporto punën dhe mbyll intervenimin/,
   "the worker completion action must remain available");
+assert.match(dashboardInterventions, /data-priority-action/,
+  "worker intervention cards must open the project-aware free-text completion flow");
+assert.match(app, /interventionFinanceApproved/,
+  "intervention finance totals must exclude reports awaiting approval");
+assert.match(app, /Në shqyrtim/,
+  "intervention finance rows awaiting approval must be visibly marked for review");
 const interventionCompletion = section(app, "function showPriorityCompletionForm(taskId){", "function shell(");
 assert.match(interventionCompletion, /priorityCompletionProject/,
   "intervention completion must select or infer a real destination project");
