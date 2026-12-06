@@ -33,7 +33,8 @@ async function refresh(p:any){
   if(x.is_billable){src.push({key:"historical-import:"+x.id,source:"Importi historik PDF – Punë",name:x.description||"Pozicion nga importi historik",unit:x.unit||"",contractItemId:x.contract_item_id||null,quantity:Number(x.quantity||0),price:x.unit_price==null?null:Number(x.unit_price),sourceId:x.id});}
   else{
    const importedCode=String(x.item_code||"").trim(),materialItem=materialCatalogRows.find((item:any)=>item.category==="Materiali"&&String(item.code||"").trim()===importedCode&&unit(item.unit)===unit(x.unit));
-   src.push({key:"historical-material:"+importedCode+"|"+unit(x.unit),source:"Materiali nga importi historik PDF",name:materialItem?.name||x.description||"Material i importuar",unit:materialItem?.unit||x.unit||"",catalogItemId:materialItem?.id||null,materialCode:importedCode,materialName:materialItem?.name||x.description||"Material i importuar",isMaterial:true,quantity:Number(x.quantity||0),price:x.unit_price==null?null:Number(x.unit_price),sourceId:x.id});
+   const noChargeEvidence=!materialItem&&/pa pages[eë]/.test(norm(x.description||""));
+   src.push({key:"historical-material:"+importedCode+"|"+unit(x.unit),source:"Materiali nga importi historik PDF",name:materialItem?.name||x.description||"Material i importuar",unit:materialItem?.unit||x.unit||"",catalogItemId:materialItem?.id||null,materialCode:importedCode,materialName:materialItem?.name||x.description||"Material i importuar",isMaterial:true,isNonBillableEvidence:noChargeEvidence,nonBillableReason:noChargeEvidence?"Material i evidentuar pa pagesë – pa faturim":null,quantity:Number(x.quantity||0),price:x.unit_price==null?null:Number(x.unit_price),sourceId:x.id});
   }
  }
  const batchIds=new Set(batches.map((x:any)=>x.id)),completed=installs.filter((x:any)=>batchIds.has(x.batch_id)&&x.status==="completed"),completedIds=new Set(completed.map((x:any)=>x.id));
