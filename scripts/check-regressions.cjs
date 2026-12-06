@@ -177,6 +177,16 @@ assert.match(interventionCompletion, /action:"close"/,
   "intervention completion must use the server-side contract calculation and close action");
 assert.match(interventionCompletion, /objektet banesore – faza 3/,
   "ODF work must default to the residential buildings phase 3 project");
+assert.match(interventionCompletion, /detectInterventionItems/,
+  "intervention comments must be parsed into conservative contract-position suggestions");
+assert.match(interventionCompletion, /LOT4-40/,
+  "ODF mounting must resolve the official contract position 40.0");
+assert.match(interventionCompletion, /LOT4-41/,
+  "fiber splicing must resolve the official contract position 41.0");
+assert.match(interventionCompletion, /spliceMatch/,
+  "fiber quantities must be read only when a splice action is stated near the quantity");
+assert.match(interventionCompletion, /itemsBox\.dataset\.userEdited/,
+  "manual worker edits must be preserved instead of being overwritten by automatic suggestions");
 
 console.log("PASS worker dashboard and finance access regression guards (shared interventions, refresh loading, worker finance redirect, admin finance guard, claim and completion controls).");
 
