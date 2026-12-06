@@ -229,6 +229,16 @@ test("EVO construction matcher is integrated into daily reports and keeps ambigu
   assert.equal(ambiguous[0]?.position_id,undefined);
 });
 
+test("daily report options expose catalog links and restrict indoor 24F/72F to residential buildings", () => {
+  const reportsApi = fs.readFileSync("api/reports.js", "utf8");
+  assert.ok(reportsApi.includes('select("id,name,code,unit,is_active,source_catalog_id")'));
+  assert.ok(reportsApi.includes('const residentialIndoorCatalogIds = new Set(['));
+  assert.ok(reportsApi.includes('projectId !== residentialProjectId && positions.some(position =>'));
+  assert.ok(app.includes('const residentialIndoorCatalogIds=new Set(["7ef00f5d-9da8-42ad-8e83-c9dc59b0a86d","86363289-888e-4ed0-8ce5-9e10839cb3cd"])'));
+  assert.ok(app.includes('projectId===residentialProjectId'));
+  assert.ok(app.includes('applyReportProjectPositionScope();saveReportDraft()'));
+});
+
 test("EVO permanently disables GPS and browser geolocation", () => {
   assert.ok(!app.includes("navigator.geolocation"));
   assert.ok(!app.includes("getCurrentPosition"));
