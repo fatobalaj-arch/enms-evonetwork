@@ -39,7 +39,7 @@ async function optionsHandler(req, res) {
 
     const [projectsResult, positionsResult] = await Promise.all([
       admin.from("projects").select("id,name,location,status").eq("status", "active").order("name", { ascending: true }),
-      admin.from("work_positions").select("id,name,code,unit,is_active").eq("is_active", true).order("name", { ascending: true })
+      admin.from("work_positions").select("id,name,code,unit,is_active,source_catalog_id").eq("is_active", true).order("name", { ascending: true })
     ]);
     if (projectsResult.error) {
       console.error("[ENMS report options projects]", { code: projectsResult.error.code, message: projectsResult.error.message });
@@ -175,6 +175,20 @@ async function submitHandler(req, res) {
         positions.some(position => position.is_active === false || !String(position.unit || "").trim())) {
       return res.status(400).json({ error: "Një ose më shumë pozicione nuk ekzistojnë, janë joaktive ose nuk kanë njësi të përcaktuar në katalog." });
     }
+    // Indoor 24F/72F cable is exclusive to residential buildings. Enforce this
+    // on the server as well as in the form so queued/forged submissions cannot bypass it.
+    const residentialIndoorCatalogIds = new Set([
+      "7ef00f5d-9da8-42ad-8e83-c9dc59b0a86d", // Contract 31.2: indoor 24–60 fibres
+      "86363289-888e-4ed0-8ce5-9e10839cb3cd"  // Contract 31.3: indoor 72–144 fibres
+    ]);
+    if (projectId !== residentialProjectId && positions.some(position =>
+      residentialIndoorCatalogIds.has(String(position.source_catalog_id || ""))
+    )) {
+      return res.status(400).json({
+        error: "Kabllot Indoor 24F/72F lejohen vetëm në projektin e objekteve banesore."
+      });
+    }
+
     const unitByPosition = new Map(positions.map(position => [position.id, String(position.unit || "").trim()]));
     for (const item of cleanItems) {
       if (!item.unit) item.unit = unitByPosition.get(item.position_id);
