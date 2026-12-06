@@ -127,7 +127,7 @@ test("mobile Supabase session verification uses the same-origin JWT-validated wo
 test("EVO header uses the compact approved identity and refreshes shell caches", () => {
   assert.ok(html.includes('evo-header-brand-copy"><b>EvoNetwork</b><small><em>By: Fatos Balaj</em></small></span>'));
   assert.ok(html.includes('evo-header-brand-logo"><img src="/evo-icon-v2.svg" alt="EVO">'));
-  assert.ok(html.includes("/assets/app.js?v=76"));
+  assert.ok(html.includes("/assets/app.js?v=77"));
   const sw = fs.readFileSync("public-sw.js", "utf8");
   assert.match(sw,/const CACHE_NAME="evo-shell-v[0-9]+"/);
 });
@@ -196,7 +196,7 @@ test("worker dashboard layout has explicit final styles and fresh shell assets",
   assert.ok(html.includes('id="evo-worker-dashboard-final-polish"'));
   assert.ok(html.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
   assert.ok(html.includes("grid-template-columns:repeat(2,minmax(0,1fr))!important"));
-  assert.ok(html.includes('app.js?v=76'));
+  assert.ok(html.includes('app.js?v=77'));
   assert.match(serviceWorker,/const CACHE_NAME="evo-shell-v[0-9]+";/);
 });
 
