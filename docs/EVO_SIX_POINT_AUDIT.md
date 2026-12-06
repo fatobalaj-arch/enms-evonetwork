@@ -37,11 +37,13 @@ Audit date: 2026-12-06. Scope: production database read-only inspection and sour
 ## 5. Production and deployment
 - Git-linked Vercel project automatically created a production deployment after the earlier merge to `main`.
 - Latest observed production deployment: `dpl_vkT5bWYGAoMyfSKd8PnypsKo7hza`, state **READY**, branch `main`, commit `e70086c86c9d840a94b9565a4bbcdfc66982970a`.
-- This confirms Vercel build/deployment readiness, not a complete browser/runtime acceptance test.
+- This confirms Vercel build/deployment readiness, not a complete browser/runtime acceptance test. The latest 50-minute production runtime error query returned no error/fatal logs.
 - The current six-point feature branch is not the production branch.
 
 ## 6. Finance, closeout, and final exports
 - Existing central billing ledger contains posted rows for GPON, historical PDF imports, installations, interventions, and ordinary work reports; installation reversals are retained as void rows.
+- Read-only reconciliation found **0 duplicate posted ledger keys**, **0 null price/total snapshots**, and **0 arithmetic mismatches** across ledger statuses.
+- The installation project has 14 completed installations, all 14 with two posted contract lines each (28 posted lines); 7 historical lines remain void after reopen/reversal handling.
 - The project closeout state table has one row for each of the 6 projects: 4 `ready`, 2 `review_needed` (Intervenimet and Rahovica).
 - Current active project plans contain 9 active positions without direct catalog/contract links across Objektet banesore – Faza 3 and Rahovica. Several are known included accessories or operational test evidence; the remaining positions need exact mapping or an explicit non-billable classification before closeout can pass.
 - The Intervenimet snapshot has one unpriced historical material evidence row (“Fundore – evidencë, pa pagesë”); Rahovica has one unmatched test-evidence row. Neither should receive an invented price.
