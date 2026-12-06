@@ -2157,45 +2157,36 @@ function workerWelcomeHtml(){
  return '<section class="evo-worker-welcome" aria-label="Përshëndetja personale"><span class="evo-worker-welcome-label">PANELI PERSONAL</span><h2>Mirë se erdhe, '+esc(firstName)+'!</h2><p>Ky është paneli yt personal EVO.</p></section>';
 }
 
+function ensureWorkerDashboardStyles(){
+ if(document.getElementById("evoWorkerDashboardRebuildStyles"))return;
+ const link=document.createElement("link");link.id="evoWorkerDashboardRebuildStyles";link.rel="stylesheet";link.href="/assets/worker-dashboard.css?v=3";document.head.appendChild(link);
+ const app=document.getElementById("app");if(app)app.classList.add("evo-worker-redesign");
+ const nav=document.getElementById("evoMobileNav");
+ if(nav&&app&&app.dataset.role==="worker"){
+  nav.innerHTML='<button data-page="dashboard" class="active"><span>⌂</span><span>Kryesore</span></button><button data-page="reports"><span>▤</span><span>Raporti</span></button><button data-page="installations"><span>⌁</span><span>Instalimet</span></button><button data-page="priorities"><span>⚒</span><span>Intervenimet</span></button><button type="button" id="evoMoreNav"><span>♙</span><span>Profili</span></button>';
+ }
+}
 function workerPremiumDashboardHtml(){
- const myId=profile?.id;
- const tasks=Array.isArray(cache.priorityTasks)?cache.priorityTasks:[];
- const assigned=tasks.filter(t=>t.claimed_by===myId&&t.is_active);
- const available=tasks.filter(t=>!t.claimed_by&&t.is_active);
- const allTasks=[...assigned,...available].slice(0,4);
- const installations=Array.isArray(cache.installations)?cache.installations:[];
- const myInstallations=installations.filter(x=>x.claimed_by===myId||x.worker_id===myId||x.assigned_worker_id===myId);
- const pendingInstallations=myInstallations.filter(x=>!["completed","done","E kryer"].includes(String(x.status||"").toLowerCase()));
+ const myId=profile?.id,fullName=String(profile?.full_name||"Punëtor").trim(),firstName=fullName.split(/\s+/)[0]||"Punëtor";
+ const tasks=Array.isArray(cache.priorityTasks)?cache.priorityTasks:[],assigned=tasks.filter(t=>t.claimed_by===myId&&t.is_active),available=tasks.filter(t=>!t.claimed_by&&t.is_active);
+ const installations=Array.isArray(cache.installations)?cache.installations:[],mine=installations.filter(x=>x.claimed_by===myId||x.worker_id===myId||x.assigned_worker_id===myId);
+ const pending=mine.filter(x=>!["completed","done","e kryer"].includes(String(x.status||"").toLowerCase()));
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
- const todayReports=(Array.isArray(cache.reports)?cache.reports:[]).filter(r=>{
-  const owner=r.worker_id||r.user_id||r.created_by;
-  const reportDate=r.report_date||r.work_date;
-  const date=reportDate?String(reportDate).slice(0,10):(r.created_at?new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(r.created_at)):"");
-  return owner===myId&&date===today;
- });
- const tasksHtml=allTasks.map(t=>{
-  const mine=t.claimed_by===myId;
-  return '<article class="evo-approved-task">'+
-   '<div class="evo-approved-task-main"><h3>'+esc(t.title||"Detyrë")+'</h3><div class="evo-approved-location"><span aria-hidden="true">📍</span>'+esc(t.location||"Lokacion i pacaktuar")+'</div></div>'+
-   '<p class="evo-approved-description">'+esc(t.description||"Detajet e detyrës shfaqen te rubrika e intervenimeve.")+'</p>'+
-   '<span class="evo-approved-status '+(mine?"inprogress":"waiting")+'">'+(mine?"Në proces":"Në pritje")+'</span>'+
-   '<button class="evo-approved-task-action" type="button" onclick="go(\'priorities\')">'+(mine?"Hap detyrën":"Shiko dhe merr përsipër")+' <span aria-hidden="true">→</span></button>'+
-  '</article>';
- }).join("");
- return '<div class="evo-approved-dashboard">'+
-  '<div class="evo-approved-heading"><div><h1>Mirë se erdhe, '+esc(String(profile?.full_name||"Punëtor").trim().split(/\\s+/)[0]||"Punëtor")+'!</h1><p><b>EVO</b> / Paneli kryesor</p></div><button class="evo-approved-notify" type="button" onclick="enablePushNotifications()">🔔 <span>Aktivizo njoftimet</span></button></div>'+
-  '<section class="evo-approved-stats" aria-label="Përmbledhje ditore">'+
-   '<button class="evo-approved-stat red" type="button" onclick="go(\'priorities\')"><span class="evo-approved-stat-icon">☑</span><span class="evo-approved-stat-value">'+assigned.length+'</span><span class="evo-approved-stat-label">Detyrat e mia</span></button>'+
-   '<button class="evo-approved-stat blue" type="button" onclick="go(\'priorities\')"><span class="evo-approved-stat-icon">⚒</span><span class="evo-approved-stat-value">'+(assigned.length+available.length)+'</span><span class="evo-approved-stat-label">Intervenimet</span></button>'+
-   '<button class="evo-approved-stat green" type="button" onclick="go(\'reports\')"><span class="evo-approved-stat-icon">▤</span><span class="evo-approved-stat-value">'+todayReports.length+'</span><span class="evo-approved-stat-label">Raporti ditor</span></button>'+
-   '<button class="evo-approved-stat orange" type="button" onclick="go(\'installations\')"><span class="evo-approved-stat-icon">⌂</span><span class="evo-approved-stat-value">'+pendingInstallations.length+'</span><span class="evo-approved-stat-label">Instalimet aktive</span></button>'+
-  '</section>'+
-  '<section class="evo-approved-task-section"><div class="evo-approved-section-head"><div><h2><span aria-hidden="true">⚒</span> Detyrat dhe intervenimet</h2><p>Detyrat e tua dhe intervenimet që mund t’i marrësh përsipër.</p></div><button type="button" class="evo-approved-seeall" onclick="go(\'priorities\')">☷ <span>Shiko të gjitha</span></button></div>'+
-  (tasksHtml?'<div class="evo-approved-task-list">'+tasksHtml+'</div>':'<div class="evo-approved-empty">Nuk ka detyra aktive për momentin.</div>')+
-  '</section>'+
- '</div>';
+ const todayLabel=new Intl.DateTimeFormat("sq-AL",{timeZone:"Europe/Belgrade",weekday:"long",day:"2-digit",month:"long",year:"numeric"}).format(new Date());
+ const reports=Array.isArray(cache.reports)?cache.reports:[];
+ const todayReports=reports.filter(r=>{const owner=r.worker_id||r.user_id||r.created_by,d=r.report_date||r.work_date,date=d?String(d).slice(0,10):(r.created_at?new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(r.created_at)):"");return owner===myId&&date===today;});
+ const taskRows=[...pending.map(x=>({title:x.customer_name||x.client_name||x.title||x.external_order_no||"Instalim i caktuar",sub:[x.address||x.location||x.area||"",x.service||x.description||"Instalim për realizim"].filter(Boolean).join(" · "),page:"installations"})),...assigned.map(x=>({title:x.title||"Detyrë prioritare",sub:[x.location||"",x.description||"Detyrë nga drejtori"].filter(Boolean).join(" · "),page:"priorities"}))].slice(0,5);
+ const actions=[{icon:"▤",title:"Raporti Ditor",sub:"Regjistro punën",page:"reports",count:0},{icon:"⌁",title:"Instalimet",sub:"Detyra për realizim",page:"installations",count:pending.length},{icon:"★",title:"Detyrat Prioritare",sub:"Nga drejtori",page:"priorities",count:available.length+assigned.length},{icon:"⚒",title:"Intervenimet",sub:"Hap / përditëso",page:"priorities",count:assigned.length},{icon:"⌖",title:"Pozicionet",sub:"Katalogu i punimeve",page:"positions",count:0},{icon:"▧",title:"Raportet e Mia",sub:"Historiku ditor",page:"reports",count:todayReports.length}];
+ return '<div class="evo-worker-new-dashboard">'+
+ '<section class="evo-worker-profile"><span class="evo-worker-avatar">👷</span><div class="evo-worker-profile-copy"><b>'+esc(fullName)+'</b><small>Punëtor Terreni · EVO</small></div><span class="evo-worker-active">● Aktiv</span></section>'+
+ '<div class="evo-worker-dashboard-title"><div><h1>Paneli i Punëtorit</h1><p>Mirë se erdhe, '+esc(firstName)+'!</p></div><div class="evo-worker-date">▦ '+esc(todayLabel)+'</div></div>'+
+ '<section class="evo-worker-actions" aria-label="Funksionet e punëtorit">'+actions.map(a=>'<button class="evo-worker-action" type="button" onclick="go(&quot;'+a.page+'&quot;)"><span class="evo-worker-action-icon">'+a.icon+'</span><span class="evo-worker-action-copy"><b>'+a.title+'</b><small>'+a.sub+'</small></span>'+(a.count?'<span class="evo-worker-action-count">'+a.count+'</span>':'')+'</button>').join("")+'</section>'+
+ '<section class="evo-worker-today"><div class="evo-worker-section-heading"><h2>▦ Punët e Sotme</h2><small>'+esc(todayLabel)+'</small></div>'+
+ (taskRows.length?'<div class="evo-worker-today-list">'+taskRows.map(t=>'<button type="button" class="evo-worker-today-row" onclick="go(&quot;'+t.page+'&quot;)"><span class="evo-worker-today-pin">⌖</span><span class="evo-worker-today-copy"><b>'+esc(t.title)+'</b><small>'+esc(t.sub)+'</small></span><span class="evo-worker-today-arrow">›</span></button>').join("")+'</div>':'<div class="evo-worker-empty">Nuk ke ende punë të marra përsipër për sot.</div>')+
+ '</section><button type="button" class="evo-worker-close-day" onclick="go(&quot;reports&quot;)">✓ <span>Hap raportin ditor për mbylljen e ditës</span></button></div>';
 }
 async function render(){
+ if(!admin())ensureWorkerDashboardStyles();
  if(!profile)return;const v=$("view");
  if(page==="dashboard"){
   if(admin()){
