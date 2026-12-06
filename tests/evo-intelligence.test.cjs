@@ -14,6 +14,9 @@ assert.equal(normalizeUnit("m²"), "m2");
 assert.equal(normalizeUnit("kg"), "kg");
 assert.equal(normalizeUnit("orë"), "ore");
 assert.equal(normalizeUnit("konsumatorë"), "konsumator");
+assert.equal(reportIntel.normalizeUnit("m³"), "m3");
+assert.equal(reportIntel.normalizeUnit("m²"), "m2");
+assert.equal(reportIntel.normalizeUnit("orë"), "ore");
 
 const projects = [
   { id: "instalimet", name: "Instalimet", location: "regjioni ferizaj", status: "active" },
