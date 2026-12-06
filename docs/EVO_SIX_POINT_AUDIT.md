@@ -33,6 +33,7 @@ Audit date: 2026-12-06. Scope: production database read-only inspection and sour
 - Supabase critical security issue query returned **0 critical findings**.
 - Supabase warnings remain: leaked-password protection is disabled; 17 multiple-permissive-policy performance warnings remain across operational/finance tables. These are not reported as critical, but require review and cleanup without weakening access rules.
 - Historical report lines, billing snapshots, and source records were not edited during this audit.
+- Migration-history reconciliation: production records **214 migrations**. The repository baseline CSV captured **159** versions through 2026-11-20; all 159 remain present in production, with **55 newer migrations** applied after that snapshot. A fresh read-only export of all 214 versions is added on this branch as `supabase/baselines/production-44816361251/migration-history-live-20261206.csv`. The baseline schema/policy/function inventory itself is still the older snapshot and needs a fresh export/reconciliation before a clean-room restore can be certified.
 
 ## 5. Production and deployment
 - Git-linked Vercel project automatically created a production deployment after the earlier merge to `main`.
