@@ -152,7 +152,7 @@
 
     if(qtyUnit==="cope"){
       if(has(/\b(puset|puseta|pusete|pusetat)\b/)&&has(/\b(pastr|pastrimi|pastruar|llum|berllok|uje|ujit)\w*\b/))return "25.0";
-      if(has(/\b(puset|puseta|pusete|pusetat)\b/)&&has(/\b(prefabrik|beton|diameter 1000)\b/))return "15.0";
+      if(has(/\b(puset|puseta|pusete|pusetat)\b/)&&has(/\b(prefabrik\w*|beton\w*|diameter 1000)\b/))return "15.0";
       if(has(/\b(vrima|vrime|shpim|shpuar|shpimi)\w*\b/)){
         if(has(/\b(beton|betonarme|pllake|puset|arme)\w*\b/))return "13.0";
         if(has(/\b(mur i brendshem|mure te brendshme|mur tulle|tulle|mur suvatuar|mur gipsi)\b/))return "12.0";
