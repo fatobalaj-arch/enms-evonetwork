@@ -80,8 +80,68 @@ module.exports=async function handler(req,res){
    if(taskError)throw taskError;
    if(!task||task.claimed_by!==auth.user.id)return send(res,403,{error:"Vetëm punëtori përgjegjës mund ta mbyllë intervenimin."});
    if(task.project_id!==interventionProject.id)return send(res,409,{error:'Intervenimi duhet të mbetet në projektin "Intervenimet".'});
+   const positionIds=[...new Set(cleanItems.map(item=>item.position_id))];
+   const {data:positions,error:positionsError}=await db.from("work_positions")
+    .select("id,name,code,unit,source_catalog_id").in("id",positionIds);
+   if(positionsError)throw positionsError;
+   if(!positions||positions.length!==positionIds.length)return send(res,409,{error:"Një pozicion i zgjedhur nuk u gjet në katalog."});
+   const catalogIds=[...new Set(positions.map(x=>x.source_catalog_id).filter(Boolean))];
+   if(catalogIds.length!==positions.length)return send(res,409,{error:"Një pozicion nuk është i lidhur me katalogun zyrtar."});
+   const {data:mappings,error:mappingError}=await db.from("evo_catalog_contract_mappings")
+    .select("catalog_item_id,contract_item_id").eq("contract_id",targetProject.contract_id).in("catalog_item_id",catalogIds);
+   if(mappingError)throw mappingError;
+   const mappingByCatalog=new Map();
+   for(const mapping of mappings||[]){
+    if(mappingByCatalog.has(mapping.catalog_item_id))return send(res,409,{error:"Lidhja me kontratën nuk është unike; kërkohet verifikim."});
+    mappingByCatalog.set(mapping.catalog_item_id,mapping.contract_item_id);
+   }
+   const contractItemIds=positions.map(x=>mappingByCatalog.get(x.source_catalog_id)).filter(Boolean);
+   if(contractItemIds.length!==positions.length)return send(res,409,{error:"Mungon lidhja e një pozicioni me kontratën e projektit."});
+   const {data:contractItems,error:contractItemsError}=await db.from("evo_contract_items")
+    .select("id,item_code,description,unit,unit_price").eq("contract_id",targetProject.contract_id).in("id",contractItemIds);
+   if(contractItemsError)throw contractItemsError;
+   const contractById=new Map((contractItems||[]).map(x=>[x.id,x]));
+   const positionById=new Map(positions.map(x=>[x.id,x]));
+   const normalizeUnit=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+   const intelligenceItems=[];
+   for(const item of cleanItems){
+    const position=positionById.get(item.position_id);
+    const contractItem=contractById.get(mappingByCatalog.get(position.source_catalog_id));
+    if(!contractItem||contractItem.unit_price==null||normalizeUnit(contractItem.unit)!==normalizeUnit(position.unit)||normalizeUnit(item.unit)!==normalizeUnit(position.unit)){
+     return send(res,409,{error:"Pozicioni nuk përputhet saktë me njësinë dhe çmimin e kontratës."});
+    }
+    intelligenceItems.push({
+     source_text:String(item.description||position.name).slice(0,1000),
+     item_name:position.name,quantity:String(item.quantity),unit:item.unit,
+     dimensions:null,item_type:"work",matched_position_id:position.id,
+     contract_item_id:contractItem.id,contract_item_code:contractItem.item_code,
+     match_status:"matched",match_reason:"worker_selected_and_contract_verified",
+     unit_price_snapshot:String(contractItem.unit_price),
+     line_total:String((Number(item.quantity)*Number(contractItem.unit_price)).toFixed(2))
+    });
+   }
+   const materialPatterns=[
+    {name:"Fundore",pattern:/\\bfundore\\b/gi},
+    {name:"Kapse FLAT",pattern:/\\bkapse\\s*flat\\b/gi}
+   ];
+   for(const material of materialPatterns){
+    for(const match of comment.matchAll(material.pattern)){
+     const before=comment.slice(Math.max(0,match.index-24),match.index);
+     const after=comment.slice(match.index+match[0].length,match.index+match[0].length+24);
+     const quantityMatch=after.match(/^[^0-9]{0,12}(\\d+(?:[.,]\\d+)?)/)||before.match(/(\\d+(?:[.,]\\d+)?)\\s*(?:cop[eë])?\\s*$/i);
+     if(!quantityMatch)continue;
+     const quantity=Number(quantityMatch[1].replace(",","."));
+     if(!Number.isFinite(quantity)||quantity<=0)continue;
+     intelligenceItems.push({
+      source_text:match[0]+" "+quantity,item_name:material.name,quantity:String(quantity),
+      unit:"copë",dimensions:null,item_type:"material",match_status:"matched",
+      match_reason:"non_billable_implemented_material"
+     });
+    }
+   }
    const {data:completion,error:completionError}=await db.rpc("evo_complete_intervention_report",{
-    p_task_id:id,p_worker_id:auth.user.id,p_project_id:targetProject.id,p_comment:comment,p_items:cleanItems
+    p_task_id:id,p_worker_id:auth.user.id,p_project_id:targetProject.id,p_comment:comment,
+    p_items:cleanItems,p_intelligence_items:intelligenceItems
    });
    if(completionError){console.error("[EVO intervention completion]",completionError.message);return send(res,409,{error:completionError.message||"Raporti financiar nuk u ruajt."})}
    if(!completion?.ok)return send(res,409,{error:"Databaza nuk e konfirmoi raportin dhe mbylljen."});
