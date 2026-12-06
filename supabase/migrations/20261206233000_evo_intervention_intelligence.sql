@@ -216,6 +216,7 @@ begin
 end;
 $function$
 
+;
 create or replace function public.evo_complete_intervention_report(
   p_task_id uuid,p_worker_id uuid,p_project_id uuid,p_comment text,p_items jsonb
 )
