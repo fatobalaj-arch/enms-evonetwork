@@ -45,6 +45,7 @@ Audit date: 2026-12-06. Scope: production database read-only inspection and sour
 - The project closeout state table has one row for each of the 6 projects: 4 `ready`, 2 `review_needed` (Intervenimet and Rahovica).
 - Current active project plans contain 9 active positions without direct catalog/contract links across Objektet banesore – Faza 3 and Rahovica. Several are known included accessories or operational test evidence; the remaining positions need exact mapping or an explicit non-billable classification before closeout can pass.
 - The Intervenimet snapshot has one unpriced historical material evidence row (“Fundore – evidencë, pa pagesë”); Rahovica has one unmatched test-evidence row. Neither should receive an invented price.
+- Feature-branch fix: explicit historical material rows labelled “pa pagesë” are now separated into operational evidence in both the closeout UI and server snapshot; they are excluded from billable material totals/Excel. The GPON test-evidence rule remains review-safe and no synthetic contract price is assigned. These fixes still need automated CI and a manual non-production closeout refresh/reconciliation.
 - GPON finalization table currently has 0 rows; the 7 GPON reports observed are approved, so formal project finalization/closeout is not yet evidenced.
 - Final A4/Excel exports, totals reconciliation, and worker-payroll separation must be verified end-to-end against actual project records before sign-off.
 
