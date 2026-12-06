@@ -205,9 +205,13 @@ begin
     end if;
 
     if v_project_id <> 'e380332b-917e-4ceb-8391-b05b2b582f69'::uuid
-       and v_position.source_catalog_id in (
-         '7ef00f5d-9da8-42ad-8e83-c9dc59b0a86d'::uuid,
-         '86363289-888e-4ed0-8ce5-9e10839cb3cd'::uuid
+       and (
+         v_position.source_catalog_id in (
+           '7ef00f5d-9da8-42ad-8e83-c9dc59b0a86d'::uuid,
+           '86363289-888e-4ed0-8ce5-9e10839cb3cd'::uuid
+         )
+         or lower(coalesce(v_item.item_name,'')) like '%indoor%'
+         or lower(coalesce(v_item.source_text,'')) like '%indoor%'
        ) then
       raise exception 'Kabllot Indoor 24F/72F lejohen vetëm në projektin e objekteve banesore.'
         using errcode = '23514';
