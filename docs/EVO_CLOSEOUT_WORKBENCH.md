@@ -134,3 +134,12 @@ No changes from this workbench branch go to production individually. Complete ch
 - Deactivated positions are hidden from the active plan. Final Excel export and final closure recheck active plan positions and block unresolved items rather than omitting them silently.
 - Read-only production schema audit confirmed project_positions.source_catalog_id and nullable contract_item_id support this workflow. The material catalog currently has 121 material entries and all 121 have a price.
 - Read-only project-plan audit found 5 active non-accessory positions without a contract/catalog link across active projects; these will need explicit mapping or removal from the active plan before closeout can complete. No production data was modified.
+
+
+## Additional director-confirmed accessory rules (2026-12-06)
+- **Pigtail 50 cm** is a recognized field item/specification. Preserve the exact 50 cm length in report/material descriptions; do not normalize it to 1 m or 2 m.
+- The official material catalog currently lists pigtails at 1 m and 2 m (catalog codes 26.1–26.4), but no standalone 50 cm material row. Therefore a standalone 50 cm pigtail must remain an explicit material/catalog-review item unless the applicable project contract/catalog is updated; do not assign the 1 m/2 m price by approximation.
+- Contract work position **38.0 (€1.05/pc)** is the installation of a complete plastic outlet with SC/PC adapter and pigtail. Use it only when the reported activity is that complete outlet installation, not for a standalone pigtail material.
+- Contract work position **41.0 (€1.16/fiber)** is fiber splicing labor; do not bill the pigtail itself again under this position.
+- **Spirale** means an ADSS cable anchoring/reinforcement accessory fixed to poles. Contract work position **32.0 (€0.34/m)** explicitly includes the required anchoring devices and their installation for aerial cable reinforcement. Record spirals as implemented accessory/evidence, but do not create a separate billable line on top of position 32.0.
+- These rules are classification safeguards; they do not rewrite historical ledger entries or create prices.
