@@ -1063,13 +1063,13 @@ function showPriorityCompletionForm(taskId){
  const normalizeProjectText=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim();
  const stopWords=new Set(["dhe","per","nga","ne","te","me","nga","projekt","pune","punet","faza","objekt","objekti"]);
  const inferProject=text=>{
-  const source=normalizeProjectText(text),tokens=new Set(source.split(/\\s+/).filter(x=>x.length>2&&!stopWords.has(x)));
+  const source=normalizeProjectText(text),tokens=new Set(source.split(/\s+/).filter(x=>x.length>2&&!stopWords.has(x)));
   const ranked=activeProjects.map(project=>{
    const name=normalizeProjectText(project.name),locationAliases=String(project.location||"").split(/[,;|]+/).map(normalizeProjectText).filter(x=>x.length>3),description=normalizeProjectText(project.description);
    let score=0;
    if(name&&source.includes(name))score+=10;
    if(locationAliases.some(alias=>source.includes(alias)))score+=6;
-   for(const token of tokens){if(name.split(/\\s+/).includes(token))score+=2;if(locationAliases.some(alias=>alias.split(/\\s+/).includes(token)))score+=1.5;if(description.split(/\\s+/).includes(token))score+=0.5;}
+   for(const token of tokens){if(name.split(/\s+/).includes(token))score+=2;if(locationAliases.some(alias=>alias.split(/\s+/).includes(token)))score+=1.5;if(description.split(/\s+/).includes(token))score+=0.5;}
    return {id:project.id,score};
   }).sort((a,b)=>b.score-a.score);
   return ranked[0]?.score>=4&&ranked[0].score-(ranked[1]?.score||0)>=2?ranked[0].id:"";
