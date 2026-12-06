@@ -7,6 +7,9 @@ const assert = require("node:assert/strict");
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const app = read("assets/app.js");
+const intelligence = read("lib/evo-intelligence.cjs");
+const intelligenceTests = read("tests/evo-intelligence.test.cjs");
+const reportApi = read("api/reports.js");
 const closeoutUi = section(app, "async function renderProjectKolaudim", "window.openEvoContractSettings");
 const migration = read("supabase/migrations/20261120121504_intervention_archive_and_fdb_piece_tariff.sql");
 const reconcile = read("supabase/migrations/20261120121558_reconcile_historical_fdb_intervention_position.sql");
@@ -54,6 +57,23 @@ assert.match(fdbApproval, /i\.unit_price=2\.10::numeric/i,
 assert.match(fdbApproval, /i\.contract_item_id is null/i,
   "the legacy FDB approval exception must not bypass a contract mapping for mapped positions");
 
+
+assert.match(intelligence, /function normalizeText/,
+  "global intelligence must normalize Albanian diacritics and punctuation");
+assert.match(intelligence, /function analyzeWorkLine/,
+  "global intelligence must expose conservative catalogue analysis");
+assert.match(intelligence, /fuzzy_match_requires_approval/,
+  "fuzzy matches must require approval and never silently auto-correct");
+assert.match(intelligence, /function findDuplicateLines/,
+  "global intelligence must expose duplicate-line detection");
+assert.match(reportApi, /require\("\.\.\/lib\/evo-intelligence\.cjs"\)/,
+  "daily report validation must reuse the shared intelligence engine");
+assert.match(reportApi, /normalizeUnit\(item\.unit\)/,
+  "daily report contract unit checks must use shared normalization");
+assert.match(intelligenceTests, /unit_mismatch/,
+  "intelligence regression tests must cover unit conflicts");
+assert.match(intelligenceTests, /fuzzy_match_requires_approval|status, "review"/,
+  "intelligence regression tests must ensure fuzzy phrases are not auto-matched");
 console.log("PASS intervention archive regression guards (daily separation, source linkage, totals, admin-only pricing, idempotency, FDB tariff).");
 
 const installationBilling = read("supabase/migrations/20261122203000_restore_two_line_installation_billing.sql");
