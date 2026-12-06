@@ -3123,7 +3123,8 @@ async function formReport(){
  const projectOpts=projects.map(p=>'<option value="'+p.id+'">'+esc(p.name)+(p.location?" — "+esc(p.location):"")+'</option>').join("");
  const residentialCassettePositionId="52be6fb6-f7ac-410e-8312-59f9e463719f";
  const residentialProjectId="e380332b-917e-4ceb-8391-b05b2b582f69";
- const reportPositionOptions=projectId=>pos.filter(p=>p.id!==residentialCassettePositionId||projectId===residentialProjectId).map(p=>'<option value="'+p.id+'" data-unit="'+esc(p.unit||"")+'">'+esc(p.code?p.code+" — ":"")+esc(p.id===residentialCassettePositionId?"KASETAT SPAJUSE NË KATE":(admin()?p.name:shortWorkerPositionName(p.name)))+'</option>').join("");
+ const residentialIndoorCatalogIds=new Set(["7ef00f5d-9da8-42ad-8e83-c9dc59b0a86d","86363289-888e-4ed0-8ce5-9e10839cb3cd"]);
+ const reportPositionOptions=projectId=>pos.filter(p=>(p.id!==residentialCassettePositionId||projectId===residentialProjectId)&&(!residentialIndoorCatalogIds.has(String(p.source_catalog_id||""))||projectId===residentialProjectId)).map(p=>'<option value="'+p.id+'" data-unit="'+esc(p.unit||"")+'">'+esc(p.code?p.code+" — ":"")+esc(p.id===residentialCassettePositionId?"KASETAT SPAJUSE NË KATE":(admin()?p.name:shortWorkerPositionName(p.name)))+'</option>').join("");
  const normalizeEvoReportText=text=>String(text||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
  const workerPositionLabel=p=>{const code=String(p.code||"").replace(/^LOT4-/i,"");return (code?code+" — ":"")+String(p.name||"Pozicion").trim()};
 function parseEvoConstructionWork(description,positions){
