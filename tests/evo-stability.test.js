@@ -5,7 +5,7 @@ const vm = require("node:vm");
 
 const app = fs.readFileSync("assets/app.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
-const appAssetVersion = (html.match(/\\/assets\\/app\\.js\\?v=(\\d+)/) || [])[1];
+const appAssetVersion = html.split("/assets/app.js?v=")[1]?.split('"')[0];
 
 function getTodaySummarySource() {
   const start = app.indexOf("function directorTodayWorkSummaryHtml(){");
