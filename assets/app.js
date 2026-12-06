@@ -2605,31 +2605,8 @@ async function reviewProjectTextReport(id,status){
    const {data:contractItems,error:contractPriceError}=projectContractId?await db.from("evo_contract_items").select("id,unit_price").eq("contract_id",projectContractId):{data:[],error:null};if(contractPriceError)throw contractPriceError;
    const contractPriceById=new Map((contractItems||[]).map(item=>[item.id,Number(item.unit_price)]));
    const priceMap=new Map((positions||[]).filter(p=>p.contract_item_id&&contractPriceById.has(p.contract_item_id)).map(p=>[p.id,contractPriceById.get(p.contract_item_id)]));
-   const pieces=String(report.description||"").split(/[,;\\n]+|\\s+dhe\\s+/i).map(x=>x.trim()).filter(Boolean),parsed=[];
-   for(const part of pieces){
-    const m=part.match(/(\\d+(?:[.,]\\d+)?)\\s*(?:m(?:etra)?|metra|km|cope|copa|copë|cope|fije|f|njësi|njesi)\\b/i)||part.match(/(\\d+(?:[.,]\\d+)?)\\s+([a-zëç]+)/i);
-    if(!m)continue;
-    let qty=Number(m[1].replace(",","."));if(!Number.isFinite(qty)||qty<=0)continue;
-    const unitToken=(m[0].match(/(km|metra|m|cope|copa|copë|fije|f|njësi|njesi)\\b/i)||[])[1]||"";
-    let unit=/^km$/i.test(unitToken)?"km":/^(m|metra)$/i.test(unitToken)?"m":/^(f|fije)$/i.test(unitToken)?"fije":"cope";if(unit==="km"){qty*=1000;unit="m";}
-    const desc=part.replace(m[0]," ").trim(),d=norm(desc);
-    const fiber=(d.match(/\\b(2|4|8|12|24|48|72|96|144)\\s*(?:f|fije)\\b/)||[])[1]||null;
-    const terms=d.split(" ").filter(x=>x.length>2),candidates=(positions||[]).filter(p=>{
-     const pn=norm(p.name),pc=norm(p.category),combined=pn+" "+pc,positionUnit=norm(p.unit);if(positionUnit!==norm(unit)&&!(positionUnit==="cope"&&unit==="cope"))return false;
-     if(fiber&&!combined.includes(fiber+"f")&&!combined.includes(fiber+" f")&&!combined.includes(fiber+" fije"))return false;
-     if(/fundore/.test(d))return /fundore/.test(combined);
-     if(/hallka/.test(d))return /hallka/.test(combined);
-     if(/\\bfdb\\b/.test(d))return /\\bfdb\\b/.test(combined);
-     if(/xhunt/.test(d))return /xhunt/.test(combined);
-     if(/spais|spajs|splais|splice/.test(d))return /spais|spajs|splais|splice|spajsime/.test(combined);
-     if(/flet|flat/.test(d))return /flet|flat/.test(combined)&&(!fiber||combined.includes(fiber));
-     if(/adss/.test(d))return /adss/.test(combined)&&(!fiber||combined.includes(fiber));
-     const hits=terms.filter(t=>combined.includes(t));return hits.length>=Math.min(2,terms.length)&&terms.length>0;
-    });
-    const position=candidates.length===1?candidates[0]:null,category=norm(position?.category);
-    const itemType=!position?"unknown":/(material|kabllo|depo|pajisje|aksesore)/.test(category)?"material":/(pune|ndertim|profesional|instalim|montim|spajsime)/.test(category)?"work":"unknown";
-    parsed.push({source_text:part,item_name:desc,quantity:qty,unit,dimensions:fiber?fiber+"F":null,item_type:itemType,matched_position_id:position?.id||null,match_status:position?"matched":"needs_review",approved_unit_price:position&&priceMap.has(position.id)?priceMap.get(position.id):null});
-   }
+   if(!window.EVOReportIntelligence)throw new Error("Motori i inteligjencës EVO nuk u ngarkua. Rifresko aplikacionin.");
+   const parsed=window.EVOReportIntelligence.parse(report.description,positions,priceMap);
    if(!parsed.length)throw new Error("Nuk u identifikuan sasi të qarta në raport. Korrigjo përshkrimin para aprovimit.");
    const {data:existingItems,error:existingError}=await db.from("evo_project_text_report_items").select("*").eq("report_id",id).order("line_no");if(existingError)throw existingError;
    let stored=existingItems||[];
@@ -2661,7 +2638,7 @@ async function reviewProjectTextReport(id,status){
     }
     if(chosen){
      const cat=norm(chosen.category),price=priceMap.get(chosen.id)??null;
-     let kind=/(material|kabllo|depo|pajisje|aksesore)/.test(cat)?"material":/(pune|ndertim|profesional|instalim|montim|spajsime)/.test(cat)?"work":"unknown";
+     let kind=window.EVOReportIntelligence.classify(chosen);
      if(kind==="unknown"){
       const answer=prompt("Pozicioni: "+chosen.name+"\\nShkruaj 1 për PUNË (llogaritet në të ardhura) ose 2 për MATERIAL (nuk llogaritet si e ardhur).");
       kind=answer==="1"?"work":answer==="2"?"material":"unknown";
@@ -2701,13 +2678,26 @@ async function renderProjectTextReports(projectId,root){
  }
  const {data,error}=await db.from("evo_project_text_reports").select("*").eq("project_id",projectId).order("work_date",{ascending:false}).order("created_at",{ascending:false}).limit(250);if(error)throw error;
  const reports=data||[],statusLabel={submitted:"Në pritje",reviewed:"Në shqyrtim",approved:"Aprovuar",returned:"Kthyer për korrigjim"};
+ let itemRows=[];
+ if(admin()&&reports.length){
+  const {data:items,error:itemError}=await db.from("evo_project_text_report_items").select("report_id,line_no,source_text,item_name,quantity,unit,item_type,match_status,approved_unit_price,approved_total").in("report_id",reports.map(r=>r.id)).order("line_no",{ascending:true});
+  if(itemError)throw itemError;itemRows=items||[];
+ }
  const html=reports.map(r=>{
   const w=cache.profiles.find(x=>x.id===r.worker_id);
   const actions=admin()&&r.status!=="approved"?'<div class="row"><button type="button" data-review-report="'+esc(r.id)+'" data-review-status="approved">Analizo dhe aprovo</button> <button type="button" data-review-report="'+esc(r.id)+'" data-review-status="returned">Kthe për korrigjim</button></div>':"";
-  return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(r.work_date)+'</b><span class="pill">'+esc(statusLabel[r.status]||r.status)+'</span></div><div class="small muted">'+esc(w?.full_name||w?.email||"Punëtor")+(r.location?' · '+esc(r.location):"")+'</div><p style="white-space:pre-wrap">'+esc(r.description)+'</p>'+(r.review_note?'<p class="small muted">Shënim: '+esc(r.review_note)+'</p>':"")+actions+'</article>';
+  const details=admin()?itemRows.filter(x=>x.report_id===r.id):[];
+  const detailHtml=details.length?'<div class="tablewrap"><table><thead><tr><th>Përshkrimi i identifikuar</th><th>Kategoria</th><th>Sasia</th><th>Statusi</th><th>Çmimi / Vlera</th></tr></thead><tbody>'+details.map(x=>{
+   const kind=x.item_type==="work"?"Punë kontraktuale":x.item_type==="material"?"Material i implementuar":"Për shqyrtim";
+   const state=x.match_status==="approved"?"Aprovuar":x.match_status==="matched"?"Përputhur":"Kontroll";
+   const amount=x.item_type==="work"&&x.approved_unit_price!=null?Number(x.approved_unit_price).toFixed(2)+" € / "+(x.approved_total==null?"—":Number(x.approved_total).toFixed(2)+" €"):"—";
+   return '<tr><td>'+esc(x.item_name||x.source_text||"—")+'</td><td>'+kind+'</td><td>'+esc(x.quantity??"—")+' '+esc(x.unit||"")+'</td><td>'+state+'</td><td>'+amount+'</td></tr>';
+  }).join("")+'</tbody></table></div>':"";
+  return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(r.work_date)+'</b><span class="pill">'+esc(statusLabel[r.status]||r.status)+'</span></div><div class="small muted">'+esc(w?.full_name||w?.email||"Punëtor")+(r.location?' · '+esc(r.location):"")+'</div><p style="white-space:pre-wrap">'+esc(r.description)+'</p>'+detailHtml+(r.review_note?'<p class="small muted">Shënim: '+esc(r.review_note)+'</p>':"")+actions+'</article>';
  }).join("");
- root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Raportet me përshkrim të lirë</h3><p class="small muted">Raportet e këtij projekti. Çmimet shfaqen vetëm në panelin e administratorit.</p>'+(html||'<p class="muted">Nuk ka ende raporte me përshkrim të lirë.</p>')+'</section>');
+ root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Raportet me përshkrim të lirë</h3><p class="small muted">EVO i ndan automatikisht punët kontraktuale nga materiali i implementuar. Çmimet merren vetëm nga kontrata e projektit.</p>'+(html||'<p class="muted">Nuk ka ende raporte me përshkrim të lirë.</p>')+'</section>');
 }
+
 async function editProjectPosition(id){
  if(!admin())return;
  const {data,error}=await db.from('project_positions').select('*').eq('id',id).single();if(error){alert(error.message);return}
