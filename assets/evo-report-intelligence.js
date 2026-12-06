@@ -22,7 +22,7 @@
     if(["fije","fiber","fibers","fibre","fibra","f"].includes(u))return "fije";
     if([
       "cope","copë","copa","pcs","pc","njësi","njesi","fundore","kapse","kapse flat",
-      "fdb","ftb","xhunt","xhunta","spais","spajs","splaisime","spajsime","k o",
+      "fdb","ftb","xhunt","xhunta","spais","spajs","splaisime","spajsime","k o","k.o.","k.o",
       "puseta","pusete","pusetat","vrima","vrime","shtylla","shtylle","kabinet","kabinete",
       "dollap","dollape","odf","patch panel","rack","splitter","spliter","mbajtese",
       "mbajtes","mbajtesi","prize","priza","kuti","kuti degezues","kapak","kapake",
@@ -36,7 +36,7 @@
     const hasCableContext=/\b(kabllo|kabllos|flet|adss|indoor|gyp|gypa|pehd|kanaleta|kanalete)/.test(d);
     const hasCableAction=/\b(shtrir|shtrire|shtrirja|mont|fryr|fut|terheq|vendos|instal)w*/.test(d);
     const socketContext=/\b(prize|priza|adapter|pigtail)/.test(d);
-    if(/\bk\s*o\b/.test(d))return !(hasCableContext&&hasCableAction);
+    if(/\bk\.?\s*o\.?\b/.test(d))return !(hasCableContext&&hasCableAction);
     if(/\bkapse\s+flat\b|\bkapse\s+flate\b/.test(d))return !(hasCableContext&&hasCableAction);
     if(/\bfundore\b/.test(d))return !socketContext&&!(hasCableContext&&hasCableAction);
     if(/\bankorues\w*/.test(d))return !(hasCableContext&&hasCableAction);
