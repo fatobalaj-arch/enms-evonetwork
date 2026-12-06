@@ -1080,7 +1080,6 @@ function showPriorityCompletionForm(taskId){
  const availablePositions=(cache.positions||[]).filter(x=>x.is_active!==false);
  const detectInterventionItems=comment=>{
   const raw=String(comment||"");
-  const combined=[task?.title,task?.description,raw].filter(Boolean).join(" ");
   const normalize=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
   const items=[];
   const odfPosition=availablePositions.find(x=>String(x.code||"").toUpperCase()==="LOT4-40")||availablePositions.find(x=>/\bodf\b/i.test(normalize(x.name))&&/montim|transport/i.test(normalize(x.name)));
