@@ -149,7 +149,17 @@ module.exports=async function handler(req,res){
       line_total:price===null?null:Number((quantity*price).toFixed(2))
      };
     });
-    classificationStatus=!parsedLines.length?"unparsed":parsedLines.some(line=>line.match_status==="needs_review")?"review":"classified";
+    if(!parsedLines.length){
+     intelligenceRows=[{
+      source_text:comment,
+      item_name:"Raporti kërkon klasifikim manual",
+      quantity:null,unit:null,dimensions:null,item_type:"unknown",
+      matched_position_id:null,contract_item_id:null,contract_item_code:null,
+      match_status:"needs_review",match_reason:"no_quantified_work_lines_detected",
+      unit_price_snapshot:null,line_total:null
+     }];
+    }
+    classificationStatus=!parsedLines.length||parsedLines.some(line=>line.match_status==="needs_review")?"review":"classified";
    }
    const {data:completion,error:completionError}=await db.rpc("evo_complete_intervention_report",{
     p_task_id:id,p_worker_id:auth.user.id,p_project_id:targetProject.id,p_comment:comment,
