@@ -1,5 +1,6 @@
 const {createClient}=require("@supabase/supabase-js");
 const webpush=require("web-push");
+const {extractImplementedMaterials}=require("../lib/evo-intervention-materials.cjs");
 const send=(res,status,body)=>res.status(status).json(body);
 module.exports=async function handler(req,res){
  res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
@@ -120,25 +121,7 @@ module.exports=async function handler(req,res){
      line_total:String((Number(item.quantity)*Number(contractItem.unit_price)).toFixed(2))
     });
    }
-   const materialPatterns=[
-    {name:"Fundore",pattern:/\bfundore\b/gi},
-    {name:"Kapse FLAT",pattern:/\bkapse\s*flat\b/gi}
-   ];
-   for(const material of materialPatterns){
-    for(const match of comment.matchAll(material.pattern)){
-     const before=comment.slice(Math.max(0,match.index-24),match.index);
-     const after=comment.slice(match.index+match[0].length,match.index+match[0].length+24);
-     const quantityMatch=after.match(/^[^0-9]{0,12}(\d+(?:[.,]\d+)?)/)||before.match(/(\d+(?:[.,]\d+)?)\s*(?:cop[eë])?\s*$/i);
-     if(!quantityMatch)continue;
-     const quantity=Number(quantityMatch[1].replace(",","."));
-     if(!Number.isFinite(quantity)||quantity<=0)continue;
-     intelligenceItems.push({
-      source_text:match[0]+" "+quantity,item_name:material.name,quantity:String(quantity),
-      unit:"copë",dimensions:null,item_type:"material",match_status:"matched",
-      match_reason:"non_billable_implemented_material"
-     });
-    }
-   }
+   intelligenceItems.push(...extractImplementedMaterials(comment));
    const {data:completion,error:completionError}=await db.rpc("evo_complete_intervention_report",{
     p_task_id:id,p_worker_id:auth.user.id,p_project_id:targetProject.id,p_comment:comment,
     p_items:cleanItems,p_intelligence_items:intelligenceItems

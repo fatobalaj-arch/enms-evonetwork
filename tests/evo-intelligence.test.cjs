@@ -2,6 +2,7 @@
 const assert = require("node:assert/strict");
 const { normalizeText, normalizeUnit, isInterventionDescription, isGenericInterventionProject, matchProjectsFromReport, analyzeWorkLine, findDuplicateLines } = require("../lib/evo-intelligence.cjs");
 const reportIntel = require("../assets/evo-report-intelligence.js");
+const { extractImplementedMaterials } = require("../lib/evo-intervention-materials.cjs");
 
 assert.equal(normalizeText("Kabllo INDOOR 72 Fije"), "kabllo indoor 72 fije");
 assert.equal(normalizeUnit("metra"), "meter");
@@ -71,3 +72,20 @@ assert.equal(byPosition.get("kapse").item_type, "material");
 assert.equal(reportIntel.parse("200m kabllo pa pozicion të lidhur", [], new Map())[0].match_status, "needs_review");
 
 console.log("PASS EVO intelligence engine tests");
+
+const materialCases = [
+  ["58 fundore", [["Fundore", 58]]],
+  ["fundore 58", [["Fundore", 58]]],
+  ["12 kapse FLAT", [["Kapse FLAT", 12]]],
+  ["kapse FLAT 12", [["Kapse FLAT", 12]]],
+  ["150 copë fundore", [["Fundore", 150]]],
+  ["kapse FLAT 12, fundore 58", [["Fundore", 58], ["Kapse FLAT", 12]]],
+  ["fundore 2,5", [["Fundore", 2.5]]],
+  ["fundore pa sasi", []]
+];
+for (const [source, expected] of materialCases) {
+  const actual = extractImplementedMaterials(source).map(x => [x.item_name, Number(x.quantity)]);
+  assert.deepEqual(actual, expected, "implemented material quantity: " + source);
+}
+assert.ok(extractImplementedMaterials("58 fundore").every(x => x.item_type === "material" && x.unit === "copë" && x.match_reason === "non_billable_implemented_material"));
+console.log("PASS EVO intervention material quantity tests");
