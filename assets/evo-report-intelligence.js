@@ -22,24 +22,23 @@
     if(["fije","fiber","fibers","fibre","fibra","f"].includes(u))return "fije";
     if([
       "cope","copë","copa","pcs","pc","njësi","njesi","fundore","kapse","kapse flat",
-      "fdb","ftb","xhunt","xhunta","spais","spajs","splaisime","spajsime","k o","k.o.","k.o","k.o.","k.o",
-      "puseta","pusete","pusetat","vrima","vrime","shtylla","shtylle","kabinet","kabinete",
-      "dollap","dollape","odf","patch panel","rack","splitter","spliter","mbajtese",
-      "mbajtes","mbajtesi","prize","priza","kuti","kuti degezues","kapak","kapake",
+      "k o","k.o","k.o.","fdb","ftb","xhunt","xhunta","spais","spajs","spajsim",
+      "splaisime","spajsime","puseta","pusete","pusetat","vrima","vrime","shtylla","shtylle",
+      "kabinet","kabinete","dollap","dollape","odf","patch panel","rack","splitter","spliter",
+      "mbajtese","mbajtes","mbajtesi","prize","priza","kuti","kuti degezues","kapak","kapake",
       "kanaleta","kanalete","kanalet","gyp","gypa","pigtail","riparime","riparim","suvatime","suvatim"
     ].includes(u))return "cope";
     return u;
   }
-
   function isMaterialDescription(description){
     const d=norm(description);
-    const hasCableContext=/\b(kabllo|kabllos|flet|adss|indoor|gyp|gypa|pehd|kanaleta|kanalete)/.test(d);
-    const hasCableAction=/\b(shtrir|shtrire|shtrirja|mont|fryr|fut|terheq|vendos|instal)w*/.test(d);
-    const socketContext=/\b(prize|priza|adapter|pigtail)/.test(d);
+    const hasCableContext=/\b(kabllo|kabllos|flet|adss|indoor|gyp|gypa|pehd|kanaleta|kanalete)\b/.test(d);
+    const hasCableAction=/\b(shtrir|shtrire|shtrirja|mont|fryr|fut|terheq|vendos|instal)\w*\b/.test(d);
+    const socketContext=/\b(prize|priza|adapter|pigtail)\b/.test(d);
     if(/\bk\.?\s*o\.?\b/.test(d))return !(hasCableContext&&hasCableAction);
     if(/\bkapse\s+flat\b|\bkapse\s+flate\b/.test(d))return !(hasCableContext&&hasCableAction);
     if(/\bfundore\b/.test(d))return !socketContext&&!(hasCableContext&&hasCableAction);
-    if(/\bankorues\w*/.test(d))return !(hasCableContext&&hasCableAction);
+    if(/\bankorues\w*\b/.test(d))return !(hasCableContext&&hasCableAction);
     if(/\bmaterial i implementuar\b|\bmaterial i vendosur\b|\bmateriale te implementuara\b/.test(d))return !(hasCableContext&&hasCableAction);
     return false;
   }
@@ -249,10 +248,11 @@
       if(normalizedUnit==="km"){quantity*=1000;normalizedUnit="m";}
       if(!["m","m3","m2","kg","ore","konsumator","fije","cope"].includes(normalizedUnit))continue;
       const semanticUnit=[
-        "fundore","kapse flat","kapse","fdb","ftb","xhunt","xhunta","spais","spajs","splaisime","spajsime","k o",
-        "puseta","pusetat","pusete","vrima","vrime","shtylla","shtylle","riparime","riparim","suvatime","suvatim","kabinet","kabinete","dollap","dollape",
-        "odf","patch panel","rack","splitter","spliter","mbajtese","mbajtes","prize","priza","kuti","kapak",
-        "drop","ont","cpe","stb","gpon","klient","kliente","konsumator","konsumatore","pigtail"
+        "fundore","kapse flat","kapse","fdb","ftb","xhunt","xhunta","spais","spajs","spajsim","splaisime","spajsime",
+        "k o","k.o","k.o.","puseta","pusetat","pusete","vrima","vrime","shtylla","shtylle",
+        "riparime","riparim","suvatime","suvatim","kabinet","kabinete","dollap","dollape",
+        "odf","patch panel","rack","splitter","spliter","mbajtese","mbajtes","prize","priza",
+        "kuti","kapak","drop","ont","cpe","stb","gpon","klient","kliente","konsumator","konsumatore","pigtail"
       ].includes(norm(token));
       const descriptor=(semanticUnit?part.replace(m[1]," "):part.replace(m[0]," "))
         .replace(/^[\s:–—-]+|[\s:–—-]+$/g,"").trim();
