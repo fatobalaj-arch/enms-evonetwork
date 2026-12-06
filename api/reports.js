@@ -275,7 +275,8 @@ async function submitHandler(req, res) {
             return {
               ...position,
               contract_item_id: unitMatches ? contractItem.id : null,
-              contract_item_code: unitMatches ? contractItem.item_code : null
+              contract_item_code: unitMatches ? contractItem.item_code : null,
+              contract_item_unit: unitMatches ? contractItem.unit : null
             };
           });
         } else {
