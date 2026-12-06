@@ -465,3 +465,41 @@ assert.ok(projectInterventionView.includes('isInterventionInbox&&report&&report.
 assert.ok(app.includes('locationAliases=String(project.location||"").split(/[,;|]+/)'),
   "worker completion project inference must recognize individual comma-separated subproject locations");
 console.log("PASS intervention-to-project linkage and sublocation inference regression guards.");
+
+
+const dailyReportIntelligence = read("assets/evo-report-intelligence.js");
+const dailyReportIntelligenceMigration = read("supabase/migrations/20261206213000_evo_daily_report_intelligence.sql");
+const dailyReportManagementApi = read("api/workers/manage.js");
+assert.match(reportApi, /reportIntelligence\.parse\(description,mappedPositions,priceByPosition\)/,
+  "daily free-text reports must use the contract-aware shared intelligence parser");
+assert.match(reportApi, /evo_work_report_intelligence_items/,
+  "daily parsed lines must be persisted separately from billable work-report items");
+assert.match(reportApi, /contract_item_code/,
+  "daily intelligence must map descriptions to official contract item codes");
+assert.match(reportApi, /parsedIntelligenceLines\.some\(line => line\.match_status !== "matched"\)/,
+  "incomplete free-text classification must never publish a partial financial total");
+assert.match(dailyReportIntelligence, /expectedContractCode/,
+  "cable classification must resolve through official contract item codes, not guessed labels");
+assert.match(dailyReportIntelligence, /return family\?family\+"\."\+range:null/,
+  "cable contract mapping must distinguish duct pulling, blowing and ordinary laying");
+assert.match(intelligenceTests, /contract_item_code/ ,
+  "daily intelligence tests must exercise the real contract code mapping");
+assert.match(dailyReportManagementApi, /evo_resolve_work_report_intelligence_item/,
+  "ambiguous daily report lines must be resolved through the protected server-side transaction");
+assert.match(app, /cache\.intelligenceItems/,
+  "daily report intelligence lines must be visible in EVO report views");
+assert.match(app, /resolveWorkReportIntelligenceItem/,
+  "the director must be able to resolve an ambiguous line against the active contract");
+assert.match(app, /unresolved\.length/,
+  "EVO must prevent approval while report intelligence lines remain unresolved");
+assert.match(dailyReportIntelligenceMigration, /enable row level security/i,
+  "parsed report line details must be protected by RLS");
+assert.match(dailyReportIntelligenceMigration, /evo_block_unresolved_intelligence_before_approval/,
+  "the database must block approval while any parsed line requires review");
+assert.match(dailyReportIntelligenceMigration, /evo_resolve_work_report_intelligence_item/,
+  "manual line resolution must be atomic and server-only");
+assert.match(dailyReportIntelligenceMigration, /'intelligence_items'/,
+  "monthly report archive must preserve parsed intelligence line history");
+assert.match(dailyReportIntelligenceMigration, /private\.evo_reset_work_reports/,
+  "monthly reset must retain the intelligence details inside the immutable archive");
+console.log("PASS daily report intelligence regression guards (contract-only parsing, review gate, admin resolution, RLS and monthly archive).");
