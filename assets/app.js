@@ -2279,8 +2279,8 @@ async function render(){
   if(rahovica)await openProjectWork(rahovica.id);
  }else if(page==="projects"){
   v.innerHTML=shell("Projektet","Të gjitha projektet menaxhohen në të njëjtën listë. GPON, instalimet dhe intervenimet janë kategori pune brenda projektit.",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
-   (admin()?'<div id="defaultContractSettings"></div><div id="projectform"></div>':"")+'<div class="evo-project-list">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
-  if(admin())loadDefaultContractSettings();
+   (admin()?'<div id="defaultContractSettings"></div><div id="projectform"></div><div id="projectSubprojectManagement"></div>':"")+'<div class="evo-project-list">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
+  if(admin()){loadDefaultContractSettings();await renderProjectSubprojectManagement();}
  }else if(page==="positions"){
   v.innerHTML=shell("Katalogu i pozicioneve","Katalog qendror me kode, njësi dhe çmime të menaxhuara në sistem.",admin()?'<button class="primary" onclick="formPosition()">+ Shto pozicion</button>':"")+
    (admin()?'<div id="positionform"></div>':"")+'<div class="card"><div class="field" style="max-width:480px;margin-bottom:14px"><label for="positionSearch">Kërko pozicionin</label><input id="positionSearch" type="search" placeholder="Shkruaj shkronjën e parë ose emrin..." oninput="filterPositions(this.value)" autocomplete="off"></div><div class="tablewrap position-catalog-wrap">'+positionTable()+'</div></div>';
@@ -3003,6 +3003,19 @@ function recentReportCards(list){
  }).join("")+'</div>';
 }
 
+
+async function renderProjectSubprojectManagement(){
+ const root=$("projectSubprojectManagement");if(!root||!admin())return;
+ const projects=(cache.projects||[]).filter(p=>p.status==="active");
+ const {data:rows,error}=await db.from("evo_project_subprojects").select("id,project_id,name,location_aliases,is_active").order("name");
+ if(error){root.innerHTML='<div class="card">'+msg("Nënprojektet nuk u ngarkuan: "+error.message,"error")+'</div>';return;}
+ const opts=projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("");
+ root.innerHTML='<section class="card"><h3>Menaxhimi i nënprojekteve</h3><p class="small muted">Nënprojektet ndajnë raportet dhe intervenimet sipas lokacionit. Çaktivizimi nuk fshin historikun.</p><form id="evoSubprojectForm" class="formgrid"><div class="field"><label>Projekti *</label><select name="project_id" required>'+opts+'</select></div><div class="field"><label>Nënprojekti / lokacioni *</label><input name="name" required maxlength="160"></div><div class="field full"><label>Emra alternativë (me presje)</label><input name="aliases" maxlength="1000" placeholder="Talinoc, Talinovc"></div><button class="primary">Shto nënprojektin</button><div id="evoSubprojectFeedback" class="field full"></div></form><div class="tablewrap"><table><thead><tr><th>Projekti</th><th>Nënprojekti</th><th>Emra alternativë</th><th>Statusi</th><th></th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(projects.find(p=>p.id===x.project_id)?.name||"—")+'</td><td>'+esc(x.name)+'</td><td>'+esc((x.location_aliases||[]).join(", "))+'</td><td>'+(x.is_active?"Aktiv":"Joaktiv")+'</td><td>'+(x.is_active?'<button type="button" class="danger" data-subproject-disable="'+x.id+'">Çaktivizo</button>':"—")+'</td></tr>').join("")+'</tbody></table></div></section>';
+ const form=$("evoSubprojectForm");
+ form.onsubmit=async e=>{e.preventDefault();const d=new FormData(form),name=String(d.get("name")||"").trim(),projectId=String(d.get("project_id")||"");const aliases=[...new Set([name,...String(d.get("aliases")||"").split(",").map(x=>x.trim()).filter(Boolean)])];const normalized=name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim();if(name.length<2)return alert("Emri duhet të ketë së paku 2 karaktere.");const b=form.querySelector("button");b.disabled=true;try{const {error}=await db.from("evo_project_subprojects").insert({project_id:projectId,name,normalized_name:normalized,location_aliases:aliases,created_by:session.user.id});if(error)throw error;await renderProjectSubprojectManagement()}catch(x){$("evoSubprojectFeedback").innerHTML=msg(x.message,"error");b.disabled=false}};
+ root.querySelectorAll("[data-subproject-disable]").forEach(b=>b.onclick=async()=>{if(!confirm("Çaktivizo nënprojektin? Historiku mbetet i paprekur."))return;const {error}=await db.from("evo_project_subprojects").update({is_active:false,updated_at:new Date().toISOString()}).eq("id",b.dataset.subprojectDisable);if(error)alert(error.message);else await renderProjectSubprojectManagement()});
+}
+
 function formProject(projectId=null){
  const project=projectId?cache.projects.find(p=>p.id===projectId):null;
  const val=k=>esc(project?.[k]||"");
@@ -3201,7 +3214,7 @@ async function formReport(){
   const options=await optionsResponse.json().catch(()=>({}));
   if(!optionsResponse.ok||!options.ok)throw new Error(options.error||"Lista e projekteve nuk u ngarkua.");
   cache.projects=options.projects||[];
-  cache.positions=options.positions||[];
+  cache.positions=options.positions||[];cache.subprojects=options.subprojects||[];
   try{localStorage.setItem("evo_report_options_v1:"+session.user.id,JSON.stringify({projects:cache.projects,positions:cache.positions,saved_at:new Date().toISOString()}))}catch(_){}
  }catch(error){
   let restored=false;
@@ -3215,8 +3228,8 @@ async function formReport(){
  }
  const projects=cache.projects.filter(p=>p.status==="active");
  const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
- const projectOpts=projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+(p.location?" — "+esc(p.location):"")+'</option>').join("");
- reportForm.innerHTML='<div class="card"><h3>Raport i ri i punës</h3><p class="small muted">Mund të dërgosh disa raporte gjatë së njëjtës ditë. Shkruaje punën me fjalët e tua, ashtu si e ke kryer në terren.</p><form id="fr" class="formgrid" novalidate><div class="field full"><label>Projekti (opsional)</label><select name="project_id"><option value="">EVO ta identifikojë nga raporti</option>'+projectOpts+'</select><small class="muted">Zgjidhe vetëm nëse dëshiron ta caktosh vetë projektin.</small></div><div class="field"><label>Data e punës *</label><input type="date" name="report_date" value="'+today+'" required></div><div class="field full"><label>Raporti i punës *</label><textarea name="description" maxlength="5000" minlength="3" placeholder="Shembull: Sot kemi shtrirë 1800 m FLET 12 fije në Rahovicë, montuar 5 FDB, bërë 5 fije spajsim dhe vendosur 58 fundore." required></textarea></div><div class="field full"><p class="small muted">Nuk ke nevojë të zgjedhësh pozicione, njësi të katalogut ose çmime. EVO i analizon raportin, projektin dhe kontratën. Nëse diçka është e paqartë, e lë për verifikim dhe nuk shpik çmim.</p></div><div id="reportFeedback" class="field full" role="status" aria-live="polite"></div><div class="field full"><button class="primary" type="submit" id="submitWorkReport">Dërgo raportin për miratim</button></div></form></div>';
+ const projectOpts=projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+(p.location?" — "+esc(p.location):"")+'</option>').join("");const subprojectOpts='<option value="">EVO ta identifikojë nga lokacioni</option>'+((cache.subprojects||[]).map(s=>'<option value="'+esc(s.id)+'" data-project="'+esc(s.project_id)+'">'+esc(s.name)+'</option>').join(""));
+ reportForm.innerHTML='<div class="card"><h3>Raport i ri i punës</h3><p class="small muted">Mund të dërgosh disa raporte gjatë së njëjtës ditë. Shkruaje punën me fjalët e tua, ashtu si e ke kryer në terren.</p><form id="fr" class="formgrid" novalidate><div class="field"><label>Projekti (opsional)</label><select name="project_id"><option value="">EVO ta identifikojë nga raporti</option>'+projectOpts+'</select><small class="muted">Zgjidhe nëse dëshiron ta caktosh vetë projektin.</small></div><div class="field"><label>Nënprojekti / lokacioni</label><select name="project_subproject_id">'+subprojectOpts+'</select><small class="muted">Në paqartësi, EVO të kërkon zgjedhjen.</small></div><div class="field"><label>Data e punës *</label><input type="date" name="report_date" value="'+today+'" required></div><div class="field full"><label>Raporti i punës *</label><textarea name="description" maxlength="5000" minlength="3" placeholder="Shembull: Sot kemi shtrirë 1800 m FLET 12 fije në Rahovicë, montuar 5 FDB, bërë 5 fije spajsim dhe vendosur 58 fundore." required></textarea></div><div class="field full"><p class="small muted">Nuk ke nevojë të zgjedhësh pozicione, njësi të katalogut ose çmime. EVO i analizon raportin, projektin dhe kontratën. Nëse diçka është e paqartë, e lë për verifikim dhe nuk shpik çmim.</p></div><div id="reportFeedback" class="field full" role="status" aria-live="polite"></div><div class="field full"><button class="primary" type="submit" id="submitWorkReport">Dërgo raportin për miratim</button></div></form></div>';
  const reportDraftKey="evo_work_report_draft_v1:"+session.user.id;
  const form=$("fr");
  const feedback=$("reportFeedback");
@@ -3225,7 +3238,8 @@ async function formReport(){
   try{
    localStorage.setItem(reportDraftKey,JSON.stringify({
     project_id:form.elements.namedItem("project_id")?.value||"",
-    report_date:form.elements.namedItem("report_date")?.value||"",
+    project_subproject_id:form.elements.namedItem("project_subproject_id")?.value||"",
+     report_date:form.elements.namedItem("report_date")?.value||"",
     description:form.elements.namedItem("description")?.value||"",
     saved_at:new Date().toISOString()
    }));
@@ -3254,7 +3268,7 @@ async function formReport(){
   if(authError||!authData.session){showFeedback("Sesioni ka skaduar. Hyr përsëri dhe provo ruajtjen.",true);return}
   const submitButton=$("submitWorkReport");
   if(submitButton){submitButton.disabled=true;submitButton.textContent="Duke ruajtur raportin..."}
-  const payload={client_submission_id:crypto.randomUUID(),project_id:projectId,report_date:reportDate,description:freeText,items:[]};
+  const payload={client_submission_id:crypto.randomUUID(),project_id:projectId,project_subproject_id:String(new FormData(form).get("project_subproject_id")||""),report_date:reportDate,description:freeText,items:[]};
   saveReportDraft();
   try{
    if(!navigator.onLine){
