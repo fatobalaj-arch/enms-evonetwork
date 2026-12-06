@@ -544,7 +544,7 @@ function dashboardInterventionsHtml(){
   // ODF-të raportohen te projekti i dedikuar i objekteve banesore, jo te intervenimet.
   const residentialProject=(cache.projects||[]).find(p=>p.status==="active"&&String(p.name||"").trim().toLocaleLowerCase("sq")==="objektet banesore – faza 3");
   const isOdfTask=/\bodf\b/i.test([t.title,t.location,t.description].filter(Boolean).join(" "));
-  const form="";
+  const form=!admin()&&!closed&&t.claimed_by===profile.id?'<button type="button" data-priority-action="true" data-next-status="completed" data-task-id="'+esc(t.id)+'">Raporto punën dhe mbyll intervenimin</button>':"";
   const expenseForm='';
   return '<article class="card" style="border-left:5px solid '+(closed?"#22c55e":"#ef4444")+';margin:0;padding:12px;min-width:0"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b>'+(i+1)+'. '+esc(t.title)+'</b><span class="pill '+tone+'">'+status+'</span></div><div class="small muted">'+esc(t.location||"")+' · '+esc(t.due_date||"")+'</div><div style="white-space:pre-wrap;margin-top:6px">'+esc(t.description||"")+'</div>'+(person?'<div class="small muted" style="margin-top:5px">Përgjegjës: '+esc(person.full_name||"Punëtor")+'</div>':'')+(!admin()&&!closed&&!t.claimed_by?'<button type="button" data-priority-claim="true" data-task-id="'+esc(t.id)+'">Merr përsipër</button>':"")+(isOdfTask&&residentialProject?'<button type="button" class="primary" style="margin-top:8px" onclick="openProjectWork(\''+esc(residentialProject.id)+'\')">Raporto ODF te Objektet banesore – Faza 3</button>':"")+form+expenseForm+'</article>';
  }).join("");
@@ -1062,13 +1062,30 @@ function showPriorityCompletionForm(taskId){
  const isOdf=/\bodf\b/i.test([task?.title,task?.location,task?.description].filter(Boolean).join(" "));
  const preferred=isOdf&&residential?residential.id:(activeProjects.some(x=>x.id===task?.project_id)?task.project_id:"");
  const projectOptions='<option value="">Zgjidh projektin…</option>'+activeProjects.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===preferred?'selected':'')+'>'+esc(x.name)+'</option>').join("");
+ const positionOptions='<option value="">Zgjidh pozicionin</option>'+(cache.positions||[]).filter(x=>x.is_active!==false).map(x=>'<option value="'+esc(x.id)+'" data-unit="'+esc(x.unit||"")+'">'+esc(shortWorkerPositionName(x.name))+'</option>').join("");
  const modal=document.createElement("div");modal.id="priorityCompletionModal";
  modal.style.cssText="position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px";
- modal.innerHTML='<section class="card" role="dialog" aria-modal="true" aria-labelledby="priorityCompletionTitle" style="width:min(560px,100%);max-height:88dvh;overflow:auto;background:var(--card,#09090d);border:2px solid var(--accent,#e21c2b);padding:20px"><h3 id="priorityCompletionTitle">Raporto punën e kryer</h3><p class="small muted">EVO propozon projektin sipas intervenimit. Kontrolloje ose zgjidhe projektin ku duhet të regjistrohet puna.</p><form id="priorityCompletionForm" style="display:grid;gap:12px"><label>Projekti për këtë punë<select id="priorityCompletionProject" required>'+projectOptions+'</select></label><textarea id="priorityCompletionComment" rows="6" maxlength="3000" required minlength="3" placeholder="Përshkruaj punën e kryer, sasitë dhe materialet..." style="width:100%;box-sizing:border-box"></textarea><div class="row" style="justify-content:flex-end;gap:10px"><button type="button" id="priorityCompletionCancel">Anulo</button><button class="primary" type="submit">Ruaj dhe përfundo</button></div></form></section>';
+ modal.innerHTML='<section class="card" role="dialog" aria-modal="true" aria-labelledby="priorityCompletionTitle" style="width:min(620px,100%);max-height:90dvh;overflow:auto;background:var(--card,#09090d);border:2px solid var(--accent,#e21c2b);padding:20px"><h3 id="priorityCompletionTitle">Raporto punën e kryer</h3><p class="small muted">Zgjidhe projektin dhe pozicionet e kontratës. EVO llogarit vetëm çmimet e lidhura me kontratën.</p><form id="priorityCompletionForm" style="display:grid;gap:12px"><label>Projekti për këtë punë<select id="priorityCompletionProject" required>'+projectOptions+'</select></label><textarea id="priorityCompletionComment" rows="4" maxlength="3000" required minlength="3" placeholder="Përshkruaj punën e kryer..." style="width:100%;box-sizing:border-box"></textarea><div><b>Pozicionet e punës</b><div id="priorityCompletionItems">'+interventionItemRow(positionOptions)+'</div><button type="button" id="priorityCompletionAdd">+ Shto pozicion</button></div><div class="row" style="justify-content:flex-end;gap:10px"><button type="button" id="priorityCompletionCancel">Anulo</button><button class="primary" type="submit">Ruaj raportin dhe mbyll intervenimin</button></div></form></section>';
  document.body.appendChild(modal);
- const form=modal.querySelector("#priorityCompletionForm"),field=modal.querySelector("#priorityCompletionComment"),projectField=modal.querySelector("#priorityCompletionProject"),save=form.querySelector('[type="submit"]');
+ const form=modal.querySelector("#priorityCompletionForm"),field=modal.querySelector("#priorityCompletionComment"),projectField=modal.querySelector("#priorityCompletionProject"),itemsBox=modal.querySelector("#priorityCompletionItems"),save=form.querySelector('[type="submit"]');
  const close=()=>modal.remove();modal.querySelector("#priorityCompletionCancel").addEventListener("click",close);modal.addEventListener("click",e=>{if(e.target===modal)close()});
- form.addEventListener("submit",async e=>{e.preventDefault();const comment=field.value.trim(),projectId=projectField.value;if(comment.length<3){alert("Përshkruaj punën e kryer.");field.focus();return}if(!projectId){alert("Zgjidh projektin ku duhet të regjistrohet puna.");projectField.focus();return}save.disabled=true;save.textContent="Duke ruajtur...";try{if(projectId!==task?.project_id)await priorityApi({action:"assign_project",task_id:taskId,project_id:projectId});await updatePriorityStatus(taskId,"completed",comment);close()}catch(error){save.disabled=false;save.textContent="Ruaj dhe përfundo";alert(error.message||"Raporti nuk u ruajt.")}});
+ modal.querySelector("#priorityCompletionAdd").addEventListener("click",()=>itemsBox.insertAdjacentHTML("beforeend",interventionItemRow(positionOptions)));
+ itemsBox.addEventListener("click",e=>{const remove=e.target.closest("[data-intervention-remove-item]");if(remove&&itemsBox.querySelectorAll("[data-intervention-item]").length>1)remove.closest("[data-intervention-item]").remove()});
+ itemsBox.addEventListener("change",e=>{const select=e.target.closest('select[name="position_id"]');if(!select)return;const unit=select.closest("[data-intervention-item]")?.querySelector('input[name="unit"]');if(unit&&select.selectedOptions[0]?.dataset.unit)unit.value=select.selectedOptions[0].dataset.unit});
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();const comment=field.value.trim(),projectId=projectField.value;
+  const items=[...itemsBox.querySelectorAll("[data-intervention-item]")].map(row=>({position_id:row.querySelector('[name="position_id"]')?.value||"",quantity:Number(row.querySelector('[name="quantity"]')?.value),unit:row.querySelector('[name="unit"]')?.value.trim()||"",description:""}));
+  if(comment.length<3){alert("Përshkruaj punën e kryer.");field.focus();return}
+  if(!projectId){alert("Zgjidh projektin ku duhet të regjistrohet puna.");projectField.focus();return}
+  if(!items.length||items.some(x=>!x.position_id||!Number.isFinite(x.quantity)||x.quantity<=0||!x.unit)){alert("Plotëso pozicionet, sasitë dhe njësitë.");return}
+  save.disabled=true;save.textContent="Duke ruajtur raportin...";
+  try{
+   if(projectId!==task?.project_id)await priorityApi({action:"assign_project",task_id:taskId,project_id:projectId});
+   const result=await priorityApi({action:"close",task_id:taskId,completion_comment:comment,items});
+   alert("Raporti u ruajt dhe intervenimi u mbyll. Vlera sipas kontratës: "+Number(result.calculated_total||0).toFixed(2)+" €");
+   close();await refresh();
+  }catch(error){save.disabled=false;save.textContent="Ruaj raportin dhe mbyll intervenimin";alert(error.message||"Raporti nuk u ruajt; intervenimi mbetet i hapur.")}
+ });
  field.focus();
 }
 
