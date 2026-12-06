@@ -157,6 +157,13 @@ async function submitHandler(req, res) {
     if (existingReport) return res.status(200).json({ ok: true, report_id: existingReport.id, duplicate_prevented: true });
 
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (projectSubprojectId && !projectId) {
+      if (!uuid.test(projectSubprojectId)) return res.status(400).json({ error: "Nënprojekti nuk është i vlefshëm." });
+      const {data:chosenSubproject,error:chosenSubprojectError}=await admin.from("evo_project_subprojects").select("project_id").eq("id",projectSubprojectId).eq("is_active",true).maybeSingle();
+      if(chosenSubprojectError)throw chosenSubprojectError;
+      if(!chosenSubproject)return res.status(400).json({error:"Nënprojekti nuk u gjet ose është çaktivizuar."});
+      projectId=chosenSubproject.project_id;
+    }
     if (projectId && !uuid.test(projectId)) {
       return res.status(400).json({ error: "Projekti i zgjedhur nuk është i vlefshëm." });
     }
