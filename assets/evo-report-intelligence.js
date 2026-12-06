@@ -18,7 +18,7 @@
     if(["m2","meter katror","metra katror","meterkatror","metrakatror"].includes(u))return "m2";
     if(["kg","kilogram","kilogramë","kilograme"].includes(u))return "kg";
     if(["ore","hour","hours","h"].includes(u))return "ore";
-    if(["konsumator","konsumatore","klient","kliente","customer","ont","cpe","stb","drop"].includes(u))return "konsumator";
+    if(["konsumator","konsumatore","klient","kliente","customer","ont","cpe","stb","gpon","drop"].includes(u))return "konsumator";
     if(["fije","fiber","fibers","fibre","fibra","f"].includes(u))return "fije";
     if([
       "cope","copë","copa","pcs","pc","njësi","njesi","fundore","kapse","kapse flat",
@@ -53,12 +53,14 @@
 
   function fiberCount(value){
     const match=norm(value).match(/\b(2|4|8|12|24|48|60|72|96|144)\s*(?:f|fije)\b/);
-    return match?Number(match[1]):null;
+    return match?Number(match[1]||match[2]||match[3]):null;
   }
 
   function diameter(value){
     const text=norm(value);
-    const match=text.match(/(?:ø|diametri?\s*)?\b(10|16|32|50|70|71|80|110|125|127|150|200)\s*(?:mm)?\b/);
+    const raw=String(value??"").toLocaleLowerCase("sq-AL");
+    const match=raw.match(/(?:ø|diametri?\s*)(\d{1,3})\s*(?:mm)?\b|\b(\d{1,3})\s*mm\b/i)
+      || raw.match(/\b(?:pehd|gyp|tub)\s*(?:ø\s*)?(\d{1,3})\b/i);
     return match?Number(match[1]):null;
   }
 
@@ -112,7 +114,7 @@
 
     if(qtyUnit==="m"){
       if(has(/\b(trase|trasim|kanal|mih|germim)\w*\b/)&&has(/\b(makine speciale|frez|zhavor i ngjeshur)\b/))return "3.0";
-      if(has(/\b(fezn|fe zn|gyp metalik)\b/)&&has(/\b(ure|ura|ndertese|ndertesa)\b/))return "18.0";
+      if(has(/\b(fezn|fe zn|gyp metalik)\b/))return "18.0";
       if(has(/\b(shpim|shpuar|shpimi)\w*\b/)&&has(/\b(nen rruge|nen rrugen|rruges)\b/)&&has(/\b(gyp|pehd|110|125)\b/))return "14.0";
       if(has(/\b(test|testimi|kontroll)\w*\b/)&&has(/\b(depertueshmeri|gypave|kanalizim)\b/)){
         const dia=diameter(all);
@@ -178,7 +180,7 @@
       if(has(/\b(splitter|spliter|ndares optik)\b/))return "36.0";
       if(has(/\b(mbajtes|mbajtesi|mbajtesit)\b/)&&has(/\b(metal|kabll|optik)\w*\b/))return "37.0";
       if(has(/\b(priz|priza|prize|adapter|pigtail)\w*\b/)&&has(/\b(optik|sc|pc|pigtail|adapter)\b/))return "38.0";
-      if(has(/\b(kuti degez|kuti shperndar|kuti terminal)\b/)&&has(/\b(kaset|spllas|splais|katet|degez)\w*\b/))return "39.0";
+      if(has(/\b(kuti degez\w*|kuti shperndar\w*|kuti terminal\w*)\b/)&&has(/\b(kaset|spllas|splais|katet|degez)\w*\b/))return "39.0";
       if(has(/\b(fdb|ftb|xhunt|xhunta|junt|xhuntat|dollap distributiv|kuti shperndares optike)\b/))return "40.0";
       if(has(/\b(ripar|suvat|rigips|fasad|keramik)\w*\b/)&&has(/\b(mure|mur|siperfaq|vrime)\w*\b/))return "28.0";
     }
