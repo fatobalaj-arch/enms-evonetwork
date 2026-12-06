@@ -46,10 +46,12 @@ const reportPositions = [
   { id: "flet12", name: "1-12 fije (31.1)", category: "Punët ndërtimore dhe profesionale", unit: "metër", contract_item_id: "contract-31.1", contract_item_code: "31.1", is_active: true },
   { id: "pull12", name: "1-12 fije (29.1)", category: "Punët ndërtimore dhe profesionale", unit: "metër", contract_item_id: "contract-29.1", contract_item_code: "29.1", is_active: true },
   { id: "blow12", name: "1-12 fije (30.1)", category: "Punët ndërtimore dhe profesionale", unit: "metër", contract_item_id: "contract-30.1", contract_item_code: "30.1", is_active: true },
+  { id: "lay24", name: "24-60 fije (31.2)", category: "Punët ndërtimore dhe profesionale", unit: "metër", contract_item_id: "contract-31.2", contract_item_code: "31.2", is_active: true },
+  { id: "lay72", name: "72-144 fije (31.3)", category: "Punët ndërtimore dhe profesionale", unit: "metër", contract_item_id: "contract-31.3", contract_item_code: "31.3", is_active: true },
   { id: "fdb", name: "Montimi i kutive shpërndarëse dhe xhuntave", category: "Punët ndërtimore dhe profesionale", unit: "copë", contract_item_id: "contract-40", contract_item_code: "40.0", is_active: true },
   { id: "splice", name: "Spllajsimi i fijeve", category: "Punët ndërtimore dhe profesionale", unit: "fije", contract_item_id: "contract-41", contract_item_code: "41.0", is_active: true }
 ];
-const reportPrices = new Map([["flet12", 0.16], ["pull12", 0.26], ["blow12", 0.16], ["fdb", 2.10], ["splice", 1.16]]);
+const reportPrices = new Map([["flet12", 0.16], ["pull12", 0.26], ["blow12", 0.16], ["lay24", 0.21], ["lay72", 0.32], ["fdb", 2.10], ["splice", 1.16]]);
 const parsedReport = reportIntel.parse(
   "Sot kemi shtrirë 1800m FLET 12 fije, 58 fundore, 5 fije spais, 1 xhunt 24f, montuar 5 FDB dhe 12 kapse FLAT",
   reportPositions, reportPrices
@@ -86,5 +88,7 @@ assert.equal(reportIntel.parse("200m kabllo pa pozicion të lidhur", [], new Map
 assert.equal(reportIntel.parse("58 K.O.", reportPositions, reportPrices)[0].item_type, "material");
 assert.equal(reportIntel.parse("100000001m FLET 12f shtrirë", reportPositions, reportPrices).length, 0);
 assert.equal(reportIntel.parse("200m FLET 12f shtrirjen", reportPositions, reportPrices)[0].contract_item_code, "31.1");
+assert.equal(reportIntel.parse("200m Indoor 24f shtrirë", reportPositions, reportPrices)[0].contract_item_code, "31.2");
+assert.equal(reportIntel.parse("200m ADSS 72f shtrirë", reportPositions, reportPrices)[0].contract_item_code, "31.3");
 
 console.log("PASS EVO intelligence engine tests");
