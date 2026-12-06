@@ -470,7 +470,7 @@ console.log("PASS intervention-to-project linkage and sublocation inference regr
 const dailyReportIntelligence = read("assets/evo-report-intelligence.js");
 const dailyReportIntelligenceMigration = read("supabase/migrations/20261206213000_evo_daily_report_intelligence.sql");
 const dailyReportManagementApi = read("api/workers/manage.js");
-assert.match(reportApi, /reportIntelligence\.parse\(description,mappedPositions,priceByPosition\)/,
+assert.match(reportApi, /reportIntelligence\.parse\(description,\s*mappedPositions,\s*priceByPosition\)/,
   "daily free-text reports must use the contract-aware shared intelligence parser");
 assert.match(reportApi, /evo_work_report_intelligence_items/,
   "daily parsed lines must be persisted separately from billable work-report items");
