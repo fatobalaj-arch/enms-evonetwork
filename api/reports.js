@@ -289,7 +289,8 @@ async function submitHandler(req, res) {
       const mappedPositionById = new Map(mappedPositions.map(position => [position.id, position]));
       for (const line of parsedIntelligenceLines) {
         const matchedPosition = line.matched_position_id ? mappedPositionById.get(line.matched_position_id) : null;
-        if (matchedPosition && residentialIndoorCatalogIds.has(String(matchedPosition.source_catalog_id || "")) && projectId !== residentialProjectId) {
+        const isIndoorCableLine = /\\bindoor\\b/i.test(String(line.item_name || "") + " " + String(line.source_text || ""));
+        if (matchedPosition && projectId !== residentialProjectId && (residentialIndoorCatalogIds.has(String(matchedPosition.source_catalog_id || "")) || isIndoorCableLine)) {
           line.item_type = "unknown";
           line.match_status = "needs_review";
           line.match_reason = "indoor_only_residential_buildings";
@@ -399,8 +400,9 @@ async function submitHandler(req, res) {
     }
     // Indoor 24F/72F cable is exclusive to residential buildings. Enforce this
     // on the server as well as in the form so queued/forged submissions cannot bypass it.
-    if (projectId !== residentialProjectId && positions.some(position =>
-      residentialIndoorCatalogIds.has(String(position.source_catalog_id || ""))
+    if (projectId !== residentialProjectId && (
+      positions.some(position => residentialIndoorCatalogIds.has(String(position.source_catalog_id || ""))) ||
+      cleanItems.some(item => /\\bindoor\\b/i.test(String(item.description || "")))
     )) {
       return res.status(400).json({
         error: "Kabllot Indoor 24F/72F lejohen vetëm në projektin e objekteve banesore."
