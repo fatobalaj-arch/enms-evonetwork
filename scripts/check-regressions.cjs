@@ -369,3 +369,11 @@ const vercelConfig = read("vercel.json");
 assert.match(vercelConfig, /"key":\s*"Permissions-Policy"[\s\S]*?"value":\s*"camera=\(\), microphone=\(\), geolocation=\(\)"/,
   "EVO must permanently block browser geolocation");
 console.log("PASS GPS removal guard (browser geolocation remains blocked).");
+
+
+const interventionExpenseApiForIntelligence = read("api/intervention-expenses.js");
+assert.match(interventionExpenseApiForIntelligence, /require\("\.\.\/lib\/evo-intelligence\.cjs"\)/,
+  "intervention expense validation must reuse the shared EVO intelligence engine");
+assert.match(interventionExpenseApiForIntelligence, /normalizeUnit\(unit\) !== normalizeUnit\(catalogUnit\)/,
+  "intervention expense unit validation must use the shared unit normalizer");
+console.log("PASS shared intelligence integration guards (daily reports and intervention expense reports).");
