@@ -379,7 +379,7 @@ async function submitHandler(req, res) {
       return res.status(201).json({
         ok: true,
         report_id: freeReport.id,
-        classification_status: parsedIntelligenceLines.some(line => line.match_status !== "matched") || !parsedIntelligenceLines.length ? "review" : "classified",
+        classification_status: !parsedIntelligenceLines.length ? "unparsed" : parsedIntelligenceLines.some(line => line.match_status !== "matched") ? "review" : "classified",
         intelligence_lines: parsedIntelligenceLines.length,
         notifications_sent: notificationsSent
       });
@@ -590,6 +590,10 @@ async function submitHandler(req, res) {
     return res.status(201).json({
       ok: true,
       report_id: report.id,
+      classification_status: parsedIntelligenceLines.length
+        ? (parsedIntelligenceLines.some(line => line.match_status !== "matched") ? "review" : "classified")
+        : "manual",
+      intelligence_lines: parsedIntelligenceLines.length,
       notifications_sent: pushSent,
       notifications_failed: pushFailed,
       directors_without_subscription: directorsWithoutSubscription
