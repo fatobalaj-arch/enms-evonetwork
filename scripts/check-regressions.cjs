@@ -491,6 +491,8 @@ assert.match(app, /cache\.intelligenceItems/,
   "daily report intelligence lines must be visible in EVO report views");
 assert.match(app, /resolveWorkReportIntelligenceItem/,
   "the director must be able to resolve an ambiguous line against the active contract");
+assert.match(app, /reportUnitKey\(p\.unit\)===reportUnitKey\(line\.unit\)/,
+  "manual resolution choices must be filtered to the report line's unit");
 assert.match(app, /unresolved\.length/,
   "EVO must prevent approval while report intelligence lines remain unresolved");
 assert.match(dailyReportIntelligenceMigration, /enable row level security/i,
