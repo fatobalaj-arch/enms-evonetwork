@@ -228,3 +228,12 @@ test("EVO construction matcher is integrated into daily reports and keeps ambigu
   assert.equal(ambiguous[0]?.ambiguous,true);
   assert.equal(ambiguous[0]?.position_id,undefined);
 });
+
+test("EVO permanently disables GPS and browser geolocation", () => {
+  assert.ok(!app.includes("navigator.geolocation"));
+  assert.ok(!app.includes("getCurrentPosition"));
+  assert.ok(!app.includes("watchPosition"));
+  const config = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
+  const policy = config.headers.find(x => x.source === "/(.*)").headers.find(x => x.key === "Permissions-Policy");
+  assert.equal(policy.value, "camera=(), microphone=(), geolocation=()");
+});
