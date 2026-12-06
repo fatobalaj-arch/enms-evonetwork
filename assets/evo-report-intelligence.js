@@ -113,7 +113,7 @@
       if(has(/\b(trase|trasim|kanal|mih|germim)\w*\b/)&&has(/\b(makine speciale|frez|zhavor i ngjeshur)\b/))return "3.0";
       if(has(/\b(fezn|fe zn|gyp metalik)\b/))return "18.0";
       if(has(/\b(shpim|shpuar|shpimi)\w*\b/)&&has(/\b(nen rruge|nen rrugen|rruges)\b/)&&has(/\b(gyp|pehd|110|125)\b/))return "14.0";
-      if(has(/\b(test|testimi|kontroll)\w*\b/)&&has(/\b(depertueshmeri|gypave|kanalizim)\b/)){
+      if(has(/\b(test|testimi|kontroll)\w*\b/)&&has(/\b(depertueshmer\w*|gypave|kanalizim)\b/)){
         const dia=diameter(all);
         return dia&&dia<=70?"26.1":dia&&dia>70?"26.2":null;
       }
