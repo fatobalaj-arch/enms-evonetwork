@@ -99,7 +99,7 @@ test("worker report description maps cable laying and splice quantities to separ
     { id: "mount", code: "LOT4-40", name: "Montimi i ODF/kuti shpërndarëse/xhuntë", unit: "copë", is_active: true },
     { id: "splice", code: "LOT4-41", name: "Spajsimi i fibrave optike", unit: "fije", is_active: true }
   ];
-  const parsed = createParser(positions)("Jan shtrir 1800m FLET 12 fije\n1 xhunt 24 fije\n24 fije spajsim");
+  const parsed = createParser(positions)("Jan shtrir 1800 metra FLET 12 fije\n1 xhunt 24 fije\n24 fije spajsim");
   const result = Array.from(parsed, item => ({
     code: positions.find(p => p.id === item.position_id)?.code || null,
     quantity: item.quantity,
