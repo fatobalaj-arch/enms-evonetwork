@@ -87,7 +87,7 @@
       if(has(/\b(bart|transport|largim)\w*\b/)&&has(/\b(dhe|dheut|depo|mbetje)\b/))return "22.0";
     }
 
-    if(qtyUnit==="m2"&&has(/\b(kubeza|pllaka|trotuar)\b/)&&has(/\b(heq|vendos|nivelim|kthim|ripar)\w*\b/))return "10.0";
+    if(qtyUnit==="m2"&&has(/\b(kubez\w*|pllaka\w*|trotuar\w*)\b/)&&has(/\b(heq|vendos|nivelim|kthim|ripar)\w*\b/))return "10.0";
     if(qtyUnit==="kg"&&has(/\b(armatur|hekur|rrjete armature)\w*\b/))return "9.0";
 
     if(qtyUnit==="ore"){
