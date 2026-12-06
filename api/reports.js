@@ -238,9 +238,9 @@ async function submitHandler(req, res) {
         return res.status(400).json({ error: "Nënprojekti nuk i përket projektit të zgjedhur." });
       }
     } else if ((projectSubprojects || []).length) {
-      const source = description.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("sq-AL");
+      const source = description.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("sq-AL");
       const matches = (projectSubprojects || []).filter(sub => {
-        const aliases = [sub.name, ...(sub.location_aliases || [])].map(x => String(x || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("sq-AL"));
+        const aliases = [sub.name, ...(sub.location_aliases || [])].map(x => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("sq-AL"));
         return aliases.some(alias => alias.length >= 3 && source.includes(alias));
       });
       const unique = [...new Map(matches.map(x => [x.id, x])).values()];
