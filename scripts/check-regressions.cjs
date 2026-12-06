@@ -168,26 +168,25 @@ assert.match(dashboardInterventions, /Merr përsipër/,
   "the worker claim action label must remain available");
 assert.match(dashboardInterventions, /Raporto punën dhe mbyll intervenimin/,
   "the worker completion action must remain available");
+assert.match(dashboardInterventions, /data-priority-action/,
+  "worker intervention cards must open the project-aware free-text completion flow");
+assert.match(app, /interventionFinanceApproved/,
+  "intervention finance totals must exclude reports awaiting approval");
+assert.match(app, /Në shqyrtim/,
+  "intervention finance rows awaiting approval must be visibly marked for review");
 const interventionCompletion = section(app, "function showPriorityCompletionForm(taskId){", "function shell(");
 assert.match(interventionCompletion, /priorityCompletionProject/,
-  "intervention completion must require an explicit project selection");
-assert.match(interventionCompletion, /interventionItemRow\(positionOptions\)/,
-  "intervention completion must capture official contract positions and quantities");
+  "intervention completion must select or infer a real destination project");
+assert.match(interventionCompletion, /Shkruaj lirshëm/,
+  "workers must describe intervention work naturally without selecting contract positions");
+assert.doesNotMatch(interventionCompletion, /priorityCompletionItems|positionOptions|interventionItemRow/,
+  "intervention completion must not force manual catalogue-position selection");
+assert.match(interventionCompletion, /items:\[\]/,
+  "free-text intervention completion must leave contract-line extraction to the server");
 assert.match(interventionCompletion, /action:"close"/,
   "intervention completion must use the server-side contract calculation and close action");
 assert.match(interventionCompletion, /objektet banesore – faza 3/,
   "ODF work must default to the residential buildings phase 3 project");
-assert.match(interventionCompletion, /detectInterventionItems/,
-  "intervention comments must be parsed into conservative contract-position suggestions");
-assert.match(interventionCompletion, /LOT4-40/,
-  "ODF mounting must resolve the official contract position 40.0");
-assert.match(interventionCompletion, /LOT4-41/,
-  "fiber splicing must resolve the official contract position 41.0");
-assert.match(interventionCompletion, /spliceMatch/,
-  "fiber quantities must be read only when a splice action is stated near the quantity");
-assert.match(interventionCompletion, /itemsBox\.dataset\.userEdited/,
-  "manual worker edits must be preserved instead of being overwritten by automatic suggestions");
-
 console.log("PASS worker dashboard and finance access regression guards (shared interventions, refresh loading, worker finance redirect, admin finance guard, claim and completion controls).");
 
 const legacyEventsSecurity = read("supabase/migrations/20261120170608_secure_legacy_intervention_events_service_role_only.sql");
@@ -215,10 +214,28 @@ assert.match(priorityApi, /task\.claimed_by!==auth\.user\.id/,
   "only the worker who claimed an intervention may complete it");
 assert.match(priorityApi, /evo_complete_intervention_report/,
   "intervention completion must keep using the atomic financial-report RPC");
+assert.match(priorityApi, /reportIntel\.parse/,
+  "intervention free text must be parsed server-side against the signed contract");
+assert.match(priorityApi, /p_intelligence_items/,
+  "intervention report classification must be stored atomically with the report");
+assert.match(priorityApi, /evo_catalog_contract_mappings/,
+  "intervention positions must be mapped through the project's active contract");
 assert.match(priorityApi, /targetProjectId/,
   "intervention completion must validate the worker-selected destination project");
 assert.match(priorityApi, /p_project_id:targetProject\.id/,
   "intervention work reports must be archived under the selected destination project");
+const interventionIntelligenceMigration = read("supabase/migrations/20261206215138_evo_intervention_intelligence_20261206.sql");
+assert.match(interventionIntelligenceMigration, /evo_work_report_intelligence_items/,
+  "intervention free-text classification must be saved with the work report");
+assert.match(interventionIntelligenceMigration, /evo_normalize_report_unit/,
+  "intervention billing must validate against normalized contract units");
+assert.doesNotMatch(interventionIntelligenceMigration, /2\.10::numeric/,
+  "intervention billing must never fall back to a hardcoded FDB price");
+assert.match(interventionIntelligenceMigration, /evo_sync_intervention_finance_from_row/,
+  "intervention finance must be recalculated after admin resolution");
+const interventionPriceGuard = read("supabase/migrations/20261206215502_evo_intervention_contract_price_guard_20261206.sql");
+assert.match(interventionPriceGuard, /ci\.unit_price is not null/,
+  "intervention work may only be billed when the signed contract has an exact price");
 const interventionRoutingMigration = read("supabase/migrations/20261206194500_route_intervention_reports_to_selected_project.sql");
 assert.match(interventionRoutingMigration, /where name = 'Intervenimet' and status = 'active'/,
   "the intervention ticket must remain under the dedicated Intervenimet project");
@@ -465,3 +482,66 @@ assert.ok(projectInterventionView.includes('isInterventionInbox&&report&&report.
 assert.ok(app.includes('locationAliases=String(project.location||"").split(/[,;|]+/)'),
   "worker completion project inference must recognize individual comma-separated subproject locations");
 console.log("PASS intervention-to-project linkage and sublocation inference regression guards.");
+
+
+const dailyReportIntelligence = read("assets/evo-report-intelligence.js");
+const dailyReportIntelligenceMigration = read("supabase/migrations/20261206211946_evo_daily_report_intelligence_20261206.sql");
+const dailyReportIntelligenceConstraints = read("supabase/migrations/20261206212109_evo_daily_report_intelligence_constraints_20261206.sql");
+const dailyReportUnitMigration = read("supabase/migrations/20261206213253_evo_report_unit_normalization_20261206.sql");
+const dailyReportManagementApi = read("api/workers/manage.js");
+assert.match(reportApi, /reportIntelligence\.parse\(description,\s*mappedPositions,\s*priceByPosition\)/,
+  "daily free-text reports must use the contract-aware shared intelligence parser");
+const dailyReportForm = section(app, "async function formReport(){", "function formWorker(){");
+assert.match(dailyReportForm, /items:\[\]/,
+  "worker daily report submission must send free text without forcing catalogue line items");
+assert.doesNotMatch(dailyReportForm, /ri-position|reportitems|parseEvoConstructionWork/,
+  "worker report UI must not impose legacy position selectors or a second client parser");
+assert.match(reportApi, /evo_work_report_intelligence_items/,
+  "daily parsed lines must be persisted separately from billable work-report items");
+assert.match(reportApi, /contract_item_code/,
+  "daily intelligence must map descriptions to official contract item codes");
+assert.match(reportApi, /parsedIntelligenceLines\.some\(line => line\.match_status !== "matched"\)/,
+  "incomplete free-text classification must never publish a partial financial total");
+assert.match(dailyReportIntelligence, /expectedContractCode/,
+  "cable classification must resolve through official contract item codes, not guessed labels");
+assert.match(dailyReportIntelligence, /return range\?"29\."\+range:null/,
+  "duct pulling must map only when fibre range and operation are known");
+assert.match(dailyReportIntelligence, /return range\?"30\."\+range:null/,
+  "cable blowing must map only when fibre range and operation are known");
+assert.match(dailyReportIntelligence, /return range\?"31\."\+range:null/,
+  "ordinary cable laying must map only when fibre range and operation are known");
+assert.match(intelligenceTests, /contract_item_code/ ,
+  "daily intelligence tests must exercise the real contract code mapping");
+assert.match(dailyReportManagementApi, /evo_resolve_work_report_intelligence_item/,
+  "ambiguous daily report lines must be resolved through the protected server-side transaction");
+assert.match(app, /cache\.intelligenceItems/,
+  "daily report intelligence lines must be visible in EVO report views");
+assert.match(app, /resolveWorkReportIntelligenceItem/,
+  "the director must be able to resolve an ambiguous line against the active contract");
+assert.match(app, /reportUnitKey\(p\.unit\)===reportUnitKey\(line\.unit\)/,
+  "manual resolution choices must be filtered to the report line's unit");
+assert.match(app, /unresolved\.length/,
+  "EVO must prevent approval while report intelligence lines remain unresolved");
+assert.match(dailyReportIntelligenceMigration, /enable row level security/i,
+  "parsed report line details must be protected by RLS");
+assert.match(dailyReportIntelligenceMigration, /evo_block_unresolved_intelligence_before_approval/,
+  "the database must block approval while any parsed line requires review");
+assert.match(dailyReportIntelligenceMigration, /evo_resolve_work_report_intelligence_item/,
+  "manual line resolution must be atomic and server-only");
+assert.match(dailyReportIntelligenceMigration, /'intelligence_items'/,
+  "monthly report archive must preserve parsed intelligence line history");
+assert.match(dailyReportIntelligenceMigration, /evo_enrich_work_reports_archive_intelligence/,
+  "monthly archive inserts must retain parsed intelligence lines before source reports are cleared");
+assert.match(dailyReportIntelligenceConstraints, /material_never_billable/,
+  "material lines must be constrained from carrying contract prices");
+assert.match(dailyReportIntelligenceConstraints, /work_requires_price/,
+  "billable work lines must always carry an exact contract price snapshot");
+assert.match(dailyReportUnitMigration, /evo_normalize_report_unit/,
+  "admin resolution must normalize every unit supported by the active contract");
+assert.match(dailyReportUnitMigration, /unit = v_contract_item\.unit/,
+  "resolved work entries must use the exact signed contract unit");
+assert.match(reportApi, /line\.item_type === "material" \? null/,
+  "recognised material lines must not retain contract price mappings");
+assert.match(app, /legacyAudit/,
+  "legacy reports with incomplete contract totals must be visibly flagged without backfilling them");
+console.log("PASS daily report intelligence regression guards (contract-only parsing, review gate, admin resolution, RLS and monthly archive).");
