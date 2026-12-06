@@ -487,8 +487,12 @@ assert.match(reportApi, /parsedIntelligenceLines\.some\(line => line\.match_stat
   "incomplete free-text classification must never publish a partial financial total");
 assert.match(dailyReportIntelligence, /expectedContractCode/,
   "cable classification must resolve through official contract item codes, not guessed labels");
-assert.match(dailyReportIntelligence, /return family\?family\+"\."\+range:null/,
-  "cable contract mapping must distinguish duct pulling, blowing and ordinary laying");
+assert.match(dailyReportIntelligence, /return range\?"29\."\+range:null/,
+  "duct pulling must map only when fibre range and operation are known");
+assert.match(dailyReportIntelligence, /return range\?"30\."\+range:null/,
+  "cable blowing must map only when fibre range and operation are known");
+assert.match(dailyReportIntelligence, /return range\?"31\."\+range:null/,
+  "ordinary cable laying must map only when fibre range and operation are known");
 assert.match(intelligenceTests, /contract_item_code/ ,
   "daily intelligence tests must exercise the real contract code mapping");
 assert.match(dailyReportManagementApi, /evo_resolve_work_report_intelligence_item/,
