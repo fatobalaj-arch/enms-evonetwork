@@ -69,7 +69,11 @@ module.exports=async function(req,res){
   const {data:profile,error:pe}=await admin.from("profiles").select("id,role,is_active,full_name").eq("id",a.user.id).maybeSingle();
   if(pe||!profile||profile.is_active===false||!["admin","worker"].includes(profile.role))return res.status(403).json({error:"Llogaria nuk ka leje."});
   const isAdmin=profile.role==="admin",body=req.body||{},action=String(body.action||"");
-  const {data:project,error:prErr}=await admin.from("projects").select("id,name,status").ilike("name","%Zgjerimi GPON%").maybeSingle();
+  const requestedProjectId=String(body.project_id||req.query?.project_id||"");
+  const projectQuery=UUID.test(requestedProjectId)
+   ?admin.from("projects").select("id,name,status").eq("id",requestedProjectId).eq("status","active").maybeSingle()
+   :admin.from("projects").select("id,name,status").eq("name","Rahovica").eq("status","active").maybeSingle();
+  const {data:project,error:prErr}=await projectQuery;
   if(prErr||!project)return res.status(404).json({error:"Projekti Rahovica – Zgjerimi GPON nuk u gjet."});
   if(action==="list"){
    let q=admin.from("evo_gpon_reports").select("*,evo_gpon_report_items(*)").eq("project_id",project.id).order("report_date",{ascending:false}).order("submitted_at",{ascending:false});
