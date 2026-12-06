@@ -2310,9 +2310,12 @@ async function render(){
 
 let gponExpansionRecords=[];
 async function renderProjectDailyReports(projectId,root){
- const {data:reports,error}=await db.from("work_reports").select("id,worker_id,project_id,report_date,description,status,review_note,created_at").eq("project_id",projectId).is("source_intervention_task_id",null).order("report_date",{ascending:false}).order("created_at",{ascending:false});
+ const {data:reports,error}=await db.from("work_reports").select("id,worker_id,project_id,project_subproject_id,report_date,description,status,review_note,created_at").eq("project_id",projectId).is("source_intervention_task_id",null).order("report_date",{ascending:false}).order("created_at",{ascending:false});
  if(error)throw error;
  const list=reports||[],ids=list.map(x=>x.id);
+  const {data:subprojects,error:subprojectError}=await db.from("evo_project_subprojects").select("id,name").eq("project_id",projectId);
+  if(subprojectError)throw subprojectError;
+  const subprojectById=new Map((subprojects||[]).map(x=>[x.id,x.name]));
  let items=[],positions=[];
  if(ids.length){
   const [ir,pr]=await Promise.all([
@@ -2336,7 +2339,7 @@ async function renderProjectDailyReports(projectId,root){
    const p=pm.get(x.position_id);
    return '<li>'+esc(p?.name||"Pozicion")+' — '+Number(x.quantity||0).toLocaleString("sq-AL",{maximumFractionDigits:3})+' '+esc(x.unit||p?.unit||"")+(x.description?' · '+esc(x.description):"")+'</li>';
   }).join("");
-  return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(report.report_date)+'</b><span class="pill">'+esc(statusLabel[report.status]||report.status||"Pa status")+'</span></div><div class="small muted">'+esc(worker?.full_name||worker?.email||"Punëtor")+'</div>'+(report.description?'<p>'+esc(report.description)+'</p>':"")+(detail?'<ul>'+detail+'</ul>':'<p class="small muted">Pa pozicione të regjistruara.</p>')+(report.review_note?'<p class="small muted">Shënim i administratorit: '+esc(report.review_note)+'</p>':"")+'</article>';
+  return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(report.report_date)+'</b><span class="pill">'+esc(statusLabel[report.status]||report.status||"Pa status")+'</span></div><div class="small muted">'+esc(worker?.full_name||worker?.email||"Punëtor")+(report.project_subproject_id?' · Nënprojekti: '+esc(subprojectById.get(report.project_subproject_id)||"—"):"")+'</div>'+(report.description?'<p>'+esc(report.description)+'</p>':"")+(detail?'<ul>'+detail+'</ul>':'<p class="small muted">Pa pozicione të regjistruara.</p>')+(report.review_note?'<p class="small muted">Shënim i administratorit: '+esc(report.review_note)+'</p>':"")+'</article>';
  }).join("");
  root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Raportet ditore nga terreni</h3><p class="small muted">Shfaqen vetëm raportet e dërguara për këtë projekt.</p>'+(cards||'<p class="muted">Nuk ka ende raporte ditore për këtë projekt.</p>')+'</section>');
  root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Vlera e projektit – raportet e aprovuara</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div class="card" style="margin:0"><div class="small muted">Vlera e aprovuar</div><h2>'+euro(approvedValue)+'</h2></div><div class="card" style="margin:0"><div class="small muted">Raporte të aprovuara</div><h2>'+approvedReports.length+'</h2></div><div class="card" style="margin:0"><div class="small muted">Rreshta pa çmim</div><h2>'+unpricedItems.length+'</h2></div></div><p class="small muted">Llogaritja përfshin vetëm raportet e aprovuara dhe çmimin e ruajtur në momentin e dërgimit. Rreshtat pa çmim nuk përfshihen në vlerë dhe shfaqen veçmas për korrigjim.</p></section>');
@@ -2344,7 +2347,7 @@ async function renderProjectDailyReports(projectId,root){
 async function renderProjectInterventions(projectId,root){
  try{
   const taskResult=await priorityApi({action:"list"});
-  const {data:reportRows,error:reportError}=await db.from("work_reports").select("id,worker_id,project_id,source_intervention_task_id,status,report_date,description,calculated_total,review_note").eq("project_id",projectId).not("source_intervention_task_id","is",null);
+  const {data:reportRows,error:reportError}=await db.from("work_reports").select("id,worker_id,project_id,project_subproject_id,source_intervention_task_id,status,report_date,description,calculated_total,review_note").eq("project_id",projectId).not("source_intervention_task_id","is",null);
   if(reportError)throw reportError;
   const reportByTaskId=new Map((reportRows||[]).map(x=>[x.source_intervention_task_id,x]));
   const linkedReportTaskIds=new Set(reportByTaskId.keys());
