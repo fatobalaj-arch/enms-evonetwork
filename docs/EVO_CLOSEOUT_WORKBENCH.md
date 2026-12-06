@@ -136,9 +136,12 @@ No changes from this workbench branch go to production individually. Complete ch
 - Read-only project-plan audit found 5 active non-accessory positions without a contract/catalog link across active projects; these will need explicit mapping or removal from the active plan before closeout can complete. No production data was modified.
 
 
-## Additional director-confirmed accessory rules (2026-12-06)
-- **Pigtail 50 cm** is a recognized field item/specification. Preserve the exact 50 cm length in report/material descriptions; do not normalize it to 1 m or 2 m.
-- The official material catalog currently lists pigtails at 1 m and 2 m (catalog codes 26.1–26.4), but no standalone 50 cm material row. Therefore a standalone 50 cm pigtail must remain an explicit material/catalog-review item unless the applicable project contract/catalog is updated; do not assign the 1 m/2 m price by approximation.
+## Additional director-confirmed accessory rules (2026-12-06; corrected)
+- **Pigtail length is 1 metre (1 m)** for the project position discussed. Do not classify it as 50 cm.
+- Official material catalog options for 1 m pigtail are:
+  - **26.1** — SC/UPC, 0.9 mm, 1 m, **€0.26/pc incl. VAT**.
+  - **26.3** — SC/APC, 0.9 mm, 1 m, **€0.26/pc incl. VAT**.
+  Preserve the connector type when it is present in the source report/material record. If connector type is not specified, retain the generic 1 m pigtail classification and do not invent SC/UPC or SC/APC; both official 1 m catalog variants have the same listed price.
 - Contract work position **38.0 (€1.05/pc)** is the installation of a complete plastic outlet with SC/PC adapter and pigtail. Use it only when the reported activity is that complete outlet installation, not for a standalone pigtail material.
 - Contract work position **41.0 (€1.16/fiber)** is fiber splicing labor; do not bill the pigtail itself again under this position.
 - **Spirale** means an ADSS cable anchoring/reinforcement accessory fixed to poles. Contract work position **32.0 (€0.34/m)** explicitly includes the required anchoring devices and their installation for aerial cable reinforcement. Record spirals as implemented accessory/evidence, but do not create a separate billable line on top of position 32.0.
