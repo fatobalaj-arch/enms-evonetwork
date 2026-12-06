@@ -85,7 +85,7 @@ const materialCases = [
 ];
 for (const [source, expected] of materialCases) {
   const actual = extractImplementedMaterials(source).map(x => [x.item_name, Number(x.quantity)]);
-  assert.deepEqual(actual, expected, \`implemented material quantity: \${source}\`);
+  assert.deepEqual(actual, expected, "implemented material quantity: " + source);
 }
 assert.ok(extractImplementedMaterials("58 fundore").every(x => x.item_type === "material" && x.unit === "copë" && x.match_reason === "non_billable_implemented_material"));
 console.log("PASS EVO intervention material quantity tests");
