@@ -166,8 +166,17 @@ assert.match(dashboardInterventions, /Raporto ODF te Objektet banesore – Faza 
   "ODF intervention tasks must route workers to the residential buildings phase 3 project");
 assert.match(dashboardInterventions, /Merr përsipër/,
   "the worker claim action label must remain available");
-assert.match(dashboardInterventions, /Ruaj raportin dhe mbyll intervenimin/,
+assert.match(dashboardInterventions, /Raporto punën dhe mbyll intervenimin/,
   "the worker completion action must remain available");
+const interventionCompletion = section(app, "function showPriorityCompletionForm(taskId){", "function shell(");
+assert.match(interventionCompletion, /priorityCompletionProject/,
+  "intervention completion must require an explicit project selection");
+assert.match(interventionCompletion, /interventionItemRow\(positionOptions\)/,
+  "intervention completion must capture official contract positions and quantities");
+assert.match(interventionCompletion, /action:"close"/,
+  "intervention completion must use the server-side contract calculation and close action");
+assert.match(interventionCompletion, /objektet banesore – faza 3/,
+  "ODF work must default to the residential buildings phase 3 project");
 
 console.log("PASS worker dashboard and finance access regression guards (shared interventions, refresh loading, worker finance redirect, admin finance guard, claim and completion controls).");
 
