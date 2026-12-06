@@ -205,6 +205,15 @@ assert.match(priorityApi, /task\.claimed_by!==auth\.user\.id/,
   "only the worker who claimed an intervention may complete it");
 assert.match(priorityApi, /evo_complete_intervention_report/,
   "intervention completion must keep using the atomic financial-report RPC");
+assert.match(priorityApi, /targetProjectId/,
+  "intervention completion must validate the worker-selected destination project");
+assert.match(priorityApi, /p_project_id:targetProject\.id/,
+  "intervention work reports must be archived under the selected destination project");
+const interventionRoutingMigration = read("supabase/migrations/20261206194500_route_intervention_reports_to_selected_project.sql");
+assert.match(interventionRoutingMigration, /where name = 'Intervenimet' and status = 'active'/,
+  "the intervention ticket must remain under the dedicated Intervenimet project");
+assert.match(interventionRoutingMigration, /execute replace\(v_definition, v_old, v_new\)/,
+  "the existing atomic completion function must be safely updated without replacing unrelated logic");
 
 const interventionExpensesApi = read("api/intervention-expenses.js");
 assert.match(interventionExpensesApi, /auth\.getUser\(token\)/,
