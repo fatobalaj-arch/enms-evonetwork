@@ -528,9 +528,6 @@ function dashboardInterventionsHtml(){
  const tasks=cache.priorityTasks;
  if(cache.priorityError)return '<section class="card"><h3>🔴 Intervenimet</h3>'+msg("Nuk u ngarkuan intervenimet: "+esc(cache.priorityError),"error")+'</section>';
  if(!tasks.length)return '<section class="card"><h3>🔴 Intervenimet</h3><p class="muted">Nuk ka intervenime të regjistruara.</p></section>';
- const projects=(cache.projects||[]).filter(x=>x.status==="active"),positions=(cache.positions||[]).filter(x=>x.is_active!==false);
- const projectOptions='<option value="">Zgjidh projektin</option>'+projects.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
- const positionOptions='<option value="">Zgjidh pozicionin</option>'+positions.map(x=>'<option value="'+esc(x.id)+'" data-unit="'+esc(x.unit||"")+'">'+esc(admin()?x.name:shortWorkerPositionName(x.name))+'</option>').join("");
  const rows=tasks.map((t,i)=>{
   const updates=cache.priorityUpdates.filter(x=>x.task_id===t.id),closedUpdate=updates.find(x=>x.status==="completed"&&x.completion_comment),person=t.claimed_by?cache.priorityWorkers.find(x=>x.id===t.claimed_by):null;
   const closed=!t.is_active,status=closed?"E mbyllur":"E hapur",tone=closed?"green":"red";
