@@ -33,16 +33,15 @@
 
   function isMaterialDescription(description){
     const d=norm(description);
+    const hasWorkContext=/\b(kabllo|kabllos|flet|flat|adss|indoor|gyp|gypa|pehd|kanaleta|kanalete|shtrir|shtrire|shtrirja|mont|fut|terheq|fryr|instal|ndertim|rrjet|prize|priza|adapter|pigtail)/.test(d);
+    if(hasWorkContext)return false;
     if(/\bk\s*o\b/.test(d))return true;
     if(/\bkapse\s+flat\b|\bkapse\s+flate\b/.test(d))return true;
-    const hasWorkContext=/\b(kabllo|kabllos|flet|flat|adss|indoor|gyp|gypa|pehd|kanaleta|kanalete|shtrir|shtrire|shtrirja|mont|fut|terheq|fryr|instal|ndertim|rrjet|prize|priza|adapter|pigtail)\b/.test(d);
-    const socketContext=/\b(prize|priza|adapter|pigtail)\b/.test(d);
-    if(/\bfundore\b/.test(d)&&!socketContext&&!hasWorkContext)return true;
-    if(/\bankorues\w*\b/.test(d)&&!hasWorkContext)return true;
-    if(/\bmaterial i implementuar\b|\bmaterial i vendosur\b|\bmateriale te implementuara\b/.test(d)&&!hasWorkContext)return true;
+    if(/\bfundore\b/.test(d))return true;
+    if(/\bankorues\w*/.test(d))return true;
+    if(/\bmaterial i implementuar\b|\bmaterial i vendosur\b|\bmateriale te implementuara\b/.test(d))return true;
     return false;
   }
-
   function classify(position,description){
     if(isMaterialDescription(description))return "material";
     if(!position)return "unknown";
@@ -57,13 +56,11 @@
   }
 
   function diameter(value){
-    const text=norm(value);
     const raw=String(value??"").toLocaleLowerCase("sq-AL");
     const match=raw.match(/(?:ø|diametri?\s*)(\d{1,3})\s*(?:mm)?\b|\b(\d{1,3})\s*mm\b/i)
       || raw.match(/\b(?:pehd|gyp|tub)\s*(?:ø\s*)?(\d{1,3})\b/i);
-    return match?Number(match[1]):null;
+    return match?Number(match[1]||match[2]||match[3]):null;
   }
-
   function dimensions(value){
     const raw=String(value??"").toLocaleLowerCase("sq-AL").replace(/,/g,".");
     const match=raw.match(/(1\.6|4|6\.3)\s*x\s*(1\.6|2\.5|4|10|13)\b/);
@@ -101,7 +98,7 @@
 
     if(qtyUnit==="konsumator"){
       if(has(/\b(drop|rrjet sekondar ajror)\b/))return "44.0";
-      if(has(/\b(gpon|ont|cpe|stb|konfigur|konfigurim|pranimi i sherbimit)\b/))return "43.0";
+      if(has(/\b(gpon|ont|cpe|stb|konfigur|konfigurim|pranimi i sherbimit|instalim klient|aktivizim klient)\b/))return "43.0";
       if(has(/\b(rrjet i brendshem|ndertim i rrjetit te brendshem|nga kuti degez|deri ne prize|banes|shtepi)\b/))return "42.0";
       return null;
     }
@@ -212,11 +209,36 @@
     return {position:null,candidates:suggestions.map(item=>item.position),reason:suggestions.length?"fuzzy_match_requires_review":"no_catalog_match"};
   }
 
+  function splitCompositePart(part,pattern){
+    const globalPattern=new RegExp(pattern.source,"giu");
+    const matches=[...part.matchAll(globalPattern)];
+    if(matches.length<=1)return [part];
+    const splitPoints=[];
+    for(let i=1;i<matches.length;i++){
+      const current=matches[i];
+      const prefix=norm(part.slice(0,current.index));
+      const currentUnit=unit(current[2]);
+      const isFiberDimension=currentUnit==="fije"&&/\b(flet|flat|adss|indoor|kabllo|odf|patch panel|fdb|ftb|xhunt)\b/.test(prefix);
+      if(!isFiberDimension)splitPoints.push(current.index);
+    }
+    if(!splitPoints.length)return [part];
+    const output=[];
+    let start=0;
+    for(const point of splitPoints){
+      const segment=part.slice(start,point).trim();
+      if(segment)output.push(segment);
+      start=point;
+    }
+    const tail=part.slice(start).trim();
+    if(tail)output.push(tail);
+    return output;
+  }
+
   function parse(description,positions,priceByPosition){
     const pieces=String(description??"").split(/[,;|\n]+|\s+dhe\s+|\s+pastaj\s+|\s+\+\s+/i).map(x=>x.trim()).filter(Boolean);
     const parsed=[];
-    const quantityPattern=/(\d+(?:[.,]\d+)?)\s*(metra\s+kub|meter\s+kub|metra\s+katror|meter\s+katror|m³|m3|m²|m2|kg|kilogram|konsumator(?:ë|e)?|klient(?:ë|e|a)?|orë|ore|kilomet(?:er|ra|ër)|km|metra?|metër|meter|m|copë|cope|copa|pcs?|njësi|njesi|fije|fib(?:er|re)|fundore|kapse\s+flat|kapse|fdb|ftb|xhunt(?:a)?|spais|spajs|splaisime|spajsime|k\.?o\.?|puseta(?:t)?|pusetë|vrima|vrimë|shtylla|shtyllë|kabinete?|dollape?|odf|patch\s*panel|rack|splitter|spliter|mbajtëse|mbajtese|priza|prizë|kuti|kapak|drop|ont|cpe|stb|gpon|pigtail)\b/i;
-    for(const part of pieces){
+    const quantityPattern=/(\d+(?:[.,]\d+)?)\s*(metra\s+kub|meter\s+kub|metra\s+katror|meter\s+katror|m³|m3|m²|m2|kg|kilogram|konsumator(?:ë|e)?|klient(?:ë|e|a)?|orë|ore|kilomet(?:er|ra|ër)|km|metra?|metër|meter|m|copë|cope|copa|pcs?|njësi|njesi|fije|fib(?:er|re)|fundore|kapse\s+flat|kapse|fdb|ftb|xhunt(?:a)?|spais|spajs|splaisime|spajsime|k\.?o\.?|puseta(?:t)?|pusetë|vrima|vrimë|shtylla|shtyllë|kabinete?|dollape?|odf|patch\s*panel|rack|splitter|spliter|mbajtëse|mbajtese|priza|prizë|kuti|kapak|drop|ont|cpe|stb|gpon|pigtail)(?=$|[^\p{L}\p{N}])/iu;
+    for(const part of pieces.flatMap(piece=>splitCompositePart(piece,quantityPattern))){
       const m=part.match(quantityPattern);
       if(!m)continue;
       let quantity=Number(m[1].replace(",","."));
