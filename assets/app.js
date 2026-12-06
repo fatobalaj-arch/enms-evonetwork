@@ -1196,7 +1196,8 @@ async function renderProjectKolaudim(root,eur){
     }else{
      const importedCode=String(x.item_code||"").trim();
      const materialItem=catalogItems.find(item=>item.category==="Materiali"&&String(item.code||"").trim()===importedCode&&kolaudUnit(item.unit)===kolaudUnit(x.unit));
-     source.push({key:"historical-material:"+importedCode+"|"+kolaudUnit(x.unit),source:"Materiali nga importi historik PDF",name:materialItem?.name||x.description||"Material i importuar",unit:materialItem?.unit||x.unit||"",catalogItemId:materialItem?.id||null,materialCode:importedCode,materialName:materialItem?.name||x.description||"Material i importuar",isMaterial:true,quantity:Number(x.quantity||0),price:x.unit_price==null?null:Number(x.unit_price),sourceId:x.id});
+     const noChargeEvidence=!materialItem&&/pa pages[eë]/.test(kolaudNormalize(x.description||""));
+     source.push({key:"historical-material:"+importedCode+"|"+kolaudUnit(x.unit),source:"Materiali nga importi historik PDF",name:materialItem?.name||x.description||"Material i importuar",unit:materialItem?.unit||x.unit||"",catalogItemId:materialItem?.id||null,materialCode:importedCode,materialName:materialItem?.name||x.description||"Material i importuar",isMaterial:true,isNonBillableEvidence:noChargeEvidence,nonBillableReason:noChargeEvidence?"Material i evidentuar pa pagesë – pa faturim":null,quantity:Number(x.quantity||0),price:x.unit_price==null?null:Number(x.unit_price),sourceId:x.id});
     }
    }
    const batches=ib.data||[],batchIds=new Set(batches.map(x=>x.id)),completed=(ins.data||[]).filter(x=>batchIds.has(x.batch_id)&&x.status==="completed");
@@ -1218,11 +1219,12 @@ async function renderProjectKolaudim(root,eur){
    source.forEach(x=>{
     const unitKey=kolaudUnit(x.unit);
     const key=x.catalogItemId?"catalog:"+x.catalogItemId+"|"+unitKey:x.contractItemId?"contract:"+x.contractItemId+"|"+unitKey:x.qualificationPositionId?"qualification:"+x.qualificationPositionId+"|"+unitKey:kolaudNormalize(x.name)+"|"+unitKey;
-    const row=grouped.get(key)||{key,name:x.name,unit:x.unit,quantity:0,price:null,sources:[],sourceIds:[],catalogItemIds:[],contractItemIds:[],contractItemCodes:[],notes:[],categories:[],isMaterial:false,materialCode:null,materialName:null};
+    const row=grouped.get(key)||{key,name:x.name,unit:x.unit,quantity:0,price:null,sources:[],sourceIds:[],catalogItemIds:[],contractItemIds:[],contractItemCodes:[],notes:[],categories:[],isMaterial:false,isNonBillableEvidence:false,nonBillableReason:null,materialCode:null,materialName:null};
     row.quantity+=x.quantity;
     if(x.isMaterial){row.isMaterial=true;if(x.materialCode&&!row.materialCode)row.materialCode=x.materialCode;if(x.materialName&&!row.materialName)row.materialName=x.materialName;}
     if(x.price!==null&&Number.isFinite(x.price)){if(row.price===null)row.price=x.price;else if(Math.abs(row.price-x.price)>0.000001)row.price="CONFLICT";}
     row.sources.push(x.source);
+    if(x.isNonBillableEvidence){row.isNonBillableEvidence=true;row.nonBillableReason=x.nonBillableReason||"Evidencë operative pa faturim";}
     if(x.note)row.notes.push(String(x.note));
     if(x.category)row.categories.push(String(x.category));
     if(x.sourceId)row.sourceIds.push(x.sourceId);
@@ -1284,7 +1286,7 @@ async function renderProjectKolaudim(root,eur){
     if(nonBillableTestEvidence){r.match="";r.price=null;r.isNonBillableEvidence=true;r.materialStatus="non_billable";r.nonBillableReason="Testim/matje sinjali – evidencë operative pa faturim";}
     if(normalizedName==="flet 12f")r.materialStatus="implemented";
    });
-   const materialRows=rows.filter(r=>r.isMaterial);
+   const materialRows=rows.filter(r=>r.isMaterial&&!r.isNonBillableEvidence);
    const includedAccessoryNamesForPlan=new Set(["fundore","kapse flat","pajisje ankoruese adss","pajisje ankoruese per flet"]);
    const unresolvedProjectPositions=(ppos.data||[]).filter(p=>{if(p.is_active===false)return false;const contractItemId=p.contract_item_id||(p.source_catalog_id?catalogContractMap.get(p.source_catalog_id):null);if(contractItemId&&contractItems.some(c=>c.id===contractItemId))return false;const catalogItem=p.source_catalog_id?catalogById.get(p.source_catalog_id):null;if(catalogItem?.category==="Materiali")return false;if(includedAccessoryNamesForPlan.has(kolaudNormalize(p.name)))return false;return true;});
    const unknown=rows.filter(r=>!r.isMaterial&&!r.isIncluded&&!r.isNonBillableEvidence&&(r.price===null||r.price==="CONFLICT")).length;
