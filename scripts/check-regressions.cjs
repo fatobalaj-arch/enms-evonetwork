@@ -344,3 +344,8 @@ assert.match(closeoutUi, /window\.__evoCloseoutExportedRevision=Number\(exportSt
 assert.match(closeoutUi, /Number\(state\.source_revision\)!==Number\(window\.__evoCloseoutExportedRevision\)/,
   "project closure must reject an Excel export made before the latest project change");
 console.log("PASS closeout export freshness guards (stable read revision, exported revision, stale-export closure blocked).");
+
+const vercelConfig = read("vercel.json");
+assert.match(vercelConfig, /"key":\s*"Permissions-Policy"[\s\S]*?"value":\s*"camera=\(\), microphone=\(\), geolocation=\(self\)"/,
+  "EVO must permit its own origin to request GPS when the worker opens a daily report");
+console.log("PASS GPS permission policy guard (same-origin GPS allowed; no background permission grant).");
