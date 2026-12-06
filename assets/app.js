@@ -1242,7 +1242,12 @@ async function renderProjectKolaudim(root,eur){
     const mappedItems=r.contractItemIds.map(id=>contractItems.find(c=>c.id===id)).filter(Boolean);
     const exact=mappedItems[0]||exactMatch(r);
     const saved=savedMappings.get(r.key);
-    const materialItem=r.catalogItemIds.map(id=>catalogById.get(id)).find(item=>item&&item.category==="Materiali");
+    const normalizedMaterialName=kolaudNormalize(r.name);
+    // "Hallka" is the worker shorthand for the metallic PKV-22 pole ring, size 130–150 mm.
+    // Keep it as material-contract evidence (catalog item 31.1), never as a billable work item.
+    const isMetalPoleRing=/\bhallka\b|\bunaza metalike\b|\bunaze metalike\b/.test(normalizedMaterialName);
+    const metalPoleRingCatalogItem=isMetalPoleRing?[...catalogById.values()].find(item=>item.category==="Materiali"&&String(item.code)==="31.1"&&kolaudUnit(item.unit)==="copë"):null;
+    const materialItem=r.catalogItemIds.map(id=>catalogById.get(id)).find(item=>item&&item.category==="Materiali")||metalPoleRingCatalogItem;
     if(materialItem){
      r.isMaterial=true;r.materialCatalogItem=materialItem;r.materialCatalogId=materialItem.id;
      r.name=materialItem.name;r.unit=materialItem.unit;r.materialCode=materialItem.code;
@@ -1817,6 +1822,7 @@ async function renderGponPage(){
     const raw=[identity,item.category||""].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
     const fiber=(identity.match(/\b(\d{1,3})\s*(?:fije|f|fib(?:er|re))\b/)||identity.match(/\b(?:xhunt|flet|flat|adss)\s*(\d{1,3})\b/)||[])[1];
     if(/spl[ae]is|spaj(?:sim|sime)|splice|splicing/.test(identity))return "Splaisime";
+    if(/\bhallka\b|\bunaza metalike\b/.test(identity))return "HALLKA – UNAZË METALIKE PKV-22 130–150MM";
     if(/\badss\b/.test(identity)&&/ankor|mbajt|fundore/.test(identity))return "PAJISJE ANKORUESE ADSS";
     if(/pajisje ankoruese per flet|\bkapse\s*flat\b/.test(identity))return "PAJISJE ANKORUESE PËR FLET";
     if(/\bfundore\b/.test(identity))return "PAJISJE ANKORUESE – LLOJI PËR VERIFIKIM";
