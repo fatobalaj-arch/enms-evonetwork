@@ -1,4 +1,5 @@
 const { createClient } = require("@supabase/supabase-js");
+const { normalizeUnit } = require("../lib/evo-intelligence.cjs");
 
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -107,7 +108,7 @@ module.exports = async function handler(req, res) {
     for (const item of rawItems) {
       const catalogUnit = unitByPosition.get(item.position_id);
       const unit = item.unit || catalogUnit;
-      if (normUnit(unit) !== normUnit(catalogUnit)) {
+      if (normalizeUnit(unit) !== normalizeUnit(catalogUnit)) {
         return res.status(400).json({ error: "Njësia nuk përputhet me katalogun e pozicionit." });
       }
       items.push({ position_id: item.position_id, quantity: item.quantity, unit, description: item.description });

@@ -5,6 +5,9 @@ const { normalizeText, normalizeUnit, analyzeWorkLine, findDuplicateLines } = re
 assert.equal(normalizeText("Kabllo INDOOR 72 Fije"), "kabllo indoor 72 fije");
 assert.equal(normalizeUnit("metra"), "meter");
 assert.equal(normalizeUnit("copë"), "cope");
+assert.equal(normalizeUnit("cop"), normalizeUnit("copë"));
+assert.equal(normalizeUnit("m"), normalizeUnit("metër"));
+assert.equal(normalizeUnit("fije"), "fije");
 
 const catalog = [
   { id: "24f", code: "31.2", name: "Indoor 24F", aliases: ["kabllo indoor 24 fije"], unit: "meter", active: true },

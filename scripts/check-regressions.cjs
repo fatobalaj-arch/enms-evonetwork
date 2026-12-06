@@ -369,3 +369,40 @@ const vercelConfig = read("vercel.json");
 assert.match(vercelConfig, /"key":\s*"Permissions-Policy"[\s\S]*?"value":\s*"camera=\(\), microphone=\(\), geolocation=\(\)"/,
   "EVO must permanently block browser geolocation");
 console.log("PASS GPS removal guard (browser geolocation remains blocked).");
+
+
+const interventionExpenseApiForIntelligence = read("api/intervention-expenses.js");
+assert.match(interventionExpenseApiForIntelligence, /require\("\.\.\/lib\/evo-intelligence\.cjs"\)/,
+  "intervention expense validation must reuse the shared EVO intelligence engine");
+assert.match(interventionExpenseApiForIntelligence, /normalizeUnit\(unit\) !== normalizeUnit\(catalogUnit\)/,
+  "intervention expense unit validation must use the shared unit normalizer");
+console.log("PASS shared intelligence integration guards (daily reports and intervention expense reports).");
+
+
+const gponApiForIntelligence = read("api/gpon/reports.js");
+assert.match(gponApiForIntelligence, /require\("\.\.\/\.\.\/lib\/evo-intelligence\.cjs"\)/,
+  "GPON reporting must reuse the shared EVO intelligence engine");
+assert.match(gponApiForIntelligence, /normalizeUnit\(x\.unit\|\|selected\.unit\)/,
+  "GPON selected-position validation must use shared unit normalization");
+assert.match(gponApiForIntelligence, /normalizeText\(item\.position_name\)/,
+  "GPON duplicate detection must use shared text normalization");
+assert.match(gponApiForIntelligence, /normalizeUnit\(unit\)/,
+  "GPON aggregation/export keys must use shared unit normalization");
+console.log("PASS shared intelligence integration guards (daily, intervention and GPON modules).");
+
+assert.ok(gponApiForIntelligence.includes(String.raw`sc\s*\/\s*upc`),
+  "GPON technical canonicalization must preserve slash-delimited SC/UPC tokens");
+
+assert.ok(closeoutUi.includes('noChargeEvidence=!materialItem&&/pa pages[eë]/'),
+  "closeout UI must classify explicitly no-charge historical material as operational evidence");
+assert.ok(closeoutUi.includes('rows.filter(r=>r.isMaterial&&!r.isNonBillableEvidence)'),
+  "no-charge historical material evidence must not enter the billable material export");
+assert.ok(closeoutWorker.includes('noChargeEvidence=!materialItem&&/pa pages[eë]/'),
+  "server closeout snapshot must apply the same no-charge evidence rule");
+console.log("PASS no-charge historical material classification guards (UI, server snapshot, export separation).");
+
+assert.match(closeoutUi, /id="kolaudPrint"/,
+  "project closeout must offer a dedicated A4 print action");
+assert.match(closeoutUi, /popup\.document\.write/);
+assert.match(closeoutUi, /@page\{size:A4 landscape/);
+console.log("PASS A4 closeout print guards (separate printable report, A4 layout, Excel remains official).");

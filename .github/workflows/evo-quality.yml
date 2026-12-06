@@ -1,0 +1,31 @@
+name: EVO quality gates
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify syntax
+        run: npm run check:syntax
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check closeout Edge Function
+        run: deno check --node-modules-dir=auto supabase/functions/evo-project-closeout-worker/index.ts
+      - name: Run intelligence and regression tests
+        run: npm test
