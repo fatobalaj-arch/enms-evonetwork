@@ -2924,6 +2924,11 @@ function renderReportArchive(){
 function reportUnitKey(value){
  const unit=String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").trim().toLocaleLowerCase("sq");
  if(["m","meter","metra","metre","meters"].includes(unit))return "m";
+ if(["m3","meter kub","metra kub","meterkub","metrakub"].includes(unit))return "m3";
+ if(["m2","meter katror","metra katror","meterkatror","metrakatror"].includes(unit))return "m2";
+ if(["kg","kilogram","kilograme"].includes(unit))return "kg";
+ if(["ore","hour","hours","h"].includes(unit))return "ore";
+ if(["konsumator","konsumatore","klient","kliente","customer","ont","cpe","stb","gpon","drop"].includes(unit))return "konsumator";
  if(["cope","copa","pcs","pc","njesi","njësi"].includes(unit))return "cope";
  if(["fije","fiber","fibers","fibre","fibra","f"].includes(unit))return "fije";
  return unit;
