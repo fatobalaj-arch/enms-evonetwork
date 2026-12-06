@@ -134,7 +134,7 @@
         const dim=dimensions(sourceText+" "+description);
         return dim==="1.6x1.6"?"19.1":dim==="4x2.5"?"19.2":dim==="4x4"?"19.3":null;
       }
-      if(has(/\b(kanalet|kanaleta|kanalete|u profil)\w*\b/)&&has(/\b(metal|u profil|zink|ngjyros)\w*\b/)){
+      if(has(/\b(kanalet|kanaleta|kanalete|u profil|profil metalik)\w*\b/)&&has(/\b(metal|u profil|zink|ngjyros)\w*\b/)){
         const dim=dimensions(sourceText+" "+description);
         return dim==="6.3x10"?"20.1":dim==="6.3x13"?"20.2":null;
       }
