@@ -1077,17 +1077,57 @@ function showPriorityCompletionForm(taskId){
  const preferred=isOdf&&residential?residential.id:inferProject([task?.title,task?.location,task?.description].filter(Boolean).join(" "))||(activeProjects.some(x=>x.id===task?.project_id)?task.project_id:"");
  const projectOptions='<option value="">Zgjidh projektin…</option>'+activeProjects.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===preferred?'selected':'')+'>'+esc(x.name)+'</option>').join("");
  const positionOptions='<option value="">Zgjidh pozicionin</option>'+(cache.positions||[]).filter(x=>x.is_active!==false).map(x=>'<option value="'+esc(x.id)+'" data-unit="'+esc(x.unit||"")+'">'+esc(shortWorkerPositionName(x.name))+'</option>').join("");
+ const availablePositions=(cache.positions||[]).filter(x=>x.is_active!==false);
+ const detectInterventionItems=comment=>{
+  const raw=String(comment||"");
+  const combined=[task?.title,task?.description,raw].filter(Boolean).join(" ");
+  const normalize=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL");
+  const items=[];
+  const odfPosition=availablePositions.find(x=>String(x.code||"").toUpperCase()==="LOT4-40")||availablePositions.find(x=>/\\bodf\\b/i.test(normalize(x.name))&&/montim|transport/i.test(normalize(x.name)));
+  if(/\\bodf\\b/i.test(combined)&&/(mont|vendos|instal)/i.test(normalize(combined))&&odfPosition){
+   items.push({position:odfPosition,quantity:1,unit:odfPosition.unit||"copë",label:"Montimi ODF"});
+  }
+  const splicePosition=availablePositions.find(x=>String(x.code||"").toUpperCase()==="LOT4-41")||availablePositions.find(x=>/spll?ajs|splais/i.test(normalize(x.name)));
+  const spliceMatch=raw.match(/(?:spllais\\w*|splais\\w*|spais\\w*|splice\\w*)[^\\d]{0,24}(\\d{1,4})\\s*(?:fije|fibra)?/i)||raw.match(/(\\d{1,4})\\s*(?:fije|fibra)\\b[\\s\\S]{0,24}(?:spllais\\w*|splais\\w*|spais\\w*|splice\\w*)/i);
+  if(splicePosition&&spliceMatch){
+   const quantity=Number(spliceMatch[1]);
+   if(Number.isFinite(quantity)&&quantity>0)items.push({position:splicePosition,quantity,unit:splicePosition.unit||"fije",label:"Splajsimi"});
+  }
+  return items;
+ };
+ const autoHintText=items=>items.length
+  ?"EVO identifikoi: "+items.map(x=>x.quantity+" "+x.unit+" – "+x.label).join("; ")+". Kontrollo sasitë dhe pozicionet para ruajtjes."
+  :"Nuk u identifikua automatikisht pozicion nga komenti. Zgjidhe nga lista.";
+ const initialRows=interventionItemRow(positionOptions);
  const modal=document.createElement("div");modal.id="priorityCompletionModal";
  modal.style.cssText="position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px";
- modal.innerHTML='<section class="card" role="dialog" aria-modal="true" aria-labelledby="priorityCompletionTitle" style="width:min(620px,100%);max-height:90dvh;overflow:auto;background:var(--card,#09090d);border:2px solid var(--accent,#e21c2b);padding:20px"><h3 id="priorityCompletionTitle">Raporto punën e kryer</h3><p class="small muted">Zgjidhe projektin dhe pozicionet e kontratës. EVO llogarit vetëm çmimet e lidhura me kontratën.</p><form id="priorityCompletionForm" style="display:grid;gap:12px"><label>Projekti për këtë punë<select id="priorityCompletionProject" required>'+projectOptions+'</select></label><textarea id="priorityCompletionComment" rows="4" maxlength="3000" required minlength="3" placeholder="Përshkruaj punën e kryer..." style="width:100%;box-sizing:border-box"></textarea><div><b>Pozicionet e punës</b><div id="priorityCompletionItems">'+interventionItemRow(positionOptions)+'</div><button type="button" id="priorityCompletionAdd">+ Shto pozicion</button></div><div class="row" style="justify-content:flex-end;gap:10px"><button type="button" id="priorityCompletionCancel">Anulo</button><button class="primary" type="submit">Ruaj raportin dhe mbyll intervenimin</button></div></form></section>';
+ modal.innerHTML='<section class="card" role="dialog" aria-modal="true" aria-labelledby="priorityCompletionTitle" style="width:min(620px,100%);max-height:90dvh;overflow:auto;background:var(--card,#09090d);border:2px solid var(--accent,#e21c2b);padding:20px"><h3 id="priorityCompletionTitle">Raporto punën e kryer</h3><p class="small muted">Zgjidhe projektin dhe pozicionet e kontratës. EVO llogarit vetëm çmimet e lidhura me kontratën.</p><form id="priorityCompletionForm" style="display:grid;gap:12px"><label>Projekti për këtë punë<select id="priorityCompletionProject" required>'+projectOptions+'</select></label><textarea id="priorityCompletionComment" rows="4" maxlength="3000" required minlength="3" placeholder="Përshkruaj punën e kryer..." style="width:100%;box-sizing:border-box"></textarea><div><b>Pozicionet e punës</b><div id="priorityCompletionItems">'+initialRows+'</div><div id="priorityCompletionAutoHint" class="small muted" aria-live="polite">Shkruaj komentin; EVO do të propozojë pozicionet që i njeh.</div><button type="button" id="priorityCompletionAdd">+ Shto pozicion</button></div><div class="row" style="justify-content:flex-end;gap:10px"><button type="button" id="priorityCompletionCancel">Anulo</button><button class="primary" type="submit">Ruaj raportin dhe mbyll intervenimin</button></div></form></section>';
  document.body.appendChild(modal);
  const form=modal.querySelector("#priorityCompletionForm"),field=modal.querySelector("#priorityCompletionComment"),projectField=modal.querySelector("#priorityCompletionProject"),itemsBox=modal.querySelector("#priorityCompletionItems"),save=form.querySelector('[type="submit"]');
  const close=()=>modal.remove();modal.querySelector("#priorityCompletionCancel").addEventListener("click",close);modal.addEventListener("click",e=>{if(e.target===modal)close()});
+ const autoHint=modal.querySelector("#priorityCompletionAutoHint");
+ const renderAutoDetectedItems=()=>{
+  const detected=detectInterventionItems(field.value);
+  itemsBox.innerHTML=detected.length?detected.map(()=>interventionItemRow(positionOptions)).join(""):interventionItemRow(positionOptions);
+  [...itemsBox.querySelectorAll("[data-intervention-item]")].forEach((row,index)=>{
+   const item=detected[index];if(!item)return;
+   const select=row.querySelector('select[name="position_id"]'),quantity=row.querySelector('input[name="quantity"]'),unit=row.querySelector('input[name="unit"]');
+   if(select)select.value=item.position.id;
+   if(quantity)quantity.value=String(item.quantity);
+   if(unit)unit.value=item.unit;
+  });
+  itemsBox.dataset.userEdited="false";
+  autoHint.textContent=autoHintText(detected);
+ };
  projectField.addEventListener("change",()=>{projectField.dataset.userSelected="true"});
- field.addEventListener("input",()=>{if(projectField.dataset.userSelected==="true"||isOdf)return;const suggestion=inferProject([task?.title,task?.location,task?.description,field.value].filter(Boolean).join(" "));if(suggestion)projectField.value=suggestion});
- modal.querySelector("#priorityCompletionAdd").addEventListener("click",()=>itemsBox.insertAdjacentHTML("beforeend",interventionItemRow(positionOptions)));
- itemsBox.addEventListener("click",e=>{const remove=e.target.closest("[data-intervention-remove-item]");if(remove&&itemsBox.querySelectorAll("[data-intervention-item]").length>1)remove.closest("[data-intervention-item]").remove()});
- itemsBox.addEventListener("change",e=>{const select=e.target.closest('select[name="position_id"]');if(!select)return;const unit=select.closest("[data-intervention-item]")?.querySelector('input[name="unit"]');if(unit&&select.selectedOptions[0]?.dataset.unit)unit.value=select.selectedOptions[0].dataset.unit});
+ field.addEventListener("input",()=>{
+  if(projectField.dataset.userSelected!=="true"&&!isOdf){const suggestion=inferProject([task?.title,task?.location,task?.description,field.value].filter(Boolean).join(" "));if(suggestion)projectField.value=suggestion;}
+  if(itemsBox.dataset.userEdited!=="true")renderAutoDetectedItems();
+ });
+ modal.querySelector("#priorityCompletionAdd").addEventListener("click",()=>{itemsBox.dataset.userEdited="true";itemsBox.insertAdjacentHTML("beforeend",interventionItemRow(positionOptions))});
+ itemsBox.addEventListener("input",()=>{itemsBox.dataset.userEdited="true"});
+ itemsBox.addEventListener("click",e=>{const remove=e.target.closest("[data-intervention-remove-item]");if(remove&&itemsBox.querySelectorAll("[data-intervention-item]").length>1){itemsBox.dataset.userEdited="true";remove.closest("[data-intervention-item]").remove()}});
+ itemsBox.addEventListener("change",e=>{itemsBox.dataset.userEdited="true";const select=e.target.closest('select[name="position_id"]');if(!select)return;const unit=select.closest("[data-intervention-item]")?.querySelector('input[name="unit"]');if(unit&&select.selectedOptions[0]?.dataset.unit)unit.value=select.selectedOptions[0].dataset.unit});
  form.addEventListener("submit",async e=>{
   e.preventDefault();const comment=field.value.trim(),projectId=projectField.value;
   const items=[...itemsBox.querySelectorAll("[data-intervention-item]")].map(row=>({position_id:row.querySelector('[name="position_id"]')?.value||"",quantity:Number(row.querySelector('[name="quantity"]')?.value),unit:row.querySelector('[name="unit"]')?.value.trim()||"",description:""}));
