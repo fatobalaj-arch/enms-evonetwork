@@ -2913,7 +2913,8 @@ function renderReportArchive(){
   if(q){
    const worker=cache.profiles.find(p=>p.id===r.worker_id),project=cache.projects.find(p=>p.id===r.project_id);
    const details=cache.items.filter(i=>i.report_id===r.id).map(i=>reportPosition(i.position_id)?.name||"").join(" ");
-   const hay=[worker?.full_name,worker?.email,project?.name,r.description,details,r.report_date].join(" ").toLocaleLowerCase("sq");
+   const intelligenceDetails=cache.intelligenceItems.filter(i=>i.report_id===r.id).map(i=>i.item_name||i.source_text||"").join(" ");
+   const hay=[worker?.full_name,worker?.email,project?.name,r.description,details,intelligenceDetails,r.report_date].join(" ").toLocaleLowerCase("sq");
    if(!hay.includes(q))return false;
   }
   return true;
