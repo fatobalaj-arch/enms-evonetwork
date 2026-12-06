@@ -160,12 +160,23 @@ assert.match(financeManagement, /Importe historike \(PDF\)/,
 const dashboardInterventions = section(app, "function dashboardInterventionsHtml(){", "function priorityExpenseFormHtml");
 assert.match(dashboardInterventions, /data-priority-claim/,
   "workers must retain the take-responsibility control on open interventions");
-assert.match(dashboardInterventions, /data-intervention-close-form/,
-  "workers must retain the intervention completion/report form");
+assert.doesNotMatch(dashboardInterventions, /data-intervention-close-form/,
+  "workers must not see the financial report form inside interventions");
+assert.match(dashboardInterventions, /Raporto ODF te Objektet banesore – Faza 3/,
+  "ODF intervention tasks must route workers to the residential buildings phase 3 project");
 assert.match(dashboardInterventions, /Merr përsipër/,
   "the worker claim action label must remain available");
-assert.match(dashboardInterventions, /Ruaj raportin dhe mbyll intervenimin/,
+assert.match(dashboardInterventions, /Raporto punën dhe mbyll intervenimin/,
   "the worker completion action must remain available");
+const interventionCompletion = section(app, "function showPriorityCompletionForm(taskId){", "function shell(");
+assert.match(interventionCompletion, /priorityCompletionProject/,
+  "intervention completion must require an explicit project selection");
+assert.match(interventionCompletion, /interventionItemRow\(positionOptions\)/,
+  "intervention completion must capture official contract positions and quantities");
+assert.match(interventionCompletion, /action:"close"/,
+  "intervention completion must use the server-side contract calculation and close action");
+assert.match(interventionCompletion, /objektet banesore – faza 3/,
+  "ODF work must default to the residential buildings phase 3 project");
 
 console.log("PASS worker dashboard and finance access regression guards (shared interventions, refresh loading, worker finance redirect, admin finance guard, claim and completion controls).");
 
@@ -194,6 +205,15 @@ assert.match(priorityApi, /task\.claimed_by!==auth\.user\.id/,
   "only the worker who claimed an intervention may complete it");
 assert.match(priorityApi, /evo_complete_intervention_report/,
   "intervention completion must keep using the atomic financial-report RPC");
+assert.match(priorityApi, /targetProjectId/,
+  "intervention completion must validate the worker-selected destination project");
+assert.match(priorityApi, /p_project_id:targetProject\.id/,
+  "intervention work reports must be archived under the selected destination project");
+const interventionRoutingMigration = read("supabase/migrations/20261206194500_route_intervention_reports_to_selected_project.sql");
+assert.match(interventionRoutingMigration, /where name = 'Intervenimet' and status = 'active'/,
+  "the intervention ticket must remain under the dedicated Intervenimet project");
+assert.match(interventionRoutingMigration, /execute replace\(v_definition, v_old, v_new\)/,
+  "the existing atomic completion function must be safely updated without replacing unrelated logic");
 
 const interventionExpensesApi = read("api/intervention-expenses.js");
 assert.match(interventionExpensesApi, /auth\.getUser\(token\)/,

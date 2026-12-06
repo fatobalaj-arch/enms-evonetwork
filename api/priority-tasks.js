@@ -71,13 +71,17 @@ module.exports=async function handler(req,res){
     cleanItems.push({position_id,quantity,unit:unit||null,description});
    }
    const {data:interventionProject,error:interventionProjectError}=await db.from("projects").select("id,status").eq("name","Intervenimet").eq("status","active").maybeSingle();if(interventionProjectError)throw interventionProjectError;if(!interventionProject)return send(res,409,{error:'Projekti aktiv "Intervenimet" nuk u gjet.'});
+   const targetProjectId=String(b.project_id||"");
+   if(!uuid.test(targetProjectId))return send(res,400,{error:"Zgjidh projektin ku duhet të regjistrohet puna."});
+   const {data:targetProject,error:targetProjectError}=await db.from("projects").select("id,name,status,contract_id").eq("id",targetProjectId).eq("status","active").maybeSingle();
+   if(targetProjectError)throw targetProjectError;
+   if(!targetProject||targetProject.id===interventionProject.id||!targetProject.contract_id)return send(res,409,{error:"Projekti i zgjedhur nuk është aktiv ose nuk ka kontratë të lidhur."});
    const {data:task,error:taskError}=await db.from("evo_priority_tasks").select("id,project_id,claimed_by,is_active").eq("id",id).maybeSingle();
    if(taskError)throw taskError;
    if(!task||task.claimed_by!==auth.user.id)return send(res,403,{error:"Vetëm punëtori përgjegjës mund ta mbyllë intervenimin."});
-   if(task.project_id!==interventionProject.id)return send(res,409,{error:'Ky intervenim nuk është i lidhur me projektin "Intervenimet". Njofto administratorin para mbylljes.'});
-   if(!task.project_id)return send(res,409,{error:"Ky intervenim nuk është lidhur me projekt. Njofto administratorin para mbylljes."});
+   if(task.project_id!==interventionProject.id)return send(res,409,{error:'Intervenimi duhet të mbetet në projektin "Intervenimet".'});
    const {data:completion,error:completionError}=await db.rpc("evo_complete_intervention_report",{
-    p_task_id:id,p_worker_id:auth.user.id,p_project_id:task.project_id,p_comment:comment,p_items:cleanItems
+    p_task_id:id,p_worker_id:auth.user.id,p_project_id:targetProject.id,p_comment:comment,p_items:cleanItems
    });
    if(completionError){console.error("[EVO intervention completion]",completionError.message);return send(res,409,{error:completionError.message||"Raporti financiar nuk u ruajt."})}
    if(!completion?.ok)return send(res,409,{error:"Databaza nuk e konfirmoi raportin dhe mbylljen."});
