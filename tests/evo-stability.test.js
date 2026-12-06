@@ -80,10 +80,14 @@ test("worker report description maps cable laying and splice quantities to separ
   const end = app.indexOf("const applyDescriptionPositions=()=>{", start);
   assert.ok(start >= 0 && end > start, "report parser must exist");
   const parserSource = app.slice(start, end);
+  const matcherStart = app.indexOf("function parseEvoConstructionWork(description,positions){");
+  assert.ok(matcherStart >= 0 && matcherStart < start, "construction matcher must precede the daily parser");
+  const matcherSource = app.slice(matcherStart, start);
   const factorySource = `function createParser(positions) {
     const pos = positions;
     const normalizeEvoReportText = text => String(text || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
     const workerPositionLabel = p => String(p.code || "") + " — " + String(p.name || "");
+    ${matcherSource}
     ${parserSource}
     return parseReportDescription;
   }`;
@@ -95,7 +99,7 @@ test("worker report description maps cable laying and splice quantities to separ
     { id: "mount", code: "LOT4-40", name: "Montimi i ODF/kuti shpërndarëse/xhuntë", unit: "copë", is_active: true },
     { id: "splice", code: "LOT4-41", name: "Spajsimi i fibrave optike", unit: "fije", is_active: true }
   ];
-  const parsed = createParser(positions)("Jan shtrir 1800m FLET 12 fije\n1 xhunt 24 fije\n24 fije spajsim");
+  const parsed = createParser(positions)("Jan shtrir 1800 metra FLET 12 fije\n1 xhunt 24 fije\n24 fije spajsim");
   const result = Array.from(parsed, item => ({
     code: positions.find(p => p.id === item.position_id)?.code || null,
     quantity: item.quantity,
@@ -198,4 +202,29 @@ test("worker dashboard layout has explicit final styles and fresh shell assets",
 
 test("startup no longer exports the missing install status setter", () => {
   assert.ok(!app.includes("setInstallStatus"));
+});
+
+
+test("EVO construction matcher is integrated into daily reports and keeps ambiguous work unpriced", () => {
+  assert.ok(app.includes("function parseEvoConstructionWork(description,positions){"));
+  assert.ok(app.includes("const construction=parseEvoConstructionWork(line,pos);"));
+  const start=app.indexOf("function parseEvoConstructionWork(description,positions){");
+  const end=app.indexOf("\n}\n",start);
+  assert.ok(start>=0&&end>start);
+  const matcher=vm.runInNewContext("(function(){"+app.slice(start,end+2)+";return parseEvoConstructionWork;})()");
+  const positions=[
+    {id:"drill-wall",code:"12",name:"Shpimi i mureve të brendshme",unit:"copë",is_active:true,category:"Punët ndërtimore dhe profesionale"},
+    {id:"drill-concrete",code:"13",name:"Shpimi i pllakës dhe mureve nga betoni",unit:"copë",is_active:true,category:"Punët ndërtimore dhe profesionale"},
+    {id:"duct-pull",code:"29.1",name:"Kabllo optike me tërheqje në gyp 1-12 fije",unit:"metër",is_active:true,category:"Punët ndërtimore dhe profesionale"},
+    {id:"splice",code:"41",name:"Spajsimi i fibrave optike",unit:"fije",is_active:true,category:"Punët ndërtimore dhe profesionale"}
+  ];
+  const pull=matcher("200m FLET 12F futje me terheqje ne gyp",positions);
+  assert.equal(pull[0]?.position_id,"duct-pull");
+  assert.equal(pull[0]?.quantity,200);
+  const splice=matcher("24 fije spajsim",positions);
+  assert.equal(splice[0]?.position_id,"splice");
+  assert.equal(splice[0]?.quantity,24);
+  const ambiguous=matcher("8 vrima ne mur",positions);
+  assert.equal(ambiguous[0]?.ambiguous,true);
+  assert.equal(ambiguous[0]?.position_id,undefined);
 });
