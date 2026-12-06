@@ -80,10 +80,14 @@ test("worker report description maps cable laying and splice quantities to separ
   const end = app.indexOf("const applyDescriptionPositions=()=>{", start);
   assert.ok(start >= 0 && end > start, "report parser must exist");
   const parserSource = app.slice(start, end);
+  const matcherStart = app.indexOf("const parseEvoConstructionWork=(description,positions)=>{");
+  assert.ok(matcherStart >= 0 && matcherStart < start, "construction matcher must precede the daily parser");
+  const matcherSource = app.slice(matcherStart, start);
   const factorySource = `function createParser(positions) {
     const pos = positions;
     const normalizeEvoReportText = text => String(text || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
     const workerPositionLabel = p => String(p.code || "") + " — " + String(p.name || "");
+    ${matcherSource}
     ${parserSource}
     return parseReportDescription;
   }`;
