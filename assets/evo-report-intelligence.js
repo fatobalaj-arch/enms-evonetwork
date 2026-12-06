@@ -66,7 +66,8 @@
       let normalizedUnit=unit(token);
       if(normalizedUnit==="km"){quantity*=1000;normalizedUnit="m";}
       if(!["m","fije","cope"].includes(normalizedUnit))continue;
-      const descriptor=part.replace(m[0]," ").replace(/^[\s:–—-]+|[\s:–—-]+$/g,"").trim();
+      const semanticUnit=["fundore","kapse","fdb","ftb","xhunt","xhunta","spais","spajs","splaisime","spajsime"].includes(norm(token));
+      const descriptor=(semanticUnit?part.replace(m[1]," "):part.replace(m[0]," ")).replace(/^[\s:–—-]+|[\s:–—-]+$/g,"").trim();
       if(!descriptor)continue;
       const found=matchPosition(descriptor,normalizedUnit,positions);
       const position=found.position;
