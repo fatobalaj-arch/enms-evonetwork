@@ -543,7 +543,7 @@ function dashboardInterventionsHtml(){
   const closed=!t.is_active,status=closed?"E mbyllur":"E hapur",tone=closed?"green":"red";
   // ODF-të raportohen te projekti i dedikuar i objekteve banesore, jo te intervenimet.
   const residentialProject=(cache.projects||[]).find(p=>p.status==="active"&&String(p.name||"").trim().toLocaleLowerCase("sq")==="objektet banesore – faza 3");
-  const isOdfTask=/\\bodf\\b/i.test([t.title,t.location,t.description].filter(Boolean).join(" "));
+  const isOdfTask=/\bodf\b/i.test([t.title,t.location,t.description].filter(Boolean).join(" "));
   const form="";
   const expenseForm='';
   return '<article class="card" style="border-left:5px solid '+(closed?"#22c55e":"#ef4444")+';margin:0;padding:12px;min-width:0"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><b>'+(i+1)+'. '+esc(t.title)+'</b><span class="pill '+tone+'">'+status+'</span></div><div class="small muted">'+esc(t.location||"")+' · '+esc(t.due_date||"")+'</div><div style="white-space:pre-wrap;margin-top:6px">'+esc(t.description||"")+'</div>'+(person?'<div class="small muted" style="margin-top:5px">Përgjegjës: '+esc(person.full_name||"Punëtor")+'</div>':'')+(!admin()&&!closed&&!t.claimed_by?'<button type="button" data-priority-claim="true" data-task-id="'+esc(t.id)+'">Merr përsipër</button>':"")+(isOdfTask&&residentialProject?'<button type="button" class="primary" style="margin-top:8px" onclick="openProjectWork(\''+esc(residentialProject.id)+'\')">Raporto ODF te Objektet banesore – Faza 3</button>':"")+form+expenseForm+'</article>';
