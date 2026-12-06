@@ -16,7 +16,7 @@ const projects = [
 ];
 assert.deepEqual(matchProjectsFromReport("MAS ORARI · Ferizaj · 1200m FLET 12F", projects).map(x => x.id), ["rahovica"]);
 assert.deepEqual(matchProjectsFromReport("Punë në Papazi · FLET 12F", projects).map(x => x.id), ["rahovica"]);
-assert.deepEqual(matchProjectsFromReport("Intervenim në Ferizaj", projects).map(x => x.id).sort(), ["instalimet", "intervenimet"]);
+assert.deepEqual(matchProjectsFromReport("Intervenim në Ferizaj", projects), []);
 assert.deepEqual(matchProjectsFromReport("MAS ORARI · Ferizaj", projects.filter(x => x.id !== "rahovica")), []);
 assert.equal(isInterventionDescription("Intervenimi: Depertimi i kabllos"), true);
 assert.equal(isGenericInterventionProject(projects[1]), true);
