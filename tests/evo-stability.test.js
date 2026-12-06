@@ -239,7 +239,8 @@ test("daily report options expose catalog links and restrict indoor 24F/72F to r
   assert.ok(app.includes('applyReportProjectPositionScope();saveReportDraft()'));
   assert.ok(app.includes('"31.3":["indoor 72f","72f indoor","adss 72f indoor"'));
   assert.ok(app.includes('"31.2":["indoor 24f","24f indoor","adss 24f indoor"'));
-  assert.ok(reportsApi.includes('["m", "metra", "meter", "metre"].includes(unit)'));
+  assert.ok(reportsApi.includes('require("../lib/evo-intelligence.cjs")'));
+  assert.ok(reportsApi.includes('normalizeUnit(item.unit)'));
 });
 
 test("EVO permanently disables GPS and browser geolocation", () => {
