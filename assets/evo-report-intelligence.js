@@ -105,7 +105,7 @@
     }
 
     if(qtyUnit==="fije"){
-      if(has(/\b(spais|spajs|splais|splice|splicing|fusion|spllajsim|spllajsimi)\b/))return "41.0";
+      if(has(/\b(spais|spajs|spajsim\w*|splais|splice|splicing|fusion|spllajsim|spllajsimi)\b/))return "41.0";
       if(has(/\b(otdr|matje optike|testim optik)\b/))return "45.0";
       return null;
     }
