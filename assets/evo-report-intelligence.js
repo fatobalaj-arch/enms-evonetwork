@@ -22,7 +22,7 @@
     if(["fije","fiber","fibers","fibre","fibra","f"].includes(u))return "fije";
     if([
       "cope","copë","copa","pcs","pc","njësi","njesi","fundore","kapse","kapse flat",
-      "fdb","ftb","xhunt","xhunta","spais","spajs","splaisime","spajsime","k o","k.o.","k.o",
+      "fdb","ftb","xhunt","xhunta","spais","spajs","splaisime","spajsime","k o","k.o.","k.o","k.o.","k.o",
       "puseta","pusete","pusetat","vrima","vrime","shtylla","shtylle","kabinet","kabinete",
       "dollap","dollape","odf","patch panel","rack","splitter","spliter","mbajtese",
       "mbajtes","mbajtesi","prize","priza","kuti","kuti degezues","kapak","kapake",
