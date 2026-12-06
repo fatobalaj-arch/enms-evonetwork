@@ -46,7 +46,8 @@ async function refresh(p:any){
  const saved=new Map(mappings.map((x:any)=>[x.source_key,x])),result=[...grouped.values()].sort((a:any,b:any)=>a.name.localeCompare(b.name,"sq"));
  for(const r of result){
   r.nonBillableReason=(r.nonBillableReasons||[]).join("; ")||null;
-  const materialItem=r.catalogItemIds.map((id:string)=>materialById.get(id)).find(Boolean) as any;
+  const fundoreDefaultMaterial=norm(r.name)==="fundore"?materialCatalogRows.find((item:any)=>item.category==="Materiali"&&String(item.code).trim()==="24.2"&&unit(item.unit)==="copë"&&norm(item.name).includes("9.6mm")&&norm(item.name).includes("10.5mm")):null;
+  const materialItem=(r.catalogItemIds.map((id:string)=>materialById.get(id)).find(Boolean)||fundoreDefaultMaterial) as any;
   if(materialItem){
    r.isMaterial=true;r.materialCatalogId=materialItem.id;r.materialCode=materialItem.code;r.materialName=materialItem.name;r.name=materialItem.name;r.unit=materialItem.unit;
    const catalogPrice=Number(materialItem.price_with_vat);
@@ -61,7 +62,7 @@ async function refresh(p:any){
   const m:any=saved.get(r.key),savedContractItem=ci.find((c:any)=>c.id===m?.contract_item_id),resolved=m?.is_extra?null:(savedContractItem||exact);
   r.match=m?.is_extra?null:(resolved?.id||null);r.isExtra=!!m?.is_extra;r.contractItemCodes=mappedItems.map((c:any)=>c.item_code);r.contractItemCode=resolved?.item_code||null;r.contractItemIds=mappedItems.map((c:any)=>c.id);
   if(resolved?.unit_price!=null&&r.price!==null&&r.price!=="CONFLICT"&&Math.abs(Number(r.price)-Number(resolved.unit_price))>1e-6)r.price="CONFLICT";
-  const normalized=norm(r.name),accessory=["fundore","kapse flat","pajisje ankoruese adss","pajisje ankoruese per flet","pajisje ankoruese për flet"].includes(normalized);
+  const normalized=norm(r.name),accessory=["kapse flat","pajisje ankoruese adss","pajisje ankoruese per flet","pajisje ankoruese për flet"].includes(normalized);
   if(accessory){const cable=ci.find((c:any)=>String(c.item_code)==="32.0");r.match=cable?.id||r.match;r.contractItemCode="32.0";r.contractItemCodes=["32.0"];r.price=null;r.includedInContractItem=cable?.id||null;r.isIncluded=true;r.materialStatus="included_in_cable_laying";}
   const patchCable=/^sc\/upc\s*-\s*sc\/apc,\s*\d+\s*m$/i.test(String(r.name||"").trim());
   if(patchCable){r.match=null;r.price=null;r.isNonBillableEvidence=true;r.materialStatus="non_billable";r.nonBillableReason="Patch cable – evidencë operative pa faturim";}
