@@ -1063,13 +1063,13 @@ function showPriorityCompletionForm(taskId){
  const normalizeProjectText=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim();
  const stopWords=new Set(["dhe","per","nga","ne","te","me","nga","projekt","pune","punet","faza","objekt","objekti"]);
  const inferProject=text=>{
-  const source=normalizeProjectText(text),tokens=new Set(source.split(/\s+/).filter(x=>x.length>2&&!stopWords.has(x)));
+  const source=normalizeProjectText(text),tokens=new Set(source.split(/\\s+/).filter(x=>x.length>2&&!stopWords.has(x)));
   const ranked=activeProjects.map(project=>{
-   const name=normalizeProjectText(project.name),location=normalizeProjectText(project.location),description=normalizeProjectText(project.description);
+   const name=normalizeProjectText(project.name),locationAliases=String(project.location||"").split(/[,;|]+/).map(normalizeProjectText).filter(x=>x.length>3),description=normalizeProjectText(project.description);
    let score=0;
    if(name&&source.includes(name))score+=10;
-   if(location&&location.length>3&&source.includes(location))score+=6;
-   for(const token of tokens){if(name.split(/\s+/).includes(token))score+=2;if(location.split(/\s+/).includes(token))score+=1.5;if(description.split(/\s+/).includes(token))score+=0.5;}
+   if(locationAliases.some(alias=>source.includes(alias)))score+=6;
+   for(const token of tokens){if(name.split(/\\s+/).includes(token))score+=2;if(locationAliases.some(alias=>alias.split(/\\s+/).includes(token)))score+=1.5;if(description.split(/\\s+/).includes(token))score+=0.5;}
    return {id:project.id,score};
   }).sort((a,b)=>b.score-a.score);
   return ranked[0]?.score>=4&&ranked[0].score-(ranked[1]?.score||0)>=2?ranked[0].id:"";
@@ -2379,9 +2379,17 @@ async function renderProjectDailyReports(projectId,root){
 async function renderProjectInterventions(projectId,root){
  try{
   const taskResult=await priorityApi({action:"list"});
-  const tasks=(taskResult.tasks||[]).filter(x=>x.project_id===projectId).sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
-  const {data:reportRows,error:reportError}=await db.from("work_reports").select("id,worker_id,source_intervention_task_id,status,report_date,description,calculated_total").eq("project_id",projectId).not("source_intervention_task_id","is",null);
+  const {data:reportRows,error:reportError}=await db.from("work_reports").select("id,worker_id,project_id,source_intervention_task_id,status,report_date,description,calculated_total").eq("project_id",projectId).not("source_intervention_task_id","is",null);
   if(reportError)throw reportError;
+  const reportByTaskId=new Map((reportRows||[]).map(x=>[x.source_intervention_task_id,x]));
+  const linkedReportTaskIds=new Set(reportByTaskId.keys());
+  const currentProject=(cache.projects||[]).find(x=>x.id===projectId);
+  const isInterventionInbox=String(currentProject?.name||"").trim().toLocaleLowerCase("sq-AL")==="intervenimet";
+  const tasks=(taskResult.tasks||[]).filter(task=>{
+   const report=reportByTaskId.get(task.id);
+   if(task.project_id===projectId)return !(isInterventionInbox&&report&&report.project_id!==projectId);
+   return linkedReportTaskIds.has(task.id);
+  }).sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
   const reports=new Map((reportRows||[]).map(x=>[x.source_intervention_task_id,x]));
   const reportIds=(reportRows||[]).map(x=>x.id);
   let reportItems=[],financeRows=[];
