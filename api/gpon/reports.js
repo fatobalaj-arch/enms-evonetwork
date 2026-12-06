@@ -76,11 +76,13 @@ module.exports=async function(req,res){
    if(!isAdmin)q=q.eq("submitted_by",a.user.id);
    const [{data:reports,error},{data:finalization},{data:positions}] = await Promise.all([q,admin.from("evo_gpon_finalizations").select("id,finalized_at,report_count").eq("project_id",project.id).maybeSingle(),admin.from("project_positions").select("id,code,name,category,unit,planned_quantity").eq("project_id",project.id).eq("is_active",true).order("sort_order")]);
    if(error)return res.status(500).json({error:"Raportet nuk u lexuan."});
+   const {data:subprojects,error:subprojectError}=await admin.from("evo_project_subprojects").select("id,project_id,name,location_aliases").eq("project_id",project.id).eq("is_active",true).order("name");
+   if(subprojectError)return res.status(500).json({error:"Nënprojektet e Rahovicës nuk u lexuan."});
    const visibleReports=isAdmin?(reports||[]):(reports||[]).map(report=>({
     ...report,
     evo_gpon_report_items:(report.evo_gpon_report_items||[]).map(({unit_price,approved_unit_price,...item})=>item)
    }));
-   return res.status(200).json({ok:true,reports:visibleReports,finalization:finalization||null,positions:positions||[]});
+   return res.status(200).json({ok:true,reports:visibleReports,finalization:finalization||null,positions:positions||[],subprojects:subprojects||[]});
   }
   if(action==="submit"){
    if(project.status!=="active")return res.status(409).json({error:"Projekti GPON nuk është aktiv dhe nuk pranon raporte të reja."});
@@ -120,7 +122,22 @@ module.exports=async function(req,res){
     if(itemKeys.has(key))return res.status(400).json({error:"I njëjti pozicion është përsëritur në raportin GPON. Bashko sasitë në një rresht."});
     itemKeys.add(key);
    }
-   const {data:r,error:re}=await admin.from("evo_gpon_reports").insert({project_id:project.id,report_date:body.report_date,location:String(body.location||"").slice(0,200)||null,submitted_by:a.user.id,submitter_name:profile.full_name||a.user.email||"Punëtor",description:String(body.description||"").slice(0,3000)||null,status:"submitted"}).select("*").single();
+   let projectSubprojectId=String(body.project_subproject_id||"");
+   const {data:subprojects,error:subprojectError}=await admin.from("evo_project_subprojects").select("id,name,location_aliases").eq("project_id",project.id).eq("is_active",true);
+   if(subprojectError)return res.status(500).json({error:"Nënprojektet e Rahovicës nuk u lexuan."});
+   if(projectSubprojectId){
+    if(!UUID.test(projectSubprojectId)||!(subprojects||[]).some(x=>x.id===projectSubprojectId))return res.status(400).json({error:"Nënprojekti nuk i përket projektit Rahovica."});
+   }else if((subprojects||[]).length){
+    const source=[body.location,body.description].join(" ").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL");
+    const matches=(subprojects||[]).filter(sub=>[sub.name,...(sub.location_aliases||[])].some(alias=>{
+     const key=String(alias||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL");
+     return key.length>=3&&source.includes(key);
+    }));
+    const unique=[...new Map(matches.map(x=>[x.id,x])).values()];
+    if(unique.length===1)projectSubprojectId=unique[0].id;
+    else return res.status(400).json({error:unique.length>1?"Raporti përmend disa lokacione. Zgjidhe nënprojektin e saktë.":"Zgjidhe nënprojektin/lokacionin e raportit GPON."});
+   }
+   const {data:r,error:re}=await admin.from("evo_gpon_reports").insert({project_id:project.id,project_subproject_id:projectSubprojectId||null,report_date:body.report_date,location:String(body.location||"").slice(0,200)||null,submitted_by:a.user.id,submitter_name:profile.full_name||a.user.email||"Punëtor",description:String(body.description||"").slice(0,3000)||null,status:"submitted"}).select("*").single();
    if(re)return res.status(500).json({error:"Raporti nuk u regjistrua: "+re.message});
    const {error:ie}=await admin.from("evo_gpon_report_items").insert(clean.map(x=>({...x,report_id:r.id})));
    if(ie){await admin.from("evo_gpon_reports").delete().eq("id",r.id);return res.status(500).json({error:"Pozicionet nuk u ruajtën: "+ie.message});}
