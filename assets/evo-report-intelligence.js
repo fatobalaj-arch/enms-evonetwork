@@ -38,9 +38,9 @@
     const range=fibers<=12?"1":fibers<=60?"2":fibers<=144?"3":null;
     if(!range)return null;
     // The operation, not the cable name alone, determines the contract position.
-    const family=/\b(fryrje|fryre|presion)\b/.test(s)?"30":
-      /\b(gyp|gypa|futje|futja|futur|terheq|terheqje)\b/.test(s)?"29":
-      /\b(shtrir|shtrire|shtruar|shtrim|kabllim|vendos)\b/.test(s)?"31":null;
+    const family=/\b(fryrje|fryrja|fryre|presion)\b/.test(s)?"30":
+      /\b(gyp|gypa|futje|futja|futjen|futur|terheq|terheqja|terheqje)\b/.test(s)?"29":
+      /\b(shtrir|shtrire|shtrirja|shtrirjes|shtruar|shtrim|shtrimi|shtrime|kabllim|vendos|vendosje|montuar|instaluar)\b/.test(s)?"31":null;
     return family?family+"."+range:null;
   }
   function matchPosition(desc,qtyUnit,positions,sourceText){
