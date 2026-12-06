@@ -1059,7 +1059,7 @@ function showPriorityCompletionForm(taskId){
  const task=(cache.priorityTasks||[]).find(x=>x.id===taskId);
  const activeProjects=(cache.projects||[]).filter(x=>x.status==="active"&&String(x.name||"").trim().toLocaleLowerCase("sq-AL")!=="intervenimet");
  const residential=activeProjects.find(x=>String(x.name||"").trim().toLocaleLowerCase("sq-AL")==="objektet banesore – faza 3");
- const isOdf=/\\bodf\\b/i.test([task?.title,task?.location,task?.description].filter(Boolean).join(" "));
+ const isOdf=/\bodf\b/i.test([task?.title,task?.location,task?.description].filter(Boolean).join(" "));
  const preferred=isOdf&&residential?residential.id:(activeProjects.some(x=>x.id===task?.project_id)?task.project_id:"");
  const projectOptions='<option value="">Zgjidh projektin…</option>'+activeProjects.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===preferred?'selected':'')+'>'+esc(x.name)+'</option>').join("");
  const modal=document.createElement("div");modal.id="priorityCompletionModal";
