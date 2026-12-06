@@ -2976,21 +2976,34 @@ function formPosition(){
   finally{button.disabled=false;button.textContent="Ruaj pozicionin"}
  };
 }
+function normalizeReportPositionSearch(value){
+ return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq").replace(/(\d{1,3})\s*f\b/g,"$1 fije").replace(/[^\p{L}\p{N}.]+/gu," ").trim();
+}
 function filterReportPosition(input){
  const field=input.parentElement,select=field.querySelector(".ri-position");
  let results=field.querySelector(".ri-search-results");
  if(!results){results=document.createElement("div");results.className="ri-search-results";results.style.cssText="display:none;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px;background:#10131d;position:relative;z-index:4";input.insertAdjacentElement("afterend",results);}
- if(!select._allOptions)select._allOptions=[...select.options].map(o=>({value:o.value,label:o.textContent,unit:o.dataset.unit||""}));
- const q=input.value.trim().toLocaleLowerCase("sq");
+ if(!select._allOptions)select._allOptions=[...select.options].map(o=>({value:o.value,label:o.textContent,unit:o.dataset.unit||"",search:o.dataset.search||o.textContent}));
+ const rawQuery=input.value.trim().replace(/\b\d+(?:[.,]\d+)?\s*(?:m|metra?|meter|km)\b/gi," ");
+ const query=normalizeReportPositionSearch(rawQuery);
+ const tokens=query.split(" ").filter(Boolean);
+ const candidateIds=new Set(String(input.closest(".reportitem")?.dataset.candidateIds||"").split(",").filter(Boolean));
  results.replaceChildren();
- const matches=select._allOptions.filter((o,i)=>i>0&&(!q||o.label.toLocaleLowerCase("sq").includes(q)));
- if(!matches.length){const empty=document.createElement("div");empty.textContent=q?"Nuk u gjet pozicion me këtë kërkim.":"Shkruaj për të kërkuar pozicionin.";empty.style.cssText="padding:12px;color:#c7c8ce;font-size:14px";results.appendChild(empty);}
+ const matches=select._allOptions.filter((o,i)=>{
+  if(i===0)return false;
+  const searchable=normalizeReportPositionSearch([o.label,o.search,o.unit].join(" "));
+  if(!tokens.length)return candidateIds.size?candidateIds.has(o.value):true;
+  const expanded=searchable+" "+searchable.replace(/\b(shtrirje|shtrirja)\b/g,"shtrir")+" "+searchable.replace(/\b(ajrore|ajror)\b/g,"ajror");
+  return tokens.every(token=>expanded.includes(token));
+ });
+ if(!matches.length){const empty=document.createElement("div");empty.textContent=tokens.length?"Nuk u gjet pozicion me këtë kërkim. Provo kodin, emrin ose përshkrimin e kontratës.":"Shkruaj për të kërkuar pozicionin.";empty.style.cssText="padding:12px;color:#c7c8ce;font-size:14px";results.appendChild(empty);}
  else matches.slice(0,60).forEach(item=>{
   const button=document.createElement("button");button.type="button";button.textContent=item.label;
   button.style.cssText="display:block;width:100%;text-align:left;padding:12px;border:0;border-bottom:1px solid rgba(255,255,255,.1);background:transparent;color:#f5f5f7;font-size:14px;white-space:normal";
   button.addEventListener("click",()=>{
    select.value=item.value;
    input.value=item.label;
+   delete input.closest(".reportitem")?.dataset.candidateIds;
    results.style.display="none";
    select.dispatchEvent(new Event("change",{bubbles:true}));
   });
@@ -3123,7 +3136,7 @@ async function formReport(){
  const projectOpts=projects.map(p=>'<option value="'+p.id+'">'+esc(p.name)+(p.location?" — "+esc(p.location):"")+'</option>').join("");
  const residentialCassettePositionId="52be6fb6-f7ac-410e-8312-59f9e463719f";
  const residentialProjectId="e380332b-917e-4ceb-8391-b05b2b582f69";
- const reportPositionOptions=projectId=>pos.filter(p=>p.id!==residentialCassettePositionId||projectId===residentialProjectId).map(p=>'<option value="'+p.id+'" data-unit="'+esc(p.unit||"")+'">'+esc(p.code?p.code+" — ":"")+esc(p.id===residentialCassettePositionId?"KASETAT SPAJUSE NË KATE":(admin()?p.name:shortWorkerPositionName(p.name)))+'</option>').join("");
+ const reportPositionOptions=projectId=>pos.filter(p=>p.id!==residentialCassettePositionId||projectId===residentialProjectId).map(p=>{const searchText=[p.code,p.name,p.description,Array.isArray(p.aliases)?p.aliases.join(" "):p.aliases,p.search_terms].filter(Boolean).join(" ");return '<option value="'+p.id+'" data-unit="'+esc(p.unit||"")+'" data-search="'+esc(searchText)+'">'+esc(p.code?p.code+" — ":"")+esc(p.id===residentialCassettePositionId?"KASETAT SPAJUSE NË KATE":(admin()?p.name:shortWorkerPositionName(p.name)))+'</option>'}).join("");
  const normalizeEvoReportText=text=>String(text||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
  const workerPositionLabel=p=>{const code=String(p.code||"").replace(/^LOT4-/i,"");return (code?code+" — ":"")+String(p.name||"Pozicion").trim()};
 function parseEvoConstructionWork(description,positions){
@@ -3272,7 +3285,7 @@ function parseEvoConstructionWork(description,positions){
    if(quantity)quantity.value=String(item.quantity);
    if(unit){unit.value=item.unit||"";if(!item.position_id)unit.readOnly=false}
    if(search){search.value=item.ambiguous?"":(item.label||"");if(item.ambiguous)search.placeholder="Zgjidh: ajror / në gyp / brenda";else search.placeholder="Kërko pozicionin..."}
-   if(item.ambiguous&&item.candidateIds?.length)row.dataset.candidateIds=item.candidateIds.join(",");
+   if(item.ambiguous&&item.candidateIds?.length){row.dataset.candidateIds=item.candidateIds.join(",");if(search)filterReportPosition(search);}
    targetIndex++;
   }
   saveReportDraft();
