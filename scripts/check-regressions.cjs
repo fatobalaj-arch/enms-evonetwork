@@ -170,24 +170,17 @@ assert.match(dashboardInterventions, /Raporto punën dhe mbyll intervenimin/,
   "the worker completion action must remain available");
 const interventionCompletion = section(app, "function showPriorityCompletionForm(taskId){", "function shell(");
 assert.match(interventionCompletion, /priorityCompletionProject/,
-  "intervention completion must require an explicit project selection");
-assert.match(interventionCompletion, /interventionItemRow\(positionOptions\)/,
-  "intervention completion must capture official contract positions and quantities");
+  "intervention completion must select or infer a real destination project");
+assert.match(interventionCompletion, /Shkruaj lirshëm/,
+  "workers must describe intervention work naturally without selecting contract positions");
+assert.doesNotMatch(interventionCompletion, /priorityCompletionItems|positionOptions|interventionItemRow/,
+  "intervention completion must not force manual catalogue-position selection");
+assert.match(interventionCompletion, /items:\[\]/,
+  "free-text intervention completion must leave contract-line extraction to the server");
 assert.match(interventionCompletion, /action:"close"/,
   "intervention completion must use the server-side contract calculation and close action");
 assert.match(interventionCompletion, /objektet banesore – faza 3/,
   "ODF work must default to the residential buildings phase 3 project");
-assert.match(interventionCompletion, /detectInterventionItems/,
-  "intervention comments must be parsed into conservative contract-position suggestions");
-assert.match(interventionCompletion, /LOT4-40/,
-  "ODF mounting must resolve the official contract position 40.0");
-assert.match(interventionCompletion, /LOT4-41/,
-  "fiber splicing must resolve the official contract position 41.0");
-assert.match(interventionCompletion, /spliceMatch/,
-  "fiber quantities must be read only when a splice action is stated near the quantity");
-assert.match(interventionCompletion, /itemsBox\.dataset\.userEdited/,
-  "manual worker edits must be preserved instead of being overwritten by automatic suggestions");
-
 console.log("PASS worker dashboard and finance access regression guards (shared interventions, refresh loading, worker finance redirect, admin finance guard, claim and completion controls).");
 
 const legacyEventsSecurity = read("supabase/migrations/20261120170608_secure_legacy_intervention_events_service_role_only.sql");
@@ -215,10 +208,25 @@ assert.match(priorityApi, /task\.claimed_by!==auth\.user\.id/,
   "only the worker who claimed an intervention may complete it");
 assert.match(priorityApi, /evo_complete_intervention_report/,
   "intervention completion must keep using the atomic financial-report RPC");
+assert.match(priorityApi, /reportIntel\.parse/,
+  "intervention free text must be parsed server-side against the signed contract");
+assert.match(priorityApi, /p_intelligence_items/,
+  "intervention report classification must be stored atomically with the report");
+assert.match(priorityApi, /evo_catalog_contract_mappings/,
+  "intervention positions must be mapped through the project's active contract");
 assert.match(priorityApi, /targetProjectId/,
   "intervention completion must validate the worker-selected destination project");
 assert.match(priorityApi, /p_project_id:targetProject\.id/,
   "intervention work reports must be archived under the selected destination project");
+const interventionIntelligenceMigration = read("supabase/migrations/20261206233000_evo_intervention_intelligence.sql");
+assert.match(interventionIntelligenceMigration, /evo_work_report_intelligence_items/,
+  "intervention free-text classification must be saved with the work report");
+assert.match(interventionIntelligenceMigration, /evo_normalize_report_unit/,
+  "intervention billing must validate against normalized contract units");
+assert.doesNotMatch(interventionIntelligenceMigration, /2\.10::numeric/,
+  "intervention billing must never fall back to a hardcoded FDB price");
+assert.match(interventionIntelligenceMigration, /evo_sync_intervention_finance_from_row/,
+  "intervention finance must be recalculated after admin resolution");
 const interventionRoutingMigration = read("supabase/migrations/20261206194500_route_intervention_reports_to_selected_project.sql");
 assert.match(interventionRoutingMigration, /where name = 'Intervenimet' and status = 'active'/,
   "the intervention ticket must remain under the dedicated Intervenimet project");
