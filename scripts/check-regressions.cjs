@@ -227,6 +227,9 @@ assert.doesNotMatch(interventionIntelligenceMigration, /2\.10::numeric/,
   "intervention billing must never fall back to a hardcoded FDB price");
 assert.match(interventionIntelligenceMigration, /evo_sync_intervention_finance_from_row/,
   "intervention finance must be recalculated after admin resolution");
+const interventionPriceGuard = read("supabase/migrations/20261206234000_evo_intervention_contract_price_guard.sql");
+assert.match(interventionPriceGuard, /ci\.unit_price is not null/,
+  "intervention work may only be billed when the signed contract has an exact price");
 const interventionRoutingMigration = read("supabase/migrations/20261206194500_route_intervention_reports_to_selected_project.sql");
 assert.match(interventionRoutingMigration, /where name = 'Intervenimet' and status = 'active'/,
   "the intervention ticket must remain under the dedicated Intervenimet project");
