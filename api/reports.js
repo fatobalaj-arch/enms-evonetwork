@@ -1,6 +1,6 @@
 const { createClient } = require("@supabase/supabase-js");
 const webpush = require("web-push");
-const { normalizeUnit } = require("../lib/evo-intelligence.cjs");
+const { normalizeUnit, normalizeText } = require("../lib/evo-intelligence.cjs");
 
 async function optionsHandler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -99,7 +99,7 @@ async function submitHandler(req, res) {
     }
 
     const body = req.body || {};
-    const projectId = String(body.project_id || "");
+    let projectId = String(body.project_id || "");
     const reportDate = String(body.report_date || "");
     const description = String(body.description || "").slice(0, 5000);
     const clientSubmissionId = String(body.client_submission_id || "");
@@ -117,8 +117,31 @@ async function submitHandler(req, res) {
     if (existingReport) return res.status(200).json({ ok: true, report_id: existingReport.id, duplicate_prevented: true });
 
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-    if (!uuid.test(projectId)) {
-      return res.status(400).json({ error: "Projekti nuk është i vlefshëm." });
+    if (projectId && !uuid.test(projectId)) {
+      return res.status(400).json({ error: "Projekti i zgjedhur nuk është i vlefshëm." });
+    }
+    if (!projectId) {
+      const { data: activeProjects, error: activeProjectsError } = await admin
+        .from("projects").select("id,name,location,status").eq("status", "active");
+      if (activeProjectsError) {
+        console.error("[ENMS report project inference]", { code: activeProjectsError.code, message: activeProjectsError.message });
+        return res.status(500).json({ error: "Projektet nuk mund të verifikohen.", diagnostic_code: activeProjectsError.code || "PROJECT_INFERENCE_FAILED" });
+      }
+      const reportText = normalizeText(description);
+      const matches = (activeProjects || []).filter(candidate => {
+        const name = normalizeText(candidate.name);
+        const location = normalizeText(candidate.location);
+        return (name.length >= 4 && reportText.includes(name)) ||
+          (location.length >= 5 && reportText.includes(location));
+      });
+      const uniqueMatches = [...new Map(matches.map(candidate => [candidate.id, candidate])).values()];
+      if (uniqueMatches.length === 1) projectId = uniqueMatches[0].id;
+      else return res.status(400).json({
+        error: uniqueMatches.length > 1
+          ? "Përshkrimi përmend më shumë se një projekt. Zgjidhe projektin përkatës që raporti të mos lidhet gabimisht."
+          : "EVO nuk arriti ta identifikojë projektin me siguri. Zgjidhe projektin; raporti nuk kërkon pozicione ose çmime.",
+        diagnostic_code: uniqueMatches.length > 1 ? "PROJECT_INFERENCE_AMBIGUOUS" : "PROJECT_INFERENCE_REQUIRED"
+      });
     }
     const parsedReportDate = new Date(reportDate + "T00:00:00Z");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(reportDate) || !Number.isFinite(parsedReportDate.getTime()) || parsedReportDate.toISOString().slice(0, 10) !== reportDate) {
