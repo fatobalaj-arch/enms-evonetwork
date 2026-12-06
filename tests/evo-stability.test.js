@@ -173,6 +173,7 @@ test("project closeout keeps work/materials separate and blocks incomplete billa
   assert.ok(app.includes('go("finances");'));
   assert.ok(app.includes("const unlinkedRows=billableRows.filter(row=>!row.match||row.isExtra);"));
   assert.ok(app.includes("const invalidMaterialRows=materialRows.filter(row=>(!row.materialCatalogItem&&!row.materialCode)||row.price===null||row.price===\"CONFLICT\");"));
+  assert.ok(app.includes('catalogName.includes("pkv 22")&&catalogName.includes("130 150")'), "HALLKA must resolve only to the exact PKV-22 130–150mm catalog item");
   assert.ok(app.includes("if(unlinkedRows.length||invalidPriceRows.length||invalidMaterialRows.length)"));
   assert.ok(app.includes('db.functions.invoke("evo-project-closeout-worker"'));
   assert.ok(app.includes("materialContractTotal+workContractTotal"));
