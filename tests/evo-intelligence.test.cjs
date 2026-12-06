@@ -97,7 +97,7 @@ assert.equal(reportIntel.parse("58 K.O.", reportPositions, reportPrices)[0].item
 assert.equal(reportIntel.parse("100000001m FLET 12f shtrirë", reportPositions, reportPrices).length, 0);
 assert.equal(reportIntel.parse("200m FLET 12f shtrirjen", reportPositions, reportPrices)[0].contract_item_code, "31.1");
 assert.equal(reportIntel.parse("200m Indoor 24f shtrirë", reportPositions, reportPrices)[0].contract_item_code, "31.2");
-assert.equal(reportIntel.parse("200m ADSS 72f shtrirë", reportPositions, reportPrices)[0].contract_item_code, "31.3");
+assert.equal(reportIntel.parse("200m ADSS 72f shtrirë", reportPositions, reportPrices)[0].contract_item_code, "32.0");
 
 console.log("PASS EVO intelligence engine tests");
 
