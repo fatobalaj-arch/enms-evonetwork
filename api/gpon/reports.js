@@ -128,9 +128,9 @@ module.exports=async function(req,res){
    if(projectSubprojectId){
     if(!UUID.test(projectSubprojectId)||!(subprojects||[]).some(x=>x.id===projectSubprojectId))return res.status(400).json({error:"Nënprojekti nuk i përket projektit Rahovica."});
    }else if((subprojects||[]).length){
-    const source=[body.location,body.description].join(" ").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL");
+    const source=[body.location,body.description].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
     const matches=(subprojects||[]).filter(sub=>[sub.name,...(sub.location_aliases||[])].some(alias=>{
-     const key=String(alias||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL");
+     const key=String(alias||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
      return key.length>=3&&source.includes(key);
     }));
     const unique=[...new Map(matches.map(x=>[x.id,x])).values()];
