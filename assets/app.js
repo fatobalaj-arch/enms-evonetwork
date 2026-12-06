@@ -1060,7 +1060,21 @@ function showPriorityCompletionForm(taskId){
  const activeProjects=(cache.projects||[]).filter(x=>x.status==="active"&&String(x.name||"").trim().toLocaleLowerCase("sq-AL")!=="intervenimet");
  const residential=activeProjects.find(x=>String(x.name||"").trim().toLocaleLowerCase("sq-AL")==="objektet banesore – faza 3");
  const isOdf=/\bodf\b/i.test([task?.title,task?.location,task?.description].filter(Boolean).join(" "));
- const preferred=isOdf&&residential?residential.id:(activeProjects.some(x=>x.id===task?.project_id)?task.project_id:"");
+ const normalizeProjectText=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim();
+ const stopWords=new Set(["dhe","per","nga","ne","te","me","nga","projekt","pune","punet","faza","objekt","objekti"]);
+ const inferProject=text=>{
+  const source=normalizeProjectText(text),tokens=new Set(source.split(/\\s+/).filter(x=>x.length>2&&!stopWords.has(x)));
+  const ranked=activeProjects.map(project=>{
+   const name=normalizeProjectText(project.name),location=normalizeProjectText(project.location),description=normalizeProjectText(project.description);
+   let score=0;
+   if(name&&source.includes(name))score+=10;
+   if(location&&location.length>3&&source.includes(location))score+=6;
+   for(const token of tokens){if(name.split(/\\s+/).includes(token))score+=2;if(location.split(/\\s+/).includes(token))score+=1.5;if(description.split(/\\s+/).includes(token))score+=0.5;}
+   return {id:project.id,score};
+  }).sort((a,b)=>b.score-a.score);
+  return ranked[0]?.score>=4&&ranked[0].score-(ranked[1]?.score||0)>=2?ranked[0].id:"";
+ };
+ const preferred=isOdf&&residential?residential.id:inferProject([task?.title,task?.location,task?.description].filter(Boolean).join(" "))||(activeProjects.some(x=>x.id===task?.project_id)?task.project_id:"");
  const projectOptions='<option value="">Zgjidh projektin…</option>'+activeProjects.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===preferred?'selected':'')+'>'+esc(x.name)+'</option>').join("");
  const positionOptions='<option value="">Zgjidh pozicionin</option>'+(cache.positions||[]).filter(x=>x.is_active!==false).map(x=>'<option value="'+esc(x.id)+'" data-unit="'+esc(x.unit||"")+'">'+esc(shortWorkerPositionName(x.name))+'</option>').join("");
  const modal=document.createElement("div");modal.id="priorityCompletionModal";
@@ -1069,6 +1083,8 @@ function showPriorityCompletionForm(taskId){
  document.body.appendChild(modal);
  const form=modal.querySelector("#priorityCompletionForm"),field=modal.querySelector("#priorityCompletionComment"),projectField=modal.querySelector("#priorityCompletionProject"),itemsBox=modal.querySelector("#priorityCompletionItems"),save=form.querySelector('[type="submit"]');
  const close=()=>modal.remove();modal.querySelector("#priorityCompletionCancel").addEventListener("click",close);modal.addEventListener("click",e=>{if(e.target===modal)close()});
+ projectField.addEventListener("change",()=>{projectField.dataset.userSelected="true"});
+ field.addEventListener("input",()=>{if(projectField.dataset.userSelected==="true"||isOdf)return;const suggestion=inferProject([task?.title,task?.location,task?.description,field.value].filter(Boolean).join(" "));if(suggestion)projectField.value=suggestion});
  modal.querySelector("#priorityCompletionAdd").addEventListener("click",()=>itemsBox.insertAdjacentHTML("beforeend",interventionItemRow(positionOptions)));
  itemsBox.addEventListener("click",e=>{const remove=e.target.closest("[data-intervention-remove-item]");if(remove&&itemsBox.querySelectorAll("[data-intervention-item]").length>1)remove.closest("[data-intervention-item]").remove()});
  itemsBox.addEventListener("change",e=>{const select=e.target.closest('select[name="position_id"]');if(!select)return;const unit=select.closest("[data-intervention-item]")?.querySelector('input[name="unit"]');if(unit&&select.selectedOptions[0]?.dataset.unit)unit.value=select.selectedOptions[0].dataset.unit});
