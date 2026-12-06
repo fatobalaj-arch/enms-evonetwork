@@ -5,6 +5,12 @@
   "engines": {
     "node": "22.x"
   },
+  "scripts": {
+    "test:intelligence": "node tests/evo-intelligence.test.cjs",
+    "test:regressions": "node scripts/check-regressions.cjs",
+    "test": "npm run test:intelligence && npm run test:regressions",
+    "check:syntax": "node --check assets/app.js && node --check api/reports.js && node --check api/installations.js && node --check api/priority-tasks.js && node --check api/intervention-expenses.js"
+  },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",
     "web-push": "^3.6.7"
