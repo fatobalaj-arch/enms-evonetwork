@@ -106,6 +106,7 @@ declare
   v_position_unit text;
   v_contract_unit text;
   v_existing_id uuid;
+  v_existing_count integer := 0;
   v_existing_quantity numeric;
   v_existing_description text;
   v_unresolved integer := 0;
@@ -114,7 +115,7 @@ declare
 begin
   if p_admin_id is null or not exists (
     select 1 from public.profiles p
-    where p.id = p_admin_id and p.role = 'admin' and p.is_active is true
+    where p.id = p_admin_id and p.role = 'admin' and p.is_active is distinct from false
   ) then
     raise exception 'Vetëm administratori aktiv mund t’i klasifikojë rreshtat e raportit.'
       using errcode = '42501';
@@ -133,7 +134,8 @@ begin
     into v_report_status, v_project_id, v_contract_id
   from public.work_reports r
   join public.projects p on p.id = r.project_id
-  where r.id = v_item.report_id;
+  where r.id = v_item.report_id
+  for update of r;
 
   if v_report_status is distinct from 'pending' then
     raise exception 'Vetëm raportet në pritje mund të klasifikohen.' using errcode = '23514';
@@ -239,13 +241,24 @@ begin
         using errcode = '23514';
     end if;
 
-    select i.id, i.quantity, i.description
-      into v_existing_id, v_existing_quantity, v_existing_description
+    select count(*) into v_existing_count
     from public.work_report_items i
     where i.report_id = v_item.report_id
-      and i.position_id = v_position.id
-    limit 1
-    for update;
+      and i.position_id = v_position.id;
+
+    if v_existing_count > 1 then
+      raise exception 'Raporti ka pozicione të dyfishuara. Kërkohet auditim para klasifikimit.'
+        using errcode = '23514';
+    end if;
+
+    if v_existing_count = 1 then
+      select i.id, i.quantity, i.description
+        into v_existing_id, v_existing_quantity, v_existing_description
+      from public.work_report_items i
+      where i.report_id = v_item.report_id
+        and i.position_id = v_position.id
+      for update;
+    end if;
 
     if v_existing_id is not null then
       update public.work_report_items
