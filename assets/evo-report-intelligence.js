@@ -40,7 +40,7 @@
     // The operation, not the cable name alone, determines the contract position.
     const family=/\b(fryrje|fryrja|fryre|presion)\b/.test(s)?"30":
       /\b(gyp|gypa|futje|futja|futjen|futur|terheq|terheqja|terheqje)\b/.test(s)?"29":
-      /\b(shtrir|shtrire|shtrirja|shtrirjes|shtruar|shtrim|shtrimi|shtrime|kabllim|vendos|vendosje|montuar|instaluar)\b/.test(s)?"31":null;
+      /\b(shtrir|shtrire|shtrirja|shtrirje|shtrirjen|shtrirjes|shtruar|shtrim|shtrimi|shtrime|kabllim|vendos|vendosje|montuar|instaluar)\b/.test(s)?"31":null;
     return family?family+"."+range:null;
   }
   function matchPosition(desc,qtyUnit,positions,sourceText){
