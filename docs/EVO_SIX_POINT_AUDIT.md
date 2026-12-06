@@ -50,7 +50,8 @@ Audit date: 2026-12-06. Scope: production database read-only inspection and sour
 - The Intervenimet snapshot has one unpriced historical material evidence row (“Fundore – evidencë, pa pagesë”); Rahovica has one unmatched test-evidence row. Neither should receive an invented price.
 - Feature-branch fix: explicit historical material rows labelled “pa pagesë” are now separated into operational evidence in both the closeout UI and server snapshot; they are excluded from billable material totals/Excel. The GPON test-evidence rule remains review-safe and no synthetic contract price is assigned. These fixes still need automated CI and a manual non-production closeout refresh/reconciliation.
 - GPON finalization table currently has 0 rows; the 7 GPON reports observed are approved, so formal project finalization/closeout is not yet evidenced.
-- Final A4/Excel exports, totals reconciliation, and worker-payroll separation must be verified end-to-end against actual project records before sign-off.
+- The feature branch now adds a separate A4 landscape print view to project closeout; the existing official Excel export remains the financial closeout artifact. Browser print testing and totals reconciliation must still pass before sign-off.
+- Worker payroll remains a separate finance section/table; end-to-end reconciliation of payroll against approved reports and month totals remains open.
 
 ## Release decision
 **Not ready for final sign-off.** Keep changes on the feature branch until:
