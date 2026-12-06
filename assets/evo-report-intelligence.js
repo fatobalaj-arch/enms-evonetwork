@@ -78,9 +78,7 @@
         dimensions:found.fiber?found.fiber+"F":null,item_type:itemType,
         matched_position_id:position?.id||null,
         match_status:position&&itemType!=="unknown"?"matched":"needs_review",
-        approved_unit_price:itemType==="work"&&price!==undefined&&price!==null?Number(price):null,
-        review_reason:!position?(found.candidates?.length>1?"ambiguous_position":"position_not_found"):
-          itemType==="unknown"?"category_not_classified":itemType==="work"&&(price===undefined||price===null)?"contract_price_missing":null
+        approved_unit_price:itemType==="work"&&price!==undefined&&price!==null?Number(price):null
       });
     }
     return parsed;
