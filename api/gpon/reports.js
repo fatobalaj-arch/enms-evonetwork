@@ -1,9 +1,10 @@
 const { createClient } = require("@supabase/supabase-js");
+const { normalizeText, normalizeUnit } = require("../../lib/evo-intelligence.cjs");
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const esc=v=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
 const xmlCell=(v,type)=>'<Cell><Data ss:Type="'+(type||"String")+'">'+esc(v)+'</Data></Cell>';
 function canonicalGponItem(name,category,unit){
- const original=String(name||"").trim(),raw=(original+" "+String(category||"")).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
+ const original=String(name||"").trim(),raw=normalizeText(original+" "+String(category||""));
  const fiber=(raw.match(/\b(\d{1,3})\s*(?:fije|f|fib(?:er|re))\b/)||raw.match(/\b(?:xhunt|flet|flat|adss)\s*(\d{1,3})\b/)||[])[1];
  if(/spl[ae]is|spaj(?:sim|sime)|splice|splicing/.test(raw))return {position_name:"Splaisime",category:"Spajsime",unit:"fije"};
  if(/\bfundore\b/.test(raw))return {position_name:"FUNDORE",category:"Fundore",unit:"copë"};
@@ -108,15 +109,14 @@ module.exports=async function(req,res){
     if(!unit&&selected)unit=String(selected.unit||"").trim();
     const qty=Number(x.quantity);
     if(!name||name.length>180||!unit||unit.length>30||!Number.isFinite(qty)||qty<=0||qty>100000000)return res.status(400).json({error:"Kontrollo emrin, njësinë dhe sasinë e çdo pozicioni."});
-    const normUnit=v=>({m:"metër",metra:"metër",meter:"metër",metre:"metër",cop:"copë",cope:"copë",copa:"copë"}[String(v||"").trim().toLocaleLowerCase("sq-AL")]||String(v||"").trim().toLocaleLowerCase("sq-AL"));
-    if(selected&&normUnit(x.unit||selected.unit)!==normUnit(selected.unit))return res.status(400).json({error:"Njësia nuk përputhet me katalogun e pozicionit të zgjedhur."});
+    if(selected&&normalizeUnit(x.unit||selected.unit)!==normalizeUnit(selected.unit))return res.status(400).json({error:"Njësia nuk përputhet me katalogun e pozicionit të zgjedhur."});
     const canonical=canonicalGponItem(name,x.category,unit);
     if(/^kuti(?:\\b|\\s*[–-])/.test(canonical.position_name.toLocaleLowerCase("sq-AL"))||/objekti 9 vizioni/i.test(name))return res.status(400).json({error:"Pozicioni KUTI regjistrohet vetëm në projektet e objekteve banesore, jo në GPON Rahovica."});
     clean.push({position_id:positionId,position_code:String(x.position_code||selected?.code||"").slice(0,50)||null,position_name:canonical.position_name,category:canonical.category||selected?.category||null,unit:canonical.unit||unit,quantity:qty,note:String(x.note||"").slice(0,1000)||null});
    }
    const itemKeys=new Set();
    for(const item of clean){
-    const key=item.position_id?"id:"+item.position_id:"name:"+item.position_name.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/\\s+/g," ").trim()+"|"+item.unit.toLocaleLowerCase("sq-AL");
+    const key=item.position_id?"id:"+item.position_id:"name:"+normalizeText(item.position_name)+"|"+normalizeUnit(item.unit);
     if(itemKeys.has(key))return res.status(400).json({error:"I njëjti pozicion është përsëritur në raportin GPON. Bashko sasitë në një rresht."});
     itemKeys.add(key);
    }
@@ -213,7 +213,7 @@ module.exports=async function(req,res){
    ]);
    if(itemsErr||catalogErr)return res.status(500).json({error:"Pozicionet ose katalogu nuk u lexuan."});
    const grouped=new Map();
-   const positionKey=(name,category,unit)=>[String(name||"").trim().toLocaleLowerCase("sq-AL").replace(/\s+/g," "),String(category||"").trim().toLocaleLowerCase("sq-AL").replace(/\s+/g," "),String(unit||"").trim().toLocaleLowerCase("sq-AL")].join("|");
+   const positionKey=(name,category,unit)=>[normalizeText(name),normalizeText(category),normalizeUnit(unit)].join("|");
    for(const x of items||[]){
     const qty=Number(x.approved_quantity??x.quantity),price=x.approved_unit_price??x.unit_price;
     const k=positionKey(x.position_name,x.category,x.unit);
@@ -249,7 +249,7 @@ module.exports=async function(req,res){
     reportRows.push([r.report_date,r.submitter_name,r.location||"",r.status,items.length,r.description||"",r.reviewed_at||"",r.review_note||""]);
     for(const x of items)detailRows.push([r.report_date,r.submitter_name,r.location||"",x.position_name,x.category||"",x.unit,Number(x.quantity)||0,x.offered_quantity??"",Number(x.approved_quantity??0)||0,x.approved_unit_price??x.unit_price??"",x.approved_unit_price==null&&x.unit_price==null?"":Number((Number(x.approved_quantity??0)*Number(x.approved_unit_price??x.unit_price)).toFixed(4)),x.note||""]);
    }
-   const normKey=(name,category,unit)=>[String(name||"").trim().toLocaleLowerCase("sq-AL").replace(/\s+/g," "),String(category||"").trim().toLocaleLowerCase("sq-AL").replace(/\s+/g," "),String(unit||"").trim().toLocaleLowerCase("sq-AL")].join("|");
+   const normKey=(name,category,unit)=>[normalizeText(name),normalizeText(category),normalizeUnit(unit)].join("|");
    const known=new Set((lines||[]).map(x=>normKey(x.position_name,x.category,x.unit)));
    const missingCatalog=await admin.from("project_positions").select("code,name,category,unit").eq("project_id",project.id).eq("is_active",true).order("sort_order");
    if(missingCatalog.error)return res.status(500).json({error:"Katalogu i pozicioneve nuk u lexua për Excel."});
