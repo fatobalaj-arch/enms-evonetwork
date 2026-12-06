@@ -3,7 +3,7 @@ const webpush = require("web-push");
 const { normalizeUnit, isInterventionDescription, isGenericInterventionProject, matchProjectsFromReport } = require("../lib/evo-intelligence.cjs");
 const reportIntelligence = require("../assets/evo-report-intelligence.js");
 
-function buildReportIntelligenceRows(reportId, lines) {
+function buildReportIntelligenceRows(reportId, lines, workerId) {
   return (lines || []).map((line, index) => ({
     report_id: reportId,
     line_no: index + 1,
@@ -15,10 +15,13 @@ function buildReportIntelligenceRows(reportId, lines) {
     item_type: ["work", "material"].includes(line.item_type) ? line.item_type : "unknown",
     matched_position_id: line.matched_position_id || null,
     contract_item_id: line.contract_item_id || null,
+    contract_item_code: line.contract_item_code || null,
     match_status: line.match_status === "matched" ? "matched" : "needs_review",
+    match_reason: line.match_reason || null,
     unit_price_snapshot: line.item_type === "work" && line.approved_unit_price != null ? Number(line.approved_unit_price) : null,
     line_total: line.item_type === "work" && line.approved_unit_price != null && line.quantity != null
-      ? Number(line.quantity) * Number(line.approved_unit_price) : null
+      ? Number(line.quantity) * Number(line.approved_unit_price) : null,
+    created_by: workerId
   }));
 }
 
@@ -343,7 +346,7 @@ async function submitHandler(req, res) {
         return res.status(400).json({ error: "Raporti nuk u ruajt. Provo përsëri.", diagnostic_code: freeReportError?.code || "FREE_TEXT_REPORT_INSERT_FAILED" });
       }
       if (parsedIntelligenceLines.length) {
-        const intelligenceRows = buildReportIntelligenceRows(freeReport.id, parsedIntelligenceLines);
+        const intelligenceRows = buildReportIntelligenceRows(freeReport.id, parsedIntelligenceLines, authData.user.id);
         const { error: intelligenceError } = await admin.from("evo_work_report_intelligence_items").insert(intelligenceRows);
         if (intelligenceError) {
           const { error: rollbackError } = await admin.from("work_reports").delete().eq("id", freeReport.id);
@@ -522,7 +525,7 @@ async function submitHandler(req, res) {
     }
 
     if (parsedIntelligenceLines.length) {
-      const intelligenceRows = buildReportIntelligenceRows(report.id, parsedIntelligenceLines);
+      const intelligenceRows = buildReportIntelligenceRows(report.id, parsedIntelligenceLines, authData.user.id);
       const { error: intelligenceError } = await admin.from("evo_work_report_intelligence_items").insert(intelligenceRows);
       if (intelligenceError) {
         const { error: rollbackError } = await admin.from("work_reports").delete().eq("id", report.id);
