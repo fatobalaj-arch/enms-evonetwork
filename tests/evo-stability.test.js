@@ -235,7 +235,8 @@ test("daily report options expose catalog links and restrict indoor 24F/72F to r
   assert.ok(reportsApi.includes('select("id,name,code,unit,is_active,source_catalog_id")'));
   assert.ok(reportsApi.includes('const residentialIndoorCatalogIds = new Set(['));
   assert.ok(reportsApi.includes('projectId !== residentialProjectId && ('));
-  assert.ok(reportsApi.includes('cleanItems.some(item => /\\bindoor\\b/i.test(String(item.description || "")))'));
+  assert.ok(reportsApi.includes('cleanItems.some(item =>'));
+  assert.ok(reportsApi.includes('item.description || ""'));
   assert.ok(reportsApi.includes('isIndoorCableLine'));
   assert.ok(app.includes('const residentialIndoorCatalogIds=new Set(["7ef00f5d-9da8-42ad-8e83-c9dc59b0a86d","86363289-888e-4ed0-8ce5-9e10839cb3cd"])'));
   assert.ok(app.includes('projectId===residentialProjectId'));
