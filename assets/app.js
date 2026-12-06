@@ -3115,44 +3115,7 @@ function formPosition(){
   finally{button.disabled=false;button.textContent="Ruaj pozicionin"}
  };
 }
-function filterReportPosition(input){
- const field=input.parentElement,select=field.querySelector(".ri-position");
- let results=field.querySelector(".ri-search-results");
- if(!results){results=document.createElement("div");results.className="ri-search-results";results.style.cssText="display:none;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px;background:#10131d;position:relative;z-index:4";input.insertAdjacentElement("afterend",results);}
- if(!select._allOptions)select._allOptions=[...select.options].map(o=>({value:o.value,label:o.textContent,unit:o.dataset.unit||""}));
- const normalize=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq").replace(/[^\p{L}\p{N}.]+/gu," ").trim();
- const q=normalize(input.value);
- const aliasesByCode={
-  "31.2":["indoor 24f","24f indoor","adss 24f indoor","kabllo indoor 24f","indoor 24 fije"],
-  "31.3":["indoor 72f","72f indoor","adss 72f indoor","kabllo indoor 72f","indoor 72 fije"]
- };
- results.replaceChildren();
- const matches=select._allOptions.filter((o,i)=>{
-  if(i===0)return false;
-  if(!q)return true;
-  const label=normalize(o.label);
-  const code=label.match(/^(?:lot4 )?(\d+(?:\.\d+)?)/)?.[1]||"";
-  const aliases=aliasesByCode[code]||[];
-  return label.includes(q)||aliases.some(alias=>normalize(alias).includes(q)||q.includes(normalize(alias)));
- });
- if(!matches.length){const empty=document.createElement("div");empty.textContent=q?"Nuk u gjet pozicion me këtë kërkim.":"Shkruaj për të kërkuar pozicionin.";empty.style.cssText="padding:12px;color:#c7c8ce;font-size:14px";results.appendChild(empty);}
- else matches.slice(0,60).forEach(item=>{
-  const button=document.createElement("button");button.type="button";button.textContent=item.label;
-  button.style.cssText="display:block;width:100%;text-align:left;padding:12px;border:0;border-bottom:1px solid rgba(255,255,255,.1);background:transparent;color:#f5f5f7;font-size:14px;white-space:normal";
-  button.addEventListener("click",()=>{
-   select.value=item.value;
-   input.value=item.label;
-   results.style.display="none";
-   select.dispatchEvent(new Event("change",{bubbles:true}));
-  });
-  results.appendChild(button);
- });
- results.style.display="block";
-}
 
-
-const evoReportQueueKey=()=> "evo_pending_reports_v1:"+session?.user?.id;
-const evoQueueDbName="evonetwork_offline_reports_v1";
 function openEvoQueueDb(){
  return new Promise((resolve,reject)=>{
   if(!("indexedDB" in window)){reject(new Error("IndexedDB nuk mbështetet"));return}
@@ -3461,7 +3424,7 @@ async function reviewReport(id,statusValue){
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
  saveReportItemPrice, openProjectWork,editProjectPosition,deactivateProjectPosition,importLot4ToProject,exportProjectCollation,
- syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,editInstall,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,addInstallEntry,reopenInstall,releaseInstall,formPosition,formReport,filterPositions,filterReportPosition,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,togglePriorityTaskDetails,handlePriorityTaskAction,
+ syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,editInstall,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,addInstallEntry,reopenInstall,releaseInstall,formPosition,formReport,filterPositions,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,togglePriorityTaskDetails,handlePriorityTaskAction,
 togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resolveWorkReportIntelligenceItem,showRecentReport,reviewRecentReport,resetWorkReports,setFinanceMonth
 });
 async function syncWorkerPush(){
@@ -3668,7 +3631,7 @@ async function renderMaterialManagement(){
  $("materialMovementForm").onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const fd=new FormData(e.currentTarget),id=String(fd.get("material_id")),type=String(fd.get("movement_type")),m=materials.find(x=>x.id===id),project=String(fd.get("project_id")||""),worker=String(fd.get("worker_id")||"");const {error}=await db.from("evo_material_movements").insert({material_id:id,movement_type:type,quantity:Number(fd.get("quantity")),unit:m?.unit||"copë",unit_price:Number(m?.unit_price||0),project_id:project||null,worker_id:worker||null,note:String(fd.get("note")||"").trim(),created_by:session.user.id});if(error)throw error;await refresh();go("materials")}catch(err){alert("Lëvizja nuk u regjistrua: "+(err.message||"Gabim"))}finally{b.disabled=false}};
  // Bridge legacy inline HTML handlers to this app's private boot scope.
  // Without this, mobile taps call undefined global functions and appear inert.
- Object.assign(window,{addInstallEntry,addInstallRow,claimInstall,clearReportArchiveFilters,closeProject,deactivateProjectPosition,deleteProject,deleteWorker,editInstall,editProjectPosition,editWorker,exportProjectCollation,filterPositions,filterReportPosition,formPosition,formProject,formReport,go,importInstallationFile,importLot4ToProject,openGponExpansion,openProjectFromDashboard,openProjectWork,publishInstallations,refresh,releaseInstall,renderReportArchive,reopenInstall,reopenProject,resetWorkReports,resetWorkerPassword,reviewProjectTextReport,reviewRecentReport,reviewReport,saveReportItemPrice,setFinanceMonth,setReportArchiveRange,showDirectorNoticeForm,showInstallationForm,showPriorityTaskForm,showRecentReport,toggleDashboardDetail,togglePositionActive,toggleWorker,changeMyPassword,enablePushNotifications});
+ Object.assign(window,{addInstallEntry,addInstallRow,claimInstall,clearReportArchiveFilters,closeProject,deactivateProjectPosition,deleteProject,deleteWorker,editInstall,editProjectPosition,editWorker,exportProjectCollation,filterPositions,formPosition,formProject,formReport,go,importInstallationFile,importLot4ToProject,openGponExpansion,openProjectFromDashboard,openProjectWork,publishInstallations,refresh,releaseInstall,renderReportArchive,reopenInstall,reopenProject,resetWorkReports,resetWorkerPassword,reviewProjectTextReport,reviewRecentReport,reviewReport,saveReportItemPrice,setFinanceMonth,setReportArchiveRange,showDirectorNoticeForm,showInstallationForm,showPriorityTaskForm,showRecentReport,toggleDashboardDetail,togglePositionActive,toggleWorker,changeMyPassword,enablePushNotifications});
  Object.defineProperties(window,{page:{configurable:true,get:()=>page,set:value=>{page=value}},reportArchiveFrom:{configurable:true,get:()=>reportArchiveFrom,set:value=>{reportArchiveFrom=value}},reportArchiveTo:{configurable:true,get:()=>reportArchiveTo,set:value=>{reportArchiveTo=value}},reportArchiveWorker:{configurable:true,get:()=>reportArchiveWorker,set:value=>{reportArchiveWorker=value}},reportArchiveQuery:{configurable:true,get:()=>reportArchiveQuery,set:value=>{reportArchiveQuery=value}}});
 
 }
