@@ -43,31 +43,46 @@ assert.equal(duplicates.length, 1);
 
 
 const reportPositions = [
-  { id: "flet12", name: "FLET 12F", category: "cable", unit: "m", contract_item_id: "contract-32", is_active: true },
-  { id: "fdb", name: "FDB", category: "fdb", unit: "copë", contract_item_id: "contract-40", is_active: true },
-  { id: "splice", name: "Spajsim", category: "Spajsime", unit: "fije", contract_item_id: "contract-41", is_active: true },
-  { id: "xhunt24", name: "XHUNT 24F", category: "joint", unit: "copë", contract_item_id: "contract-40", is_active: true },
-  { id: "fundore", name: "FUNDORE", category: "Fundore", unit: "copë", contract_item_id: null, is_active: true },
-  { id: "kapse", name: "KAPSE FLAT", category: "Kapse", unit: "copë", contract_item_id: null, is_active: true }
+  { id: "flet12", name: "1-12 fije (31.1)", category: "Punët ndërtimore dhe profesionale", unit: "metër", contract_item_id: "contract-31.1", contract_item_code: "31.1", is_active: true },
+  { id: "pull12", name: "1-12 fije (29.1)", category: "Punët ndërtimore dhe profesionale", unit: "metër", contract_item_id: "contract-29.1", contract_item_code: "29.1", is_active: true },
+  { id: "blow12", name: "1-12 fije (30.1)", category: "Punët ndërtimore dhe profesionale", unit: "metër", contract_item_id: "contract-30.1", contract_item_code: "30.1", is_active: true },
+  { id: "fdb", name: "Montimi i kutive shpërndarëse dhe xhuntave", category: "Punët ndërtimore dhe profesionale", unit: "copë", contract_item_id: "contract-40", contract_item_code: "40.0", is_active: true },
+  { id: "splice", name: "Spllajsimi i fijeve", category: "Punët ndërtimore dhe profesionale", unit: "fije", contract_item_id: "contract-41", contract_item_code: "41.0", is_active: true }
 ];
-const reportPrices = new Map([["flet12", 0.34], ["fdb", 2.10], ["splice", 1.16], ["xhunt24", 2.10]]);
+const reportPrices = new Map([["flet12", 0.16], ["pull12", 0.26], ["blow12", 0.16], ["fdb", 2.10], ["splice", 1.16]]);
 const parsedReport = reportIntel.parse(
   "Sot kemi shtrirë 1800m FLET 12 fije, 58 fundore, 5 fije spais, 1 xhunt 24f, montuar 5 FDB dhe 12 kapse FLAT",
   reportPositions, reportPrices
 );
 assert.equal(parsedReport.length, 6);
-const byPosition = new Map(parsedReport.map(x => [x.matched_position_id, x]));
-assert.equal(byPosition.get("flet12").quantity, 1800);
-assert.equal(byPosition.get("flet12").item_type, "work");
-assert.equal(byPosition.get("flet12").approved_unit_price, 0.34);
-assert.equal(byPosition.get("fundore").quantity, 58);
-assert.equal(byPosition.get("fundore").item_type, "material");
-assert.equal(byPosition.get("fundore").approved_unit_price, null);
-assert.equal(byPosition.get("splice").quantity, 5);
-assert.equal(byPosition.get("splice").unit, "fije");
-assert.equal(byPosition.get("xhunt24").quantity, 1);
-assert.equal(byPosition.get("fdb").quantity, 5);
-assert.equal(byPosition.get("kapse").item_type, "material");
+const cableLine = parsedReport.find(x => x.matched_position_id === "flet12");
+assert.equal(cableLine.quantity, 1800);
+assert.equal(cableLine.item_type, "work");
+assert.equal(cableLine.approved_unit_price, 0.16);
+assert.equal(cableLine.contract_item_code, "31.1");
+const fundoreLine = parsedReport.find(x => /fundore/i.test(x.item_name));
+assert.equal(fundoreLine.quantity, 58);
+assert.equal(fundoreLine.item_type, "material");
+assert.equal(fundoreLine.approved_unit_price, null);
+const spliceLine = parsedReport.find(x => x.matched_position_id === "splice");
+assert.equal(spliceLine.quantity, 5);
+assert.equal(spliceLine.unit, "fije");
+assert.equal(spliceLine.approved_unit_price, 1.16);
+const jointLine = parsedReport.find(x => /xhunt/i.test(x.item_name));
+const fdbLine = parsedReport.find(x => /fdb/i.test(x.item_name));
+assert.equal(jointLine.matched_position_id, "fdb");
+assert.equal(jointLine.quantity, 1);
+assert.equal(jointLine.approved_unit_price, 2.10);
+assert.equal(fdbLine.matched_position_id, "fdb");
+assert.equal(fdbLine.quantity, 5);
+const kapseLine = parsedReport.find(x => /kapse/i.test(x.item_name));
+assert.equal(kapseLine.item_type, "material");
+assert.equal(kapseLine.approved_unit_price, null);
+assert.equal(reportIntel.parse("200m FLET 12f shtrirë", reportPositions, reportPrices)[0].contract_item_code, "31.1");
+assert.equal(reportIntel.parse("200m FLET 12f futur në gyp", reportPositions, reportPrices)[0].contract_item_code, "29.1");
+assert.equal(reportIntel.parse("200m FLET 12f fryrje", reportPositions, reportPrices)[0].contract_item_code, "30.1");
+assert.equal(reportIntel.parse("200m FLET 12f", reportPositions, reportPrices)[0].match_status, "needs_review");
 assert.equal(reportIntel.parse("200m kabllo pa pozicion të lidhur", [], new Map())[0].match_status, "needs_review");
+assert.equal(reportIntel.parse("58 K.O.", reportPositions, reportPrices)[0].item_type, "material");
 
 console.log("PASS EVO intelligence engine tests");
