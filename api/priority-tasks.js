@@ -187,7 +187,7 @@ module.exports=async function handler(req,res){
    }
    return send(res,200,{
     ok:true,closed:true,finance_report_created:true,calculated_total:completion.calculated_total,
-    classification_status:completion.classification_status||classificationStatus,
+    classification_status:intelligenceRows.length?(completion.classification_status||classificationStatus):classificationStatus,
     intelligence_line_count:completion.intelligence_line_count??intelligenceRows.length,
     billable_line_count:completion.billable_line_count??cleanItems.length,
     report_id:completion.report_id,duplicate_prevented:!!completion.duplicate_prevented,
