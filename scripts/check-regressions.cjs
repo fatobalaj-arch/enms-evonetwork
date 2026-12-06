@@ -453,3 +453,15 @@ assert.match(closeoutUi, /id="kolaudPrint"/,
 assert.match(closeoutUi, /popup\.document\.write/);
 assert.match(closeoutUi, /@page\{size:A4 landscape/);
 console.log("PASS A4 closeout print guards (separate printable report, A4 layout, Excel remains official).");
+
+
+const projectInterventionView = section(app, 'async function renderProjectInterventions(projectId,root){', 'async function openGponExpansion(projectId){');
+assert.ok(projectInterventionView.includes('const linkedReportTaskIds=new Set(reportByTaskId.keys())'),
+  "a project's completed intervention reports must bring their source task into that project's intervention register");
+assert.ok(projectInterventionView.includes('return linkedReportTaskIds.has(task.id)'),
+  "completed intervention tasks must appear under the project selected by the worker");
+assert.ok(projectInterventionView.includes('isInterventionInbox&&report&&report.project_id!==projectId'),
+  "completed interventions routed to a real project must not remain duplicated in the generic intervention inbox");
+assert.ok(app.includes('locationAliases=String(project.location||"").split(/[,;|]+/)'),
+  "worker completion project inference must recognize individual comma-separated subproject locations");
+console.log("PASS intervention-to-project linkage and sublocation inference regression guards.");
