@@ -130,7 +130,7 @@
         const dia=diameter(all);
         return dia===16?"24.1":dia===32?"24.2":null;
       }
-      if(has(/\b(kanalet|kanaleta|kanalete)\w*\b/)&&has(/\b(plastik)\b/)){
+      if(has(/\b(kanalet|kanaleta|kanalete)\w*\b/)&&has(/\b(plastik\w*)\b/)){
         const dim=dimensions(sourceText+" "+description);
         return dim==="1.6x1.6"?"19.1":dim==="4x2.5"?"19.2":dim==="4x4"?"19.3":null;
       }
