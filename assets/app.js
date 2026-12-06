@@ -1218,7 +1218,7 @@ async function renderProjectKolaudim(root,eur){
    const grouped=new Map();
    source.forEach(x=>{
     const unitKey=kolaudUnit(x.unit);
-    const cableType=/^(?:adss|flet)\\s+\\d+\\s*f$/i.test(kolaudNormalize(x.name))?kolaudNormalize(x.name):null;
+    const cableType=/^(?:adss|flet)\s+\d+\s*f$/i.test(kolaudNormalize(x.name))?kolaudNormalize(x.name):null;
     const key=cableType?"cable:"+cableType+"|"+unitKey:x.catalogItemId?"catalog:"+x.catalogItemId+"|"+unitKey:x.contractItemId?"contract:"+x.contractItemId+"|"+unitKey:x.qualificationPositionId?"qualification:"+x.qualificationPositionId+"|"+unitKey:kolaudNormalize(x.name)+"|"+unitKey;
     const row=grouped.get(key)||{key,name:x.name,unit:x.unit,quantity:0,price:null,sources:[],sourceIds:[],catalogItemIds:[],contractItemIds:[],contractItemCodes:[],notes:[],categories:[],isMaterial:false,isNonBillableEvidence:false,nonBillableReason:null,materialCode:null,materialName:null};
     row.quantity+=x.quantity;
