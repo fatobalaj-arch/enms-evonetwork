@@ -205,6 +205,20 @@ test("startup no longer exports the missing install status setter", () => {
 });
 
 
+test("report position search matches normalized contract descriptions and presents safe cable candidates", () => {
+  assert.ok(app.includes("function normalizeReportPositionSearch(value){"));
+  assert.ok(app.includes("data-search="));
+  assert.ok(app.includes("candidateIds.has(o.value)"));
+  assert.ok(app.includes("if(search)filterReportPosition(search);"));
+  const helperStart = app.indexOf("function normalizeReportPositionSearch(value){");
+  const helperEnd = app.indexOf("\nfunction filterReportPosition", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart);
+  const helper = vm.runInNewContext("(function(){" + app.slice(helperStart, helperEnd) + ";return normalizeReportPositionSearch;})()");
+  assert.equal(helper("Shtrirja AJRORE — Kabllos FLET 12F"), "shtrirja ajrore kabllos flet 12 fije");
+  const searchable = helper("LOT4-29.1 Kabllo optike me tërheqje në gyp 1-12 fije");
+  assert.ok(["29.1","kabllo","terheqje","gyp","12"].every(token => searchable.includes(token)));
+});
+
 test("EVO construction matcher is integrated into daily reports and keeps ambiguous work unpriced", () => {
   assert.ok(app.includes("function parseEvoConstructionWork(description,positions){"));
   assert.ok(app.includes("const construction=parseEvoConstructionWork(line,pos);"));
