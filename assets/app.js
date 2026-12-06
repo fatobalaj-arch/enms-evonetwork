@@ -3221,12 +3221,12 @@ async function formReport(){
   if(!optionsResponse.ok||!options.ok)throw new Error(options.error||"Lista e projekteve nuk u ngarkua.");
   cache.projects=options.projects||[];
   cache.positions=options.positions||[];cache.subprojects=options.subprojects||[];
-  try{localStorage.setItem("evo_report_options_v1:"+session.user.id,JSON.stringify({projects:cache.projects,positions:cache.positions,saved_at:new Date().toISOString()}))}catch(_){}
+  try{localStorage.setItem("evo_report_options_v1:"+session.user.id,JSON.stringify({projects:cache.projects,positions:cache.positions,subprojects:cache.subprojects,saved_at:new Date().toISOString()}))}catch(_){}
  }catch(error){
   let restored=false;
   try{
    const saved=JSON.parse(localStorage.getItem("evo_report_options_v1:"+session.user.id)||"null");
-   if(saved&&Array.isArray(saved.projects)){cache.projects=saved.projects;if(Array.isArray(saved.positions))cache.positions=saved.positions;restored=true}
+   if(saved&&Array.isArray(saved.projects)){cache.projects=saved.projects;if(Array.isArray(saved.positions))cache.positions=saved.positions;if(Array.isArray(saved.subprojects))cache.subprojects=saved.subprojects;restored=true}
   }catch(_){}
   if(!restored&&!cache.projects.length)optionsWarning="Lista e projekteve nuk u ngarkua. Mund ta përshkruash projektin në raport; EVO do të provojë ta identifikojë.";
   else if(!navigator.onLine)optionsWarning="Je jashtë internetit. Raporti ruhet në telefon dhe dërgohet automatikisht kur rikthehet lidhja.";
@@ -3259,6 +3259,7 @@ async function formReport(){
   const saved=JSON.parse(localStorage.getItem(reportDraftKey)||"null");
   if(saved&&typeof saved==="object"){
    if(saved.project_id)form.elements.namedItem("project_id").value=saved.project_id;
+   if(saved.project_subproject_id)form.elements.namedItem("project_subproject_id").value=saved.project_subproject_id;
    if(saved.report_date)form.elements.namedItem("report_date").value=saved.report_date;
    if(typeof saved.description==="string")form.elements.namedItem("description").value=saved.description;
    showFeedback("U rikthye drafti i fundit i raportit nga kjo pajisje.",false);
