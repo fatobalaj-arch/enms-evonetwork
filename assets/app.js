@@ -2662,6 +2662,9 @@ async function renderProjectTextReports(projectId,root){
  }
  const {data,error}=await db.from("evo_project_text_reports").select("*").eq("project_id",projectId).order("work_date",{ascending:false}).order("created_at",{ascending:false}).limit(250);if(error)throw error;
  const reports=data||[],statusLabel={submitted:"Në pritje",reviewed:"Në shqyrtim",approved:"Aprovuar",returned:"Kthyer për korrigjim"};
+ const {data:subprojects,error:subprojectError}=await db.from("evo_project_subprojects").select("id,name").eq("project_id",projectId);
+ if(subprojectError)throw subprojectError;
+ const subprojectById=new Map((subprojects||[]).map(x=>[x.id,x.name]));
  let itemRows=[];
  if(admin()&&reports.length){
   const {data:items,error:itemError}=await db.from("evo_project_text_report_items").select("report_id,line_no,source_text,item_name,quantity,unit,item_type,match_status,approved_unit_price,approved_total").in("report_id",reports.map(r=>r.id)).order("line_no",{ascending:true});
@@ -2677,7 +2680,7 @@ async function renderProjectTextReports(projectId,root){
    const amount=x.item_type==="work"&&x.approved_unit_price!=null?Number(x.approved_unit_price).toFixed(2)+" € / "+(x.approved_total==null?"—":Number(x.approved_total).toFixed(2)+" €"):"—";
    return '<tr><td>'+esc(x.item_name||x.source_text||"—")+'</td><td>'+kind+'</td><td>'+esc(x.quantity??"—")+' '+esc(x.unit||"")+'</td><td>'+state+'</td><td>'+amount+'</td></tr>';
   }).join("")+'</tbody></table></div>':"";
-  return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(r.work_date)+'</b><span class="pill">'+esc(statusLabel[r.status]||r.status)+'</span></div><div class="small muted">'+esc(w?.full_name||w?.email||"Punëtor")+(r.location?' · '+esc(r.location):"")+'</div><p style="white-space:pre-wrap">'+esc(r.description)+'</p>'+detailHtml+(r.review_note?'<p class="small muted">Shënim: '+esc(r.review_note)+'</p>':"")+actions+'</article>';
+  return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(r.work_date)+'</b><span class="pill">'+esc(statusLabel[r.status]||r.status)+'</span></div><div class="small muted">'+esc(w?.full_name||w?.email||"Punëtor")+(r.project_subproject_id?' · Nënprojekti: '+esc(subprojectById.get(r.project_subproject_id)||"—"):"")+(r.location?' · '+esc(r.location):"")+'</div><p style="white-space:pre-wrap">'+esc(r.description)+'</p>'+detailHtml+(r.review_note?'<p class="small muted">Shënim: '+esc(r.review_note)+'</p>':"")+actions+'</article>';
  }).join("");
  root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Raportet me përshkrim të lirë</h3><p class="small muted">EVO i ndan automatikisht punët kontraktuale nga materiali i implementuar. Çmimet merren vetëm nga kontrata e projektit.</p>'+(html||'<p class="muted">Nuk ka ende raporte me përshkrim të lirë.</p>')+'</section>');
 }
