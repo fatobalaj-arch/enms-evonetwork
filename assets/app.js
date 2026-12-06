@@ -1524,6 +1524,8 @@ async function renderFinanceManagement(){
   interventionExpensePositions=expenseResult.positions||[];
  }catch(expenseLoadError){console.error("[EVO intervention finance reports]",expenseLoadError)}
  const finance=fr.data||[],payments=pr.data||[],expenses=er.data||[],payroll=wr.data||[],interventionFinance=ir.data||[],interventionItems=iir.data||[];
+ const interventionWorkReportByTask=new Map((cache.reports||[]).filter(report=>!!report.source_intervention_task_id).map(report=>[report.source_intervention_task_id,report]));
+ const interventionFinanceApproved=financeRow=>{const report=interventionWorkReportByTask.get(financeRow.priority_task_id);return !report||report.status==="approved";};
  const gponReports=gponReportsResult.data||[],gponItems=gponItemsResult.data||[],projectEntries=projectEntriesResult.data||[],interventionReportIds=new Set((cache.reports||[]).filter(r=>!!r.source_intervention_task_id).map(r=>r.id)),workReportBilling=(billingResult.data||[]).filter(x=>x.source_module==="work_report"&&!interventionReportIds.has(x.source_record_id)),installationBilling=(billingResult.data||[]).filter(x=>x.source_module==="installation");
  const pname=id=>cache.projects.find(p=>p.id===id)?.name||"Projekt";
  const workerName=id=>cache.profiles.find(p=>p.id===id)?.full_name||cache.profiles.find(p=>p.id===id)?.email||"Punëtor";
@@ -1588,10 +1590,11 @@ async function renderFinanceManagement(){
   const installationTotal=installationBilling.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
   const expenseTaskIds=new Set(interventionExpenseReports.map(x=>x.priority_task_id));
   const legacyInterventionFinance=interventionFinance.filter(x=>!expenseTaskIds.has(x.priority_task_id));
+  const approvedLegacyInterventionFinance=legacyInterventionFinance.filter(interventionFinanceApproved);
   const approvedInterventionExpenseReports=interventionExpenseReports.filter(x=>x.status==="approved");
   const approvedInterventionReportIds=new Set(approvedInterventionExpenseReports.map(x=>x.id));
   const approvedInterventionExpenseItems=interventionExpenseItems.filter(x=>approvedInterventionReportIds.has(x.report_id));
-  const interventionTotal=legacyInterventionFinance.reduce((sum,x)=>sum+Number(x.total_amount||0),0)+approvedInterventionExpenseReports.reduce((sum,x)=>sum+Number(x.calculated_total||0),0);
+  const interventionTotal=approvedLegacyInterventionFinance.reduce((sum,x)=>sum+Number(x.total_amount||0),0)+approvedInterventionExpenseReports.reduce((sum,x)=>sum+Number(x.calculated_total||0),0);
   const expenseTotal=expenses.reduce((sum,x)=>sum+Number(x.amount||0),0);
   const payrollTotal=payroll.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
   const payrollPaid=payroll.reduce((sum,x)=>sum+Number(x.paid_amount||0),0);
@@ -1615,7 +1618,7 @@ async function renderFinanceManagement(){
    const historicalAmount=historicalRows.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
    const installationRows=installationBilling.filter(x=>x.project_id===p.id);
    const installationAmount=installationRows.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
-   const projectInterventions=legacyInterventionFinance.filter(x=>interventionTaskProject.get(x.priority_task_id)===p.id);
+   const projectInterventions=approvedLegacyInterventionFinance.filter(x=>interventionTaskProject.get(x.priority_task_id)===p.id);
    const projectExpenseReports=approvedInterventionExpenseReports.filter(x=>interventionTaskProject.get(x.priority_task_id)===p.id);
    const projectExpenseReportIds=new Set(projectExpenseReports.map(x=>x.id));
    const projectExpenseItems=approvedInterventionExpenseItems.filter(x=>projectExpenseReportIds.has(x.report_id));
@@ -1637,7 +1640,7 @@ async function renderFinanceManagement(){
    stat("Faturimi i instalimeve",eur(installationTotal),installationBilling.length+" pozicione 42.0 / 43.0")+
    stat("Realizim me çmim të regjistruar",eur(workTotal+installationTotal),(priced.length+pricedGponItems.length+installationBilling.length+historicalImportBilling.length)+" pozicione me çmim")+
    stat("Pozicione për verifikim",String(unpriced.length),"Pa çmim ose pa lidhje kontraktuale")+
-   stat("Intervenime të mbyllura",eur(interventionTotal),(legacyInterventionFinance.length+approvedInterventionExpenseReports.length)+" raporte financiare të llogaritura")+
+   stat("Intervenime të mbyllura",eur(interventionTotal),(approvedLegacyInterventionFinance.length+approvedInterventionExpenseReports.length)+" raporte financiare të aprovuara")+
    stat("Shpenzime operative",eur(expenseTotal),"Regjistri i shpenzimeve")+
    stat("Paga të papaguara",eur(payrollTotal-payrollPaid),"Paga totale minus pagesat")+
    stat("Pagesa të pranuara",eur(paidTotal),"Pagesat e regjistruara për projekte")+
@@ -1759,11 +1762,13 @@ async function renderFinanceManagement(){
   const expensePositionMap=new Map(interventionExpensePositions.map(x=>[x.id,x]));
   const legacyRows=legacyFinance.map(f=>{
    const task=taskMap.get(f.priority_task_id),items=interventionItems.filter(x=>x.intervention_finance_id===f.id);
+   const report=interventionWorkReportByTask.get(f.priority_task_id),needsReview=!!report&&report.status!=="approved";
    const detail=items.map(x=>{const position=cache.historyPositions.find(p=>p.id===x.position_id);return '<div class="intervention-print-item">'+esc(position?.name||"Pozicion i arkivuar")+': '+esc(x.quantity)+' '+esc(x.unit)+' × '+eur(x.unit_price)+' = <b>'+eur(x.line_total)+'</b></div>'}).join("");
    const worker=cache.profiles.find(p=>p.id===f.worker_id);
    const date=f.closed_at?new Date(f.closed_at).toLocaleDateString("sq-AL"):"—";
    const client=task?.client_name||"Emri i klientit nuk është regjistruar";
-   return '<tr><td>'+esc(date)+'</td><td>'+esc(client)+'</td><td><b>'+esc(task?.title||"Intervenim i arkivuar")+'</b><div class="small muted">'+esc(task?.resolution_note||"")+'</div></td><td>'+esc(task?.location||"—")+'</td><td>'+esc(worker?.full_name||"Punëtor")+'</td><td>'+(detail||'<span class="muted">Pa pozicione të detajuara</span>')+'</td><td class="money">'+eur(f.total_amount)+'</td></tr>';
+   const totalCell=needsReview?'<span class="badge warning">'+(report?.status==="rejected"?"Refuzuar":"Në shqyrtim")+'</span>':eur(f.total_amount);
+   return '<tr><td>'+esc(date)+'</td><td>'+esc(client)+'</td><td><b>'+esc(task?.title||"Intervenim i arkivuar")+'</b><div class="small muted">'+esc(task?.resolution_note||report?.review_note||"")+'</div></td><td>'+esc(task?.location||"—")+'</td><td>'+esc(worker?.full_name||"Punëtor")+'</td><td>'+(detail||'<span class="muted">Pa pozicione të detajuara</span>')+'</td><td class="money">'+totalCell+'</td></tr>';
   });
   const approvedExpenseRows=approvedExpenseReports.map(report=>{
    const task=expenseTaskMap.get(report.priority_task_id),worker=expenseWorkerMap.get(report.worker_id);
@@ -1774,7 +1779,7 @@ async function renderFinanceManagement(){
    return '<tr><td>'+esc(date)+'</td><td>'+esc(client)+'</td><td><b>'+esc(task?.title||"Intervenim")+'</b><div class="small muted">'+esc(task?.resolution_note||"")+'</div></td><td>'+esc(task?.location||"—")+'</td><td>'+esc(worker?.full_name||"Punëtor")+'</td><td>'+(detail||'<span class="muted">Pa pozicione të detajuara</span>')+'</td><td class="money">'+eur(report.calculated_total)+'</td></tr>';
   });
   const printRows=[...legacyRows,...approvedExpenseRows].join("");
-  root.innerHTML=financeWarning+'<div class="grid no-print">'+stat("Vlera e intervenimeve",eur(total),"Financa të ndara nga projektet")+stat("Intervenime të mbyllura",String(legacyFinance.length+approvedExpenseReports.length),"Me regjistrim financiar të aprovuar")+stat("Pozicione të llogaritura",String(interventionItems.length+interventionExpenseItems.filter(x=>approvedExpenseReports.some(r=>r.id===x.report_id)).length),"Sipas sasive të regjistruara")+'</div><section class="card no-print"><div class="row" style="justify-content:space-between;align-items:center"><div><h3>Financat e intervenimeve</h3><p class="small muted">Regjistër i veçantë vetëm për administratorin. Çmimet ruhen sipas regjistrimit financiar të intervenimit.</p></div><button type="button" class="primary" id="printInterventionFinance">Shtyp A4 / Ruaj PDF</button></div><div class="tablewrap"><table><thead><tr><th>Data</th><th>Klienti / shënimi</th><th>Intervenimi</th><th>Lokacioni</th><th>Punëtori</th><th>Detajet e punimeve</th><th>Totali</th></tr></thead><tbody>'+printRows+'</tbody></table></div></section><section id="interventionFinancePrint" class="intervention-print"><header><h1>EVONETWORK — FINANCAT E INTERVENIMEVE</h1><p>Regjistër i intervenimeve të mbyllura dhe vlerave financiare</p><p>Data e printimit: '+esc(new Date().toLocaleDateString("sq-AL"))+'</p></header><table><thead><tr><th>Data e intervenimit</th><th>Emri i klientit / shënimi</th><th>Intervenimi</th><th>Lokacioni</th><th>Punëtori</th><th>Pozicionet dhe çmimet</th><th>Gjithsej</th></tr></thead><tbody>'+printRows+'</tbody><tfoot><tr><th colspan="6">TOTALI I INTERVENIMEVE</th><th class="money">'+eur(total)+'</th></tr></tfoot></table><footer><span>Përgatiti: Administratori</span><span>Nënshkrimi: __________________</span></footer></section>';
+  root.innerHTML=financeWarning+'<div class="grid no-print">'+stat("Vlera e intervenimeve",eur(total),"Financa të ndara nga projektet")+stat("Intervenime të mbyllura",String(approvedLegacyFinance.length+approvedExpenseReports.length),"Me regjistrim financiar të aprovuar")+stat("Pozicione të llogaritura",String(interventionItems.filter(x=>approvedLegacyFinanceIds.has(x.intervention_finance_id)).length+interventionExpenseItems.filter(x=>approvedExpenseReports.some(r=>r.id===x.report_id)).length),"Sipas sasive të aprovuara")+'</div><section class="card no-print"><div class="row" style="justify-content:space-between;align-items:center"><div><h3>Financat e intervenimeve</h3><p class="small muted">Regjistër i veçantë vetëm për administratorin. Çmimet ruhen sipas regjistrimit financiar të intervenimit.</p></div><button type="button" class="primary" id="printInterventionFinance">Shtyp A4 / Ruaj PDF</button></div><div class="tablewrap"><table><thead><tr><th>Data</th><th>Klienti / shënimi</th><th>Intervenimi</th><th>Lokacioni</th><th>Punëtori</th><th>Detajet e punimeve</th><th>Totali</th></tr></thead><tbody>'+printRows+'</tbody></table></div></section><section id="interventionFinancePrint" class="intervention-print"><header><h1>EVONETWORK — FINANCAT E INTERVENIMEVE</h1><p>Regjistër i intervenimeve të mbyllura dhe vlerave financiare</p><p>Data e printimit: '+esc(new Date().toLocaleDateString("sq-AL"))+'</p></header><table><thead><tr><th>Data e intervenimit</th><th>Emri i klientit / shënimi</th><th>Intervenimi</th><th>Lokacioni</th><th>Punëtori</th><th>Pozicionet dhe çmimet</th><th>Gjithsej</th></tr></thead><tbody>'+printRows+'</tbody><tfoot><tr><th colspan="6">TOTALI I INTERVENIMEVE</th><th class="money">'+eur(total)+'</th></tr></tfoot></table><footer><span>Përgatiti: Administratori</span><span>Nënshkrimi: __________________</span></footer></section>';
   if(!document.getElementById("evoInterventionPrintStyles")){const style=document.createElement("style");style.id="evoInterventionPrintStyles";style.textContent='@media screen{.intervention-print{display:none}}@media print{@page{size:A4 landscape;margin:12mm}body *{visibility:hidden!important}#interventionFinancePrint,#interventionFinancePrint *{visibility:visible!important}#interventionFinancePrint{display:block!important;position:absolute;left:0;top:0;width:100%;color:#111;background:#fff;font:10px Arial,sans-serif}#interventionFinancePrint h1{font-size:16px;margin:0 0 5px}#interventionFinancePrint header{margin-bottom:12px}#interventionFinancePrint header p{margin:3px 0}#interventionFinancePrint table{width:100%;border-collapse:collapse;table-layout:fixed}#interventionFinancePrint th,#interventionFinancePrint td{border:1px solid #555;padding:6px 5px;vertical-align:top;overflow-wrap:anywhere}#interventionFinancePrint th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;text-align:left}#interventionFinancePrint .money{text-align:right;white-space:nowrap;font-weight:bold}#interventionFinancePrint .intervention-print-item{margin:0 0 3px}#interventionFinancePrint footer{display:flex;justify-content:space-between;margin-top:24px}.no-print{display:none!important}}';document.head.appendChild(style)}
   const printButton=root.querySelector("#printInterventionFinance");if(printButton)printButton.onclick=()=>window.print();
  }else if(financeSection==="payroll"){
