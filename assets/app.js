@@ -1060,16 +1060,16 @@ function showPriorityCompletionForm(taskId){
  const activeProjects=(cache.projects||[]).filter(x=>x.status==="active"&&String(x.name||"").trim().toLocaleLowerCase("sq-AL")!=="intervenimet");
  const residential=activeProjects.find(x=>String(x.name||"").trim().toLocaleLowerCase("sq-AL")==="objektet banesore – faza 3");
  const isOdf=/\bodf\b/i.test([task?.title,task?.location,task?.description].filter(Boolean).join(" "));
- const normalizeProjectText=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim();
+ const normalizeProjectText=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim();
  const stopWords=new Set(["dhe","per","nga","ne","te","me","nga","projekt","pune","punet","faza","objekt","objekti"]);
  const inferProject=text=>{
-  const source=normalizeProjectText(text),tokens=new Set(source.split(/\\s+/).filter(x=>x.length>2&&!stopWords.has(x)));
+  const source=normalizeProjectText(text),tokens=new Set(source.split(/\s+/).filter(x=>x.length>2&&!stopWords.has(x)));
   const ranked=activeProjects.map(project=>{
    const name=normalizeProjectText(project.name),location=normalizeProjectText(project.location),description=normalizeProjectText(project.description);
    let score=0;
    if(name&&source.includes(name))score+=10;
    if(location&&location.length>3&&source.includes(location))score+=6;
-   for(const token of tokens){if(name.split(/\\s+/).includes(token))score+=2;if(location.split(/\\s+/).includes(token))score+=1.5;if(description.split(/\\s+/).includes(token))score+=0.5;}
+   for(const token of tokens){if(name.split(/\s+/).includes(token))score+=2;if(location.split(/\s+/).includes(token))score+=1.5;if(description.split(/\s+/).includes(token))score+=0.5;}
    return {id:project.id,score};
   }).sort((a,b)=>b.score-a.score);
   return ranked[0]?.score>=4&&ranked[0].score-(ranked[1]?.score||0)>=2?ranked[0].id:"";
@@ -1868,7 +1868,7 @@ async function renderGponPage(){
    // Historical GPON rows may have no position_id. Resolve only a unique exact
    // name + unit match; never guess from partial names or a different unit.
    if(!position){
-    const normName=v=>String(v||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim().toLocaleLowerCase("sq-AL").replace(/\\s+/g," ");
+    const normName=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLocaleLowerCase("sq-AL").replace(/\s+/g," ");
     const matches=positions.filter(p=>sameUnit(p)&&normName(p.name)===normName(item.position_name));
     if(matches.length===1)position=matches[0];
    }
@@ -2242,7 +2242,7 @@ function workerPremiumDashboardHtml(){
   '</article>';
  }).join("");
  return '<div class="evo-approved-dashboard">'+
-  '<div class="evo-approved-heading"><div><h1>Mirë se erdhe, '+esc(String(profile?.full_name||"Punëtor").trim().split(/\\s+/)[0]||"Punëtor")+'!</h1><p><b>EVO</b> / Paneli kryesor</p></div></div>'+
+  '<div class="evo-approved-heading"><div><h1>Mirë se erdhe, '+esc(String(profile?.full_name||"Punëtor").trim().split(/\s+/)[0]||"Punëtor")+'!</h1><p><b>EVO</b> / Paneli kryesor</p></div></div>'+
   '<section class="evo-approved-stats" aria-label="Përmbledhje ditore">'+
    '<button class="evo-approved-stat red" type="button" onclick="go(\'priorities\')"><span class="evo-approved-stat-icon">☑</span><span class="evo-approved-stat-value">'+assigned.length+'</span><span class="evo-approved-stat-label">Detyrat e mia</span></button>'+
    '<button class="evo-approved-stat blue" type="button" onclick="go(\'priorities\')"><span class="evo-approved-stat-icon">⚒</span><span class="evo-approved-stat-value">'+(assigned.length+available.length)+'</span><span class="evo-approved-stat-label">Intervenimet</span></button>'+
@@ -2552,7 +2552,7 @@ async function reviewProjectTextReport(id,status){
  try{
   const {data:report,error:re}=await db.from("evo_project_text_reports").select("*").eq("id",id).single();if(re)throw re;
   if(status==="approved"){
-   const norm=x=>String(x||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim();
+   const norm=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim();
    const {data:positions,error:pe}=await db.from("project_positions").select("id,name,category,unit,is_active,contract_item_id").eq("project_id",report.project_id).eq("is_active",true);if(pe)throw pe;
    const projectContractId=cache.projects.find(p=>p.id===report.project_id)?.contract_id;
    const {data:contractItems,error:contractPriceError}=projectContractId?await db.from("evo_contract_items").select("id,unit_price").eq("contract_id",projectContractId):{data:[],error:null};if(contractPriceError)throw contractPriceError;
