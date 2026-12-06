@@ -1,6 +1,6 @@
 const { createClient } = require("@supabase/supabase-js");
 const webpush = require("web-push");
-const { normalizeUnit, normalizeText } = require("../lib/evo-intelligence.cjs");
+const { normalizeUnit, matchProjectsFromReport } = require("../lib/evo-intelligence.cjs");
 
 async function optionsHandler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -127,13 +127,7 @@ async function submitHandler(req, res) {
         console.error("[ENMS report project inference]", { code: activeProjectsError.code, message: activeProjectsError.message });
         return res.status(500).json({ error: "Projektet nuk mund të verifikohen.", diagnostic_code: activeProjectsError.code || "PROJECT_INFERENCE_FAILED" });
       }
-      const reportText = normalizeText(description);
-      const matches = (activeProjects || []).filter(candidate => {
-        const name = normalizeText(candidate.name);
-        const location = normalizeText(candidate.location);
-        return (name.length >= 4 && reportText.includes(name)) ||
-          (location.length >= 5 && reportText.includes(location));
-      });
+      const matches = matchProjectsFromReport(description, activeProjects || []);
       const uniqueMatches = [...new Map(matches.map(candidate => [candidate.id, candidate])).values()];
       if (uniqueMatches.length === 1) projectId = uniqueMatches[0].id;
       else return res.status(400).json({
