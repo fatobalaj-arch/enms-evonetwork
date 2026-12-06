@@ -473,6 +473,11 @@ const dailyReportIntelligenceConstraints = read("supabase/migrations/20261206220
 const dailyReportManagementApi = read("api/workers/manage.js");
 assert.match(reportApi, /reportIntelligence\.parse\(description,\s*mappedPositions,\s*priceByPosition\)/,
   "daily free-text reports must use the contract-aware shared intelligence parser");
+const dailyReportForm = section(app, "async function formReport(){", "function formWorker(){");
+assert.match(dailyReportForm, /items:\[\]/,
+  "worker daily report submission must send free text without forcing catalogue line items");
+assert.doesNotMatch(dailyReportForm, /ri-position|reportitems|parseEvoConstructionWork/,
+  "worker report UI must not impose legacy position selectors or a second client parser");
 assert.match(reportApi, /evo_work_report_intelligence_items/,
   "daily parsed lines must be persisted separately from billable work-report items");
 assert.match(reportApi, /contract_item_code/,
