@@ -1088,7 +1088,7 @@ function showPriorityCompletionForm(taskId){
  field.addEventListener("input",()=>{
   if(projectField.dataset.userSelected!=="true"){
    const suggestion=inferProject([task?.title,task?.location,task?.description,field.value].filter(Boolean).join(" "));
-   projectField.value=suggestion||"";
+   if(suggestion)projectField.value=suggestion;
   }
  });
  form.addEventListener("submit",async e=>{
