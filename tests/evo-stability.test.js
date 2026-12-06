@@ -240,22 +240,25 @@ test("worker daily reports are free-text first and do not require catalog positi
   assert.ok(!form.includes("ri-position") && !form.includes("reportitems"), "worker report form must not render forced position selectors");
 });
 
-test("daily report options expose catalog links and restrict indoor 24F/72F to residential buildings", () => {
+test("daily report API enforces Indoor residential-only restrictions while worker UI stays free-text", () => {
   const reportsApi = fs.readFileSync("api/reports.js", "utf8");
-  assert.ok(reportsApi.includes('select("id,name,code,unit,is_active,source_catalog_id")'));
+  const intelligenceMigration = fs.readFileSync("supabase/migrations/20261206213000_evo_daily_report_intelligence.sql", "utf8");
   assert.ok(reportsApi.includes('const residentialIndoorCatalogIds = new Set(['));
   assert.ok(reportsApi.includes('projectId !== residentialProjectId && ('));
   assert.ok(reportsApi.includes('cleanItems.some(item =>'));
   assert.ok(reportsApi.includes('item.description || ""'));
   assert.ok(reportsApi.includes('isIndoorCableLine'));
-  assert.ok(app.includes('const residentialIndoorCatalogIds=new Set(["7ef00f5d-9da8-42ad-8e83-c9dc59b0a86d","86363289-888e-4ed0-8ce5-9e10839cb3cd"])'));
-  assert.ok(app.includes('projectId===residentialProjectId'));
-  assert.ok(app.includes('applyReportProjectPositionScope();saveReportDraft()'));
-  assert.ok(app.includes('"31.3":["indoor 72f","72f indoor","adss 72f indoor"'));
-  assert.ok(app.includes('"31.2":["indoor 24f","24f indoor","adss 24f indoor"'));
+  assert.ok(intelligenceMigration.includes("lower(coalesce(v_item.item_name,'')) like '%indoor%'"));
   assert.ok(reportsApi.includes('require("../lib/evo-intelligence.cjs")'));
   assert.ok(reportsApi.includes('normalizeUnit(item.unit)'));
+  const formStart = app.indexOf("async function formReport(){");
+  const formEnd = app.indexOf("function formWorker(){", formStart);
+  const reportForm = app.slice(formStart, formEnd);
+  assert.ok(reportForm.includes("Nuk ke nevojë të zgjedhësh pozicione"));
+  assert.ok(!reportForm.includes("applyReportProjectPositionScope"));
+  assert.ok(!reportForm.includes("ri-position"));
 });
+
 
 test("EVO permanently disables GPS and browser geolocation", () => {
   assert.ok(!app.includes("navigator.geolocation"));
