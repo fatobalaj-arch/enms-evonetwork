@@ -206,28 +206,23 @@ test("startup no longer exports the missing install status setter", () => {
 });
 
 
-test("EVO construction matcher is integrated into daily reports and keeps ambiguous work unpriced", () => {
-  assert.ok(app.includes("function parseEvoConstructionWork(description,positions){"));
-  assert.ok(app.includes("const construction=parseEvoConstructionWork(line,pos);"));
-  const start=app.indexOf("function parseEvoConstructionWork(description,positions){");
-  const end=app.indexOf("\n}\n",start);
-  assert.ok(start>=0&&end>start);
-  const matcher=vm.runInNewContext("(function(){"+app.slice(start,end+2)+";return parseEvoConstructionWork;})()");
-  const positions=[
-    {id:"drill-wall",code:"12",name:"Shpimi i mureve të brendshme",unit:"copë",is_active:true,category:"Punët ndërtimore dhe profesionale"},
-    {id:"drill-concrete",code:"13",name:"Shpimi i pllakës dhe mureve nga betoni",unit:"copë",is_active:true,category:"Punët ndërtimore dhe profesionale"},
-    {id:"duct-pull",code:"29.1",name:"Kabllo optike me tërheqje në gyp 1-12 fije",unit:"metër",is_active:true,category:"Punët ndërtimore dhe profesionale"},
-    {id:"splice",code:"41",name:"Spajsimi i fibrave optike",unit:"fije",is_active:true,category:"Punët ndërtimore dhe profesionale"}
+test("shared contract intelligence resolves exact positions and leaves ambiguous work unpriced", () => {
+  const reportIntel = require("../assets/evo-report-intelligence.js");
+  const positions = [
+    {id:"duct-pull",name:"Kabllo optike me tërheqje në gyp",unit:"m",contract_item_id:"ci-29-1",contract_item_code:"29.1",contract_item_unit:"m",is_active:true},
+    {id:"splice",name:"Spajsimi i fibrave optike",unit:"fije",contract_item_id:"ci-41",contract_item_code:"41.0",contract_item_unit:"fije",is_active:true}
   ];
-  const pull=matcher("200m FLET 12F futje me terheqje ne gyp",positions);
-  assert.equal(pull[0]?.position_id,"duct-pull");
+  const prices = new Map([["duct-pull",0.26],["splice",1.16]]);
+  const pull = reportIntel.parse("200m FLET 12F futje me tërheqje në gyp",positions,prices);
+  assert.equal(pull[0]?.matched_position_id,"duct-pull");
   assert.equal(pull[0]?.quantity,200);
-  const splice=matcher("24 fije spajsim",positions);
-  assert.equal(splice[0]?.position_id,"splice");
+  assert.equal(pull[0]?.contract_item_code,"29.1");
+  const splice = reportIntel.parse("24 fije spajsim",positions,prices);
+  assert.equal(splice[0]?.matched_position_id,"splice");
   assert.equal(splice[0]?.quantity,24);
-  const ambiguous=matcher("8 vrima ne mur",positions);
-  assert.equal(ambiguous[0]?.ambiguous,true);
-  assert.equal(ambiguous[0]?.position_id,undefined);
+  const ambiguous = reportIntel.parse("8 vrima në mur",positions,prices);
+  assert.equal(ambiguous[0]?.match_status,"needs_review");
+  assert.equal(ambiguous[0]?.matched_position_id,null);
 });
 
 test("worker daily reports are free-text first and do not require catalog positions", () => {
