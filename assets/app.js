@@ -2944,8 +2944,11 @@ function reportTable(list){
   const reviewNote=admin()&&r.review_note?'<div class="small muted">'+esc(r.review_note)+'</div>':"";
   const total=admin()&&r.calculated_total!=null?'<div class="small"><b>Vlera e kalkuluar: '+Number(r.calculated_total).toLocaleString("sq-AL",{style:"currency",currency:"EUR"})+'</b></div>':"";
   const unresolvedNote=admin()&&unresolved.length?'<div class="small" style="color:var(--warning,#d97706)">Nuk mund të miratohet: '+unresolved.length+' rreshta presin klasifikim.</div>':"";
+  const legacyUnmapped=items.filter(i=>!i.contract_item_id).length;
+  const legacyUnpriced=items.filter(i=>i.unit_price==null).length;
+  const legacyAudit=admin()&&r.status==="approved"&&(r.calculated_total==null||legacyUnmapped||legacyUnpriced)?'<div class="small muted">Audit historik i nevojshëm: '+(legacyUnmapped?legacyUnmapped+' pozicione pa lidhje kontraktuale; ':"")+(legacyUnpriced?legacyUnpriced+' pozicione pa çmim; ':"")+(r.calculated_total==null?'totali historik mungon; ':"")+'të dhënat nuk janë ndryshuar.</div>':"";
   const reviewActions=admin()&&r.status==="pending"&&!unresolved.length?'<button onclick="reviewReport(\''+r.id+'\',\'approved\')">Mirato</button><button class="danger" onclick="reviewReport(\''+r.id+'\',\'rejected\')">Refuzo</button>':"";
-  return '<tr class="report-row"><td data-label="Data">'+esc(r.report_date||"—")+'</td><td data-label="Punëtori">'+esc(worker?.full_name||worker?.email||"—")+'</td><td data-label="Projekti">'+esc(project?.name||"—")+'</td><td data-label="Përshkrimi / pozicionet" class="report-detail">'+(detail?'<div>'+esc(detail)+'</div>':"")+rawDescription+intelligenceHtml+total+reviewNote+unresolvedNote+'</td><td data-label="Statusi">'+pill(r.status||"pending")+'</td><td data-label="Veprime"><div class="actions">'+reviewActions+'</div></td></tr>';
+  return '<tr class="report-row"><td data-label="Data">'+esc(r.report_date||"—")+'</td><td data-label="Punëtori">'+esc(worker?.full_name||worker?.email||"—")+'</td><td data-label="Projekti">'+esc(project?.name||"—")+'</td><td data-label="Përshkrimi / pozicionet" class="report-detail">'+(detail?'<div>'+esc(detail)+'</div>':"")+rawDescription+intelligenceHtml+total+reviewNote+unresolvedNote+legacyAudit+'</td><td data-label="Statusi">'+pill(r.status||"pending")+'</td><td data-label="Veprime"><div class="actions">'+reviewActions+'</div></td></tr>';
  }).join("")+'</tbody></table></div>';
 }
 
