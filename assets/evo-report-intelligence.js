@@ -26,14 +26,14 @@
       "puseta","pusete","pusetat","vrima","vrime","shtylla","shtylle","kabinet","kabinete",
       "dollap","dollape","odf","patch panel","rack","splitter","spliter","mbajtese",
       "mbajtes","mbajtesi","prize","priza","kuti","kuti degezues","kapak","kapake",
-      "kanaleta","kanalete","kanalet","gyp","gypa","pigtail"
+      "kanaleta","kanalete","kanalet","gyp","gypa","pigtail","riparime","riparim","suvatime","suvatim"
     ].includes(u))return "cope";
     return u;
   }
 
   function isMaterialDescription(description){
     const d=norm(description);
-    const hasWorkContext=/\b(kabllo|kabllos|flet|flat|adss|indoor|gyp|gypa|pehd|kanaleta|kanalete|shtrir|shtrire|shtrirja|mont|fut|terheq|fryr|instal|ndertim|rrjet|prize|priza|adapter|pigtail)/.test(d);
+    const hasWorkContext=/\b(kabllo|kabllos|flet|adss|indoor|gyp|gypa|pehd|kanaleta|kanalete|shtrir|shtrire|shtrirja|mont|fut|terheq|fryr|instal|ndertim|rrjet|prize|priza|adapter|pigtail)/.test(d);
     if(hasWorkContext)return false;
     if(/\bk\s*o\b/.test(d))return true;
     if(/\bkapse\s+flat\b|\bkapse\s+flate\b/.test(d))return true;
@@ -123,7 +123,7 @@
         return size&&size>150?"27.3":size&&size>40?"27.2":has(/\b(pehd|gyp)\b/)?"27.2":"27.1";
       }
       if(has(/\b(pehd|gyp pe|gypa pe|tub pe)\b/)){
-        const dia=diameter(all),double=/\b(2x|dy gyp|dy gypa|dyfish)\b/.test(all);
+        const dia=diameter(all),double=/(?:2\s*x\s*(?:ø\s*)?50|dy\s+gyp|dy\s+gypa|dyfish)/i.test(String(description)+" "+String(sourceText));
         return dia===32?"23.1":dia===50?(double?"23.4":"23.2"):null;
       }
       if(has(/\b(gyp i brinjezuar|gypa te brinjezuar|gyp fleksibel)\b/)){
@@ -237,7 +237,7 @@
   function parse(description,positions,priceByPosition){
     const pieces=String(description??"").split(/[,;|\n]+|\s+dhe\s+|\s+pastaj\s+|\s+\+\s+/i).map(x=>x.trim()).filter(Boolean);
     const parsed=[];
-    const quantityPattern=/(\d+(?:[.,]\d+)?)\s*(metra\s+kub|meter\s+kub|metra\s+katror|meter\s+katror|m³|m3|m²|m2|kg|kilogram|konsumator(?:ë|e)?|klient(?:ë|e|a)?|orë|ore|kilomet(?:er|ra|ër)|km|metra?|metër|meter|m|copë|cope|copa|pcs?|njësi|njesi|fije|fib(?:er|re)|fundore|kapse\s+flat|kapse|fdb|ftb|xhunt(?:a)?|spais|spajs|splaisime|spajsime|k\.?o\.?|puseta(?:t)?|pusetë|vrima|vrimë|shtylla|shtyllë|kabinete?|dollape?|odf|patch\s*panel|rack|splitter|spliter|mbajtëse|mbajtese|priza|prizë|kuti|kapak|drop|ont|cpe|stb|gpon|pigtail)(?=$|[^\p{L}\p{N}])/iu;
+    const quantityPattern=/(\d+(?:[.,]\d+)?)\s*(metra\s+kub|meter\s+kub|metra\s+katror|meter\s+katror|m³|m3|m²|m2|kg|kilogram|konsumator(?:ë|e)?|klient(?:ë|e|a)?|orë|ore|kilomet(?:er|ra|ër)|km|metra?|metër|meter|m|copë|cope|copa|pcs?|njësi|njesi|fije|fib(?:er|re)|fundore|kapse\s+flat|kapse|fdb|ftb|xhunt(?:a)?|spais|spajs|splaisime|spajsime|k\.?o\.?|puseta(?:t)?|pusetë|vrima|vrimë|shtylla|shtyllë|riparime|riparim|suvatime|suvatim|kabinete?|dollape?|odf|patch\s*panel|rack|splitter|spliter|mbajtëse|mbajtese|priza|prizë|kuti|kapak|drop|ont|cpe|stb|gpon|pigtail)(?=$|[^\p{L}\p{N}])/iu;
     for(const part of pieces.flatMap(piece=>splitCompositePart(piece,quantityPattern))){
       const m=part.match(quantityPattern);
       if(!m)continue;
@@ -249,7 +249,7 @@
       if(!["m","m3","m2","kg","ore","konsumator","fije","cope"].includes(normalizedUnit))continue;
       const semanticUnit=[
         "fundore","kapse flat","kapse","fdb","ftb","xhunt","xhunta","spais","spajs","splaisime","spajsime","k o",
-        "puseta","pusetat","pusete","vrima","vrime","shtylla","shtylle","kabinet","kabinete","dollap","dollape",
+        "puseta","pusetat","pusete","vrima","vrime","shtylla","shtylle","riparime","riparim","suvatime","suvatim","kabinet","kabinete","dollap","dollape",
         "odf","patch panel","rack","splitter","spliter","mbajtese","mbajtes","prize","priza","kuti","kapak",
         "drop","ont","cpe","stb","gpon","klient","kliente","konsumator","konsumatore","pigtail"
       ].includes(norm(token));
