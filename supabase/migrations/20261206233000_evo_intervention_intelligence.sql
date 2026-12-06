@@ -12,23 +12,33 @@ declare
   v_total numeric(14,2);
   v_item_count integer;
   v_intelligence_count integer;
+  v_matched_intelligence_count integer;
   v_has_review boolean := false;
   v_now timestamptz := now();
   v_date date;
 begin
   if p_worker_id is null or p_task_id is null or p_project_id is null
      or length(trim(coalesce(p_comment,''))) < 3
-     or length(coalesce(p_comment,'')) > 3000
-     or p_items is null
-     or coalesce(jsonb_typeof(p_items),'') <> 'array'
-     or case when jsonb_typeof(p_items)='array' then jsonb_array_length(p_items)>100 else true end
-     or p_intelligence_items is null
-     or coalesce(jsonb_typeof(p_intelligence_items),'') <> 'array'
-     or case when jsonb_typeof(p_intelligence_items)='array' then jsonb_array_length(p_intelligence_items)>100 else true end then
+     or length(coalesce(p_comment,'')) > 3000 then
     raise exception 'Të dhënat e raportit nuk janë të vlefshme.';
   end if;
+  if p_items is null or jsonb_typeof(p_items) is distinct from 'array' then
+    raise exception 'Pozicionet e raportit nuk janë të vlefshme.';
+  end if;
+  if jsonb_array_length(p_items)>100 then
+    raise exception 'Raporti përmban shumë pozicione.';
+  end if;
+  if p_intelligence_items is null or jsonb_typeof(p_intelligence_items) is distinct from 'array' then
+    raise exception 'Analiza e EVO nuk është e vlefshme.';
+  end if;
+  if jsonb_array_length(p_intelligence_items)>100 then
+    raise exception 'Raporti përmban shumë rreshta të analizës.';
+  end if;
   v_intelligence_count := jsonb_array_length(p_intelligence_items);
-  v_has_review := exists(select 1 from jsonb_array_elements(p_intelligence_items) as line where line->>'match_status'='needs_review');
+  select exists(
+    select 1 from jsonb_array_elements(p_intelligence_items) as e(line)
+    where e.line->>'match_status'='needs_review'
+  ) into v_has_review;
   if exists(
     select 1 from jsonb_array_elements(p_intelligence_items) as x(line)
     where length(trim(coalesce(x.line->>'source_text',''))) < 1
@@ -44,10 +54,10 @@ begin
         or nullif(x.line->>'line_total','') is null
       ))
   ) then raise exception 'Rreshtat e analizës së EVO nuk janë të vlefshëm.'; end if;
-  if v_intelligence_count>0 and (
-    select count(*) from jsonb_array_elements(p_intelligence_items) as x(line)
-    where x.line->>'item_type'='work' and x.line->>'match_status' in ('matched','resolved')
-  ) <> jsonb_array_length(p_items) then
+  select count(*) into v_matched_intelligence_count
+  from jsonb_array_elements(p_intelligence_items) as x(line)
+  where x.line->>'item_type'='work' and x.line->>'match_status' in ('matched','resolved');
+  if v_intelligence_count>0 and v_matched_intelligence_count <> jsonb_array_length(p_items) then
     raise exception 'Pozicionet e faturueshme nuk përputhen me analizën e EVO.';
   end if;
   if not exists(select 1 from public.profiles where id=p_worker_id and role='worker' and is_active is distinct from false) then
