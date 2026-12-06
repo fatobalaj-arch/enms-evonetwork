@@ -377,3 +377,15 @@ assert.match(interventionExpenseApiForIntelligence, /require\("\.\.\/lib\/evo-in
 assert.match(interventionExpenseApiForIntelligence, /normalizeUnit\(unit\) !== normalizeUnit\(catalogUnit\)/,
   "intervention expense unit validation must use the shared unit normalizer");
 console.log("PASS shared intelligence integration guards (daily reports and intervention expense reports).");
+
+
+const gponApiForIntelligence = read("api/gpon/reports.js");
+assert.match(gponApiForIntelligence, /require\("\.\.\/\.\.\/lib\/evo-intelligence\.cjs"\)/,
+  "GPON reporting must reuse the shared EVO intelligence engine");
+assert.match(gponApiForIntelligence, /normalizeUnit\(x\.unit\|\|selected\.unit\)/,
+  "GPON selected-position validation must use shared unit normalization");
+assert.match(gponApiForIntelligence, /normalizeText\(item\.position_name\)/,
+  "GPON duplicate detection must use shared text normalization");
+assert.match(gponApiForIntelligence, /normalizeUnit\(unit\)/,
+  "GPON aggregation/export keys must use shared unit normalization");
+console.log("PASS shared intelligence integration guards (daily, intervention and GPON modules).");
