@@ -230,6 +230,16 @@ test("EVO construction matcher is integrated into daily reports and keeps ambigu
   assert.equal(ambiguous[0]?.position_id,undefined);
 });
 
+test("worker daily reports are free-text first and do not require catalog positions", () => {
+  const start = app.indexOf("async function formReport(){");
+  const end = app.indexOf("function formWorker(){", start);
+  assert.ok(start >= 0 && end > start, "worker report form boundaries must exist");
+  const form = app.slice(start, end);
+  assert.ok(form.includes("items:[]"), "daily free-text reports must be sent without forced catalogue rows");
+  assert.ok(form.includes("Nuk ke nevojë të zgjedhësh pozicione"), "workers must be told that catalogue positions and prices are not required");
+  assert.ok(!form.includes("ri-position") && !form.includes("reportitems"), "worker report form must not render forced position selectors");
+});
+
 test("daily report options expose catalog links and restrict indoor 24F/72F to residential buildings", () => {
   const reportsApi = fs.readFileSync("api/reports.js", "utf8");
   assert.ok(reportsApi.includes('select("id,name,code,unit,is_active,source_catalog_id")'));
