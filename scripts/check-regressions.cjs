@@ -390,5 +390,5 @@ assert.match(gponApiForIntelligence, /normalizeUnit\(unit\)/,
   "GPON aggregation/export keys must use shared unit normalization");
 console.log("PASS shared intelligence integration guards (daily, intervention and GPON modules).");
 
-assert.match(gponApiForIntelligence, /sc\\s\*\\\\\/\\s\*upc/,
+assert.ok(gponApiForIntelligence.includes(String.raw`sc\\s*\\/\\s*upc`),
   "GPON technical canonicalization must preserve slash-delimited SC/UPC tokens");
