@@ -33,8 +33,7 @@ create index if not exists evo_work_report_intelligence_review_idx
 
 alter table public.evo_work_report_intelligence_items enable row level security;
 alter table public.evo_work_report_intelligence_items replica identity full;
-revoke all on public.evo_work_report_intelligence_items from anon;
-revoke insert, update, delete on public.evo_work_report_intelligence_items from authenticated;
+revoke all on public.evo_work_report_intelligence_items from anon, authenticated;
 grant select on public.evo_work_report_intelligence_items to authenticated;
 grant all on public.evo_work_report_intelligence_items to service_role;
 
@@ -340,65 +339,53 @@ $function$;
 revoke all on function public.evo_resolve_work_report_intelligence_item(uuid,uuid,boolean,uuid) from public, anon, authenticated;
 grant execute on function public.evo_resolve_work_report_intelligence_item(uuid,uuid,boolean,uuid) to service_role;
 
-create or replace function private.evo_reset_work_reports(p_period_label text)
-returns jsonb
+create or replace function public.evo_enrich_work_reports_archive_intelligence()
+returns trigger
 language plpgsql
 security definer
 set search_path to ''
 as $function$
 declare
-  v_admin uuid := auth.uid();
-  v_report_count integer := 0;
-  v_item_count integer := 0;
-  v_intelligence_item_count integer := 0;
-  v_data jsonb;
-  v_period text := left(trim(coalesce(p_period_label, 'Mbyllje mujore')), 80);
+  v_enriched jsonb;
 begin
-  if v_admin is null or not exists (
-    select 1 from public.profiles
-    where id = v_admin and role = 'admin' and is_active is distinct from false
-  ) then
-    raise exception 'Vetëm administratori aktiv mund ta kryejë reset-in.';
-  end if;
-
-  perform id from public.work_reports for update;
-  select count(*) into v_report_count from public.work_reports;
-  select count(*) into v_item_count from public.work_report_items;
-  select count(*) into v_intelligence_item_count from public.evo_work_report_intelligence_items;
-
-  if v_report_count = 0 then
-    return jsonb_build_object('ok',true,'report_count',0,'item_count',0,'intelligence_item_count',0,'message','Nuk ka punime aktive për t’u pastruar.');
+  if jsonb_typeof(new.archive_data) <> 'array' then
+    return new;
   end if;
 
   select coalesce(
     jsonb_agg(
-      jsonb_build_object(
-        'report', to_jsonb(r),
-        'items', coalesce((select jsonb_agg(to_jsonb(i)) from public.work_report_items i where i.report_id = r.id), '[]'::jsonb),
-        'intelligence_items', coalesce((select jsonb_agg(to_jsonb(ii) order by ii.line_no) from public.evo_work_report_intelligence_items ii where ii.report_id = r.id), '[]'::jsonb)
-      )
-      order by r.report_date, r.created_at
+      case
+        when jsonb_typeof(element->'report') = 'object'
+          and (element->'report'->>'id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+        then element || jsonb_build_object(
+          'intelligence_items',
+          coalesce((
+            select jsonb_agg(to_jsonb(ii) order by ii.line_no)
+            from public.evo_work_report_intelligence_items ii
+            where ii.report_id = (element->'report'->>'id')::uuid
+          ), '[]'::jsonb)
+        )
+        else element
+      end
+      order by ordinal
     ),
     '[]'::jsonb
   )
-  into v_data
-  from public.work_reports r;
+  into v_enriched
+  from jsonb_array_elements(new.archive_data) with ordinality as archived(element, ordinal);
 
-  insert into public.work_reports_archive(period_label,report_count,item_count,archived_by,archive_data)
-  values(v_period,v_report_count,v_item_count,v_admin,v_data);
-
-  delete from public.work_report_items where true;
-  delete from public.work_reports where true;
-
-  return jsonb_build_object(
-    'ok',true,
-    'report_count',v_report_count,
-    'item_count',v_item_count,
-    'intelligence_item_count',v_intelligence_item_count,
-    'period_label',v_period
-  );
+  new.archive_data := v_enriched;
+  return new;
 end;
 $function$;
+
+revoke all on function public.evo_enrich_work_reports_archive_intelligence() from public, anon, authenticated;
+
+drop trigger if exists evo_enrich_work_reports_archive_intelligence on public.work_reports_archive;
+create trigger evo_enrich_work_reports_archive_intelligence
+  before insert on public.work_reports_archive
+  for each row
+  execute function public.evo_enrich_work_reports_archive_intelligence();
 
 do $publication$
 begin
