@@ -1084,7 +1084,7 @@ function showPriorityCompletionForm(taskId){
   const normalize=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
   const items=[];
   const odfPosition=availablePositions.find(x=>String(x.code||"").toUpperCase()==="LOT4-40")||availablePositions.find(x=>/\bodf\b/i.test(normalize(x.name))&&/montim|transport/i.test(normalize(x.name)));
-  if(/\bodf\b/i.test(combined)&&/(mont|vendos|instal)/i.test(normalize(combined))&&odfPosition){
+  if(/\bodf\b/i.test(raw)&&/(mont|vendos|instal)/i.test(normalize(raw))&&odfPosition){
    items.push({position:odfPosition,quantity:1,unit:odfPosition.unit||"copë",label:"Montimi ODF"});
   }
   const splicePosition=availablePositions.find(x=>String(x.code||"").toUpperCase()==="LOT4-41")||availablePositions.find(x=>/spll?ajs|splais/i.test(normalize(x.name)));
