@@ -470,6 +470,7 @@ console.log("PASS intervention-to-project linkage and sublocation inference regr
 const dailyReportIntelligence = read("assets/evo-report-intelligence.js");
 const dailyReportIntelligenceMigration = read("supabase/migrations/20261206213000_evo_daily_report_intelligence.sql");
 const dailyReportIntelligenceConstraints = read("supabase/migrations/20261206220000_evo_daily_report_intelligence_constraints.sql");
+const dailyReportUnitMigration = read("supabase/migrations/20261206230000_evo_report_unit_normalization.sql");
 const dailyReportManagementApi = read("api/workers/manage.js");
 assert.match(reportApi, /reportIntelligence\.parse\(description,\s*mappedPositions,\s*priceByPosition\)/,
   "daily free-text reports must use the contract-aware shared intelligence parser");
@@ -514,6 +515,10 @@ assert.match(dailyReportIntelligenceConstraints, /material_never_billable/,
   "material lines must be constrained from carrying contract prices");
 assert.match(dailyReportIntelligenceConstraints, /work_requires_price/,
   "billable work lines must always carry an exact contract price snapshot");
+assert.match(dailyReportUnitMigration, /evo_normalize_report_unit/,
+  "admin resolution must normalize every unit supported by the active contract");
+assert.match(dailyReportUnitMigration, /unit = v_contract_item\.unit/,
+  "resolved work entries must use the exact signed contract unit");
 assert.match(reportApi, /line\.item_type === "material" \? null/,
   "recognised material lines must not retain contract price mappings");
 assert.match(app, /legacyAudit/,
