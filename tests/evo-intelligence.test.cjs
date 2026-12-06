@@ -1,6 +1,6 @@
 "use strict";
 const assert = require("node:assert/strict");
-const { normalizeText, normalizeUnit, matchProjectsFromReport, analyzeWorkLine, findDuplicateLines } = require("../lib/evo-intelligence.cjs");
+const { normalizeText, normalizeUnit, isInterventionDescription, isGenericInterventionProject, matchProjectsFromReport, analyzeWorkLine, findDuplicateLines } = require("../lib/evo-intelligence.cjs");
 
 assert.equal(normalizeText("Kabllo INDOOR 72 Fije"), "kabllo indoor 72 fije");
 assert.equal(normalizeUnit("metra"), "meter");
@@ -18,6 +18,10 @@ assert.deepEqual(matchProjectsFromReport("MAS ORARI · Ferizaj · 1200m FLET 12F
 assert.deepEqual(matchProjectsFromReport("Punë në Papazi · FLET 12F", projects).map(x => x.id), ["rahovica"]);
 assert.deepEqual(matchProjectsFromReport("Intervenim në Ferizaj", projects).map(x => x.id).sort(), ["instalimet", "intervenimet"]);
 assert.deepEqual(matchProjectsFromReport("MAS ORARI · Ferizaj", projects.filter(x => x.id !== "rahovica")), []);
+assert.equal(isInterventionDescription("Intervenimi: Depertimi i kabllos"), true);
+assert.equal(isGenericInterventionProject(projects[1]), true);
+assert.deepEqual(matchProjectsFromReport("Intervenimi: punë në Ferizaj", projects), []);
+assert.deepEqual(matchProjectsFromReport("Intervenimi: punë në Papazi", projects).map(x => x.id), ["rahovica"]);
 
 const catalog = [
   { id: "24f", code: "31.2", name: "Indoor 24F", aliases: ["kabllo indoor 24 fije"], unit: "meter", active: true },
