@@ -1,6 +1,39 @@
 const { createClient } = require("@supabase/supabase-js");
 const webpush = require("web-push");
 const { normalizeUnit, isInterventionDescription, isGenericInterventionProject, matchProjectsFromReport } = require("../lib/evo-intelligence.cjs");
+const reportIntelligence = require("../assets/evo-report-intelligence.js");
+
+function buildReportIntelligenceRows(reportId, lines, workerId) {
+  return (lines || []).map((line, index) => ({
+    report_id: reportId,
+    line_no: index + 1,
+    source_text: String(line.source_text || line.item_name || "").slice(0, 2000),
+    item_name: String(line.item_name || "").slice(0, 500) || null,
+    quantity: Number.isFinite(Number(line.quantity)) ? Number(line.quantity) : null,
+    unit: line.unit || null,
+    dimensions: line.dimensions || null,
+    item_type: ["work", "material"].includes(line.item_type) ? line.item_type : "unknown",
+    matched_position_id: line.item_type === "material" ? null : line.matched_position_id || null,
+    contract_item_id: line.item_type === "material" ? null : line.contract_item_id || null,
+    contract_item_code: line.item_type === "material" ? null : line.contract_item_code || null,
+    match_status: line.match_status === "matched" ? "matched" : "needs_review",
+    match_reason: line.match_reason || null,
+    unit_price_snapshot: line.item_type === "work" && line.approved_unit_price != null ? Number(line.approved_unit_price) : null,
+    line_total: line.item_type === "work" && line.approved_unit_price != null && line.quantity != null
+      ? Number(line.quantity) * Number(line.approved_unit_price) : null,
+    created_by: workerId
+  }));
+}
+
+function reportIntelligenceNote(lines) {
+  if (!lines || !lines.length) return "EVO: Nuk u identifikuan sasi të strukturuara; raporti ruhet për shqyrtim.";
+  const work = lines.filter(line => line.item_type === "work" && line.match_status === "matched").length;
+  const materials = lines.filter(line => line.item_type === "material").length;
+  const review = lines.filter(line => line.match_status !== "matched").length;
+  return review
+    ? "EVO: " + work + " pozicione pune të identifikuara, " + materials + " rreshta materiali dhe " + review + " rreshta kërkojnë kontroll."
+    : "EVO: Klasifikimi automatik përfundoi me " + work + " pozicione pune dhe " + materials + " rreshta materiali. Raporti pret miratimin.";
+}
 
 async function optionsHandler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -141,12 +174,12 @@ async function submitHandler(req, res) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(reportDate) || !Number.isFinite(parsedReportDate.getTime()) || parsedReportDate.toISOString().slice(0, 10) !== reportDate) {
       return res.status(400).json({ error: "Data e raportit nuk është e vlefshme." });
     }
-    if (!Array.isArray(items) || items.length > 100) {
+    if (items != null && (!Array.isArray(items) || items.length > 100)) {
       return res.status(400).json({ error: "Të dhënat e pozicioneve nuk janë në format të vlefshëm." });
     }
 
     const cleanItems = [];
-    for (const item of items) {
+    for (const item of (Array.isArray(items) ? items : [])) {
       const positionId = String(item?.position_id || "");
       const quantity = Number(item?.quantity);
       const unit = String(item?.unit || "").trim();
@@ -178,6 +211,114 @@ async function submitHandler(req, res) {
     if (project.status !== "active") {
       return res.status(400).json({ error: "Projekti '" + (project.name || "") + "' është joaktiv. Administratori duhet ta aktivizojë." });
     }
+    if (!description.trim() && cleanItems.length === 0) {
+      return res.status(400).json({ error: "Shkruaj përshkrimin e punës para se ta dërgosh raportin." });
+    }
+
+    const residentialProjectId = "e380332b-917e-4ceb-8391-b05b2b582f69";
+    const residentialIndoorCatalogIds = new Set([
+      "7ef00f5d-9da8-42ad-8e83-c9dc59b0a86d",
+      "86363289-888e-4ed0-8ce5-9e10839cb3cd"
+    ]);
+    let parsedIntelligenceLines = [];
+    const freeTextIntelligence = cleanItems.length === 0 && Boolean(description.trim());
+    if (freeTextIntelligence) {
+      const { data: catalogPositions, error: catalogPositionsError } = await admin
+        .from("work_positions")
+        .select("id,name,category,unit,is_active,source_catalog_id,code");
+      if (catalogPositionsError) {
+        console.error("[EVO free-text catalog]", { code: catalogPositionsError.code, message: catalogPositionsError.message });
+        return res.status(500).json({ error: "Katalogu i punëve nuk mund të lexohet për analizën automatike.", diagnostic_code: catalogPositionsError.code || "REPORT_INTELLIGENCE_CATALOG_FAILED" });
+      }
+
+      let mappedPositions = (catalogPositions || []).filter(position => position.is_active !== false);
+      const priceByPosition = new Map();
+      if (project.contract_id) {
+        const { data: linkedContract, error: linkedContractError } = await admin
+          .from("evo_contracts").select("id,status").eq("id", project.contract_id).maybeSingle();
+        if (linkedContractError) {
+          console.error("[EVO free-text contract]", { code: linkedContractError.code, message: linkedContractError.message });
+          return res.status(500).json({ error: "Kontrata e projektit nuk mund të verifikohet.", diagnostic_code: linkedContractError.code || "REPORT_INTELLIGENCE_CONTRACT_FAILED" });
+        }
+        if (linkedContract?.status === "active") {
+          const sourceCatalogIds = [...new Set(mappedPositions.map(position => position.source_catalog_id).filter(Boolean))];
+          const { data: mappings, error: mappingsError } = sourceCatalogIds.length
+            ? await admin.from("evo_catalog_contract_mappings").select("catalog_item_id,contract_item_id").eq("contract_id", project.contract_id).in("catalog_item_id", sourceCatalogIds)
+            : { data: [], error: null };
+          if (mappingsError) {
+            console.error("[EVO free-text mappings]", { code: mappingsError.code, message: mappingsError.message });
+            return res.status(500).json({ error: "Lidhjet e katalogut me kontratën nuk mund të lexohen.", diagnostic_code: mappingsError.code || "REPORT_INTELLIGENCE_MAPPING_FAILED" });
+          }
+          const mappingByCatalog = new Map(), mappingCounts = new Map();
+          for (const mapping of mappings || []) {
+            mappingCounts.set(mapping.catalog_item_id, (mappingCounts.get(mapping.catalog_item_id) || 0) + 1);
+            mappingByCatalog.set(mapping.catalog_item_id, mapping.contract_item_id);
+          }
+          const contractItemIds = [...new Set((mappings || []).map(mapping => mapping.contract_item_id).filter(Boolean))];
+          const { data: contractItems, error: contractItemsError } = contractItemIds.length
+            ? await admin.from("evo_contract_items").select("id,item_code,unit,unit_price").eq("contract_id", project.contract_id).in("id", contractItemIds)
+            : { data: [], error: null };
+          if (contractItemsError) {
+            console.error("[EVO free-text prices]", { code: contractItemsError.code, message: contractItemsError.message });
+            return res.status(500).json({ error: "Çmimet e kontratës nuk mund të lexohen.", diagnostic_code: contractItemsError.code || "REPORT_INTELLIGENCE_PRICE_FAILED" });
+          }
+          const contractItemById = new Map((contractItems || []).map(item => [item.id, item]));
+          mappedPositions = mappedPositions.map(position => {
+            const catalogId = String(position.source_catalog_id || "");
+            const contractItemId = mappingByCatalog.get(catalogId);
+            const contractItem = contractItemId && mappingCounts.get(catalogId) === 1 ? contractItemById.get(contractItemId) : null;
+            const unitMatches = contractItem && normalizeUnit(position.unit) === normalizeUnit(contractItem.unit);
+            if (unitMatches) {
+              const price = Number(contractItem.unit_price);
+              if (Number.isFinite(price) && price >= 0) priceByPosition.set(position.id, price);
+            }
+            return {
+              ...position,
+              contract_item_id: unitMatches ? contractItem.id : null,
+              contract_item_code: unitMatches ? contractItem.item_code : null,
+              contract_item_unit: unitMatches ? contractItem.unit : null
+            };
+          });
+        } else {
+          mappedPositions = mappedPositions.map(position => ({ ...position, contract_item_id: null, contract_item_code: null }));
+        }
+      } else {
+        mappedPositions = mappedPositions.map(position => ({ ...position, contract_item_id: null, contract_item_code: null }));
+      }
+
+      parsedIntelligenceLines = reportIntelligence.parse(description, mappedPositions, priceByPosition);
+      const mappedPositionById = new Map(mappedPositions.map(position => [position.id, position]));
+      for (const line of parsedIntelligenceLines) {
+        const matchedPosition = line.matched_position_id ? mappedPositionById.get(line.matched_position_id) : null;
+        const isIndoorCableLine = /\bindoor\b/i.test(String(line.item_name || "") + " " + String(line.source_text || ""));
+        if (matchedPosition && projectId !== residentialProjectId && (residentialIndoorCatalogIds.has(String(matchedPosition.source_catalog_id || "")) || isIndoorCableLine)) {
+          line.item_type = "unknown";
+          line.match_status = "needs_review";
+          line.match_reason = "indoor_only_residential_buildings";
+          line.matched_position_id = null;
+          line.contract_item_id = null;
+          line.approved_unit_price = null;
+        }
+      }
+
+      const groupedWork = new Map();
+      for (const line of parsedIntelligenceLines) {
+        if (line.item_type !== "work" || line.match_status !== "matched" || !line.matched_position_id) continue;
+        const existing = groupedWork.get(line.matched_position_id);
+        if (existing) {
+          existing.quantity += Number(line.quantity);
+          existing.description = [existing.description, line.source_text].filter(Boolean).join("; ").slice(0, 1000);
+        } else {
+          groupedWork.set(line.matched_position_id, {
+            position_id: line.matched_position_id,
+            quantity: Number(line.quantity),
+            unit: line.unit,
+            description: String(line.source_text || line.item_name || "").slice(0, 1000)
+          });
+        }
+      }
+      cleanItems.push(...groupedWork.values());
+    }
 
     if (isInterventionDescription(description) && isGenericInterventionProject(project)) {
       return res.status(400).json({
@@ -186,15 +327,16 @@ async function submitHandler(req, res) {
       });
     }
 
-    // Free-text reports are first-class submissions. Workers are not required to
-    // select catalogue positions, units, or prices. The raw description is retained
-    // for later director review; finance remains unpriced until contract mapping is certain.
+    // Free-text submissions are parsed against the project's active contract.
+    // Only exact, unit-compatible contract matches become billable work lines.
     if (cleanItems.length === 0) {
+      const allLinesClassified = parsedIntelligenceLines.length > 0 && parsedIntelligenceLines.every(line => line.match_status === "matched");
       const { data: freeReport, error: freeReportError } = await admin.from("work_reports").insert({
         worker_id: authData.user.id, project_id: projectId, report_date: reportDate, description,
         status: "pending",
-        review_note: "Raport i lirë: klasifikimi i pozicioneve dhe çmimi i kontratës presin verifikim.",
-        client_submission_id: clientSubmissionId, calculated_total: null
+        review_note: reportIntelligenceNote(parsedIntelligenceLines),
+        client_submission_id: clientSubmissionId,
+        calculated_total: allLinesClassified ? 0 : null
       }).select("id").single();
       if (freeReportError && freeReportError.code === "23505") {
         const { data: duplicateReport } = await admin.from("work_reports").select("id")
@@ -204,6 +346,15 @@ async function submitHandler(req, res) {
       if (freeReportError || !freeReport) {
         console.error("[ENMS free-text report insert]", { code: freeReportError?.code, message: freeReportError?.message });
         return res.status(400).json({ error: "Raporti nuk u ruajt. Provo përsëri.", diagnostic_code: freeReportError?.code || "FREE_TEXT_REPORT_INSERT_FAILED" });
+      }
+      if (parsedIntelligenceLines.length) {
+        const intelligenceRows = buildReportIntelligenceRows(freeReport.id, parsedIntelligenceLines, authData.user.id);
+        const { error: intelligenceError } = await admin.from("evo_work_report_intelligence_items").insert(intelligenceRows);
+        if (intelligenceError) {
+          const { error: rollbackError } = await admin.from("work_reports").delete().eq("id", freeReport.id);
+          console.error("[EVO free-text intelligence save]", { code: intelligenceError.code, message: intelligenceError.message, rollback: rollbackError?.message || null });
+          return res.status(500).json({ error: "Raporti nuk u ruajt plotësisht; EVO e anuloi regjistrimin për të shmangur raport të paplotë.", diagnostic_code: intelligenceError.code || "REPORT_INTELLIGENCE_SAVE_FAILED" });
+        }
       }
       let notificationsSent = 0;
       if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT) {
@@ -226,12 +377,17 @@ async function submitHandler(req, res) {
           }
         } catch (pushError) { console.error("[ENMS free report notification]", { message: pushError?.message }); }
       }
-      return res.status(201).json({ ok: true, report_id: freeReport.id, classification_status: "review", notifications_sent: notificationsSent });
+      return res.status(201).json({
+        ok: true,
+        report_id: freeReport.id,
+        classification_status: !parsedIntelligenceLines.length ? "unparsed" : parsedIntelligenceLines.some(line => line.match_status !== "matched") ? "review" : "classified",
+        intelligence_lines: parsedIntelligenceLines.length,
+        notifications_sent: notificationsSent
+      });
     }
 
     // This building-only catalog item must never be accepted on unrelated projects.
     const residentialCassettePositionId = "52be6fb6-f7ac-410e-8312-59f9e463719f";
-    const residentialProjectId = "e380332b-917e-4ceb-8391-b05b2b582f69";
     if (projectId !== residentialProjectId && cleanItems.some(item => item.position_id === residentialCassettePositionId)) {
       return res.status(400).json({ error: "Pozicioni KASETAT SPAJUSE NË KATE lejohet vetëm në projektin Objektet banesore – Faza 3." });
     }
@@ -245,12 +401,9 @@ async function submitHandler(req, res) {
     }
     // Indoor 24F/72F cable is exclusive to residential buildings. Enforce this
     // on the server as well as in the form so queued/forged submissions cannot bypass it.
-    const residentialIndoorCatalogIds = new Set([
-      "7ef00f5d-9da8-42ad-8e83-c9dc59b0a86d", // Contract 31.2: indoor 24–60 fibres
-      "86363289-888e-4ed0-8ce5-9e10839cb3cd"  // Contract 31.3: indoor 72–144 fibres
-    ]);
-    if (projectId !== residentialProjectId && positions.some(position =>
-      residentialIndoorCatalogIds.has(String(position.source_catalog_id || ""))
+    if (projectId !== residentialProjectId && (
+      positions.some(position => residentialIndoorCatalogIds.has(String(position.source_catalog_id || ""))) ||
+      cleanItems.some(item => /\bindoor\b/i.test(String(item.description || "")))
     )) {
       return res.status(400).json({
         error: "Kabllot Indoor 24F/72F lejohen vetëm në projektin e objekteve banesore."
@@ -341,8 +494,11 @@ async function submitHandler(req, res) {
         report_date: reportDate,
         description,
         status: "pending",
+        review_note: parsedIntelligenceLines.length ? reportIntelligenceNote(parsedIntelligenceLines) : null,
         client_submission_id: clientSubmissionId,
-        calculated_total: cleanItems.reduce((sum, item) => sum + item.quantity * contractPriceByPosition.get(item.position_id), 0)
+        calculated_total: parsedIntelligenceLines.some(line => line.match_status !== "matched")
+          ? null
+          : cleanItems.reduce((sum, item) => sum + item.quantity * contractPriceByPosition.get(item.position_id), 0)
       })
       .select("id").single();
     if (reportError && reportError.code === "23505") {
@@ -369,6 +525,16 @@ async function submitHandler(req, res) {
         return res.status(500).json({ error: "Pozicionet nuk u ruajtën dhe raporti nuk u anulua automatikisht. Kontakto administratorin me ID: " + report.id, diagnostic_code: rollbackError.code || itemsError.code || "REPORT_ROLLBACK_FAILED" });
       }
       return res.status(400).json({ error: "Pozicionet nuk u ruajtën; raporti u anulua pa lënë raport bosh.", diagnostic_code: itemsError.code || "REPORT_ITEMS_INSERT_FAILED" });
+    }
+
+    if (parsedIntelligenceLines.length) {
+      const intelligenceRows = buildReportIntelligenceRows(report.id, parsedIntelligenceLines, authData.user.id);
+      const { error: intelligenceError } = await admin.from("evo_work_report_intelligence_items").insert(intelligenceRows);
+      if (intelligenceError) {
+        const { error: rollbackError } = await admin.from("work_reports").delete().eq("id", report.id);
+        console.error("[EVO daily report intelligence save]", { code: intelligenceError.code, message: intelligenceError.message, rollback: rollbackError?.message || null });
+        return res.status(500).json({ error: "Raporti nuk u ruajt plotësisht; EVO e anuloi regjistrimin për të shmangur raport të paplotë.", diagnostic_code: intelligenceError.code || "REPORT_INTELLIGENCE_SAVE_FAILED" });
+      }
     }
 
     // Notify every active director immediately after the complete report is saved.
@@ -425,6 +591,10 @@ async function submitHandler(req, res) {
     return res.status(201).json({
       ok: true,
       report_id: report.id,
+      classification_status: parsedIntelligenceLines.length
+        ? (parsedIntelligenceLines.some(line => line.match_status !== "matched") ? "review" : "classified")
+        : "manual",
+      intelligence_lines: parsedIntelligenceLines.length,
       notifications_sent: pushSent,
       notifications_failed: pushFailed,
       directors_without_subscription: directorsWithoutSubscription
