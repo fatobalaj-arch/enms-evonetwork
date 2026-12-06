@@ -3276,7 +3276,7 @@ async function formReport(){
  const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
  const projectOpts=projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+(p.location?" — "+esc(p.location):"")+'</option>').join("");
  reportForm.innerHTML='<div class="card"><h3>Raport i ri i punës</h3><p class="small muted">Mund të dërgosh disa raporte gjatë së njëjtës ditë. Shkruaje punën me fjalët e tua, ashtu si e ke kryer në terren.</p><form id="fr" class="formgrid" novalidate><div class="field full"><label>Projekti (opsional)</label><select name="project_id"><option value="">EVO ta identifikojë nga raporti</option>'+projectOpts+'</select><small class="muted">Zgjidhe vetëm nëse dëshiron ta caktosh vetë projektin.</small></div><div class="field"><label>Data e punës *</label><input type="date" name="report_date" value="'+today+'" required></div><div class="field full"><label>Raporti i punës *</label><textarea name="description" maxlength="5000" minlength="3" placeholder="Shembull: Sot kemi shtrirë 1800 m FLET 12 fije në Rahovicë, montuar 5 FDB, bërë 5 fije spajsim dhe vendosur 58 fundore." required></textarea></div><div class="field full"><p class="small muted">Nuk ke nevojë të zgjedhësh pozicione, njësi të katalogut ose çmime. EVO i analizon raportin, projektin dhe kontratën. Nëse diçka është e paqartë, e lë për verifikim dhe nuk shpik çmim.</p></div><div id="reportFeedback" class="field full" role="status" aria-live="polite"></div><div class="field full"><button class="primary" type="submit" id="submitWorkReport">Dërgo raportin për miratim</button></div></form></div>';
- const reportDraftKey="evo_work_report_draft_v2:"+session.user.id;
+ const reportDraftKey="evo_work_report_draft_v1:"+session.user.id;
  const form=$("fr");
  const feedback=$("reportFeedback");
  const showFeedback=(message,isError)=>{feedback.innerHTML='<div class="notice '+(isError?"error":"success")+'" style="margin:0">'+esc(message)+'</div>';};
@@ -3341,8 +3341,10 @@ async function formReport(){
    }
    try{localStorage.removeItem(reportDraftKey)}catch(_){}
    const successMessage=result.classification_status==="review"
-    ?"Raporti u dërgua. Rreshtat që kërkojnë sqarim mbeten pa çmim deri në verifikim."
-    :"Raporti u dërgua. EVO do ta kontrollojë sipas projektit dhe kontratës.";
+    ?"Raporti u dërgua. Rreshtat e paqartë mbeten pa çmim deri në verifikim."
+    :result.classification_status==="unparsed"
+      ?"Raporti u dërgua dhe përshkrimi u ruajt. Sasitë do të kontrollohen nga administratori."
+      :"Raporti u dërgua. EVO do ta kontrollojë sipas projektit dhe kontratës.";
    alert(successMessage);
    await refresh();
    go("reports");
