@@ -53,6 +53,12 @@ create policy evo_work_report_intelligence_items_read
     )
   );
 
+drop trigger if exists evo_work_report_intelligence_audit on public.evo_work_report_intelligence_items;
+create trigger evo_work_report_intelligence_audit
+  after insert or update or delete on public.evo_work_report_intelligence_items
+  for each row
+  execute function public.evo_capture_change_audit();
+
 create or replace function public.evo_block_unresolved_report_intelligence()
 returns trigger
 language plpgsql
