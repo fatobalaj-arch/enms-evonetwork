@@ -17,6 +17,8 @@ assert.equal(analyzeWorkLine({ description: "kabllo indoor 72 fije", unit: "m" }
 assert.equal(analyzeWorkLine({ description: "kabllo indoor 72 fije", unit: "cope" }, catalog).reason, "unit_mismatch");
 assert.equal(analyzeWorkLine({ description: "indor 72", unit: "m" }, catalog).status, "review");
 assert.equal(analyzeWorkLine({ description: "kabllo indoor 72 fije", unit: "m" }, catalog.slice(1)).status, "matched");
+assert.equal(analyzeWorkLine({ description: "shtruam kabllo optike 1800 metra", unit: "m" }, catalog).status, "review");
+assert.equal(analyzeWorkLine({ description: "kabllo indoor 72 fije", unit: "copë" }, catalog).reason, "unit_mismatch");
 
 const duplicates = findDuplicateLines([
   { project_id: "p", worker_id: "w", report_date: "2026-12-06", description: "FLET 12F", unit: "metra" },
