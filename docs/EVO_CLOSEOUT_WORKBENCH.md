@@ -134,3 +134,23 @@ No changes from this workbench branch go to production individually. Complete ch
 - Deactivated positions are hidden from the active plan. Final Excel export and final closure recheck active plan positions and block unresolved items rather than omitting them silently.
 - Read-only production schema audit confirmed project_positions.source_catalog_id and nullable contract_item_id support this workflow. The material catalog currently has 121 material entries and all 121 have a price.
 - Read-only project-plan audit found 5 active non-accessory positions without a contract/catalog link across active projects; these will need explicit mapping or removal from the active plan before closeout can complete. No production data was modified.
+
+
+## Additional director-confirmed accessory rules (2026-12-06; confirmed)
+- **Default Pigtail mapping:** when a report says only “Pigtail” and the connector type is not specified, link it to official material catalog **26.1 — SC/UPC, 0.9 mm, 1 m, €0.26/pc incl. VAT**. This is an explicit director-approved default, not a fuzzy guess.
+- If the source explicitly says SC/APC, use official material catalog **26.3 — SC/APC, 0.9 mm, 1 m, €0.26/pc incl. VAT**. If a different length or connector specification is explicitly stated, preserve it and require the corresponding exact catalog item; do not silently map it to 26.1.
+- Important namespace distinction: catalog material code **26.1** is the 1 m SC/UPC Pigtail; the contract work item code **26.1** is the pipe permeability test. Pigtail must be linked through `project_positions.source_catalog_id`, not `contract_item_id`.
+- Rahovica active project position **Pigtella** has now been linked to catalog material 26.1 in Production. Its material price is sourced from the catalog (€0.26/pc incl. VAT). No contract work position, historical ledger entry, or approved report was changed.
+- Contract work position **38.0 (€1.05/pc)** is the installation of a complete plastic outlet with SC/PC adapter and pigtail. Use it only when the reported activity is that complete outlet installation, not for a standalone pigtail material.
+- Contract work position **41.0 (€1.16/fiber)** is fiber splicing labor; do not bill the pigtail itself again under this position.
+- **Spirale** means an ADSS cable anchoring/reinforcement accessory fixed to poles. Contract work position **32.0 (€0.34/m)** explicitly includes the required anchoring devices and their installation for aerial cable reinforcement. Record spirals as implemented accessory/evidence, but do not create a separate billable line on top of position 32.0.
+- These rules are classification safeguards; they do not rewrite historical ledger entries or create prices.
+
+
+## Director-confirmed Fundore K.O. material mapping (2026-12-06)
+- Fundore K.O. is a **material item**, not construction/professional work and not an accessory included in cable-laying position 32.0.
+- Default diameter used in most field cases: 9.6–10.0 mm. Resolve to official material catalog entry **24.2 — “me diametër të kabllos 9.6mm –10.5mm”**, unit **copë**, **€1.21/pc incl. VAT**.
+- The project closeout UI and Edge Function resolve an unqualified “Fundore” entry to catalog item 24.2. It remains a material line priced from the official catalog.
+- If a different cable diameter is explicitly recorded, choose the corresponding official material position 24.1, 24.3, 24.4, or 24.5; do not force the default.
+- Kapse FLAT and ADSS/FLET anchoring devices retain their separate inclusion rules where explicitly applicable; Fundore is excluded from that group.
+- Historical approved billing and report records remain unchanged. This rule affects future classification/closeout processing only.

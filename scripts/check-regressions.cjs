@@ -7,6 +7,7 @@ const assert = require("node:assert/strict");
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const app = read("assets/app.js");
+const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
 const intelligence = read("lib/evo-intelligence.cjs");
 const intelligenceTests = read("tests/evo-intelligence.test.cjs");
 const reportApi = read("api/reports.js");
@@ -134,7 +135,15 @@ assert.match(kolaudim, /const unitKey=kolaudUnit\(x\.unit\)/,
 assert.match(kolaudim, /isNonBillableEvidence/,
   "patch cables must remain visible as non-billable evidence, not financial extras");
 assert.match(kolaudim, /included_in_cable_laying|Përfshirë në pozicionin 32\.0/,
-  "kapse/fundore accessories must remain separate evidence included in cable position 32.0");
+  "Kapse FLAT and ADSS/FLET anchoring accessories must remain evidence included in cable position 32.0");
+assert.match(kolaudim, /normalizedMaterialName==="fundore"[\s\S]*?String\(item\.code\)\.trim\(\)==="24\.2"[\s\S]*?10\.5mm/,
+  "Fundore must resolve to official material catalog position 24.2 by default");
+assert.doesNotMatch(kolaudim, /accessoryNames=new Set\(\["fundore"/,
+  "Fundore must not be classified as included in construction work position 32.0");
+assert.match(closeoutWorker, /norm\(r\.name\)==="fundore"[\s\S]*?String\(item\.code\)\.trim\(\)==="24\.2"[\s\S]*?10\.5mm/,
+  "closeout worker must resolve Fundore to material catalog position 24.2");
+assert.doesNotMatch(closeoutWorker, /accessory=\["fundore"/,
+  "closeout worker must not classify Fundore as an accessory included in work position 32.0");
 assert.match(kolaudim, /row\.price==="CONFLICT"/,
   "conflicting price snapshots must not be silently replaced with current contract prices");
 assert.match(financeManagement, /^async function renderFinanceManagement\(\)\{\s*if\(!admin\(\)\)/,
@@ -214,7 +223,7 @@ assert.match(workerManagementApi, /profile\.role!=="admin"/,
 
 console.log("PASS API authorization regression guards (JWT, active profiles, role separation, intervention ownership, atomic completion).");
 
-const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
+
 const closeoutPromiseMatch = closeoutWorker.match(/const \[([^\]]+)\]=await Promise\.all\(\[([\s\S]*?)\]\);/);
 assert.ok(closeoutPromiseMatch, "closeout worker must declare its source queries in one Promise.all block");
 assert.equal(closeoutPromiseMatch[1].split(",").length, (closeoutPromiseMatch[2].match(/\brows\(/g)||[]).length,
@@ -223,8 +232,16 @@ assert.match(closeoutWorker, /evo_historical_work_imports[\s\S]*?evo_historical_
   "automatic project closeout must include posted historical PDF import lines");
 assert.match(closeoutWorker, /evo_billing_entries[\s\S]*?source_module.*installation[\s\S]*?billing_status.*posted/,
   "automatic project closeout must use posted installation billing snapshots");
-assert.ok(closeoutWorker.includes('key=x.catalogItemId?"catalog:"+x.catalogItemId+"|"+unitKey:x.contractItemId?"contract:"+x.contractItemId+"|"+unitKey'),
-  "closeout grouping must preserve unit boundaries for catalog and contract positions");
+assert.ok(closeoutWorker.includes('key=cableType?"cable:"+cableType+"|"+unitKey:x.catalogItemId?"catalog:"+x.catalogItemId+"|"+unitKey:x.contractItemId?"contract:"+x.contractItemId+"|"+unitKey'),
+  "closeout grouping must preserve unit boundaries for catalog and contract positions after keeping cable capacities distinct");
+assert.ok(closeoutWorker.includes('cableType?"cable:"+cableType+"|"+unitKey:x.catalogItemId?'),
+  "closeout grouping must keep ADSS/FLET fiber capacities separate even when they share one contractual cable-laying item");
+assert.ok(closeoutUi.includes('const key=cableType?"cable:"+cableType+"|"+unitKey:x.catalogItemId?'),
+  "closeout UI, A4 report, and official Excel must preserve ADSS/FLET fiber capacities as separate rows");
+assert.ok(closeoutWorker.includes('const noChargeEvidence=!materialItem&&/pa pages[eë]/.test(norm(x.description||""));'),
+  "historical material explicitly marked pa pagesë must remain non-billable evidence in closeout snapshots");
+assert.ok(closeoutUi.includes('const noChargeEvidence=!materialItem&&/pa pages[eë]/.test(kolaudNormalize(x.description||""));'),
+  "historical material explicitly marked pa pagesë must remain non-billable evidence in A4/Excel closeout exports");
 assert.doesNotMatch(closeoutWorker, /Number\(install42\.unit_price\)\+Number\(install43\.unit_price\)/,
   "installation closeout must not recompute the old two-position €58.40 amount");
 assert.match(closeoutWorker, /const contractId=p\.contract_id\|\|null;[\s\S]*?if\(!contractId\)throw new Error\("Projekti nuk ka kontratë të lidhur\."\)/,
