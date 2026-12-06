@@ -7,6 +7,7 @@ const assert = require("node:assert/strict");
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const app = read("assets/app.js");
+const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
 const intelligence = read("lib/evo-intelligence.cjs");
 const intelligenceTests = read("tests/evo-intelligence.test.cjs");
 const reportApi = read("api/reports.js");
@@ -134,7 +135,15 @@ assert.match(kolaudim, /const unitKey=kolaudUnit\(x\.unit\)/,
 assert.match(kolaudim, /isNonBillableEvidence/,
   "patch cables must remain visible as non-billable evidence, not financial extras");
 assert.match(kolaudim, /included_in_cable_laying|Përfshirë në pozicionin 32\.0/,
-  "kapse/fundore accessories must remain separate evidence included in cable position 32.0");
+  "Kapse FLAT and ADSS/FLET anchoring accessories must remain evidence included in cable position 32.0");
+assert.match(kolaudim, /normalizedMaterialName==="fundore"[\s\S]*?String\(item\.code\)\.trim\(\)==="24\.2"[\s\S]*?10\.5mm/,
+  "Fundore must resolve to official material catalog position 24.2 by default");
+assert.doesNotMatch(kolaudim, /accessoryNames=new Set\(\["fundore"/,
+  "Fundore must not be classified as included in construction work position 32.0");
+assert.match(closeoutWorker, /norm\(r\.name\)==="fundore"[\s\S]*?String\(item\.code\)\.trim\(\)==="24\.2"[\s\S]*?10\.5mm/,
+  "closeout worker must resolve Fundore to material catalog position 24.2");
+assert.doesNotMatch(closeoutWorker, /accessory=\["fundore"/,
+  "closeout worker must not classify Fundore as an accessory included in work position 32.0");
 assert.match(kolaudim, /row\.price==="CONFLICT"/,
   "conflicting price snapshots must not be silently replaced with current contract prices");
 assert.match(financeManagement, /^async function renderFinanceManagement\(\)\{\s*if\(!admin\(\)\)/,
