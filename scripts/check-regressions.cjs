@@ -160,8 +160,10 @@ assert.match(financeManagement, /Importe historike \(PDF\)/,
 const dashboardInterventions = section(app, "function dashboardInterventionsHtml(){", "function priorityExpenseFormHtml");
 assert.match(dashboardInterventions, /data-priority-claim/,
   "workers must retain the take-responsibility control on open interventions");
-assert.match(dashboardInterventions, /data-intervention-close-form/,
-  "workers must retain the intervention completion/report form");
+assert.doesNotMatch(dashboardInterventions, /data-intervention-close-form/,
+  "workers must not see the financial report form inside interventions");
+assert.match(dashboardInterventions, /Raporto ODF te Objektet banesore – Faza 3/,
+  "ODF intervention tasks must route workers to the residential buildings phase 3 project");
 assert.match(dashboardInterventions, /Merr përsipër/,
   "the worker claim action label must remain available");
 assert.match(dashboardInterventions, /Ruaj raportin dhe mbyll intervenimin/,
