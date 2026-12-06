@@ -1081,14 +1081,14 @@ function showPriorityCompletionForm(taskId){
  const detectInterventionItems=comment=>{
   const raw=String(comment||"");
   const combined=[task?.title,task?.description,raw].filter(Boolean).join(" ");
-  const normalize=value=>String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("sq-AL");
+  const normalize=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
   const items=[];
-  const odfPosition=availablePositions.find(x=>String(x.code||"").toUpperCase()==="LOT4-40")||availablePositions.find(x=>/\\bodf\\b/i.test(normalize(x.name))&&/montim|transport/i.test(normalize(x.name)));
-  if(/\\bodf\\b/i.test(combined)&&/(mont|vendos|instal)/i.test(normalize(combined))&&odfPosition){
+  const odfPosition=availablePositions.find(x=>String(x.code||"").toUpperCase()==="LOT4-40")||availablePositions.find(x=>/\bodf\b/i.test(normalize(x.name))&&/montim|transport/i.test(normalize(x.name)));
+  if(/\bodf\b/i.test(combined)&&/(mont|vendos|instal)/i.test(normalize(combined))&&odfPosition){
    items.push({position:odfPosition,quantity:1,unit:odfPosition.unit||"copë",label:"Montimi ODF"});
   }
   const splicePosition=availablePositions.find(x=>String(x.code||"").toUpperCase()==="LOT4-41")||availablePositions.find(x=>/spll?ajs|splais/i.test(normalize(x.name)));
-  const spliceMatch=raw.match(/(?:spllais\\w*|splais\\w*|spais\\w*|splice\\w*)[^\\d]{0,24}(\\d{1,4})\\s*(?:fije|fibra)?/i)||raw.match(/(\\d{1,4})\\s*(?:fije|fibra)\\b[\\s\\S]{0,24}(?:spllais\\w*|splais\\w*|spais\\w*|splice\\w*)/i);
+  const spliceMatch=raw.match(/(?:spllais\w*|splais\w*|spais\w*|splice\w*)[^\d]{0,24}(\d{1,4})\s*(?:fije|fibra)?/i)||raw.match(/(\d{1,4})\s*(?:fije|fibra)\b[\s\S]{0,24}(?:spllais\w*|splais\w*|spais\w*|splice\w*)/i);
   if(splicePosition&&spliceMatch){
    const quantity=Number(spliceMatch[1]);
    if(Number.isFinite(quantity)&&quantity>0)items.push({position:splicePosition,quantity,unit:splicePosition.unit||"fije",label:"Splajsimi"});
