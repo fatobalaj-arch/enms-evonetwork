@@ -76,44 +76,25 @@ test("daily summary does not convert missing quantities into a displayed zero", 
   assert.ok(!output.includes("<strong>0 m</strong>"));
 });
 
-test("worker report description maps cable laying and splice quantities to separate contract lines", () => {
-  const start = app.indexOf("const parseReportDescription=description=>{");
-  const end = app.indexOf("const applyDescriptionPositions=()=>{", start);
-  assert.ok(start >= 0 && end > start, "report parser must exist");
-  const parserSource = app.slice(start, end);
-  const matcherStart = app.indexOf("function parseEvoConstructionWork(description,positions){");
-  assert.ok(matcherStart >= 0 && matcherStart < start, "construction matcher must precede the daily parser");
-  const matcherSource = app.slice(matcherStart, start);
-  const factorySource = `function createParser(positions) {
-    const pos = positions;
-    const normalizeEvoReportText = text => String(text || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
-    const workerPositionLabel = p => String(p.code || "") + " — " + String(p.name || "");
-    ${matcherSource}
-    ${parserSource}
-    return parseReportDescription;
-  }`;
-  const createParser = vm.runInNewContext("(" + factorySource + ")");
+test("daily free-text report parser maps aerial cable, xhunt and splicing through contract intelligence", () => {
+  const reportIntel = require("../assets/evo-report-intelligence.js");
   const positions = [
-    { id: "duct", code: "LOT4-29.1", name: "Kabllo optike në gyp", unit: "metër", is_active: true },
-    { id: "inside", code: "LOT4-31.1", name: "Kabllo brenda", unit: "metër", is_active: true },
-    { id: "aerial", code: "LOT4-32", name: "Shtrirja ajrore 1-72 fije", unit: "metër", is_active: true },
-    { id: "mount", code: "LOT4-40", name: "Montimi i ODF/kuti shpërndarëse/xhuntë", unit: "copë", is_active: true },
-    { id: "splice", code: "LOT4-41", name: "Spajsimi i fibrave optike", unit: "fije", is_active: true }
+    {id:"aerial",name:"Shtrirja ajrore 1-72 fije",unit:"m",contract_item_id:"ci-32",contract_item_code:"32.0",contract_item_unit:"m",is_active:true},
+    {id:"mount",name:"Montimi i ODF/kuti shpërndarëse/xhuntë",unit:"copë",contract_item_id:"ci-40",contract_item_code:"40.0",contract_item_unit:"copë",is_active:true},
+    {id:"splice",name:"Spajsimi i fibrave optike",unit:"fije",contract_item_id:"ci-41",contract_item_code:"41.0",contract_item_unit:"fije",is_active:true}
   ];
-  const parsed = createParser(positions)("Jan shtrir 1800 metra FLET 12 fije\n1 xhunt 24 fije\n24 fije spajsim");
-  const result = Array.from(parsed, item => ({
-    code: positions.find(p => p.id === item.position_id)?.code || null,
-    quantity: item.quantity,
-    unit: item.unit,
-    ambiguous: Boolean(item.ambiguous)
-  }));
-  assert.deepEqual(result, [
-    { code: "LOT4-32", quantity: 1800, unit: "metër", ambiguous: false },
-    { code: null, quantity: 1, unit: "copë", ambiguous: true },
-    { code: "LOT4-41", quantity: 24, unit: "fije", ambiguous: false }
+  const prices = new Map([["aerial",0.34],["mount",2.10],["splice",1.16]]);
+  const parsed = reportIntel.parse("Jan shtrir 1800m ADSS 72 fije ajror, 1 xhunt 24f, 24 fije spajsim",positions,prices);
+  assert.deepEqual(parsed.map(item => ({
+    code:item.contract_item_code,
+    quantity:item.quantity,
+    unit:item.unit,
+    ambiguous:item.match_status!=="matched"
+  })),[
+    {code:"32.0",quantity:1800,unit:"m",ambiguous:false},
+    {code:"40.0",quantity:1,unit:"copë",ambiguous:false},
+    {code:"41.0",quantity:24,unit:"fije",ambiguous:false}
   ]);
-  assert.ok(Array.from(parsed)[1].label.includes("mos e llogarit si spajsim"));
-  assert.equal(Array.from(parsed)[1].candidateIds.join(","), "mount");
 });
 
 test("mobile Supabase session verification uses the same-origin JWT-validated worker proxy", () => {
