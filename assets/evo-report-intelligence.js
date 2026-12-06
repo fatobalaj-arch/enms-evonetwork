@@ -82,7 +82,7 @@
       const m=part.match(quantityPattern)||part.match(fallbackPattern);
       if(!m)continue;
       let quantity=Number(m[1].replace(",","."));
-      if(!Number.isFinite(quantity)||quantity<=0)continue;
+      if(!Number.isFinite(quantity)||quantity<=0||quantity>100000000)continue;
       const token=(m[2]||"").toLocaleLowerCase("sq-AL");
       let normalizedUnit=unit(token);
       if(normalizedUnit==="km"){quantity*=1000;normalizedUnit="m";}
