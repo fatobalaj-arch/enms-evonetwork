@@ -469,6 +469,7 @@ console.log("PASS intervention-to-project linkage and sublocation inference regr
 
 const dailyReportIntelligence = read("assets/evo-report-intelligence.js");
 const dailyReportIntelligenceMigration = read("supabase/migrations/20261206213000_evo_daily_report_intelligence.sql");
+const dailyReportIntelligenceConstraints = read("supabase/migrations/20261206220000_evo_daily_report_intelligence_constraints.sql");
 const dailyReportManagementApi = read("api/workers/manage.js");
 assert.match(reportApi, /reportIntelligence\.parse\(description,\s*mappedPositions,\s*priceByPosition\)/,
   "daily free-text reports must use the contract-aware shared intelligence parser");
@@ -502,6 +503,12 @@ assert.match(dailyReportIntelligenceMigration, /'intelligence_items'/,
   "monthly report archive must preserve parsed intelligence line history");
 assert.match(dailyReportIntelligenceMigration, /evo_enrich_work_reports_archive_intelligence/,
   "monthly archive inserts must retain parsed intelligence lines before source reports are cleared");
+assert.match(dailyReportIntelligenceConstraints, /material_never_billable/,
+  "material lines must be constrained from carrying contract prices");
+assert.match(dailyReportIntelligenceConstraints, /work_requires_price/,
+  "billable work lines must always carry an exact contract price snapshot");
+assert.match(reportApi, /line\.item_type === "material" \? null/,
+  "recognised material lines must not retain contract price mappings");
 assert.match(app, /legacyAudit/,
   "legacy reports with incomplete contract totals must be visibly flagged without backfilling them");
 console.log("PASS daily report intelligence regression guards (contract-only parsing, review gate, admin resolution, RLS and monthly archive).");
