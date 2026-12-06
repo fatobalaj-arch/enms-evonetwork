@@ -392,3 +392,11 @@ console.log("PASS shared intelligence integration guards (daily, intervention an
 
 assert.ok(gponApiForIntelligence.includes(String.raw`sc\s*\/\s*upc`),
   "GPON technical canonicalization must preserve slash-delimited SC/UPC tokens");
+
+assert.ok(closeoutUi.includes('noChargeEvidence=!materialItem&&/pa pages[eë]/'),
+  "closeout UI must classify explicitly no-charge historical material as operational evidence");
+assert.ok(closeoutUi.includes('rows.filter(r=>r.isMaterial&&!r.isNonBillableEvidence)'),
+  "no-charge historical material evidence must not enter the billable material export");
+assert.ok(closeoutWorker.includes('noChargeEvidence=!materialItem&&/pa pages[eë]/'),
+  "server closeout snapshot must apply the same no-charge evidence rule");
+console.log("PASS no-charge historical material classification guards (UI, server snapshot, export separation).");
