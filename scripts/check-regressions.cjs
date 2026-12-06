@@ -227,6 +227,8 @@ assert.ok(closeoutWorker.includes('key=cableType?"cable:"+cableType+"|"+unitKey:
   "closeout grouping must preserve unit boundaries for catalog and contract positions after keeping cable capacities distinct");
 assert.ok(closeoutWorker.includes('cableType?"cable:"+cableType+"|"+unitKey:x.catalogItemId?'),
   "closeout grouping must keep ADSS/FLET fiber capacities separate even when they share one contractual cable-laying item");
+assert.ok(closeoutUi.includes('const key=cableType?"cable:"+cableType+"|"+unitKey:x.catalogItemId?'),
+  "closeout UI, A4 report, and official Excel must preserve ADSS/FLET fiber capacities as separate rows");
 assert.doesNotMatch(closeoutWorker, /Number\(install42\.unit_price\)\+Number\(install43\.unit_price\)/,
   "installation closeout must not recompute the old two-position €58.40 amount");
 assert.match(closeoutWorker, /const contractId=p\.contract_id\|\|null;[\s\S]*?if\(!contractId\)throw new Error\("Projekti nuk ka kontratë të lidhur\."\)/,
