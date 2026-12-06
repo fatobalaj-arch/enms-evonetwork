@@ -33,13 +33,14 @@
 
   function isMaterialDescription(description){
     const d=norm(description);
-    const hasWorkContext=/\b(kabllo|kabllos|flet|adss|indoor|gyp|gypa|pehd|kanaleta|kanalete|shtrir|shtrire|shtrirja|mont|fut|terheq|fryr|instal|ndertim|rrjet|prize|priza|adapter|pigtail)/.test(d);
-    if(hasWorkContext)return false;
-    if(/\bk\s*o\b/.test(d))return true;
-    if(/\bkapse\s+flat\b|\bkapse\s+flate\b/.test(d))return true;
-    if(/\bfundore\b/.test(d))return true;
-    if(/\bankorues\w*/.test(d))return true;
-    if(/\bmaterial i implementuar\b|\bmaterial i vendosur\b|\bmateriale te implementuara\b/.test(d))return true;
+    const hasCableContext=/\b(kabllo|kabllos|flet|adss|indoor|gyp|gypa|pehd|kanaleta|kanalete)/.test(d);
+    const hasCableAction=/\b(shtrir|shtrire|shtrirja|mont|fryr|fut|terheq|vendos|instal)w*/.test(d);
+    const socketContext=/\b(prize|priza|adapter|pigtail)/.test(d);
+    if(/\bk\s*o\b/.test(d))return !(hasCableContext&&hasCableAction);
+    if(/\bkapse\s+flat\b|\bkapse\s+flate\b/.test(d))return !(hasCableContext&&hasCableAction);
+    if(/\bfundore\b/.test(d))return !socketContext&&!(hasCableContext&&hasCableAction);
+    if(/\bankorues\w*/.test(d))return !(hasCableContext&&hasCableAction);
+    if(/\bmaterial i implementuar\b|\bmaterial i vendosur\b|\bmateriale te implementuara\b/.test(d))return !(hasCableContext&&hasCableAction);
     return false;
   }
   function classify(position,description){
