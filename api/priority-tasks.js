@@ -121,14 +121,14 @@ module.exports=async function handler(req,res){
     });
    }
    const materialPatterns=[
-    {name:"Fundore",pattern:/\\bfundore\\b/gi},
-    {name:"Kapse FLAT",pattern:/\\bkapse\\s*flat\\b/gi}
+    {name:"Fundore",pattern:/\bfundore\b/gi},
+    {name:"Kapse FLAT",pattern:/\bkapse\s*flat\b/gi}
    ];
    for(const material of materialPatterns){
     for(const match of comment.matchAll(material.pattern)){
      const before=comment.slice(Math.max(0,match.index-24),match.index);
      const after=comment.slice(match.index+match[0].length,match.index+match[0].length+24);
-     const quantityMatch=after.match(/^[^0-9]{0,12}(\\d+(?:[.,]\\d+)?)/)||before.match(/(\\d+(?:[.,]\\d+)?)\\s*(?:cop[eë])?\\s*$/i);
+     const quantityMatch=after.match(/^[^0-9]{0,12}(\d+(?:[.,]\d+)?)/)||before.match(/(\d+(?:[.,]\d+)?)\s*(?:cop[eë])?\s*$/i);
      if(!quantityMatch)continue;
      const quantity=Number(quantityMatch[1].replace(",","."));
      if(!Number.isFinite(quantity)||quantity<=0)continue;
