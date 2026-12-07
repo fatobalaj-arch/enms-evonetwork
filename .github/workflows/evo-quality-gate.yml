@@ -11,6 +11,7 @@ on:
       - production-stable-*
       - evo-global-contract-selector
       - feat/evo-2.0-*
+      - feat/evo-worker-day-close
 
 permissions:
   contents: read
