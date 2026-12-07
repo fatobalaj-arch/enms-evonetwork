@@ -56,7 +56,8 @@
       text:String(w.text).trim(),
       x:(Number(w.bbox.x0)+Number(w.bbox.x1))/2,
       y:(Number(w.bbox.y0)+Number(w.bbox.y1))/2,
-      h:Math.max(1,Number(w.bbox.y1)-Number(w.bbox.y0))
+      h:Math.max(1,Number(w.bbox.y1)-Number(w.bbox.y0)),
+      confidence:Number(w.confidence??100)
     })).sort((a,b)=>a.y-b.y||a.x-b.x);
     const heights=normalized.map(w=>w.h).sort((a,b)=>a-b);
     const medianH=heights[Math.floor(heights.length/2)]||16;
@@ -130,8 +131,13 @@
       parsed.customer_name=String(parsed.customer_name||"").replace(/^[-–\s]+|[-–\s]+$/g,"").replace(/\s+/g," ").trim();
       const phoneDigits=String(parsed.phone||"").replace(/\D/g,"");
       const hasStableId=String(parsed.lc||"").replace(/\W/g,"").length>=3||String(parsed.ott_code||"").replace(/\W/g,"").length>=4;
-      if(parsed.customer_name.length>=3&&(phoneDigits.length>=8||hasStableId)){
+      const averageConfidence=row.words.reduce((sum,word)=>sum+word.confidence,0)/Math.max(1,row.words.length);
+      if(parsed.customer_name.length>=3){
         parsed.phone=phoneDigits;
+        const issues=[];
+        if(phoneDigits.length<8&&!hasStableId)issues.push("Mungon telefoni ose identifikuesi LC/OTT; plotësoje manualisht.");
+        if(averageConfidence<75)issues.push("Besueshmëri e ulët OCR ("+Math.round(averageConfidence)+"%).");
+        parsed._ocr_line=issues.join(" ");
         orders.push(parsed);
       }
     }
