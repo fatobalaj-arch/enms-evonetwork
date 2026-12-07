@@ -857,7 +857,7 @@ async function installPrepareUploadCanvas(source){
  if(bitmap&&typeof bitmap.close==="function")bitmap.close();
  return canvas;
 }
-async function installReadWithAI(file,targetModule){
+async function evoReadDocumentWithAI(file,targetModule){
  if(file.size>3*1024*1024||!session?.access_token)return null;
  const bytes=new Uint8Array(await file.arrayBuffer());let binary="";
  for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));
@@ -875,8 +875,13 @@ async function installReadWithAI(file,targetModule){
   throw Error(payload.error||"Dokumenti nuk u përpunua.");
  }
  if(!payload.document||payload.document.document_type!==targetModule)return null;
- if(window.EVODocumentIntelligence)return window.EVODocumentIntelligence.toInstallationOrders(payload.document);
- return Array.isArray(payload.orders)?payload.orders:null;
+ return payload.document;
+}
+async function installReadWithAI(file,targetModule){
+ const document=await evoReadDocumentWithAI(file,targetModule);
+ if(!document)return null;
+ if(window.EVODocumentIntelligence)return window.EVODocumentIntelligence.toInstallationOrders(document);
+ return Array.isArray(document.orders)?document.orders:null;
 }
 async function installReadUpload(file){
  const name=file.name.toLowerCase();
