@@ -2351,7 +2351,7 @@ async function render(){
  }else if(page==="reports"){
   v.innerHTML=shell("Raportet e punës",admin()?"Historiku i raporteve sipas datës, punëtorit ose projektit. Çmimet e reja llogariten nga kontrata bazë.":"Regjistro realizimet ditore. Pas dërgimit, raporti kalon te administratori.",admin()?'<div class="row"><button class="primary" onclick="formReport()">+ Raport i ri</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':'<button class="primary" onclick="formReport()">+ Raport i ri</button>')+
    '<div id="reportform"></div>'+(admin()?reportArchiveHtml():'<div class="card"><h3>Raportet e dërguara</h3><p class="muted">Raportet e konfirmuara dërgohen te administratori. Për historikun dhe miratimin, kontakto administratorin.</p></div>');
-  if(admin())renderReportArchive();else {await formReport();await renderWorkerDayCloseout();}
+  if(admin()){renderReportArchive();await renderAdminWorkerDayReopen();}else {await formReport();await renderWorkerDayCloseout();}
  }else if(page==="finances"){
   if(!admin()){go("dashboard");return}
   await renderFinanceManagement()
@@ -3266,6 +3266,44 @@ async function flushEvoReportQueue(){
  }finally{window.__evoQueueSyncing=false}
 }
 if(!window.__evoQueueOnlineBound){window.__evoQueueOnlineBound=true;window.addEventListener("online",()=>flushEvoReportQueue())}
+
+async function renderAdminWorkerDayReopen(){
+ const root=$("reportform");
+ if(!root||!admin())return;
+ const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+ const [{data:authState,error:sessionError},{data:workers,error:workersError}]=await Promise.all([
+  db.auth.getSession(),
+  db.from("profiles").select("id,full_name").eq("role","worker").eq("is_active",true).order("full_name",{ascending:true})
+ ]);
+ if(sessionError||!authState?.session?.access_token)throw new Error("Sesioni ka skaduar. Hyr përsëri.");
+ if(workersError)throw workersError;
+ const options=(workers||[]).map(worker=>'<option value="'+esc(worker.id)+'">'+esc(worker.full_name||"Punëtor")+'</option>').join("");
+ root.innerHTML='<section class="card"><h3>Rihapja e ditës së punëtorit</h3><p class="small muted">Vetëm administratori mund ta rihapë një ditë të mbyllur. Shkruaj arsyen; veprimi ruhet në historik.</p><div class="formgrid"><div class="field"><label for="reopenWorkerId">Punëtori</label><select id="reopenWorkerId">'+options+'</select></div><div class="field"><label for="reopenReportDate">Data</label><input id="reopenReportDate" type="date" value="'+today+'"></div><div class="field full"><label for="reopenReason">Arsyeja e rihapjes</label><input id="reopenReason" maxlength="1000" placeholder="P.sh. Korrigjim i raportit të datës..."></div><div class="field full"><button type="button" class="danger" id="reopenWorkerDayBtn" '+((workers||[]).length?"":"disabled")+'>Rihap ditën</button><div id="reopenWorkerDayFeedback" class="small" role="status" aria-live="polite"></div></div></div></section>';
+ const button=$("reopenWorkerDayBtn");
+ if(!button)return;
+ button.addEventListener("click",async()=>{
+  const workerId=$("reopenWorkerId")?.value||"";
+  const reportDate=$("reopenReportDate")?.value||"";
+  const note=$("reopenReason")?.value.trim()||"";
+  const feedback=$("reopenWorkerDayFeedback");
+  if(!workerId||!reportDate||note.length<3){feedback.textContent="Zgjidh punëtorin, datën dhe shkruaj arsyen.";return}
+  if(!window.confirm("A dëshiron ta rihapësh ditën e zgjedhur?"))return;
+  button.disabled=true;
+  try{
+   const headers={"Authorization":"Bearer "+authState.session.access_token};
+   const statusResponse=await fetch("/api/worker-day?report_date="+encodeURIComponent(reportDate)+"&worker_id="+encodeURIComponent(workerId),{method:"GET",cache:"no-store",headers});
+   const status=await statusResponse.json().catch(()=>({}));
+   if(!statusResponse.ok||!status.ok)throw new Error(status.error||"Statusi nuk u lexua.");
+   if(!status.is_closed)throw new Error("Kjo ditë nuk është e mbyllur.");
+   const response=await fetch("/api/worker-day",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify({action:"reopen",worker_id:workerId,report_date:reportDate,reopen_note:note})});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok||!result.ok)throw new Error(result.error||"Dita nuk u rihap.");
+   feedback.textContent="Dita u rihap. Arsyeja u ruajt në historik.";
+   $("reopenReason").value="";
+  }catch(error){feedback.textContent=error.message||"Gabim gjatë rihapjes."}
+  finally{button.disabled=false}
+ });
+}
 
 async function renderWorkerDayCloseout(){
  const root=$("reportform");
