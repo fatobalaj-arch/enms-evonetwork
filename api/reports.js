@@ -188,6 +188,21 @@ async function submitHandler(req, res) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(reportDate) || !Number.isFinite(parsedReportDate.getTime()) || parsedReportDate.toISOString().slice(0, 10) !== reportDate) {
       return res.status(400).json({ error: "Data e raportit nuk është e vlefshme." });
     }
+
+    // Friendly rejection plus a database trigger for race-safe offline protection.
+    const { data: dayClosure, error: dayClosureError } = await admin
+      .from("evo_worker_day_closures")
+      .select("is_closed")
+      .eq("worker_id", authData.user.id)
+      .eq("report_date", reportDate)
+      .maybeSingle();
+    if (dayClosureError) {
+      console.error("[EVO report day closure lookup]", { code: dayClosureError.code, message: dayClosureError.message });
+      return res.status(500).json({ error: "Statusi i ditës nuk mund të verifikohet.", diagnostic_code: dayClosureError.code || "DAY_CLOSURE_LOOKUP_FAILED" });
+    }
+    if (dayClosure?.is_closed === true) {
+      return res.status(409).json({ error: "Dita është mbyllur. Kërko rihapje nga administratori para se të dërgosh raport tjetër.", diagnostic_code: "EVO_DAY_CLOSED" });
+    }
     if (items != null && (!Array.isArray(items) || items.length > 100)) {
       return res.status(400).json({ error: "Të dhënat e pozicioneve nuk janë në format të vlefshëm." });
     }
