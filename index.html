@@ -2329,4 +2329,77 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
 @media(max-width:600px){#app .evo-header-eagle{width:37px!important;height:37px!important;flex-basis:37px!important}}
 </style>
 <link rel="stylesheet" href="/assets/evo-one.css?v=5">
+
+<style id="evo-mobile-reports-final-v1">
+/* Reports archive: real mobile cards; desktop keeps its full table. */
+@media screen and (max-width:850px){
+ html body #app .main .content #view .report-archive-card,
+ html body #app .main .content #view #reportArchiveResults,
+ html body #app .main .content #view .report-list{
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  box-sizing:border-box!important;overflow:visible!important;display:block!important;
+ }
+ html body #app .main .content #view .report-list .report-table{
+  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  table-layout:fixed!important;border-collapse:separate!important;border-spacing:0!important;
+ }
+ html body #app .main .content #view .report-list .report-table thead{display:none!important}
+ html body #app .main .content #view .report-list .report-table tbody{
+  display:block!important;width:100%!important;min-width:0!important;
+ }
+ html body #app .main .content #view .report-list .report-row{
+  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  box-sizing:border-box!important;margin:0 0 14px!important;padding:10px 13px!important;
+  border:1px solid rgba(229,29,53,.48)!important;border-radius:15px!important;
+  background:linear-gradient(145deg,#111015,#09090d)!important;overflow:hidden!important;
+ }
+ html body #app .main .content #view .report-list .report-row td{
+  display:grid!important;grid-template-columns:minmax(94px,29%) minmax(0,1fr)!important;
+  align-items:start!important;gap:10px!important;width:100%!important;max-width:100%!important;
+  min-width:0!important;box-sizing:border-box!important;padding:10px 0!important;
+  border:0!important;border-bottom:1px solid rgba(229,29,53,.18)!important;
+  color:#f1edf0!important;font-size:13px!important;line-height:1.5!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;
+ }
+ html body #app .main .content #view .report-list .report-row td:last-child{border-bottom:0!important}
+ html body #app .main .content #view .report-list .report-row td:before{
+  content:attr(data-label)!important;display:block!important;min-width:0!important;
+  color:#b9aeb8!important;font-size:10px!important;font-weight:850!important;
+  line-height:1.35!important;letter-spacing:.35px!important;text-transform:uppercase!important;
+ }
+ html body #app .main .content #view .report-list .report-row .report-detail{
+  display:block!important;min-width:0!important;line-height:1.6!important;
+ }
+ html body #app .main .content #view .report-list .report-row .report-detail:before{
+  display:block!important;margin-bottom:7px!important;
+ }
+ html body #app .main .content #view .report-list .report-row .report-detail>div,
+ html body #app .main .content #view .report-list .report-row .report-detail .small{
+  max-width:100%!important;min-width:0!important;white-space:normal!important;
+  overflow-wrap:anywhere!important;word-break:break-word!important;
+ }
+ html body #app .main .content #view .report-list .report-row details,
+ html body #app .main .content #view .report-list .report-row details>div{
+  max-width:100%!important;min-width:0!important;overflow-wrap:anywhere!important;
+ }
+ html body #app .main .content #view .report-list .report-row select,
+ html body #app .main .content #view .report-list .report-row button{
+  max-width:100%!important;min-width:0!important;white-space:normal!important;
+ }
+ html body #app .main .content #view .report-list .report-row .actions{
+  display:flex!important;flex-wrap:wrap!important;gap:7px!important;
+ }
+ html body #app .main .content #view .report-archive-result-head{
+  display:flex!important;flex-wrap:wrap!important;gap:6px 12px!important;
+  align-items:flex-start!important;justify-content:space-between!important;
+ }
+}
+@media screen and (max-width:390px){
+ html body #app .main .content #view .report-list .report-row{padding:9px 10px!important}
+ html body #app .main .content #view .report-list .report-row td{
+  grid-template-columns:minmax(82px,27%) minmax(0,1fr)!important;gap:8px!important;font-size:12px!important;
+ }
+}
+</style>
+
 </body></html>
