@@ -2385,6 +2385,67 @@ body{background-image:none!important}
  #app[data-role="worker"] .evo-approved-stat{min-height:82px!important;padding:10px!important}
  #app #evoMobileNav{border-radius:13px 13px 0 0!important}
 }
+
+/* Director dashboard: same light EVO workspace as the worker panel. */
+#app .evo-director-dashboard{display:grid!important;gap:16px!important;max-width:1240px!important;margin:0 auto!important;padding-bottom:28px!important;color:#20232a!important}
+#app .evo-dashboard-greeting{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:19px 20px!important;border:1px solid #f0d9dd!important;border-left:4px solid var(--evo-red)!important;border-radius:16px!important;background:linear-gradient(110deg,#fff,#f9ecee)!important}
+#app .evo-user-outline{color:var(--evo-red)!important}
+#app .evo-dashboard-greeting h1{color:#191c22!important;font-size:clamp(20px,2.5vw,28px)!important}
+#app .evo-dashboard-greeting p{color:#727985!important}
+#app .evo-date-chip{background:#fff!important;border:1px solid #e6dadd!important;color:#626a75!important;border-radius:10px!important}
+#app .evo-status-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important}
+#app .evo-status-card{min-height:88px!important;padding:13px!important;border:1px solid #e5e7eb!important;border-radius:14px!important;background:#fff!important;color:#20232a!important;box-shadow:0 3px 12px rgba(22,27,36,.04)!important}
+#app .evo-status-card small{color:#737b86!important;font-size:12px!important}
+#app .evo-status-card b{color:#191c22!important;font-size:27px!important}
+#app .evo-status-icon{width:42px!important;height:42px!important;flex-basis:42px!important;border-radius:12px!important;background:#fff0f2!important;color:#c51f37!important;font-size:22px!important}
+#app .evo-status-card.progress .evo-status-icon{background:#fff5e5!important;color:#93620e!important}
+#app .evo-status-card.done .evo-status-icon{background:#eaf7f0!important;color:#167b4b!important}
+#app .evo-status-card.total .evo-status-icon{background:#eef3f8!important;color:#49647e!important}
+#app .evo-dashboard-actions{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:9px!important}
+#app .evo-dashboard-actions button{min-height:60px!important;padding:10px!important;border:1px solid #e1e4e9!important;border-radius:12px!important;background:#fff!important;color:#343a44!important;font-size:13px!important}
+#app .evo-dashboard-actions button span{font-size:19px!important;color:var(--evo-red)!important}
+#app .evo-dashboard-actions .evo-action-primary{background:var(--evo-red)!important;border:1px solid var(--evo-red)!important;color:#fff!important}
+#app .evo-dashboard-actions .evo-action-primary span{color:#fff!important}
+#app .evo-today-work-summary{background:#fff!important;border:1px solid #e5e7eb!important;border-radius:16px!important;box-shadow:0 3px 14px rgba(22,27,36,.04)!important;color:#20232a!important}
+#app .evo-today-work-summary h2,#app .evo-today-work-summary h3{color:#20232a!important}
+#app .evo-today-work-stats>div{background:#f7f8fa!important;border:1px solid #e7e9ed!important}
+#app .evo-today-work-stats small{color:#747c87!important}
+#app .evo-today-work-stats b{color:#20232a!important}
+#app .evo-today-position-row,#app .evo-today-worker-card{background:#fafbfc!important;border:1px solid #e7e9ed!important;border-radius:11px!important;color:#343a44!important}
+#app .evo-today-worker-card header{color:#20232a!important}
+#app .evo-today-project{color:#747c87!important}
+#app .evo-today-report-detail{border-top:1px solid #e7e9ed!important}
+#app .evo-interventions-section{padding:16px!important;border:1px solid #e5e7eb!important;border-radius:16px!important;background:#fff!important}
+#app .evo-interventions-heading{border-bottom:1px solid #eceef1!important}
+#app .evo-interventions-heading h2{color:#20232a!important;border-left-color:var(--evo-red)!important}
+#app .evo-interventions-heading button{background:#f7f8fa!important;border:1px solid #e1e4e9!important;color:#525b67!important}
+#app .evo-intervention-row{background:#fff!important;border:1px solid #e5e7eb!important;border-radius:12px!important;color:#20232a!important;box-shadow:none!important}
+#app .evo-intervention-main b{color:#20232a!important}
+#app .evo-intervention-meta{color:#707985!important}
+#app .evo-intervention-status{background:#f1f3f5!important;color:#515965!important;border:1px solid #e5e7eb!important}
+#app .evo-intervention-row.progress .evo-intervention-status{background:#fff5e5!important;color:#93620e!important}
+#app .evo-intervention-row.done .evo-intervention-status{background:#eaf7f0!important;color:#167b4b!important}
+#app .evo-empty-interventions{background:#f8f9fa!important;border:1px dashed #d9dde3!important;color:#737b86!important;border-radius:12px!important}
+@media(max-width:850px){
+ #app .evo-director-dashboard{gap:11px!important;padding-bottom:10px!important}
+ #app .evo-dashboard-greeting{align-items:flex-start!important;padding:15px!important}
+ #app .evo-date-chip{font-size:10px!important;padding:7px!important}
+ #app .evo-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ #app .evo-status-card{min-height:76px!important;padding:10px!important;gap:9px!important}
+ #app .evo-status-card b{font-size:24px!important}
+ #app .evo-status-icon{width:36px!important;height:36px!important;flex-basis:36px!important;font-size:19px!important}
+ #app .evo-dashboard-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ #app .evo-dashboard-actions button{min-height:52px!important;font-size:12px!important}
+ #app .evo-today-work-summary{padding:12px!important;margin:0!important}
+ #app .evo-interventions-section{padding:12px!important}
+ #app .evo-intervention-row{gap:8px!important;padding:10px 9px 10px 0!important}
+ #app .evo-intervention-meta{flex-wrap:wrap!important;font-size:11px!important}
+}
+@media(max-width:390px){
+ #app .evo-dashboard-greeting{flex-direction:column!important}
+ #app .evo-date-chip{align-self:flex-start!important}
+ #app .evo-interventions-heading h2{font-size:18px!important}
+}
 </style>
 
 </body></html>
