@@ -60,7 +60,7 @@ assert.throws(()=>require("../assets/evo-document-intelligence.js").toWorkReport
 const historical=normalizeDocumentResult({
   document_type:"historical_work",
   title:"Kolaudimi UB24",
-  rows:[{row_number:7,position_code:"21.2",description:"Shtrirja e kabllos ADSS 72F",area:"Paldenic",quantity:"1.250",unit:"m",worker_name:"Ekipi 1",project_name:"Hani i Elezit",confidence:.92,issues:[]}]
+  rows:[{row_number:7,position_code:"21.2",description:"Shtrirja e kabllos ADSS 72F",source_text:"ADSS 72F 1.250m",area:"Paldenic",quantity:"1.250",unit:"m",worker_name:"Ekipi 1",project_name:"Hani i Elezit",confidence:.92,issues:[]}]
 },"historical_work");
 const historicalRows=require("../assets/evo-document-intelligence.js").toHistoricalWorkDraft(historical);
 assert.equal(historicalRows[0].work_code,"21.2");
