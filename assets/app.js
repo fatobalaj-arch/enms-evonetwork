@@ -1767,7 +1767,7 @@ async function renderFinanceManagement(){
      if(keys.has(key))valid=false;keys.add(key);
     }
     save.disabled=!valid;
-    if(!valid)status.textContent="Ka fusha të paplotësuara, çmime jo valide ose kode të përsëritura. Korrigjo rreshtat para ruajtjes.";
+    status.textContent=valid?"Rreshtat janë të vlefshëm. Kontrollo përshkrimet dhe çmimet para ruajtjes.":"Ka fusha të paplotësuara, çmime jo valide ose kode të përsëritura. Korrigjo rreshtat para ruajtjes.";
     return valid;
    };
    root.querySelectorAll("[data-contract-field]").forEach(input=>input.addEventListener("input",validate));
