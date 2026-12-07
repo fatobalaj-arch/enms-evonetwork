@@ -1100,15 +1100,11 @@ function showPriorityTaskForm(){
   try{
    const document=await evoReadDocumentWithAI(file,"interventions");
    if(!document?.rows?.length)throw new Error("Nuk u identifikuan të dhëna të intervenimit në dokument.");
-   const first=document.rows[0],form=$("priorityTaskCreate");
-   form.elements.client_name.value=first.customer_name||"";
-   form.elements.title.value=document.title||first.description||"";
-   form.elements.location.value=[first.area,first.address].filter(Boolean).join(" · ");
-   const lines=document.rows.map((row,index)=>{
-    const parts=[row.description,row.quantity?[row.quantity,row.unit].filter(Boolean).join(" "):"",row.project_name?"Projekti: "+row.project_name:"",row.worker_name?"Punëtori: "+row.worker_name:"",row.note,row.source_text,row.issues?.length?"Kontroll: "+row.issues.join("; "):""].filter(Boolean);
-    return (index+1)+". "+parts.join(" | ");
-   });
-   form.elements.description.value=[document.warnings?.length?"Vërejtje të dokumentit: "+document.warnings.join("; "):"",...lines].filter(Boolean).join("\n").slice(0,4000);
+   const draft=window.EVODocumentIntelligence.toInterventionDraft(document),form=$("priorityTaskCreate");
+   form.querySelector('[name="client_name"]').value=draft.client_name;
+   form.querySelector('[name="title"]').value=draft.title;
+   form.querySelector('[name="location"]').value=draft.location;
+   form.querySelector('[name="description"]').value=draft.description;
    status.textContent="U lexuan "+document.rows.length+" rreshta. Kontrollo klientin, titullin, lokacionin dhe përshkrimin. Asnjë intervenim nuk u dërgua ende.";
   }catch(error){status.textContent=error.message||"Dokumenti nuk u lexua."}
   finally{documentReadButton.disabled=false}
@@ -2123,13 +2119,8 @@ async function renderGponPage(){
     try{
      const document=await evoReadDocumentWithAI(file,"gpon");
      if(!document?.rows?.length)throw new Error("Nuk u identifikuan pozicione GPON. Kontrollo formatin ose provo dokument më të qartë.");
-     gponDocumentRows=document.rows.map(row=>({
-      name:String(row.description||row.position_code||row.source_text||"").slice(0,180),
-      quantity:String(row.quantity||""),
-      unit:String(row.unit||""),
-      category:"",
-      note:[row.position_code?"Kodi: "+row.position_code:"",row.note,row.source_text].filter(Boolean).join(" | ").slice(0,1000),
-      issue:[...(row.issues||[]),...(row.confidence<0.82?["Besueshmëri "+Math.round(row.confidence*100)+"% – verifiko me dokumentin origjinal."]:[])].join("; ")
+     gponDocumentRows=window.EVODocumentIntelligence.toGponReportItems(document).map(row=>({
+      name:row.position_name,quantity:row.quantity,unit:row.unit,category:row.category,note:row.note,issue:row.issue
      }));
      renderDocumentRows();
      status.textContent="U lexuan "+gponDocumentRows.length+" rreshta. Kontrollo përshkrimin, sasinë, njësinë dhe lokacionin. Importi krijon vetëm raport në pritje.";
