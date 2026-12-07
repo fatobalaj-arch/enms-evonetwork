@@ -836,22 +836,26 @@ function installParseCsv(text){
  const head=rows.shift()||[];for(const cells of rows)records.push(Object.fromEntries(head.map((key,i)=>[key,cells[i]||""])));return records;
 }
 async function installPrepareUploadCanvas(source){
- if(source&&typeof source.getContext==="function")return source;
- const canvas=document.createElement("canvas");
- if(typeof createImageBitmap==="function"){
-  const bitmap=await createImageBitmap(source);
-  canvas.width=bitmap.width;canvas.height=bitmap.height;
-  canvas.getContext("2d",{willReadFrequently:true}).drawImage(bitmap,0,0);
-  if(typeof bitmap.close==="function")bitmap.close();
-  return canvas;
+ let drawable=source,bitmap=null;
+ if(!(source&&typeof source.getContext==="function")){
+  if(typeof createImageBitmap==="function")bitmap=drawable=await createImageBitmap(source);
+  else{
+   const url=URL.createObjectURL(source);
+   try{const image=new Image();image.src=url;await image.decode();drawable=image}
+   finally{URL.revokeObjectURL(url)}
+  }
  }
- const url=URL.createObjectURL(source);
- try{
-  const image=new Image();image.src=url;await image.decode();
-  canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
-  canvas.getContext("2d",{willReadFrequently:true}).drawImage(image,0,0);
-  return canvas;
- }finally{URL.revokeObjectURL(url)}
+ const sourceWidth=drawable.width||drawable.naturalWidth,sourceHeight=drawable.height||drawable.naturalHeight;
+ if(!sourceWidth||!sourceHeight)throw Error("Fotografia ose faqja e PDF-së nuk mund të lexohet.");
+ const scale=Math.min(2.4,2600/sourceWidth);
+ const canvas=document.createElement("canvas");
+ canvas.width=Math.max(1,Math.round(sourceWidth*scale));canvas.height=Math.max(1,Math.round(sourceHeight*scale));
+ const context=canvas.getContext("2d",{willReadFrequently:true});
+ context.filter="grayscale(1) contrast(1.35)";
+ context.drawImage(drawable,0,0,canvas.width,canvas.height);
+ context.filter="none";
+ if(bitmap&&typeof bitmap.close==="function")bitmap.close();
+ return canvas;
 }
 async function installReadUpload(file){
  const name=file.name.toLowerCase();
