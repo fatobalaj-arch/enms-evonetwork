@@ -510,6 +510,14 @@ assert.match(dailyReportIntelligence, /return range\?"30\."\+range:null/,
   "cable blowing must map only when fibre range and operation are known");
 assert.match(dailyReportIntelligence, /return range\?"31\."\+range:null/,
   "ordinary cable laying must map only when fibre range and operation are known");
+assert.match(dailyReportIntelligence, /const aerial=has\([\s\S]*?if\(aerial\)return "32\.0"/,
+  "ADSS must map to aerial position 32.0 only when aerial/pole installation is explicitly stated");
+assert.match(dailyReportIntelligence, /const duct=has\([\s\S]*?if\(duct&&pulled\)return range\?"29\."\+range:null/,
+  "ADSS pulled through ducts must map to position 29.x, never the aerial or gallery position");
+assert.match(dailyReportIntelligence, /const gallery=has\([\s\S]*?if\(gallery&&!duct\)return range\?"31\."\+range:null/,
+  "ADSS indoor/gallery laying without duct pulling must map to position 31.x");
+assert.match(dailyReportIntelligence, /ADSS without a stated installation method must be reviewed/,
+  "ADSS without an explicit installation method must remain unresolved instead of being guessed");
 assert.match(intelligenceTests, /contract_item_code/ ,
   "daily intelligence tests must exercise the real contract code mapping");
 assert.match(dailyReportManagementApi, /evo_resolve_work_report_intelligence_item/,
