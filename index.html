@@ -1944,7 +1944,7 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
     <div class="evo-header-left">
      <button class="mobilemenu" id="menuBtn" type="button" aria-label="Hap menynë">☰</button>
      
-     <span class="evo-header-brand-logo"><img src="/evo-icon-v2.svg" alt="EVO"></span><span class="evo-header-brand-copy"><b>EvoNetwork</b><small><em>By: Fatos Balaj</em></small></span>
+     <span class="evo-header-eagle" role="img" aria-label="Shqiponja shqiptare"></span><span class="evo-header-brand-copy"><b>EvoNetwork</b><small><em>By: Fatos Balaj</em></small></span>
     </div>
     <!-- Removed oversized legacy center branding; compact header identity is on the left. -->
     <div class="evo-header-right">
@@ -2448,4 +2448,10 @@ body{background-image:none!important}
 }
 </style>
 
+<style id="evo-header-eagle-final">
+/* Restore the approved Albanian eagle mark in the single EVO header identity. */
+#app .evo-header-left{display:flex!important;align-items:center!important;gap:11px!important;min-width:0!important}
+#app .evo-header-eagle{display:block!important;visibility:visible!important;opacity:1!important;width:43px!important;height:43px!important;flex:0 0 43px!important;background:url("https://upload.wikimedia.org/wikipedia/commons/b/b7/Albanian_Eagle.svg") center/contain no-repeat!important;border:0!important;border-radius:0!important;filter:brightness(0) invert(1)!important}
+@media(max-width:600px){#app .evo-header-eagle{width:37px!important;height:37px!important;flex-basis:37px!important}}
+</style>
 </body></html>
