@@ -1046,6 +1046,9 @@ html[data-evo-theme="midnight"] #app>.side{background:linear-gradient(180deg,#04
 .auth-brand-panel:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(120deg,transparent 34%,rgba(226,28,43,.09) 35%,transparent 70%),radial-gradient(ellipse at 50% 85%,rgba(220,20,45,.18),transparent 55%)}
 .auth-brand-panel:after{content:"EVO";position:absolute;z-index:-1;right:-20px;bottom:64px;font-size:clamp(130px,19vw,230px);font-weight:950;letter-spacing:-.09em;line-height:1;color:rgba(240,30,55,.075);pointer-events:none}
 .auth-brand-lockup{display:flex;align-items:center;gap:15px}
+.auth-brand-eagle{display:block;width:58px;height:58px;flex:0 0 58px;background:url("https://upload.wikimedia.org/wikipedia/commons/b/b7/Albanian_Eagle.svg") center/contain no-repeat;filter:brightness(0) invert(1)}
+.auth-brand-lockup b{display:block;font-size:20px;font-weight:850;letter-spacing:-.03em;color:#fff}
+.auth-brand-lockup small{display:block;margin-top:5px;color:#c7c8ce;font-size:12px;letter-spacing:.04em}
 .auth-brand-lockup .logo{width:58px;height:58px;flex:0 0 58px;border-radius:16px;overflow:hidden;border:1px solid rgba(237,28,53,.8);background:#050a12;box-shadow:0 0 22px rgba(237,28,53,.22)}
 .auth-brand-lockup .brand-mark{width:100%;height:100%;object-fit:contain}
 .auth-brand-lockup b{display:block;font-size:20px;font-weight:850;letter-spacing:-.03em;color:#fff}
@@ -1133,9 +1136,11 @@ html[data-evo-theme="midnight"] #app>.side{background:linear-gradient(180deg,#04
  #auth .authbox{width:min(520px,100%);min-height:0;max-height:none;grid-template-columns:minmax(0,1fr);margin:0 auto}
  #auth .auth-brand-panel{min-height:0;padding:16px 20px;gap:0}
  #auth .auth-brand-copy{display:none!important}
- #auth .auth-brand-lockup .logo{width:42px;height:42px;flex-basis:42px}
+ #auth .auth-brand-eagle{width:46px;height:46px;flex-basis:46px}
  #auth .auth-brand-lockup b{font-size:16px}
- #auth .auth-brand-footer{margin-top:12px;padding-top:10px;font-size:10px}
+ #auth .auth-brand-footer{margin-top:12px;padding-top:10px;font-size:10px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:7px}
+ #auth .auth-brand-footer span{max-width:100%}
+ #auth .auth-brand-footer b{display:block}
  #auth .auth-form-panel{padding:20px 22px 18px}
  #auth .auth-form-heading{margin-bottom:14px}
  #auth .auth-form-heading h1{font-size:26px}
@@ -1882,8 +1887,8 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
  <div class="authbox">
   <section class="auth-brand-panel" aria-label="EvoNetwork">
    <div class="auth-brand-lockup">
-    <div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg" alt="Logo EvoNetwork"></div>
-    <div><b><span>EvoNetwork</span> <strong>05</strong></b><small>Fatos Balaj</small></div>
+    <span class="auth-brand-eagle" role="img" aria-label="Shqiponja shqiptare"></span>
+    <div><b><span>EvoNetwork</span></b><small>By: Fatos Balaj</small></div>
    </div>
    <div class="auth-brand-copy">
     <span class="auth-eyebrow">EVONETWORK MANAGEMENT SYSTEM</span>
