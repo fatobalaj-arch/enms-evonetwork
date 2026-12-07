@@ -1231,6 +1231,7 @@ async function renderProjectKolaudim(root,eur){
   if(!response.ok)throw new Error(result.error||"Veprimi i importit historik dështoi.");
   return result;
  };
+ const historicalUnit=value=>{const x=String(value??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLocaleLowerCase("sq").replace(/\s+/g," ");return x==="cop"||x==="cope"?"copë":x};
  const historicalNumber=value=>{
   let raw=String(value??"").trim().replace(/\s/g,"").replace(/[^0-9,.-]/g,"");
   if(raw.includes(",")&&raw.includes("."))raw=raw.replace(/\./g,"").replace(",",".");
@@ -1262,12 +1263,12 @@ async function renderProjectKolaudim(root,eur){
    root.innerHTML=data.imports.map(importRow=>{
     const lines=(data.lines||[]).filter(line=>line.import_id===importRow.id);
     const rows=lines.map(line=>{
-     const sameUnit=historicalContractItems.filter(item=>kolaudUnit(item.unit)===kolaudUnit(line.unit)&&item.unit_price!==null&&item.unit_price!==undefined&&String(item.item_code||"").trim());
-     const materialMatches=historicalMaterialItems.filter(item=>kolaudNormalize(item.code)===kolaudNormalize(line.work_code)&&kolaudUnit(item.unit)===kolaudUnit(line.unit));
+     const sameUnit=historicalContractItems.filter(item=>historicalUnit(item.unit)===historicalUnit(line.unit)&&item.unit_price!==null&&item.unit_price!==undefined&&String(item.item_code||"").trim());
+     const materialMatches=historicalMaterialItems.filter(item=>kolaudNormalize(item.code)===kolaudNormalize(line.work_code)&&historicalUnit(item.unit)===historicalUnit(line.unit));
      const exactContract=sameUnit.find(item=>kolaudNormalize(item.item_code)===kolaudNormalize(line.work_code));
      const exactMaterial=materialMatches[0];
      const selected=exactContract?"C:"+exactContract.id:exactMaterial?"M:"+exactMaterial.code:"";
-     const options='<option value="">Zgjidh pozicionin / materialin…</option><optgroup label="Pozicionet e kontratës">'+sameUnit.map(item=>'<option value="C:'+esc(item.id)+'" '+(selected==="C:"+item.id?"selected":"")+'>'+esc(item.item_code+" · "+item.description+" · "+item.unit+" · "+Number(item.unit_price||0).toFixed(4)+" €")+'</option>').join("")+'</optgroup><optgroup label="Materialet ekzistuese">'+historicalMaterialItems.filter(item=>kolaudUnit(item.unit)===kolaudUnit(line.unit)).map(item=>'<option value="M:'+esc(item.code)+'" '+(selected==="M:"+item.code?"selected":"")+'>'+esc(item.code+" · "+item.name+" · "+item.unit)+'</option>').join("")+'</optgroup>';
+     const options='<option value="">Zgjidh pozicionin / materialin…</option><optgroup label="Pozicionet e kontratës">'+sameUnit.map(item=>'<option value="C:'+esc(item.id)+'" '+(selected==="C:"+item.id?"selected":"")+'>'+esc(item.item_code+" · "+item.description+" · "+item.unit+" · "+Number(item.unit_price||0).toFixed(4)+" €")+'</option>').join("")+'</optgroup><optgroup label="Materialet ekzistuese">'+historicalMaterialItems.filter(item=>historicalUnit(item.unit)===historicalUnit(line.unit)).map(item=>'<option value="M:'+esc(item.code)+'" '+(selected==="M:"+item.code?"selected":"")+'>'+esc(item.code+" · "+item.name+" · "+item.unit)+'</option>').join("")+'</optgroup>';
      return '<tr><td>'+esc(line.work_code||"—")+'</td><td>'+esc(line.description)+'</td><td>'+esc(line.client_location)+'</td><td>'+esc(line.quantity)+'</td><td>'+esc(line.unit)+'</td><td><select data-historical-map="'+esc(line.id)+'">'+options+'</select></td></tr>';
     }).join("");
     return '<div class="card" style="margin:12px 0"><h4>'+esc(importRow.title)+'</h4><p class="small muted">'+esc(importRow.source_filename)+' · '+lines.length+' rreshta · Draft</p><div class="tablewrap"><table><thead><tr><th>Kodi burimor</th><th>Përshkrimi</th><th>Lokacioni</th><th>Sasia</th><th>Njësia</th><th>Lidhja me kontratë/material</th></tr></thead><tbody>'+rows+'</tbody></table></div><button type="button" class="primary" data-historical-post="'+esc(importRow.id)+'">Posto në kolaudim pas verifikimit</button></div>';
