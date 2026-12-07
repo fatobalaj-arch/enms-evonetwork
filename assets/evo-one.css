@@ -464,3 +464,16 @@ body:before{
 #app .evo-global-search-arrow{color:#7e91a7!important;font-size:15px!important}
 #app .evo-search-empty{padding:15px 12px!important;color:#9eacbd!important;font-size:11px!important;text-align:center!important}
 @media(max-width:1000px){#app .evo-global-search{display:none!important}}
+
+/* Monthly approved work and quantities are shown separately from operational expenses/payroll. */
+#app #view .evo-monthly-summary{margin:0!important}
+#app #view .evo-monthly-stats{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:9px!important;margin:12px 0 16px!important}
+#app #view .evo-monthly-stats>div{min-width:0!important;padding:12px!important;border:1px solid rgba(130,157,188,.18)!important;border-radius:12px!important;background:rgba(4,10,17,.45)!important}
+#app #view .evo-monthly-stats small{display:block!important;color:#8799ad!important;font-size:9px!important;font-weight:700!important}
+#app #view .evo-monthly-stats b{display:block!important;margin-top:5px!important;color:#f1f5f9!important;font-size:22px!important}
+#app #view .evo-monthly-positions{padding-top:12px!important;border-top:1px solid rgba(130,157,188,.16)!important}
+#app #view .evo-monthly-positions h3{margin:0 0 7px!important;color:#dce6ef!important;font-size:12px!important}
+#app #view .evo-monthly-position-row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:8px 2px!important;border-bottom:1px solid rgba(130,157,188,.12)!important;color:#cbd6e2!important;font-size:10px!important}
+#app #view .evo-monthly-position-row b{color:#fff!important;font-size:11px!important;white-space:nowrap!important}
+@media(max-width:1000px){#app #view .evo-monthly-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:560px){#app #view .evo-monthly-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}#app #view .evo-monthly-stats b{font-size:20px!important}}
