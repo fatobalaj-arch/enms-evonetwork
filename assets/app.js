@@ -2119,6 +2119,7 @@ async function renderGponPage(){
     try{
      const document=await evoReadDocumentWithAI(file,"gpon");
      if(!document?.rows?.length)throw new Error("Nuk u identifikuan pozicione GPON. Kontrollo formatin ose provo dokument më të qartë.");
+     if(document.rows.length>100)throw new Error("Dokumenti ka më shumë se 100 pozicione. Ndaje në disa dokumente që të ruhet kontrolli i çdo raporti.");
      gponDocumentRows=window.EVODocumentIntelligence.toGponReportItems(document).map(row=>({
       name:row.position_name,quantity:row.quantity,unit:row.unit,category:row.category,note:row.note,issue:row.issue
      }));
