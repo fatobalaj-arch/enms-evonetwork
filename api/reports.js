@@ -196,9 +196,12 @@ async function submitHandler(req, res) {
       .eq("worker_id", authData.user.id)
       .eq("report_date", reportDate)
       .maybeSingle();
-    if (dayClosureError) {
+    if (dayClosureError && !["42P01", "PGRST205"].includes(dayClosureError.code)) {
       console.error("[EVO report day closure lookup]", { code: dayClosureError.code, message: dayClosureError.message });
       return res.status(500).json({ error: "Statusi i ditës nuk mund të verifikohet.", diagnostic_code: dayClosureError.code || "DAY_CLOSURE_LOOKUP_FAILED" });
+    }
+    if (dayClosureError) {
+      console.warn("[EVO report day closure] Migration is not installed yet; legacy report submission remains available.");
     }
     if (dayClosure?.is_closed === true) {
       return res.status(409).json({ error: "Dita është mbyllur. Kërko rihapje nga administratori para se të dërgosh raport tjetër.", diagnostic_code: "EVO_DAY_CLOSED" });
