@@ -2105,8 +2105,8 @@ async function renderGponPage(){
       name:String(row.description||row.position_code||row.source_text||"").slice(0,180),
       quantity:String(row.quantity||""),
       unit:String(row.unit||""),
-      category:String(row.position_code||""),
-      note:[row.note,row.source_text].filter(Boolean).join(" | ").slice(0,1000),
+      category:"",
+      note:[row.position_code?"Kodi: "+row.position_code:"",row.note,row.source_text].filter(Boolean).join(" | ").slice(0,1000),
       issue:[...(row.issues||[]),...(row.confidence<0.82?["Besueshmëri "+Math.round(row.confidence*100)+"% – verifiko me dokumentin origjinal."]:[])].join("; ")
      }));
      renderDocumentRows();
@@ -2116,13 +2116,13 @@ async function renderGponPage(){
    };
    if(importButton)importButton.onclick=async()=>{
     const date=$("gponDocumentDate")?.value,location=$("gponDocumentLocation")?.value?.trim(),subproject=$("gponDocumentSubproject")?.value||"";
-    if(!date||!location||location.length<2){status.textContent="Plotëso datën dhe lokacionin.";return}
+    if(!date||!location||location.length<2||((data.subprojects||[]).length>0&&!subproject)){status.textContent="Plotëso datën, lokacionin dhe nënprojektin e saktë.";return}
     const items=gponDocumentRows.map((row,index)=>({
-     position_name:$("[data-gpon-doc-name='"+index+"']")?.value?.trim()||"",
-     quantity:numberValue($("[data-gpon-doc-qty='"+index+"']")?.value),
-     unit:$("[data-gpon-doc-unit='"+index+"']")?.value?.trim()||"",
-     category:$("[data-gpon-doc-category='"+index+"']")?.value?.trim()||"",
-     note:$("[data-gpon-doc-note='"+index+"']")?.value?.trim()||""
+     position_name:rowsRoot.querySelector("[data-gpon-doc-name='"+index+"']")?.value?.trim()||"",
+     quantity:numberValue(rowsRoot.querySelector("[data-gpon-doc-qty='"+index+"']")?.value),
+     unit:rowsRoot.querySelector("[data-gpon-doc-unit='"+index+"']")?.value?.trim()||"",
+     category:rowsRoot.querySelector("[data-gpon-doc-category='"+index+"']")?.value?.trim()||"",
+     note:rowsRoot.querySelector("[data-gpon-doc-note='"+index+"']")?.value?.trim()||""
     }));
     if(items.some(item=>!item.position_name||!Number.isFinite(item.quantity)||item.quantity<=0||!item.unit)){
      status.textContent="Çdo rresht duhet të ketë përshkrim, sasi pozitive dhe njësi. Korrigjo rreshtat para importit.";return;
