@@ -871,10 +871,17 @@ async function evoReadDocumentWithAI(file,targetModule){
  }catch(error){console.warn("[EVO AI document fallback]",error?.message||"network_error");return null}
  const payload=await response.json().catch(()=>({}));
  if(!response.ok){
-  if([422,502,503,413].includes(response.status)){console.warn("[EVO AI document fallback]",response.status,payload.error||"fallback");return null}
+  if([422,502,503,413].includes(response.status)){
+   console.warn("[EVO AI document fallback]",response.status,payload.error||"fallback");
+   if(["installations","contract_catalog"].includes(targetModule))return null;
+   throw Error(payload.error||"Dokumenti nuk u përpunua në këtë mjedis.");
+  }
   throw Error(payload.error||"Dokumenti nuk u përpunua.");
  }
- if(!payload.document||payload.document.document_type!==targetModule)return null;
+ if(!payload.document||payload.document.document_type!==targetModule){
+  if(["installations","contract_catalog"].includes(targetModule))return null;
+  throw Error("Dokumenti nuk u identifikua si "+targetModule+". Kontrollo skedarin dhe provo përsëri.");
+ }
  return payload.document;
 }
 async function installReadWithAI(file,targetModule){
