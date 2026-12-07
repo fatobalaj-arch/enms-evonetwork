@@ -482,3 +482,45 @@ body:before{
 #app>.main>header.evo-global-header{isolation:isolate!important}
 #app>.main>header.evo-global-header:before{content:""!important;position:absolute!important;inset:0!important;z-index:0!important;pointer-events:none!important;background:radial-gradient(ellipse at 57% -80%,rgba(239,35,60,.25),transparent 52%),linear-gradient(165deg,transparent 28%,rgba(180,13,43,.08) 49%,transparent 67%)!important}
 #app>.main>header.evo-global-header .evo-header-main,#app>.main>header.evo-global-header .evo-header-breadcrumb{position:relative!important;z-index:1!important}
+
+/* EVO ONE mobile shell: one clean content surface, a real bottom dock and a non-shifting drawer. */
+@media(max-width:1000px){
+  html,body{width:100%!important;min-width:0!important;overflow-x:hidden!important}
+  #app{display:block!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;min-height:100dvh!important;overflow-x:clip!important}
+  #app>.main{display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;overflow-x:clip!important;padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
+  #app>.side{position:fixed!important;inset:0 auto 0 0!important;width:min(340px,88vw)!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;display:none!important;z-index:120!important;overflow:hidden!important;padding:16px 14px calc(12px + env(safe-area-inset-bottom))!important;background:linear-gradient(180deg,rgba(8,10,16,.995),rgba(3,5,9,.995))!important;border-right:1px solid rgba(239,35,60,.45)!important;box-shadow:22px 0 70px rgba(0,0,0,.68)!important}
+  #app>.side.open{display:flex!important}
+  #app>.side>.nav{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding-bottom:12px!important}
+  #app>.side>.sidefoot{position:relative!important;inset:auto!important;flex:0 0 auto!important;margin-top:8px!important;padding:12px 3px calc(8px + env(safe-area-inset-bottom))!important;background:linear-gradient(180deg,rgba(8,10,16,.98),#030509)!important;border-top:1px solid rgba(130,157,188,.2)!important}
+  #app.menu-open:after{content:""!important;position:fixed!important;inset:0!important;z-index:110!important;background:rgba(0,0,0,.76)!important;backdrop-filter:blur(4px)!important}
+  #app>.main>header.evo-global-header{position:relative!important;z-index:5!important;padding:10px 14px 9px!important;border-bottom:1px solid rgba(239,35,60,.22)!important}
+  #app>.main>header.evo-global-header .evo-header-main{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:9px!important;min-height:54px!important}
+  #app .evo-header-left{display:flex!important;align-items:center!important;gap:9px!important;min-width:0!important}
+  #app .mobilemenu{display:grid!important;flex:0 0 40px!important;width:40px!important;height:40px!important}
+  #app .evo-header-eagle{display:block!important;flex:0 0 42px!important;width:42px!important;height:42px!important;background-position:center!important;background-size:contain!important}
+  #app .evo-header-brand-copy{display:flex!important;flex-direction:column!important;min-width:0!important}
+  #app .evo-header-brand-copy b{font-size:16px!important;line-height:1.1!important}
+  #app .evo-header-brand-copy small{font-size:9px!important}
+  #app .evo-global-search{display:none!important}
+  #app .evo-header-right{display:flex!important;align-items:center!important;gap:8px!important}
+  #app .evo-header-meta{display:none!important}
+  #app .evo-header-icons{display:flex!important;align-items:center!important;gap:7px!important}
+  #app .evo-profile-button{width:38px!important;height:38px!important;min-width:38px!important;padding:8px!important}
+  #app .evo-header-breadcrumb{display:none!important}
+  #app .content{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;padding:14px 12px 18px!important;overflow-x:clip!important}
+  #evoMobileNav{position:fixed!important;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:3px!important;left:8px!important;right:8px!important;bottom:calc(7px + env(safe-area-inset-bottom))!important;z-index:30!important;padding:7px 6px!important;border:1px solid rgba(130,157,188,.28)!important;border-radius:20px!important;background:rgba(5,9,15,.96)!important;box-shadow:0 10px 36px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.04)!important;backdrop-filter:blur(18px)!important}
+  #evoMobileNav button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;min-width:0!important;min-height:56px!important;padding:5px 1px!important;border:1px solid transparent!important;border-radius:12px!important;background:transparent!important;color:#c8d2df!important;font-size:9px!important;font-weight:750!important;white-space:nowrap!important;box-shadow:none!important}
+  #evoMobileNav button span:first-child{font-size:21px!important;line-height:1!important;color:#edf3fa!important}
+  #evoMobileNav button.active{border-color:rgba(239,35,60,.62)!important;background:linear-gradient(145deg,rgba(188,14,42,.9),rgba(73,8,22,.94))!important;color:#fff!important;box-shadow:0 4px 18px rgba(239,35,60,.18),inset 0 1px rgba(255,255,255,.12)!important}
+  #evoMobileNav button.active span:first-child{color:#fff!important}
+  #app.menu-open #evoMobileNav{pointer-events:none!important;opacity:.35!important}
+}
+@media(max-width:420px){
+  #app>.main>header.evo-global-header{padding:9px 10px 8px!important}
+  #app .evo-header-eagle{flex-basis:36px!important;width:36px!important;height:36px!important}
+  #app .evo-header-brand-copy b{font-size:14px!important}
+  #app .evo-header-brand-copy small{font-size:8px!important}
+  #app .mobilemenu{flex-basis:36px!important;width:36px!important;height:36px!important}
+  #evoMobileNav{left:5px!important;right:5px!important;grid-template-columns:repeat(6,minmax(0,1fr))!important}
+  #evoMobileNav button{font-size:8px!important}
+}
