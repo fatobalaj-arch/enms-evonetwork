@@ -108,7 +108,7 @@
       quantity:clean(row.quantity,40),
       unit:clean(row.unit,40),
       worker_name:clean(row.worker_name,200),
-      note:[row.note,row.issues?.length?"Kontroll: "+row.issues.join("; "):"",row.confidence<0.82?"Besueshmëri "+Math.round(row.confidence*100)+"% – verifiko me origjinalin.":""].filter(Boolean).join(" | ").slice(0,2000),
+      note:[row.note,row.source_text&&row.source_text!==row.description?"Burimi: "+row.source_text:"",row.issues?.length?"Kontroll: "+row.issues.join("; "):"",row.confidence<0.82?"Besueshmëri "+Math.round(row.confidence*100)+"% – verifiko me origjinalin.":""].filter(Boolean).join(" | ").slice(0,2000),
       estimated_quantity:"",
       section_title:"",
       confidence:row.confidence
