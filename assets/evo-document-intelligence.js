@@ -59,5 +59,34 @@
       };
     }).filter(order=>order.customer_name.length>=2||order.comment.length>=3);
   }
-  return {modules,normalizeDocumentResult,toInstallationOrders};
+  function toGponReportItems(document){
+    if(document?.document_type!=="gpon")throw new Error("Ky dokument nuk është raport GPON.");
+    return (document.rows||[]).map(row=>{
+      const issues=[...(row.issues||[])];
+      if(row.confidence<0.82)issues.push("Besueshmëri "+Math.round(row.confidence*100)+"% – verifiko me origjinalin.");
+      return {
+        position_name:clean(row.description||row.position_code||row.source_text,180),
+        quantity:clean(row.quantity,40),
+        unit:clean(row.unit,30),
+        category:"",
+        note:[row.position_code?"Kodi: "+row.position_code:"",row.note,row.source_text,issues.length?"Kontroll: "+issues.join("; "):""].filter(Boolean).join(" | ").slice(0,1000),
+        issue:issues.join("; ")
+      };
+    });
+  }
+  function toInterventionDraft(document){
+    if(document?.document_type!=="interventions")throw new Error("Ky dokument nuk është dokument intervenimi.");
+    const first=document.rows?.[0]||{};
+    const lines=(document.rows||[]).map((row,index)=>{
+      const parts=[row.description,row.quantity?[row.quantity,row.unit].filter(Boolean).join(" "):"",row.project_name?"Projekti: "+row.project_name:"",row.worker_name?"Punëtori: "+row.worker_name:"",row.note,row.source_text,row.issues?.length?"Kontroll: "+row.issues.join("; "):""].filter(Boolean);
+      return (index+1)+". "+parts.join(" | ");
+    });
+    return {
+      client_name:clean(first.customer_name,200),
+      title:clean(document.title||first.description,160),
+      location:[clean(first.area,200),clean(first.address,500)].filter(Boolean).join(" · ").slice(0,300),
+      description:[document.warnings?.length?"Vërejtje të dokumentit: "+document.warnings.join("; "):"",...lines].filter(Boolean).join("\n").slice(0,4000)
+    };
+  }
+  return {modules,normalizeDocumentResult,toInstallationOrders,toGponReportItems,toInterventionDraft};
 });
