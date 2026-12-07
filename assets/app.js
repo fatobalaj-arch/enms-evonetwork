@@ -148,6 +148,66 @@ applyEvoTheme();
 $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dataset.page)};
 const mobileNav=$("evoMobileNav");
 if(mobileNav)mobileNav.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.page)go(b.dataset.page);else if(b.id==="evoMoreNav")$("menuBtn").click()});
+function renderEvoGlobalSearch(rawQuery){
+ const root=$("evoGlobalSearchResults"),input=$("evoGlobalSearch");
+ if(!root||!input)return;
+ const normalize=value=>String(value??"").normalize("NFD").replace(/\\p{Diacritic}/gu,"").toLocaleLowerCase("sq-AL").trim();
+ const query=normalize(rawQuery);
+ if(!query){root.innerHTML="";root.classList.add("hidden");return;}
+ const results=[];
+ const add=(type,title,detail,page,id,haystack)=>{
+  if(results.length>=12||!normalize(haystack).includes(query))return;
+  results.push({type,title,detail,page,id});
+ };
+ const userId=session?.user?.id;
+ const visibleInstallations=(cache.installations||[]).filter(order=>admin()||order.status==="available"||order.claimed_by===userId);
+ visibleInstallations.forEach(order=>{
+  const project=(cache.projects||[]).find(item=>item.id===order.project_id);
+  add("Instalim",order.customer_name||"Klient pa emër",[order.area,order.address,project?.name,order.phone,order.ott_username].filter(Boolean).join(" · "),"installations",order.id,[order.customer_name,order.area,order.address,project?.name,order.phone,order.modem_code,order.ott_username,order.ott_code].join(" "));
+ });
+ (cache.projects||[]).forEach(project=>{
+  add("Projekt",project.name||"Projekt pa emër",project.location||project.client_name||"Hap projektet","projects",project.id,[project.name,project.location,project.client_name,project.description].join(" "));
+ });
+ if(admin())(cache.profiles||[]).filter(worker=>worker.role==="worker").forEach(worker=>{
+  add("Punëtor",worker.full_name||worker.email||"Punëtor",worker.email||"Llogaria e punëtorit","workers",worker.id,[worker.full_name,worker.email,worker.phone].join(" "));
+ });
+ (cache.positions||[]).forEach(position=>{
+  add("Pozicion",position.name||"Pozicion",position.code||position.unit||"Katalogu i pozicioneve","positions",position.id,[position.name,position.code,position.unit].join(" "));
+ });
+ (cache.priorityTasks||[]).forEach(task=>{
+  add("Intervenim",task.title||"Intervenim",task.location||"Detyrat prioritare","priorities",task.id,[task.title,task.location,task.description].join(" "));
+ });
+ const visible=results.slice(0,8);
+ if(!visible.length){root.innerHTML='<div class="evo-search-empty">Nuk u gjet asnjë rezultat për “'+esc(rawQuery)+'”.</div>';root.classList.remove("hidden");return;}
+ root.innerHTML=visible.map((item,index)=>'<button type="button" class="evo-global-search-result" role="option" aria-selected="false" data-evo-search-index="'+index+'" data-evo-search-type="'+item.type+'" data-evo-search-page="'+item.page+'" data-evo-search-id="'+esc(item.id||"")+'"><span class="evo-global-search-kind">'+esc(item.type)+'</span><span class="evo-global-search-copy"><b>'+esc(item.title)+'</b><small>'+esc(item.detail)+'</small></span><span class="evo-global-search-arrow">↗</span></button>').join("");
+ root.classList.remove("hidden");
+ root.querySelectorAll("[data-evo-search-page]").forEach(button=>button.addEventListener("click",async()=>{
+  const type=button.dataset.evoSearchType,pageName=button.dataset.evoSearchPage,id=button.dataset.evoSearchId;
+  const term=input.value;
+  root.classList.add("hidden");input.value="";
+  await go(pageName);
+  if(type==="Instalim"){
+   const field=$("installationSearch");
+   if(field){field.value=term;field.dispatchEvent(new Event("input",{bubbles:true}));}
+  }else if(type==="Pozicion"){
+   const field=$("positionSearch");
+   if(field){field.value=term;filterPositions(term);}
+  }else if(type==="Projekt"&&id&&admin()){
+   try{await openProjectWork(id)}catch(error){console.error("[EVO global search project]",error)}
+  }
+ }));
+}
+const evoGlobalSearchInput=$("evoGlobalSearch"),evoGlobalSearchResults=$("evoGlobalSearchResults");
+if(evoGlobalSearchInput){
+ evoGlobalSearchInput.addEventListener("input",()=>renderEvoGlobalSearch(evoGlobalSearchInput.value));
+ evoGlobalSearchInput.addEventListener("keydown",event=>{
+  if(event.key==="Escape"){evoGlobalSearchInput.value="";renderEvoGlobalSearch("");evoGlobalSearchInput.blur();}
+  if(event.key==="Enter")evoGlobalSearchResults?.querySelector("button[data-evo-search-page]")?.click();
+ });
+ document.addEventListener("click",event=>{
+  if(!event.target.closest(".evo-global-search"))evoGlobalSearchResults?.classList.add("hidden");
+ });
+}
 async function go(p,fromPop=false){
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
