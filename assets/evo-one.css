@@ -87,3 +87,36 @@ body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;back
  #app .evo-today-work-summary{padding:13px!important}
  #app .evo-today-work-columns{grid-template-columns:minmax(0,1fr)!important}
 }
+
+/* New dashboard modules */
+#app .evo-one-overview-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:13px;align-items:stretch}
+#app .evo-one-panel{min-width:0;padding:16px;border:1px solid rgba(226,29,53,.28);border-radius:15px;background:linear-gradient(145deg,rgba(15,12,16,.97),rgba(6,6,9,.98));box-shadow:0 8px 25px rgba(0,0,0,.18)}
+#app .evo-one-panel>header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px}
+#app .evo-one-panel>header h2{margin:0;color:#fff;font-size:17px;letter-spacing:-.02em}
+#app .evo-one-panel>header p{margin:4px 0 0;color:#969ba5;font-size:11px;line-height:1.4}
+#app .evo-one-panel>header button{flex:0 0 auto;padding:7px 9px;border-radius:9px;background:rgba(226,29,53,.08);font-size:10px}
+#app .evo-one-project-row{margin:12px 0}
+#app .evo-one-project-meta{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:7px}
+#app .evo-one-project-meta b{font-size:12px;color:#f1f1f3;overflow-wrap:anywhere}
+#app .evo-one-project-meta span{flex:0 0 auto;color:#a9adb5;font-size:10px}
+#app .evo-one-progress{height:7px;border-radius:99px;background:#24242a;overflow:hidden}
+#app .evo-one-progress i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#9c1027,#f02b45);box-shadow:0 0 12px rgba(226,29,53,.3)}
+#app .evo-one-chart{height:150px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:end;gap:9px;padding:6px 3px 0}
+#app .evo-one-chart-col{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+#app .evo-one-chart-col b{font-size:10px;color:#d8d9de}
+#app .evo-one-chart-col i{display:block;width:min(100%,24px);min-height:5px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#fa4057,#8f0b21);box-shadow:0 0 12px rgba(226,29,53,.18)}
+#app .evo-one-chart-col small{font-size:9px;color:#9a9da6;text-transform:capitalize}
+#app .evo-one-material-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+#app .evo-one-material-row:last-child{border-bottom:0}
+#app .evo-one-material-row span{font-size:11px;color:#d7d8de;overflow-wrap:anywhere}
+#app .evo-one-material-row b{font-size:11px;color:#fff;white-space:nowrap}
+#app .evo-one-install-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#app .evo-one-install-stats>div{display:flex;flex-direction:column;gap:5px;padding:13px 9px;border:1px solid rgba(255,255,255,.08);border-radius:11px;background:rgba(255,255,255,.025);text-align:center}
+#app .evo-one-install-stats b{font-size:23px;color:#fff}
+#app .evo-one-install-stats span{font-size:10px;color:#aeb1ba}
+@media(max-width:850px){
+ #app .evo-one-overview-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+ #app .evo-one-panel{padding:13px}
+ #app .evo-one-chart{height:128px}
+ #app .evo-one-panel>header h2{font-size:16px}
+}
