@@ -119,7 +119,7 @@ module.exports=async function handler(req,res){
           if(!item)return send(res,422,{error:"Rreshti "+line.line_no+": zgjidh një pozicion nga kontrata e projektit."});
           if(unit(item.unit)!==unit(line.unit))return send(res,422,{error:"Rreshti "+line.line_no+": njësia nuk përputhet me kontratën ("+item.unit+" / "+line.unit+")."});
           const price=Number(item.unit_price);
-          if(!Number.isFinite(price)||price<0)return send(res,422,{error:"Rreshti "+line.line_no+": pozicioni i kontratës nuk ka çmim të vlefshëm."});
+          if(item.unit_price===null||item.unit_price===undefined||!String(item.item_code||"").trim()||!Number.isFinite(price)||price<0)return send(res,422,{error:"Rreshti "+line.line_no+": pozicioni i kontratës nuk ka kod dhe çmim të vlefshëm."});
           updates.push({id:line.id,contract_item_id:item.id,item_code:item.item_code,unit_price:price,is_billable:true});
         }else if(mode==="material"){
           const code=clean(mapping.material_code||line.work_code,100),material=materialByCode.get(code+"|"+unit(line.unit));
