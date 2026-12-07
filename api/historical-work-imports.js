@@ -9,7 +9,7 @@ const numberValue=value=>{
   const n=Number(raw);return Number.isFinite(n)?n:null;
 };
 const norm=value=>String(value??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLocaleLowerCase("sq-AL").replace(/\s+/g," ");
-const unit=value=>{const x=norm(value).replace(/[^a-z0-9]+/g,"");return ({m:"meter",meter:"meter",metra:"meter",cop:"cope",cope:"cope",m2:"m2",m3:"m3",km:"km"})[x]||x};
+const unit=value=>{const x=norm(value).replace(/\s+/g," ");return x==="cop"||x==="cope"?"copë":x};
 const send=(res,status,body)=>res.status(status).json(body);
 
 module.exports=async function handler(req,res){
