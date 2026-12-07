@@ -861,11 +861,14 @@ async function installReadWithAI(file,targetModule){
  if(file.size>3*1024*1024||!session?.access_token)return null;
  const bytes=new Uint8Array(await file.arrayBuffer());let binary="";
  for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));
- const response=await fetch("/api/document-intelligence",{
-  method:"POST",
-  headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},
-  body:JSON.stringify({filename:file.name,mime_type:file.type,content_base64:btoa(binary),target_module:targetModule})
- });
+ let response;
+ try{
+  response=await fetch("/api/document-intelligence",{
+   method:"POST",
+   headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},
+   body:JSON.stringify({filename:file.name,mime_type:file.type,content_base64:btoa(binary),target_module:targetModule})
+  });
+ }catch(error){console.warn("[EVO AI document fallback]",error?.message||"network_error");return null}
  const payload=await response.json().catch(()=>({}));
  if(!response.ok){
   if([422,502,503,413].includes(response.status)){console.warn("[EVO AI document fallback]",response.status,payload.error||"fallback");return null}
