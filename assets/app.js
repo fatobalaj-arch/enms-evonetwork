@@ -3383,13 +3383,34 @@ async function formReport(){
  const projects=cache.projects.filter(p=>p.status==="active");
  const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
  const projectOpts=projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+(p.location?" — "+esc(p.location):"")+'</option>').join("");const subprojectOpts='<option value="">EVO ta identifikojë nga lokacioni</option>'+((cache.subprojects||[]).map(s=>'<option value="'+esc(s.id)+'" data-project="'+esc(s.project_id)+'">'+esc(s.name)+'</option>').join(""));
- reportForm.innerHTML='<div class="card"><h3>Raport i ri i punës</h3><p class="small muted">Mund të dërgosh disa raporte gjatë së njëjtës ditë. Shkruaje punën me fjalët e tua, ashtu si e ke kryer në terren.</p><form id="fr" class="formgrid" novalidate><div class="field"><label>Projekti (opsional)</label><select name="project_id"><option value="">EVO ta identifikojë nga raporti</option>'+projectOpts+'</select><small class="muted">Zgjidhe nëse dëshiron ta caktosh vetë projektin.</small></div><div class="field"><label>Nënprojekti / lokacioni</label><select name="project_subproject_id">'+subprojectOpts+'</select><small class="muted">Në paqartësi, EVO të kërkon zgjedhjen.</small></div><div class="field"><label>Data e punës *</label><input type="date" name="report_date" value="'+today+'" required></div><div class="field full"><label>Raporti i punës *</label><textarea name="description" maxlength="5000" minlength="3" placeholder="Shembull: Sot kemi shtrirë 1800 m FLET 12 fije në Rahovicë, montuar 5 FDB, bërë 5 fije spajsim dhe vendosur 58 fundore." required></textarea></div><div class="field full"><p class="small muted">Nuk ke nevojë të zgjedhësh pozicione, njësi të katalogut ose çmime. EVO i analizon raportin, projektin dhe kontratën. Nëse diçka është e paqartë, e lë për verifikim dhe nuk shpik çmim.</p></div><div id="reportFeedback" class="field full" role="status" aria-live="polite"></div><div class="field full"><button class="primary" type="submit" id="submitWorkReport">Dërgo raportin për miratim</button></div></form></div>';
+ reportForm.innerHTML='<div class="card"><h3>Raport i ri i punës</h3><p class="small muted">Mund të dërgosh disa raporte gjatë së njëjtës ditë. Shkruaje punën me fjalët e tua, ashtu si e ke kryer në terren.</p><form id="fr" class="formgrid" novalidate><div class="field"><label>Projekti (opsional)</label><select name="project_id"><option value="">EVO ta identifikojë nga raporti</option>'+projectOpts+'</select><small class="muted">Zgjidhe nëse dëshiron ta caktosh vetë projektin.</small></div><div class="field"><label>Nënprojekti / lokacioni</label><select name="project_subproject_id">'+subprojectOpts+'</select><small class="muted">Në paqartësi, EVO të kërkon zgjedhjen.</small></div><div class="field"><label>Data e punës *</label><input type="date" name="report_date" value="'+today+'" required></div><div class="field full"><label>Lexo dokumentin e punës (opsionale)</label><input id="workReportDocumentFile" type="file" accept=".pdf,.xlsx,.xls,.csv,.jpg,.jpeg,.png,.webp,application/pdf,image/*"><div class="row"><button type="button" id="workReportDocumentRead">Plotëso raportin nga dokumenti</button></div><div id="workReportDocumentStatus" class="small muted">EVO nxjerr tekstin si propozim. Kontrolloje para dërgimit.</div></div><div class="field full"><label>Raporti i punës *</label><textarea name="description" maxlength="5000" minlength="3" placeholder="Shembull: Sot kemi shtrirë 1800 m FLET 12 fije në Rahovicë, montuar 5 FDB, bërë 5 fije spajsim dhe vendosur 58 fundore." required></textarea></div><div class="field full"><p class="small muted">Nuk ke nevojë të zgjedhësh pozicione, njësi të katalogut ose çmime. EVO i analizon raportin, projektin dhe kontratën. Nëse diçka është e paqartë, e lë për verifikim dhe nuk shpik çmim.</p></div><div id="reportFeedback" class="field full" role="status" aria-live="polite"></div><div class="field full"><button class="primary" type="submit" id="submitWorkReport">Dërgo raportin për miratim</button></div></form></div>';
  const reportDraftKey="evo_work_report_draft_v1:"+session.user.id;
  const form=$("fr");
  const subprojectField=form.elements.namedItem("project_subproject_id");
  const projectField=form.elements.namedItem("project_id");
  const refreshSubprojectOptions=()=>{const selected=subprojectField.value,projectId=projectField.value;subprojectField.innerHTML='<option value="">EVO ta identifikojë nga lokacioni</option>'+(cache.subprojects||[]).filter(x=>!projectId||x.project_id===projectId).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");if([...subprojectField.options].some(o=>o.value===selected))subprojectField.value=selected};
  projectField.addEventListener("change",refreshSubprojectOptions);refreshSubprojectOptions();
+ const workReportRead=$("workReportDocumentRead");
+ if(workReportRead)workReportRead.onclick=async()=>{
+  const file=$("workReportDocumentFile")?.files?.[0],status=$("workReportDocumentStatus");
+  if(!file){status.textContent="Zgjidh dokumentin e raportit.";return}
+  if(file.size>3*1024*1024){status.textContent="Dokumenti duhet të jetë deri 3 MB për përpunim AI.";return}
+  workReportRead.disabled=true;status.textContent="EVO po lexon raportin dhe po nxjerr punët e kryera…";
+  try{
+   const parsedDocument=await evoReadDocumentWithAI(file,"work_reports");
+   if(!parsedDocument?.rows?.length)throw new Error("Nuk u identifikuan rreshta të raportit të punës.");
+   const draft=window.EVODocumentIntelligence.toWorkReportDraft(parsedDocument);
+   form.elements.description.value=draft.description;
+   if(draft.report_date)form.elements.report_date.value=draft.report_date;
+   if(draft.project_name){
+    const normalizeProject=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/\s+/g," ").trim();
+    const matches=projects.filter(project=>normalizeProject(project.name)===normalizeProject(draft.project_name));
+    if(matches.length===1){projectField.value=matches[0].id;refreshSubprojectOptions()}
+   }
+   status.textContent="U lexuan "+parsedDocument.rows.length+" rreshta. Kontrollo projektin, datën dhe përshkrimin; EVO nuk e ka dërguar raportin.";
+  }catch(error){status.textContent=error.message||"Dokumenti nuk u lexua."}
+  finally{workReportRead.disabled=false}
+ };
  const feedback=$("reportFeedback");
  const showFeedback=(message,isError)=>{feedback.innerHTML='<div class="notice '+(isError?"error":"success")+'" style="margin:0">'+esc(message)+'</div>';};
  const saveReportDraft=()=>{
