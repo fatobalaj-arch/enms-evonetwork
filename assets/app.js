@@ -3327,9 +3327,12 @@ async function renderWorkerDayCloseout(){
  card.id="workerDayCloseout";
  const closed=result.is_closed===true;
  const count=Number(result.reports_count||0);
- card.innerHTML='<div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0 0 5px">Mbyllja e ditës</h3><div class="small muted">Data: '+esc(today)+' · Raporte të dërguara: '+count+'</div></div><span class="pill '+(closed?"green":"amber")+'">'+(closed?"Dita e mbyllur":"Dita e hapur")+'</span></div>'+
+ let queuedCount=0;
+ try{queuedCount=(await readEvoReportQueue()).filter(entry=>entry.queued_by_user_id===session?.user?.id&&entry.payload?.report_date===today).length}catch(error){console.warn("[EVO day close queue check]",error)}
+ const canClose=count>0&&queuedCount===0;
+ card.innerHTML='<div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0 0 5px">Mbyllja e ditës</h3><div class="small muted">Data: '+esc(today)+' · Raporte të dërguara: '+count+(queuedCount?' · Në radhë offline: '+queuedCount:'')+'</div></div><span class="pill '+(closed?"green":"amber")+'">'+(closed?"Dita e mbyllur":"Dita e hapur")+'</span></div>'+
   (closed?'<p class="small muted" style="margin:12px 0 0">Raportimi për këtë datë është bllokuar. Për ndryshime, kërko rihapje nga administratori.</p>':
-   '<div class="row" style="margin-top:12px"><button type="button" class="primary" id="closeWorkerDayBtn" '+(count>0?"":"disabled")+'>✓ Mbyll Ditën</button><span class="small muted">'+(count>0?"Pasi ta mbyllësh, nuk mund të dërgosh raporte të tjera për këtë datë.":"Dërgo së paku një raport para mbylljes.")+'</span></div><div id="workerDayCloseFeedback" class="small" role="status" aria-live="polite"></div>');
+   '<div class="row" style="margin-top:12px"><button type="button" class="primary" id="closeWorkerDayBtn" '+(canClose?"":"disabled")+'>✓ Mbyll Ditën</button><span class="small muted">'+(queuedCount?"Ka raporte në radhë offline. Sinkronizoji para mbylljes.":count>0?"Pasi ta mbyllësh, nuk mund të dërgosh raporte të tjera për këtë datë.":"Dërgo së paku një raport para mbylljes.")+'</span></div><div id="workerDayCloseFeedback" class="small" role="status" aria-live="polite"></div>');
  root.prepend(card);
  if(closed){
   const formCard=root.querySelector("#fr")?.closest(".card");
