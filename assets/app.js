@@ -723,11 +723,12 @@ function installMapRecords(rows){
   area:["fshati","zona","qyteti","vendbanimi","area","region","municipality","komuna"],
   phone:["nr telefoni","nr tel","telefoni","telefon","phone","mobile","contact","kontakt","msisdn"],
   external_order_no:["id e porosise","id porosise","nr porosise","numri i porosise","order id","order number","order no","external order no","reference"],
-  lc:["lc","lc code","kodi lc","kod lc","contract lc"],
-  username:["username","user name","user","login","account username"],
+  lc:["lc","lc code","kodi lc","kod lc","contract lc","user id","user id code","userid","id perdoruesit"],
+  username:["username","user name","user","login","account username","user email","llogaria"],
   ott_username:["ott username","username ott","ott user","ott user name","ott login","ott account","ott email","email ott"],
-  ott_code:["kodi ott","ott code","ott password","password ott","password","pin","activation code","activation pin","kodi"],
-  modem_code:["modemi","modem","modem code","serial modem","model modem","router code"]
+  ott_code:["kodi ott","ott code","ott password","password ott","password","pin","activation code","activation pin","kodi","user ott","user ott id"],
+  modem_code:["modemi","modem","modem code","serial modem","model modem","router code"],
+  comment:["comment","comments","note","notes","koment","shënim","shenim","vërejtje","verejtje","remarks","shënime"]
  };
  const normalize=installNormalizeHeader;
  const normalized=(rows||[]).map(row=>Object.fromEntries(Object.entries(row||{}).map(([key,value])=>[normalize(key),String(value??"").trim()])));
@@ -791,7 +792,11 @@ function installParseLabeledOcr(text){
  if(name.length<3||phone.replace(/\D/g,"").length<8)return [];
  return [{customer_name:name,area,phone,modem_code:modem,ott_code:ott,ott_username:username,_ocr_line:"Verifiko të gjitha fushat e lexuara nga formulari para ruajtjes."}];
 }
-function installParseTelekomOcr(words,width){
+function installParseTelekomOcr(words,width,boundaries){
+ if(window.EVOInstallationOCR){
+  const parsed=window.EVOInstallationOCR.parseWords(words,width,boundaries);
+  if(parsed.length)return parsed;
+ }
  const valid=(words||[]).filter(w=>w.text&&w.text.trim()&&w.confidence>=35&&w.bbox);
  const normalized=valid.map(w=>({text:w.text.trim(),x:(w.bbox.x0+w.bbox.x1)/2,y:(w.bbox.y0+w.bbox.y1)/2,h:w.bbox.y1-w.bbox.y0})).sort((a,b)=>a.y-b.y);
  const heights=normalized.map(w=>w.h).filter(h=>h>0).sort((a,b)=>a-b);
@@ -830,6 +835,24 @@ function installParseCsv(text){
  row.push(field);if(row.some(x=>x.trim()))rows.push(row);
  const head=rows.shift()||[];for(const cells of rows)records.push(Object.fromEntries(head.map((key,i)=>[key,cells[i]||""])));return records;
 }
+async function installPrepareUploadCanvas(source){
+ if(source&&typeof source.getContext==="function")return source;
+ const canvas=document.createElement("canvas");
+ if(typeof createImageBitmap==="function"){
+  const bitmap=await createImageBitmap(source);
+  canvas.width=bitmap.width;canvas.height=bitmap.height;
+  canvas.getContext("2d",{willReadFrequently:true}).drawImage(bitmap,0,0);
+  if(typeof bitmap.close==="function")bitmap.close();
+  return canvas;
+ }
+ const url=URL.createObjectURL(source);
+ try{
+  const image=new Image();image.src=url;await image.decode();
+  canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+  canvas.getContext("2d",{willReadFrequently:true}).drawImage(image,0,0);
+  return canvas;
+ }finally{URL.revokeObjectURL(url)}
+}
 async function installReadUpload(file){
  const name=file.name.toLowerCase();
  if(file.size>12*1024*1024)throw Error("Skedari duhet të jetë më i vogël se 12 MB.");
@@ -853,10 +876,15 @@ async function installReadUpload(file){
  const worker=await Tesseract.createWorker("sqi+eng");
  let text="",orders=[];
  try{for(const image of imageFiles){
-  const result=await worker.recognize(image);
-  text+="\n"+result.data.text;
-  const width=image.width||image.naturalWidth||1400;
-  orders.push(...installParseTelekomOcr(result.data.words,width));
+  const canvas=await installPrepareUploadCanvas(image);
+  const result=await worker.recognize(canvas);
+  text+="\\n"+result.data.text;
+  const width=canvas.width||1400;
+  let boundaries=null;
+  if(window.EVOInstallationOCR){
+   try{const ctx=canvas.getContext("2d",{willReadFrequently:true});boundaries=window.EVOInstallationOCR.detectVerticalBoundaries(ctx.getImageData(0,0,canvas.width,canvas.height))}catch(error){console.warn("[EVO OCR grid detection]",error)}
+  }
+  orders.push(...installParseTelekomOcr(result.data.words,width,boundaries));
  }}finally{await worker.terminate()}
  const preview=document.getElementById("installOcrText");
  if(preview){preview.value=text.trim();preview.closest(".field").classList.remove("hidden")}
@@ -891,7 +919,7 @@ async function importInstallationFile(input){
 }
 function showInstallationForm(batchId=null){
  if(!admin())return;installationDraftRows=0;const existingBatch=batchId?cache.installationBatches.find(x=>x.id===batchId):null;if(batchId&&!existingBatch){alert("Lista ekzistuese nuk u gjet. Rifresko faqen.");return}
- $("installationForm").innerHTML='<div class="card"><h3>'+(existingBatch?"Shto instalime në listën ekzistuese":"Listë e re / instalime shtesë")+'</h3><form id="if" class="formgrid"><input type="hidden" name="batch_id" value="'+(existingBatch?existingBatch.id:"")+'"><div class="field"><label>Projekti i instalimeve</label><select name="project_id" required><option value="">Zgjidh projektin</option>'+((cache.projects||[]).filter(p=>p.status==="active").map(p=>'<option value="'+p.id+'" '+(existingBatch&&existingBatch.project_id===p.id?'selected':'')+'>'+esc(p.name)+'</option>').join(""))+'</select></div><div class="field"><label>Emri i listës</label><input name="title" value="Instalimet Telekom" readonly required></div><div class="field"><label>Burimi</label><input name="source" value="Telekomi"></div><div class="field"><label>Data</label><input name="received_on" type="date" value="'+(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")})()+'"></div><div class="field full"><label>Ngarko fotografi, PDF ose Excel</label><input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,.xlsx,.xls,.csv,image/*,application/pdf" onchange="importInstallationFile(this)"><div class="small muted" id="installImportStatus">Leximi nga fotografia kërkon kontroll manual. Asgjë nuk ruhet pa shtypur Ruaj listën.</div></div><div class="field full hidden"><label>Teksti origjinal i lexuar nga foto/PDF</label><textarea id="installOcrText" rows="6" readonly></textarea></div><div class="field full"><div id="installRows"></div><button type="button" onclick="addInstallRow()">+ Shto klient</button></div><div class="field"><button class="primary">Ruaj listën</button></div></form></div>';
+ $("installationForm").innerHTML='<div class="card"><h3>'+(existingBatch?"Shto instalime në listën ekzistuese":"Listë e re / instalime shtesë")+'</h3><form id="if" class="formgrid"><input type="hidden" name="batch_id" value="'+(existingBatch?existingBatch.id:"")+'"><div class="field"><label>Projekti i instalimeve</label><select name="project_id" required><option value="">Zgjidh projektin</option>'+((cache.projects||[]).filter(p=>p.status==="active").map(p=>'<option value="'+p.id+'" '+(existingBatch&&existingBatch.project_id===p.id?'selected':'')+'>'+esc(p.name)+'</option>').join(""))+'</select></div><div class="field"><label>Emri i listës</label><input name="title" value="Instalimet Telekom" readonly required></div><div class="field"><label>Burimi</label><input name="source" value="Telekomi"></div><div class="field"><label>Data</label><input name="received_on" type="date" value="'+(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")})()+'"></div><div class="field full"><label>Ngarko fotografi, PDF ose Excel</label><input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,.xlsx,.xls,.csv,image/*,application/pdf" onchange="importInstallationFile(this)"><div class="small muted" id="installImportStatus">Dokumenti lexohet automatikisht. Rreshtat e paqartë shënohen për kontroll; asgjë nuk ruhet pa shtypur Ruaj listën.</div></div><div class="field full hidden"><label>Teksti origjinal i lexuar nga foto/PDF</label><textarea id="installOcrText" rows="6" readonly></textarea></div><div class="field full"><div id="installRows"></div><button type="button" onclick="addInstallRow()">+ Shto klient</button></div><div class="field"><button class="primary">Ruaj listën</button></div></form></div>';
  // Do not create a required blank customer row before any verified import.
  const installationDraftKey="evo_installation_draft_v2:"+(existingBatch?existingBatch.id:"new");
  const readInstallationDraft=()=>{try{return JSON.parse(localStorage.getItem(installationDraftKey)||"null")}catch(_){return null}};
@@ -902,7 +930,7 @@ function showInstallationForm(batchId=null){
  $("if").addEventListener("change",saveInstallationDraft);
  $("if").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,b=form.querySelector("button.primary");saveInstallationDraft();b.disabled=true;try{const fields=new Map([...form.querySelectorAll("[name]")].map(field=>[field.name,field.value]));const orders=[...form.querySelectorAll(".install-row")].map(row=>Object.fromEntries([...row.querySelectorAll("input,select,textarea")].filter(field=>field.name).map(field=>[field.name,field.value]))).filter(row=>row.customer_name?.trim());if(!orders.length)throw Error("Shto së paku një klient.");const check=await installationApi({action:"check_duplicates",orders});if(check.new_count===0){alert("Asnjë instalim i ri. Të gjitha "+check.duplicate_count+" rreshtat janë dublikata të instalimeve ekzistuese ose brenda kësaj liste. Drafti mbetet i ruajtur në këtë pajisje.");b.disabled=false;return;}if(!confirm("Kontrolli i dublikatave përfundoi.\\n\\nInstalime të reja: "+check.new_count+"\\nDublikata që nuk do të shtohen: "+check.duplicate_count+"\\n\\nTë vazhdohet me ruajtjen e instalimeve të reja?")){b.disabled=false;return;}let targetBatchId=String(fields.get("batch_id")||"").trim();if(!targetBatchId){const batch=await installationApi({action:"create_batch",project_id:fields.get("project_id"),title:fields.get("title"),source:fields.get("source"),received_on:fields.get("received_on")});targetBatchId=batch.batch.id;}const saved=await installationApi({action:"add_orders",batch_id:targetBatchId,orders});try{localStorage.removeItem(installationDraftKey)}catch(_){}alert("Kontrolli përfundoi.\\n\\nU shtuan: "+saved.inserted+" instalime të reja.\\nU anashkaluan: "+saved.skipped+" dublikata.\\n\\nAsnjë instalim ekzistues nuk u mbishkrua.");await refresh();go("installations")}catch(x){alert((x.message||"Gabim")+"\\n\\nTë dhënat mbeten të ruajtura si draft në këtë pajisje.");b.disabled=false}};
 }
-function addInstallRow(){const root=$("installRows");if(!root)return;const f=document.createElement("fieldset");f.className="install-row";f.style.cssText="border:1px solid var(--line);padding:10px;margin:10px 0;border-radius:10px";f.innerHTML='<legend>Porosi e re</legend><div class="formgrid"><div class="field"><label>Emri *</label><input name="customer_name" required></div><div class="field"><label>ID e porosisë</label><input name="external_order_no"></div><div class="field"><label>Lloji i shërbimit</label><input name="service_type" value="Internet + TV"></div><div class="field"><label>Zona / fshati</label><input name="area"></div><div class="field"><label>Adresa</label><input name="address"></div><div class="field"><label>Telefoni</label><input name="phone"></div><div class="field"><label>LC</label><input name="lc"></div><div class="field"><label>Username</label><input name="username"></div><div class="field"><label>Modemi</label><input name="modem_code"></div><div class="field"><label>OTT username</label><input name="ott_username"></div><div class="field"><label>Kodi OTT</label><input name="ott_code"></div></div><button type="button" onclick="this.closest(\'fieldset\').remove()">Hiq klientin</button>';root.appendChild(f)}
+function addInstallRow(){const root=$("installRows");if(!root)return;const f=document.createElement("fieldset");f.className="install-row";f.style.cssText="border:1px solid var(--line);padding:10px;margin:10px 0;border-radius:10px";f.innerHTML='<legend>Porosi e re</legend><div class="formgrid"><div class="field"><label>Emri *</label><input name="customer_name" required></div><div class="field"><label>ID e porosisë</label><input name="external_order_no"></div><div class="field"><label>Lloji i shërbimit</label><input name="service_type" value="Internet + TV"></div><div class="field"><label>Zona / fshati</label><input name="area"></div><div class="field"><label>Adresa</label><input name="address"></div><div class="field"><label>Telefoni</label><input name="phone"></div><div class="field"><label>LC</label><input name="lc"></div><div class="field"><label>Username</label><input name="username"></div><div class="field"><label>Modemi</label><input name="modem_code"></div><div class="field"><label>OTT username</label><input name="ott_username"></div><div class="field"><label>Kodi OTT</label><input name="ott_code"></div><div class="field full"><label>Shënim nga dokumenti</label><textarea name="comment" rows="2"></textarea></div></div><button type="button" onclick="this.closest(\'fieldset\').remove()">Hiq klientin</button>';root.appendChild(f)}
 async function publishInstallations(id){if(!confirm("Publiko listën për të gjithë punëtorët?"))return;try{const r=await installationApi({action:"publish",batch_id:id});alert("U publikuan "+r.published+" instalime.");await refresh();go("installations")}catch(e){alert(e.message)}}
 async function editInstall(id){
  if(!admin())return;
