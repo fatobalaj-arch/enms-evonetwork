@@ -598,3 +598,40 @@ body:before{
   #app[data-role="worker"] .evo-approved-stat-value{font-size:24px!important}
   #app[data-role="worker"] .evo-approved-stat-label{font-size:11px!important}
 }
+
+/* EVO ONE final phone pass: restore visible bell glyph and reserve dock clearance. */
+#app #enablePushBtn.evo-notification-button:not(.hidden){
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:36px!important;
+  min-width:36px!important;
+  max-width:36px!important;
+  height:36px!important;
+  min-height:36px!important;
+  flex:0 0 36px!important;
+  padding:0!important;
+  overflow:visible!important;
+  text-indent:0!important;
+  font-size:0!important;
+}
+#app #enablePushBtn.evo-notification-button:before{
+  content:"🔔"!important;
+  display:block!important;
+  margin:0!important;
+  font-size:17px!important;
+  line-height:1!important;
+  text-indent:0!important;
+}
+#app #enablePushBtn.evo-notification-button:after{
+  right:3px!important;
+  top:3px!important;
+}
+@media(max-width:850px){
+  #app .content{
+    padding-bottom:calc(142px + env(safe-area-inset-bottom))!important;
+  }
+  #app>.main{
+    padding-bottom:0!important;
+  }
+}
