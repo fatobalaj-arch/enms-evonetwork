@@ -70,4 +70,16 @@ assert.equal(historicalRows[0].estimated_quantity,"");
 assert.equal(historicalRows[0].section_title,"");
 assert.match(historicalRows[0].note,/ADSS 72F 1.250m/);
 
+
+const expenseDoc=normalizeDocumentResult({
+  document_type:"interventions",
+  title:"Raport intervenimi",
+  rows:[{row_number:1,position_code:"21.2",description:"Shtrirja kabllos ADSS",quantity:"250",unit:"m",source_text:"21.2 - ADSS 250m",confidence:.94,issues:[]}]
+},"interventions");
+const expenseDraft=require("../assets/evo-document-intelligence.js").toInterventionExpenseDraft(expenseDoc);
+assert.equal(expenseDraft[0].position_code,"21.2");
+assert.equal(expenseDraft[0].quantity,"250");
+assert.equal(expenseDraft[0].unit,"m");
+assert.match(expenseDraft[0].note,/21.2 - ADSS 250m/);
+
 console.log("PASS universal document normalization and safe installation mapping.");
