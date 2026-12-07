@@ -3274,9 +3274,16 @@ async function renderWorkerDayCloseout(){
  const {data:authState,error:sessionError}=await db.auth.getSession();
  if(sessionError||!authState?.session?.access_token)return;
  const headers={"Authorization":"Bearer "+authState.session.access_token};
- const response=await fetch("/api/worker-day?report_date="+encodeURIComponent(today),{method:"GET",cache:"no-store",headers});
- const result=await response.json().catch(()=>({}));
- if(!response.ok||!result.ok)throw new Error(result.error||"Statusi i ditës nuk u ngarkua.");
+ let result={};
+ try{
+  const response=await fetch("/api/worker-day?report_date="+encodeURIComponent(today),{method:"GET",cache:"no-store",headers});
+  result=await response.json().catch(()=>({}));
+  if(!response.ok||!result.ok)throw new Error(result.error||"Statusi i ditës nuk u ngarkua.");
+ }catch(error){
+  root.insertAdjacentHTML("afterbegin",'<div class="notice" role="status">Kontrolli i mbylljes ditore nuk është aktiv ende. Raportimi vazhdon normalisht. Detaj: '+esc(error.message||"Shërbimi përkohësisht i padisponueshëm")+'</div>');
+  console.warn("[EVO worker day closeout status]",error);
+  return;
+ }
  const card=document.createElement("section");
  card.className="card";
  card.id="workerDayCloseout";
