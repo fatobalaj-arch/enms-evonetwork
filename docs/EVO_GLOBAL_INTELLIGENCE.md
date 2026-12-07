@@ -32,7 +32,7 @@ One shared, conservative analysis layer for all EVO modules. It must understand 
 - GPON: administrator can extract a GPON document, review/edit up to 100 rows, select the Rahovica subproject and create a submitted report. Approval and final closeout remain separate.
 - Interventions: document extraction prefills the existing intervention creation form. The director must review and submit manually; expense items continue through the existing contract-linked completion and review workflow.
 - Contract catalogue: AI extraction is connected to an editable line-by-line preview with validation for code, description, unit, quantity, price and duplicates. Existing workbook parser remains fallback.
-- Historical work and project closeout: existing source/ledger and closeout safeguards remain; universal file-import adapters are not yet connected.
+- Historical work and project closeout: admins can extract a historical workbook/PDF, edit and save it as a draft, then map every line to an exact contract item (price from the project contract) or an exact material code/unit. Only after explicit posting does it enter closeout; draft rows do not affect project totals.
 - Dashboards, exports, and reconciliation continue to consume approved source records and ledgers; they are not direct document-ingestion targets.
 
 ## Required module integrations before production
