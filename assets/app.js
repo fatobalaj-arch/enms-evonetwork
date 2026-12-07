@@ -2351,7 +2351,7 @@ async function render(){
  }else if(page==="reports"){
   v.innerHTML=shell("Raportet e punës",admin()?"Historiku i raporteve sipas datës, punëtorit ose projektit. Çmimet e reja llogariten nga kontrata bazë.":"Regjistro realizimet ditore. Pas dërgimit, raporti kalon te administratori.",admin()?'<div class="row"><button class="primary" onclick="formReport()">+ Raport i ri</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':'<button class="primary" onclick="formReport()">+ Raport i ri</button>')+
    '<div id="reportform"></div>'+(admin()?reportArchiveHtml():'<div class="card"><h3>Raportet e dërguara</h3><p class="muted">Raportet e konfirmuara dërgohen te administratori. Për historikun dhe miratimin, kontakto administratorin.</p></div>');
-  if(admin())renderReportArchive();else formReport();
+  if(admin())renderReportArchive();else {await formReport();await renderWorkerDayCloseout();}
  }else if(page==="finances"){
   if(!admin()){go("dashboard");return}
   await renderFinanceManagement()
@@ -3266,6 +3266,51 @@ async function flushEvoReportQueue(){
  }finally{window.__evoQueueSyncing=false}
 }
 if(!window.__evoQueueOnlineBound){window.__evoQueueOnlineBound=true;window.addEventListener("online",()=>flushEvoReportQueue())}
+
+async function renderWorkerDayCloseout(){
+ const root=$("reportform");
+ if(!root||admin())return;
+ const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+ const {data:authState,error:sessionError}=await db.auth.getSession();
+ if(sessionError||!authState?.session?.access_token)return;
+ const headers={"Authorization":"Bearer "+authState.session.access_token};
+ const response=await fetch("/api/worker-day?report_date="+encodeURIComponent(today),{method:"GET",cache:"no-store",headers});
+ const result=await response.json().catch(()=>({}));
+ if(!response.ok||!result.ok)throw new Error(result.error||"Statusi i ditës nuk u ngarkua.");
+ const card=document.createElement("section");
+ card.className="card";
+ card.id="workerDayCloseout";
+ const closed=result.is_closed===true;
+ const count=Number(result.reports_count||0);
+ card.innerHTML='<div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0 0 5px">Mbyllja e ditës</h3><div class="small muted">Data: '+esc(today)+' · Raporte të dërguara: '+count+'</div></div><span class="pill '+(closed?"green":"amber")+'">'+(closed?"Dita e mbyllur":"Dita e hapur")+'</span></div>'+
+  (closed?'<p class="small muted" style="margin:12px 0 0">Raportimi për këtë datë është bllokuar. Për ndryshime, kërko rihapje nga administratori.</p>':
+   '<div class="row" style="margin-top:12px"><button type="button" class="primary" id="closeWorkerDayBtn" '+(count>0?"":"disabled")+'>✓ Mbyll Ditën</button><span class="small muted">'+(count>0?"Pasi ta mbyllësh, nuk mund të dërgosh raporte të tjera për këtë datë.":"Dërgo së paku një raport para mbylljes.")+'</span></div><div id="workerDayCloseFeedback" class="small" role="status" aria-live="polite"></div>');
+ root.prepend(card);
+ if(closed){
+  const formCard=root.querySelector("#fr")?.closest(".card");
+  if(formCard)formCard.classList.add("hidden");
+  return;
+ }
+ const button=card.querySelector("#closeWorkerDayBtn");
+ if(!button)return;
+ button.addEventListener("click",async()=>{
+  if(button.disabled)return;
+  if(!window.confirm("A je i sigurt që i ke përfunduar të gjitha raportet për këtë ditë? Pas mbylljes, raportet e reja bllokohen."))return;
+  button.disabled=true;
+  const feedback=card.querySelector("#workerDayCloseFeedback");
+  try{
+   const closeResponse=await fetch("/api/worker-day",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json",...headers},body:JSON.stringify({action:"close",report_date:today})});
+   const closeResult=await closeResponse.json().catch(()=>({}));
+   if(!closeResponse.ok||!closeResult.ok)throw new Error(closeResult.error||"Dita nuk u mbyll.");
+   card.innerHTML='<div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0 0 5px">Mbyllja e ditës</h3><div class="small muted">Data: '+esc(today)+' · Raporte të dërguara: '+count+'</div></div><span class="pill green">Dita e mbyllur</span></div><p class="small muted" style="margin:12px 0 0">Dita u mbyll me sukses. Për ndryshime, kërko rihapje nga administratori.</p>';
+   const formCard=root.querySelector("#fr")?.closest(".card");
+   if(formCard)formCard.classList.add("hidden");
+  }catch(error){
+   if(feedback)feedback.textContent=error.message||"Gabim gjatë mbylljes.";
+   button.disabled=false;
+  }
+ });
+}
 
 async function formReport(){
  const reportForm=$("reportform");
