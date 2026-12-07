@@ -31,8 +31,9 @@ module.exports=async function handler(req,res){
     const body=req.body||{},action=String(body.action||"");
     const projectId=clean(body.project_id,80);
     if(!projectId)return send(res,400,{error:"Zgjidh projektin."});
-    const {data:project,error:projectError}=await admin.from("projects").select("id,name,contract_id").eq("id",projectId).maybeSingle();
+    const {data:project,error:projectError}=await admin.from("projects").select("id,name,contract_id,status").eq("id",projectId).maybeSingle();
     if(projectError||!project)return send(res,404,{error:"Projekti nuk u gjet."});
+    if(["completed","archived"].includes(String(project.status||"")))return send(res,409,{error:"Projekti është finalizuar. Importet historike janë të bllokuara pas kolaudimit final."});
     if(!project.contract_id)return send(res,409,{error:"Projekti nuk ka kontratë të lidhur. Importi historik nuk mund të vazhdojë."});
 
     if(action==="list_drafts"){
