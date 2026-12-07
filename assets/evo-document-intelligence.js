@@ -98,6 +98,22 @@
       report_date:dates.length===1?dates[0]:""
     };
   }
+  function toHistoricalWorkDraft(document){
+    if(document?.document_type!=="historical_work")throw new Error("Ky dokument nuk është evidencë historike e punëve.");
+    return (document.rows||[]).map((row,index)=>({
+      line_no:index+1,
+      work_code:clean(row.position_code,100),
+      description:clean(row.description||row.source_text,1000),
+      client_location:[clean(row.area,200),clean(row.address,400)].filter(Boolean).join(" · "),
+      quantity:clean(row.quantity,40),
+      unit:clean(row.unit,40),
+      worker_name:clean(row.worker_name,200),
+      note:[row.note,row.issues?.length?"Kontroll: "+row.issues.join("; "):"",row.confidence<0.82?"Besueshmëri "+Math.round(row.confidence*100)+"% – verifiko me origjinalin.":""].filter(Boolean).join(" | ").slice(0,2000),
+      estimated_quantity:clean(row.quantity,40),
+      section_title:clean(row.project_name,300),
+      confidence:row.confidence
+    })).filter(row=>row.description||row.work_code);
+  }
   function toInterventionDraft(document){
     if(document?.document_type!=="interventions")throw new Error("Ky dokument nuk është dokument intervenimi.");
     const first=document.rows?.[0]||{};
@@ -112,5 +128,5 @@
       description:[document.warnings?.length?"Vërejtje të dokumentit: "+document.warnings.join("; "):"",...lines].filter(Boolean).join("\n").slice(0,4000)
     };
   }
-  return {modules,normalizeDocumentResult,toInstallationOrders,toGponReportItems,toInterventionDraft,toWorkReportDraft};
+  return {modules,normalizeDocumentResult,toInstallationOrders,toGponReportItems,toInterventionDraft,toWorkReportDraft,toHistoricalWorkDraft};
 });
