@@ -110,7 +110,7 @@ module.exports=async function handler(req,res){
       const {data:materials,error:materialsError}=await admin.from("lot4_ferizaj_catalog").select("code,name,unit,category").eq("category","Materiali");
       if(materialsError)throw materialsError;
       const contractById=new Map((contractItems||[]).map(row=>[row.id,row]));
-      const materialByCode=new Map((materials||[]).map(row=>[String(row.code||"").trim(),row]));
+      const materialByCode=new Map((materials||[]).map(row=>[String(row.code||"").trim()+"|"+unit(row.unit),row]));
       const updates=[];
       for(const line of lines){
         const mapping=mappingById.get(line.id),mode=String(mapping?.mode||"");
@@ -122,9 +122,8 @@ module.exports=async function handler(req,res){
           if(!Number.isFinite(price)||price<0)return send(res,422,{error:"Rreshti "+line.line_no+": pozicioni i kontratës nuk ka çmim të vlefshëm."});
           updates.push({id:line.id,contract_item_id:item.id,item_code:item.item_code,unit_price:price,is_billable:true});
         }else if(mode==="material"){
-          const code=clean(mapping.material_code||line.work_code,100),material=materialByCode.get(code);
+          const code=clean(mapping.material_code||line.work_code,100),material=materialByCode.get(code+"|"+unit(line.unit));
           if(!material)return send(res,422,{error:"Rreshti "+line.line_no+": kodi nuk gjendet në katalogun zyrtar të materialeve."});
-          if(unit(material.unit)!==unit(line.unit))return send(res,422,{error:"Rreshti "+line.line_no+": njësia nuk përputhet me katalogun e materialeve."});
           updates.push({id:line.id,contract_item_id:null,item_code:code,unit_price:null,is_billable:false});
         }else return send(res,422,{error:"Rreshti "+line.line_no+": zgjidh pozicion kontraktual ose material jo të faturueshëm."});
       }
