@@ -2192,7 +2192,21 @@ function directorPremiumSummaryHtml(){
  const approvedReports=reports.filter(r=>r.status==="approved").length;
  const completedInstallations=installations.filter(x=>x.status==="completed").length;
  const openInstallations=installations.filter(x=>["available","claimed","in_progress"].includes(String(x.status||"").toLowerCase())).length;
- const total=tasks.length;
+ const todayKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const [year,month,day]=todayKey.split("-").map(Number);
+ const weeklyActivity=Array.from({length:7},(_,index)=>{
+  const dateValue=new Date(Date.UTC(year,month-1,day-(6-index),12));
+  const key=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(dateValue);
+  const label=new Intl.DateTimeFormat("sq-AL",{timeZone:"Europe/Belgrade",day:"2-digit",month:"2-digit"}).format(dateValue);
+  const count=reports.filter(report=>String(report.report_date||"").slice(0,10)===key).length;
+  return {key,label,count};
+ });
+ const weeklyMax=Math.max(1,...weeklyActivity.map(item=>item.count));
+ const weeklyTotal=weeklyActivity.reduce((sum,item)=>sum+item.count,0);
+ const weeklyBars=weeklyActivity.map(item=>{
+  const height=item.count?Math.max(8,Math.round(item.count/weeklyMax*100)):3;
+  return '<div class="evo-weekly-day" title="'+esc(item.label+": "+item.count+" raporte")+'"><div class="evo-weekly-bar-track"><span class="evo-weekly-bar" style="height:'+height+'%"></span></div><b>'+item.count+'</b><small>'+esc(item.label)+'</small></div>';
+ }).join("");
  const date=new Date().toLocaleDateString("sq-AL",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});
  const rows=tasks.slice().sort((a,b)=>(a.is_active===b.is_active?0:a.is_active?-1:1)).map((t,i)=>{
   const closed=!t.is_active,claimed=!!t.claimed_by,person=claimed?cache.priorityWorkers.find(x=>x.id===t.claimed_by):null;
@@ -2236,6 +2250,7 @@ function directorPremiumSummaryHtml(){
   '</div>'+
   directorTodayWorkSummaryHtml()+
   dashboardProjectsHtml()+
+  '<section class="evo-dashboard-panel evo-weekly-activity"><div class="evo-panel-heading"><div><h2>Aktiviteti i raporteve · 7 ditët e fundit</h2><p>Raportet e punës të regjistruara sipas ditës</p></div><span class="evo-weekly-total">'+weeklyTotal+' raporte</span></div><div class="evo-weekly-chart">'+weeklyBars+'</div></section>'+
   '<section class="evo-interventions-section"><div class="evo-interventions-heading"><h2>Intervenimet prioritare</h2><button type="button" onclick="go(\'priorities\')">Të gjitha statuset⌄</button></div>'+
    (rows||'<div class="evo-empty-interventions">Nuk ka intervenime të regjistruara.</div>')+
   '</section>'+
