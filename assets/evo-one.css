@@ -304,3 +304,7 @@ body:before{
  #app .evo-home-install-main b{font-size:11px!important}
  #app .evo-home-install-status{font-size:8px!important;padding:5px 6px!important}
 }
+
+/* Hamburger control is the only mobile navigation trigger; no legacy bottom dock. */
+#app .mobilemenu{width:40px!important;height:40px!important;display:none!important;place-items:center!important;padding:0!important;border:1px solid rgba(239,35,60,.32)!important;border-radius:12px!important;background:linear-gradient(145deg,#172131,#0a111a)!important;color:#fff!important;font-size:20px!important}
+@media(max-width:1000px){#app .mobilemenu{display:grid!important}}
