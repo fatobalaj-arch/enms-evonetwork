@@ -857,9 +857,29 @@ async function installPrepareUploadCanvas(source){
  if(bitmap&&typeof bitmap.close==="function")bitmap.close();
  return canvas;
 }
+async function installReadWithAI(file,targetModule){
+ if(file.size>3*1024*1024||!session?.access_token)return null;
+ const bytes=new Uint8Array(await file.arrayBuffer());let binary="";
+ for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));
+ const response=await fetch("/api/document-intelligence",{
+  method:"POST",
+  headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},
+  body:JSON.stringify({filename:file.name,mime_type:file.type,content_base64:btoa(binary),target_module:targetModule})
+ });
+ const payload=await response.json().catch(()=>({}));
+ if(!response.ok){
+  if([422,502,503,413].includes(response.status)){console.warn("[EVO AI document fallback]",response.status,payload.error||"fallback");return null}
+  throw Error(payload.error||"Dokumenti nuk u përpunua.");
+ }
+ if(!payload.document||payload.document.document_type!==targetModule)return null;
+ if(window.EVODocumentIntelligence)return window.EVODocumentIntelligence.toInstallationOrders(payload.document);
+ return Array.isArray(payload.orders)?payload.orders:null;
+}
 async function installReadUpload(file){
  const name=file.name.toLowerCase();
  if(file.size>12*1024*1024)throw Error("Skedari duhet të jetë më i vogël se 12 MB.");
+ const aiRows=await installReadWithAI(file,"installations");
+ if(aiRows?.length)return aiRows;
  if(/\.(xlsx|xls)$/.test(name)){
   const XLSX=await installImportScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js","XLSX");
   const wb=XLSX.read(await file.arrayBuffer(),{type:"array",raw:true});
@@ -899,7 +919,7 @@ async function installReadUpload(file){
 }
 async function importInstallationFile(input){
  const file=input.files?.[0];if(!file||installImportBusy)return;
- installImportBusy=true;const status=document.getElementById("installImportStatus");if(status)status.textContent="Duke lexuar "+file.name+" me njohje shqip/anglisht…";
+ installImportBusy=true;const status=document.getElementById("installImportStatus");if(status)status.textContent="Duke analizuar "+file.name+" me EVO AI dhe OCR rezervë…";
  try{
   const rows=await installReadUpload(file);
   if(!rows.length)throw Error("Nuk u gjet asnjë rresht.");
