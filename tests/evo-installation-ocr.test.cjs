@@ -35,4 +35,12 @@ assert.equal(rows[0].lc,"LC123");
 assert.equal(rows[0].ott_code,"987654");
 assert.equal(rows[0].username,"arben.bajrami@ptk");
 assert.equal(rows[0].comment,"Nuk jemi te pranishem");
+
+const uncertain=[];
+function addUncertain(text,x0,x1,confidence=70){uncertain.push({text,confidence,bbox:{x0,x1,y0:80,y1:90}})}
+addUncertain("Besnik",15,65);addUncertain("Hoxha",68,120);
+const uncertainRows=parseWords(uncertain,width,detected);
+assert.equal(uncertainRows.length,1,"a customer name must remain visible even when identity fields are missing");
+assert.match(uncertainRows[0]._ocr_line,/Mungon telefoni/);
+
 console.log("PASS Telekom spreadsheet OCR: dynamic grid columns, customer fields, identifiers and notes.");
