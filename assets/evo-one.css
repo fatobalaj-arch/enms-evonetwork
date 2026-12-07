@@ -406,3 +406,27 @@ body:before{
  #app #view .report-archive-filters{grid-template-columns:1fr!important}
  #app #view #materialStats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+/* Shell rules consolidated here so old header/drawer override blocks can be removed. */
+#app>.side{display:flex!important;flex-direction:column!important;min-height:100vh!important}
+#app>.side>.nav{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+#app>.side>.sidefoot{position:sticky!important;bottom:0!important;z-index:4!important;flex:0 0 auto!important;margin-top:0!important;padding:12px 3px calc(10px + env(safe-area-inset-bottom))!important;background:linear-gradient(180deg,rgba(7,12,20,.96),#05080e 28%)!important;border-top:1px solid rgba(130,157,188,.2)!important}
+#app>.main>header.evo-global-header .evo-header-main{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;width:100%!important;min-height:48px!important}
+#app .evo-header-left{display:flex!important;align-items:center!important;gap:12px!important;min-width:0!important}
+#app .evo-header-right{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:12px!important;min-width:0!important}
+#app .evo-header-icons{display:flex!important;align-items:center!important;gap:8px!important}
+#app .evo-header-meta{display:flex!important;align-items:center!important;gap:10px!important;min-width:0!important}
+#app .evo-header-eagle{display:block!important;visibility:visible!important;opacity:1!important;background:url("https://upload.wikimedia.org/wikipedia/commons/b/b7/Albanian_Eagle.svg") center/contain no-repeat!important}
+#auth:not(.hidden)~#app{display:none!important;visibility:hidden!important;pointer-events:none!important}
+@media(max-width:1000px){
+ #app>.side{height:100dvh!important;max-height:100dvh!important;min-height:100dvh!important;overflow:hidden!important}
+ #app>.side>.nav{flex:1 1 auto!important;overflow-y:auto!important}
+ #app>.side>.sidefoot{position:sticky!important;bottom:0!important}
+ #app>.main{display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;overflow-x:clip!important}
+}
+@media(max-width:850px){
+ html,body{width:100%!important;min-width:0!important;overflow-x:hidden!important}
+ #app{min-height:100dvh!important;overflow-x:clip!important}
+ #app>.main{padding-bottom:0!important}
+ #app .content{box-sizing:border-box!important;max-width:100%!important;min-width:0!important;overflow-x:clip!important}
+}
