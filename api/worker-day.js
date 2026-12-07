@@ -84,6 +84,17 @@ module.exports = async function handler(req, res) {
       if (countError) throw countError;
       if (!count) return send(res, 409, { error: "Dërgo së paku një raport pune për këtë datë para se ta mbyllësh ditën." });
 
+      const { data: existingClosure, error: existingClosureError } = await admin
+        .from("evo_worker_day_closures")
+        .select("id,is_closed,closed_at")
+        .eq("worker_id", authData.user.id)
+        .eq("report_date", reportDate)
+        .maybeSingle();
+      if (existingClosureError) throw existingClosureError;
+      if (existingClosure?.is_closed === true) {
+        return send(res, 200, { ok: true, is_closed: true, already_closed: true, closure: existingClosure });
+      }
+
       const now = new Date().toISOString();
       const { data: closure, error } = await admin.from("evo_worker_day_closures")
         .upsert({
