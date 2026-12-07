@@ -90,7 +90,7 @@ body:before{
   box-shadow:0 12px 32px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.025)!important;
 }
 #app #view .card{padding:19px!important}
-#app #view button:not(.nav button):not(.evo-approved-stat):not(.evo-approved-task-action){
+#app #view button:not(.nav button):not(.evo-approved-stat):not(.evo-approved-task-action):not(.evo-home-project-row):not(.evo-dashboard-actions button):not(.evo-panel-heading button):not(.evo-interventions-heading button):not(.evo-install-overview-foot button){
   border-radius:11px!important;border:1px solid rgba(126,151,180,.24)!important;
   background:linear-gradient(145deg,#172333,#101a28)!important;color:#edf3f9!important;
   box-shadow:0 4px 13px rgba(0,0,0,.14)!important;transition:transform .16s,border-color .16s,filter .16s!important;
