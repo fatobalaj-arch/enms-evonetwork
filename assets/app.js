@@ -2351,7 +2351,7 @@ async function render(){
  }else if(page==="reports"){
   v.innerHTML=shell("Raportet e punës",admin()?"Historiku i raporteve sipas datës, punëtorit ose projektit. Çmimet e reja llogariten nga kontrata bazë.":"Regjistro realizimet ditore. Pas dërgimit, raporti kalon te administratori.",admin()?'<div class="row"><button class="primary" onclick="formReport()">+ Raport i ri</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':'<button class="primary" onclick="formReport()">+ Raport i ri</button>')+
    '<div id="reportform"></div>'+(admin()?reportArchiveHtml():'<div class="card"><h3>Raportet e dërguara</h3><p class="muted">Raportet e konfirmuara dërgohen te administratori. Për historikun dhe miratimin, kontakto administratorin.</p></div>');
-  if(admin()){renderReportArchive();await renderAdminWorkerDayReopen();}else {await formReport();await renderWorkerDayCloseout();}
+  if(admin()){renderReportArchive();try{await renderAdminWorkerDayReopen()}catch(error){console.warn("[EVO admin day reopen panel]",error);const root=$("reportform");if(root)root.innerHTML=msg("Paneli i rihapjes nuk u ngarkua. Raportet dhe miratimet vazhdojnë normalisht.","error")}}else {await formReport();await renderWorkerDayCloseout();}
  }else if(page==="finances"){
   if(!admin()){go("dashboard");return}
   await renderFinanceManagement()
