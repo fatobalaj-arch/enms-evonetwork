@@ -42,4 +42,18 @@ assert.equal(draft.title,"Defekt klienti");
 assert.equal(draft.location,"Ferizaj · Rruga e Re");
 assert.match(draft.description,/Ndërrim FDB/);
 
+
+const workReport=normalizeDocumentResult({
+  document_type:"work_reports",
+  title:"Raporti ditor",
+  rows:[
+    {row_number:1,project_name:"Rahovica",report_date:"2026-12-07",worker_name:"Arben",position_code:"ADSS-72F",description:"Shtrirje kabllo ADSS 72F",quantity:"1.800",unit:"m",source_text:"ADSS 72F 1800m",confidence:.96,issues:[]}
+  ]
+},"work_reports");
+const workDraft=require("../assets/evo-document-intelligence.js").toWorkReportDraft(workReport);
+assert.equal(workDraft.project_name,"Rahovica");
+assert.equal(workDraft.report_date,"2026-12-07");
+assert.match(workDraft.description,/1.800 m/);
+assert.throws(()=>require("../assets/evo-document-intelligence.js").toWorkReportDraft(parsed),/nuk është raport pune/);
+
 console.log("PASS universal document normalization and safe installation mapping.");
