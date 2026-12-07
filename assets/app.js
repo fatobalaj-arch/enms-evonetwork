@@ -2198,7 +2198,7 @@ function directorPremiumSummaryHtml(){
   const dateValue=new Date(Date.UTC(year,month-1,day-(6-index),12));
   const key=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(dateValue);
   const label=new Intl.DateTimeFormat("sq-AL",{timeZone:"Europe/Belgrade",day:"2-digit",month:"2-digit"}).format(dateValue);
-  const count=reports.filter(report=>String(report.report_date||"").slice(0,10)===key).length;
+  const count=reports.filter(report=>!report.source_intervention_task_id&&String(report.report_date||"").slice(0,10)===key).length;
   return {key,label,count};
  });
  const weeklyMax=Math.max(1,...weeklyActivity.map(item=>item.count));
