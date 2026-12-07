@@ -878,7 +878,7 @@ async function installReadUpload(file){
  try{for(const image of imageFiles){
   const canvas=await installPrepareUploadCanvas(image);
   const result=await worker.recognize(canvas);
-  text+="\\n"+result.data.text;
+  text+="\n"+result.data.text;
   const width=canvas.width||1400;
   let boundaries=null;
   if(window.EVOInstallationOCR){
