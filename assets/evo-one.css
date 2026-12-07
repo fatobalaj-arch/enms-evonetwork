@@ -212,8 +212,7 @@ body:before{
 #auth .authbox input{background:#070d16!important;border-color:rgba(126,151,180,.3)!important;color:#fff!important}
 #auth .authbox button.primary{background:linear-gradient(105deg,#ef233c,#b10f2b)!important}
 
-/* Remove the old six-button mobile dock: the drawer is the single navigation source. */
-#evoMobileNav{display:none!important}
+/* The single redesigned six-item mobile dock is enabled in the mobile shell below. */
 @media(max-width:1000px){
   #app{grid-template-columns:1fr!important}
   #app>.side{
