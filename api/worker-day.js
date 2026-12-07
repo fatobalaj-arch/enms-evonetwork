@@ -61,7 +61,7 @@ module.exports = async function handler(req, res) {
           .select("id,worker_id,report_date,is_closed,closed_at,closed_by,reopened_at,reopened_by,reopen_note")
           .eq("worker_id", workerId).eq("report_date", reportDate).maybeSingle(),
         admin.from("work_reports").select("id", { count: "exact", head: true })
-          .eq("worker_id", workerId).eq("report_date", reportDate).is("source_intervention_task_id", null)
+          .eq("worker_id", workerId).eq("report_date", reportDate)
       ]);
       if (closureResult.error) throw closureResult.error;
       if (countResult.error) throw countResult.error;
@@ -79,8 +79,7 @@ module.exports = async function handler(req, res) {
       if (profile.role !== "worker") return send(res, 403, { error: "Vetëm punëtori mund ta mbyllë ditën e vet." });
       const { count, error: countError } = await admin.from("work_reports")
         .select("id", { count: "exact", head: true })
-        .eq("worker_id", authData.user.id).eq("report_date", reportDate)
-        .is("source_intervention_task_id", null);
+        .eq("worker_id", authData.user.id).eq("report_date", reportDate);
       if (countError) throw countError;
       if (!count) return send(res, 409, { error: "Dërgo së paku një raport pune për këtë datë para se ta mbyllësh ditën." });
 
