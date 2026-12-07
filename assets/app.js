@@ -2061,6 +2061,7 @@ async function renderGponPage(){
    html+='<div class="card"><h3>Dërgo raportin e realizimit</h3><p class="muted">Raporti regjistrohet me emrin tënd dhe i dërgohet administratorit për aprovim.</p><form id="gponReportForm"><div class="formgrid"><div class="field"><label>Data e punimeve</label><input name="report_date" type="date" required value="'+new Date().toISOString().slice(0,10)+'"></div><div class="field"><label>Lokacioni / fshati</label><input name="location" placeholder="Rahovicë, Talinoc, Sazli..." required></div><div class="field"><label>Nënprojekti / lokacioni</label><select name="project_subproject_id"><option value="">Zgjidhe nënprojektin…</option>'+(data.subprojects||[]).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join("")+'</select></div><div class="field full"><label>Vërejtje</label><textarea name="description" placeholder="Shënime për punimet..."></textarea></div></div><div id="gponItemRows"></div><div class="row"><button type="button" id="gponAddItem">+ Shto pozicion</button><button type="submit" class="primary">Dërgo raportin si të dorëzuar</button></div><div id="gponFormMsg"></div></form></div>';
   }else{
    html+='<div class="card"><h3>Kontrolli i raporteve</h3><p class="muted">Mund t’i ndryshosh emërtimin, rubrikën, njësinë, sasinë e raportuar, sasinë e aprovuar dhe çmimin në çdo evidencë. Çdo ndryshim ruhet në historik. Pas kolaudimit final, ndryshimet bllokohen.</p></div>';
+   html+='<section class="card" id="gponDocumentImport"><h3>Importo dokument GPON</h3><p class="muted">Ngarko Excel, PDF ose fotografi. EVO nxjerr lokacionin dhe pozicionet, pastaj ti i kontrollon para se të krijohet raporti në pritje. Asnjë sasi nuk aprovohet automatikisht.</p><div class="formgrid"><div class="field"><label>Dokumenti (deri 3 MB)</label><input id="gponDocumentFile" type="file" accept=".pdf,.xlsx,.xls,.csv,.jpg,.jpeg,.png,.webp,application/pdf,image/*"></div><div class="field"><label>Data e punimeve</label><input id="gponDocumentDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div><div class="field"><label>Lokacioni / fshati</label><input id="gponDocumentLocation" placeholder="Rahovicë, Talinoc, Sazli..." required></div><div class="field"><label>Nënprojekti</label><select id="gponDocumentSubproject"><option value="">Zgjidhe nënprojektin…</option>'+(data.subprojects||[]).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join("")+'</select></div></div><div class="row"><button type="button" id="gponDocumentPreview">Lexo dokumentin</button><button type="button" class="primary" id="gponDocumentImport" disabled>Krijo raport në pritje</button></div><div id="gponDocumentStatus" class="small muted">Dokumenti nuk ruhet derisa ta kontrollosh dhe të konfirmosh importin.</div><div id="gponDocumentRows"></div></section>';
   }
   if(data.finalization&&admin())html+='<div class="card"><h3>Kolaudimi final është krijuar</h3><p class="muted">Raporte të përfshira: '+data.finalization.report_count+' · '+new Date(data.finalization.finalized_at).toLocaleString("sq-AL")+'</p><button type="button" class="primary" id="gponExport">Eksporto Excel – UB 21</button></div>';
   else if(admin())html+='<div class="card"><h3>Kolaudimi final</h3><p class="muted">Butoni aktivizohet vetëm kur të gjitha raportet janë aprovuar. Krijon një përmbledhje të vetme, pa dublikuar raportet.</p><button type="button" class="primary" id="gponFinalize" '+(!reports.length||reports.some(x=>x.status!=="approved")?"disabled":"")+'>Kryej kolaudimin final me një klikim</button><div id="gponFinalizeMsg"></div></div>';
@@ -2084,6 +2085,59 @@ async function renderGponPage(){
    html+='</article>';
   }
   html+='</details>';v.insertAdjacentHTML("beforeend",html);
+  if(admin()){
+   let gponDocumentRows=[];
+   const previewButton=$("gponDocumentPreview"),importButton=$("gponDocumentImport"),status=$("gponDocumentStatus"),rowsRoot=$("gponDocumentRows");
+   const numberValue=value=>{let x=String(value??"").trim().replace(/[^0-9,.-]/g,"");if(x.includes(",")&&x.includes("."))x=x.replace(/\./g,"").replace(",",".");else x=x.replace(",",".");const n=x?Number(x):NaN;return Number.isFinite(n)?n:NaN};
+   const renderDocumentRows=()=>{
+    rowsRoot.innerHTML='<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Përshkrimi</th><th>Sasia</th><th>Njësia</th><th>Kategoria</th><th>Shënim / kontroll</th></tr></thead><tbody>'+gponDocumentRows.map((row,index)=>'<tr><td><input data-gpon-doc-name="'+index+'" value="'+esc(row.name)+'" maxlength="180"></td><td><input data-gpon-doc-qty="'+index+'" type="number" min="0.001" step="0.001" value="'+esc(row.quantity)+'"></td><td><input data-gpon-doc-unit="'+index+'" value="'+esc(row.unit)+'" maxlength="30"></td><td><input data-gpon-doc-category="'+index+'" value="'+esc(row.category)+'" maxlength="100"></td><td><textarea data-gpon-doc-note="'+index+'" rows="2">'+esc(row.note)+'</textarea><div class="small muted">'+esc(row.issue)+'</div></td></tr>').join("")+'</tbody></table></div>';
+    importButton.disabled=!gponDocumentRows.length;
+   };
+   if(previewButton)previewButton.onclick=async()=>{
+    const file=$("gponDocumentFile")?.files?.[0];importButton.disabled=true;gponDocumentRows=[];
+    if(!file){status.textContent="Zgjidh dokumentin GPON.";return}
+    if(file.size>3*1024*1024){status.textContent="Dokumenti duhet të jetë deri 3 MB për përpunim AI.";return}
+    previewButton.disabled=true;status.textContent="EVO po lexon dokumentin dhe po nxjerr pozicionet…";
+    try{
+     const document=await evoReadDocumentWithAI(file,"gpon");
+     if(!document?.rows?.length)throw new Error("Nuk u identifikuan pozicione GPON. Kontrollo formatin ose provo dokument më të qartë.");
+     gponDocumentRows=document.rows.map(row=>({
+      name:String(row.description||row.position_code||row.source_text||"").slice(0,180),
+      quantity:String(row.quantity||""),
+      unit:String(row.unit||""),
+      category:String(row.position_code||""),
+      note:[row.note,row.source_text].filter(Boolean).join(" | ").slice(0,1000),
+      issue:[...(row.issues||[]),...(row.confidence<0.82?["Besueshmëri "+Math.round(row.confidence*100)+"% – verifiko me dokumentin origjinal."]:[])].join("; ")
+     }));
+     renderDocumentRows();
+     status.textContent="U lexuan "+gponDocumentRows.length+" rreshta. Kontrollo përshkrimin, sasinë, njësinë dhe lokacionin. Importi krijon vetëm raport në pritje.";
+    }catch(error){status.textContent=error.message||"Dokumenti nuk u lexua."}
+    finally{previewButton.disabled=false}
+   };
+   if(importButton)importButton.onclick=async()=>{
+    const date=$("gponDocumentDate")?.value,location=$("gponDocumentLocation")?.value?.trim(),subproject=$("gponDocumentSubproject")?.value||"";
+    if(!date||!location||location.length<2){status.textContent="Plotëso datën dhe lokacionin.";return}
+    const items=gponDocumentRows.map((row,index)=>({
+     position_name:$("[data-gpon-doc-name='"+index+"']")?.value?.trim()||"",
+     quantity:numberValue($("[data-gpon-doc-qty='"+index+"']")?.value),
+     unit:$("[data-gpon-doc-unit='"+index+"']")?.value?.trim()||"",
+     category:$("[data-gpon-doc-category='"+index+"']")?.value?.trim()||"",
+     note:$("[data-gpon-doc-note='"+index+"']")?.value?.trim()||""
+    }));
+    if(items.some(item=>!item.position_name||!Number.isFinite(item.quantity)||item.quantity<=0||!item.unit)){
+     status.textContent="Çdo rresht duhet të ketë përshkrim, sasi pozitive dhe njësi. Korrigjo rreshtat para importit.";return;
+    }
+    const keys=new Set();
+    for(const item of items){const key=item.position_name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/\s+/g," ").trim()+"|"+item.unit.toLocaleLowerCase("sq-AL");if(keys.has(key)){status.textContent="Ka pozicione të përsëritura me të njëjtën njësi. Bashkoji manualisht para importit.";return}keys.add(key)}
+    if(!confirm("Krijohet një raport GPON në pritje me "+items.length+" pozicione. Asnjë sasi nuk aprovohet dhe kolaudimi nuk ndryshohet. Vazhdo?"))return;
+    importButton.disabled=true;status.textContent="Duke krijuar raportin GPON në pritje…";
+    try{
+     await gponApi({action:"submit",report_date:date,location,project_subproject_id:subproject,description:"Import dokumenti nga EVO AI. Kontrolluar nga administratori para dorëzimit.",items});
+     status.textContent="Raporti u krijua në pritje të aprovimit. Sasitë nuk janë përfshirë në përmbledhjen finale.";
+     gponDocumentRows=[];rowsRoot.innerHTML="";await renderGponPage();
+    }catch(error){status.textContent=error.message||"Raporti nuk u importua.";importButton.disabled=false}
+   };
+  }
   if(!admin()){
    const list=$("gponItemRows"),add=()=>{const row=document.createElement("div");row.className="card";row.style.margin="10px 0";row.innerHTML='<div class="formgrid"><div class="field"><label>Pozicioni</label><select class="gpon-position"><option value="">Zgjedh nga katalogu ose shkruaj vetë</option>'+positions.map(p=>'<option value="'+esc(p.id)+'" data-code="'+esc(p.code||"")+'" data-name="'+esc(p.name)+'" data-cat="'+esc(p.category||"")+'" data-unit="'+esc(p.unit)+'">'+esc((p.code?p.code+" · ":"")+p.name)+'</option>').join("")+'</select><input class="gpon-custom-name" placeholder="Pozicion tjetër (nëse nuk gjendet)"></div><div class="field"><label>Sasia e realizuar</label><input class="gpon-quantity" type="number" min="0.001" step="0.001" required></div><div class="field"><label>Njësia</label><input class="gpon-unit" value="copë" required></div><div class="field"><label>Kategoria</label><input class="gpon-category" placeholder="Kabllo, xhunta, spajsime..."></div></div><button type="button" class="danger gpon-remove">Hiq pozicionin</button>';list.appendChild(row);
     row.querySelector(".gpon-position").onchange=e=>{const o=e.target.selectedOptions[0];if(o.value){row.querySelector(".gpon-custom-name").value="";row.querySelector(".gpon-unit").value=o.dataset.unit||"copë";row.querySelector(".gpon-category").value=o.dataset.cat||"";}};
