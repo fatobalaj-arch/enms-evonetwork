@@ -68,5 +68,6 @@ assert.equal(historicalRows[0].client_location,"Paldenic");
 assert.equal(historicalRows[0].quantity,"1.250");
 assert.equal(historicalRows[0].estimated_quantity,"");
 assert.equal(historicalRows[0].section_title,"");
+assert.match(historicalRows[0].note,/ADSS 72F 1.250m/);
 
 console.log("PASS universal document normalization and safe installation mapping.");
