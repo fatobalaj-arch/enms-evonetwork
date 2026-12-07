@@ -477,3 +477,8 @@ body:before{
 #app #view .evo-monthly-position-row b{color:#fff!important;font-size:11px!important;white-space:nowrap!important}
 @media(max-width:1000px){#app #view .evo-monthly-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:560px){#app #view .evo-monthly-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}#app #view .evo-monthly-stats b{font-size:20px!important}}
+
+/* Subtle crimson ribbon in the header echoes the approved EVO concept without obscuring controls. */
+#app>.main>header.evo-global-header{isolation:isolate!important}
+#app>.main>header.evo-global-header:before{content:""!important;position:absolute!important;inset:0!important;z-index:0!important;pointer-events:none!important;background:radial-gradient(ellipse at 57% -80%,rgba(239,35,60,.25),transparent 52%),linear-gradient(165deg,transparent 28%,rgba(180,13,43,.08) 49%,transparent 67%)!important}
+#app>.main>header.evo-global-header .evo-header-main,#app>.main>header.evo-global-header .evo-header-breadcrumb{position:relative!important;z-index:1!important}
