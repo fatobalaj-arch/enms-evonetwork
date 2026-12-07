@@ -1323,7 +1323,9 @@ async function renderProjectKolaudim(root,eur){
   try{
    const result=await historicalApi({action:"create_draft",project_id:projectId,title:$("historicalDocumentTitle").value.trim()||file.name,source_filename:file.name,source_reference:file.name,default_location:defaultLocation,rows});
    historicalRows=[];renderHistoricalPreview();status.textContent="Drafti u ruajt me "+result.rows+" rreshta. Lidhe çdo rresht me kontratën ose katalogun e materialeve para postimit.";
-   await renderHistoricalDrafts(projectId);
+   try{const refreshed=await db.functions.invoke("evo-project-closeout-worker",{body:{project_id:projectId}});if(refreshed.error||!refreshed.data?.ok)status.textContent+=" Kolaudimi kërkon rifreskim manual.";}
+   catch(_){status.textContent+=" Drafti është ruajtur; kolaudimi kërkon rifreskim manual."}
+   await load();
   }catch(error){status.textContent=error.message||"Drafti nuk u ruajt.";historicalCreate.disabled=false}
   finally{if(!historicalRows.length)historicalCreate.disabled=true}
  };
