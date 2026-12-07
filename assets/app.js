@@ -494,7 +494,7 @@ function bindPriorityTaskToggles(root){
      box.insertAdjacentHTML("beforeend",interventionItemRow(options));
      const item=box.lastElementChild,select=item.querySelector('[name="position_id"]');
      const codeMatches=positions.filter(position=>row.position_code&&kolaudNormalize(position.code)===kolaudNormalize(row.position_code)&&normalizeExpenseUnit(position.unit)===normalizeExpenseUnit(row.unit));
-     const nameMatches=positions.filter(position=>kolaudNormalize(position.name)===kolaudNormalize(row.description)&&String(position.unit||"").trim().toLowerCase()===String(row.unit||"").trim().toLowerCase());
+     const nameMatches=positions.filter(position=>kolaudNormalize(position.name)===kolaudNormalize(row.description)&&normalizeExpenseUnit(position.unit)===normalizeExpenseUnit(row.unit));
      const match=codeMatches.length===1?codeMatches[0]:codeMatches.length===0&&nameMatches.length===1?nameMatches[0]:null;
      if(match){select.value=match.id;matched++}
      const parsedQuantity=parseExpenseQuantity(row.quantity);item.querySelector('[name="quantity"]').value=Number.isFinite(parsedQuantity)?String(parsedQuantity):row.quantity;
