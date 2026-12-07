@@ -2191,7 +2191,7 @@ function directorPremiumSummaryHtml(){
  const activeProjects=projects.filter(p=>String(p.status||"").toLowerCase()==="active");
  const approvedReports=reports.filter(r=>r.status==="approved").length;
  const completedInstallations=installations.filter(x=>x.status==="completed").length;
- const openInstallations=installations.length-completedInstallations;
+ const openInstallations=installations.filter(x=>["available","claimed","in_progress"].includes(String(x.status||"").toLowerCase())).length;
  const total=tasks.length;
  const date=new Date().toLocaleDateString("sq-AL",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});
  const rows=tasks.slice().sort((a,b)=>(a.is_active===b.is_active?0:a.is_active?-1:1)).map((t,i)=>{
