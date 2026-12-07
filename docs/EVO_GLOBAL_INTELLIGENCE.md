@@ -23,12 +23,12 @@ One shared, conservative analysis layer for all EVO modules. It must understand 
 - `scripts/check-regressions.cjs`: release guard assertions for shared-engine use and safe fuzzy-match behavior.
 
 ## Universal document intake
-- `api/document-intelligence.js`: administrator-authenticated, server-side OpenAI Responses API extraction with strict JSON Schema output and `store:false`. It does not write to EVO tables.
+- `api/document-intelligence.js`: role-scoped authenticated server-side OpenAI Responses API extraction with strict JSON Schema output and `store:false`. It does not write to EVO tables.
 - Supported source types: JPG/JPEG, PNG, WEBP, PDF, XLS/XLSX, CSV/TSV, DOC/DOCX. AI payloads are capped at 3 MB; installation imports retain local OCR/XLSX/CSV fallbacks.
 - `assets/evo-document-intelligence.js`: shared normalization, module classification, confidence/issues handling, and module-specific draft adapters for installations, daily work reports, GPON, and interventions.
 - `assets/evo-installation-ocr.js`: grid-aware fallback for scanned Telekom tables; detects spreadsheet column separators and maps customer, address, phone, area, LC, OTT, username, and source notes. Uncertain customer rows remain visible for manual correction.
 - Residential installations: AI extraction first, then OCR/XLSX/CSV fallback. Source comments are preserved in `evo_installations.comment`.
-- Daily worker reports: AI extraction prefills the existing free-text report form. The existing report intelligence still resolves the project, contract positions, units and approval state. No report is submitted automatically.
+- Daily worker reports: active workers may use AI extraction to prefill the existing free-text report form. The existing report intelligence still resolves the project, contract positions, units and approval state. No report is submitted automatically.
 - GPON: administrator can extract a GPON document, review/edit up to 100 rows, select the Rahovica subproject and create a submitted report. Approval and final closeout remain separate.
 - Interventions: document extraction prefills the existing intervention creation form. The director must review and submit manually; expense items continue through the existing contract-linked completion and review workflow.
 - Contract catalogue: AI extraction is connected to an editable line-by-line preview with validation for code, description, unit, quantity, price and duplicates. Existing workbook parser remains fallback.
