@@ -446,6 +446,7 @@ async function releasePriorityTask(taskId,button){
 function bindPriorityTaskToggles(root){
  if(!root||root.dataset.priorityHandlersBound==="true")return;
  root.dataset.priorityHandlersBound="true";
+ const normalizeExpenseUnit=value=>{const x=String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();return ["m","metra","meter","metre"].includes(x)?"meter":["cop","cope","copa"].includes(x)?"cope":x};
  root.addEventListener("change",event=>{const select=event.target.closest("[data-intervention-item] select[name=\"position_id\"]");if(!select||!root.contains(select))return;const row=select.closest("[data-intervention-item]"),unit=row?.querySelector("input[name=\"unit\"]"),selected=select.selectedOptions?.[0];if(unit&&selected?.dataset.unit)unit.value=selected.dataset.unit;});
  root.addEventListener("invalid",event=>{const control=event.target.closest("[data-intervention-item] select[name=\"position_id\"]");if(control&&root.contains(control)){event.preventDefault();alert("Zgjidh pozicionin nga lista para se ta dërgosh raportin.");control.focus();}},true);
  root.addEventListener("submit",async event=>{
@@ -459,7 +460,7 @@ function bindPriorityTaskToggles(root){
    for(const item of rawItems){
     const previous=grouped.get(item.position_id);
     if(previous){
-     if(expenseUnit(previous.unit)!==expenseUnit(item.unit)){alert("I njëjti pozicion ka njësi të ndryshme. Korrigjo njësitë para dërgimit.");return}
+     if(normalizeExpenseUnit(previous.unit)!==normalizeExpenseUnit(item.unit)){alert("I njëjti pozicion ka njësi të ndryshme. Korrigjo njësitë para dërgimit.");return}
      previous.quantity+=item.quantity;
      previous.description=[previous.description,item.description].filter(Boolean).join(" | ").slice(0,1000);
     }else grouped.set(item.position_id,{...item});
@@ -485,14 +486,13 @@ function bindPriorityTaskToggles(root){
     const rows=window.EVODocumentIntelligence.toInterventionExpenseDraft(document);
     if(!rows.length)throw new Error("Nuk u gjetën pozicione në dokument.");
     const positions=(cache.positions||[]).filter(x=>x.is_active!==false);
-    const expenseUnit=value=>{const x=String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();return ["m","metra","meter","metre"].includes(x)?"meter":["cop","cope","copa"].includes(x)?"cope":x};
     const options='<option value="">Zgjidh pozicionin</option>'+positions.map(x=>'<option value="'+esc(x.id)+'" data-unit="'+esc(x.unit||"")+'" data-code="'+esc(x.code||"")+'">'+esc(admin()?x.name:shortWorkerPositionName(x.name))+'</option>').join("");
     box.innerHTML="";
     let matched=0;
     for(const row of rows){
      box.insertAdjacentHTML("beforeend",interventionItemRow(options));
      const item=box.lastElementChild,select=item.querySelector('[name="position_id"]');
-     const codeMatches=positions.filter(position=>row.position_code&&kolaudNormalize(position.code)===kolaudNormalize(row.position_code)&&expenseUnit(position.unit)===expenseUnit(row.unit));
+     const codeMatches=positions.filter(position=>row.position_code&&kolaudNormalize(position.code)===kolaudNormalize(row.position_code)&&normalizeExpenseUnit(position.unit)===normalizeExpenseUnit(row.unit));
      const nameMatches=positions.filter(position=>kolaudNormalize(position.name)===kolaudNormalize(row.description)&&String(position.unit||"").trim().toLowerCase()===String(row.unit||"").trim().toLowerCase());
      const match=codeMatches.length===1?codeMatches[0]:codeMatches.length===0&&nameMatches.length===1?nameMatches[0]:null;
      if(match){select.value=match.id;matched++}
