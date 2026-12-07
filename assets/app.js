@@ -185,6 +185,7 @@ function renderEvoGlobalSearch(rawQuery){
   const type=button.dataset.evoSearchType,pageName=button.dataset.evoSearchPage,id=button.dataset.evoSearchId;
   const term=input.value;
   root.classList.add("hidden");input.value="";
+  if(type==="Projekt"&&id&&admin()){await openProjectFromDashboard(id);return;}
   await go(pageName);
   if(type==="Instalim"){
    const field=$("installationSearch");
