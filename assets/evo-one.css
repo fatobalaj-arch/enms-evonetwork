@@ -308,3 +308,101 @@ body:before{
 /* Hamburger control is the only mobile navigation trigger; no legacy bottom dock. */
 #app .mobilemenu{width:40px!important;height:40px!important;display:none!important;place-items:center!important;padding:0!important;border:1px solid rgba(239,35,60,.32)!important;border-radius:12px!important;background:linear-gradient(145deg,#172131,#0a111a)!important;color:#fff!important;font-size:20px!important}
 @media(max-width:1000px){#app .mobilemenu{display:grid!important}}
+
+/* Module-level presentation: installations, interventions, projects, reports and stock. */
+#app #view .evo-section-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:14px!important;margin-bottom:14px!important}
+#app #view .evo-section-heading h3{margin:0!important;color:#f2f6fa!important}
+#app #view .evo-section-heading p{margin:5px 0 0!important;color:#91a2b6!important;font-size:11px!important}
+#app #view .evo-section-symbol{display:grid!important;place-items:center!important;width:38px!important;height:38px!important;border-radius:11px!important;background:rgba(239,35,60,.12)!important;color:#ff5b70!important}
+#app #view .evo-install-summary-grid{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:10px!important;margin:13px 0 17px!important}
+#app #view .evo-install-kpi{display:flex!important;align-items:center!important;gap:10px!important;min-width:0!important;padding:13px!important;border:1px solid var(--evo-line)!important;border-radius:14px!important;background:linear-gradient(145deg,#142235,#0a121d)!important;cursor:pointer!important}
+#app #view .evo-install-kpi .evo-kpi-icon{display:grid!important;place-items:center!important;width:37px!important;height:37px!important;flex:0 0 37px!important;border-radius:11px!important;background:rgba(53,169,239,.13)!important;color:#79ceff!important;font-size:19px!important}
+#app #view .evo-install-kpi small{display:block!important;color:#9eacbd!important;font-size:10px!important;font-weight:700!important}
+#app #view .evo-install-kpi b{display:block!important;margin-top:4px!important;color:#fff!important;font-size:23px!important;line-height:1!important}
+#app #view .evo-install-kpi.available .evo-kpi-icon{background:rgba(32,201,120,.13)!important;color:#5be39c!important}
+#app #view .evo-install-kpi.progress .evo-kpi-icon{background:rgba(53,169,239,.13)!important;color:#7acfff!important}
+#app #view .evo-install-kpi.completed .evo-kpi-icon{background:rgba(32,201,120,.13)!important;color:#5be39c!important}
+#app #view .evo-install-kpi.notpossible .evo-kpi-icon{background:rgba(239,35,60,.13)!important;color:#ff7182!important}
+#app #view .evo-install-filters{display:grid!important;grid-template-columns:minmax(0,1fr) 250px!important;gap:12px!important;margin-bottom:12px!important}
+#app #view .evo-install-counters{padding:8px 0 12px!important;color:#8799ad!important;font-size:11px!important}
+#app #view .evo-install-group{margin:10px 0!important;border:1px solid var(--evo-line)!important;border-radius:14px!important;background:rgba(7,13,21,.45)!important;overflow:hidden!important}
+#app #view .evo-install-group>summary{display:flex!important;align-items:center!important;gap:10px!important;min-height:46px!important;padding:11px 14px!important;background:rgba(255,255,255,.025)!important;color:#eef3f8!important;font-size:12px!important;font-weight:800!important;cursor:pointer!important;list-style:none!important}
+#app #view .evo-install-group>summary::-webkit-details-marker{display:none!important}
+#app #view .evo-group-count{margin-left:auto!important;padding:4px 8px!important;border-radius:999px!important;background:rgba(255,255,255,.07)!important;color:#dce6f0!important}
+#app #view .evo-install-group-body{display:grid!important;gap:8px!important;padding:10px!important}
+#app #view .evo-install-list-row{display:grid!important;grid-template-columns:30px minmax(150px,1.35fr) minmax(100px,.7fr) repeat(3,minmax(75px,.65fr)) minmax(150px,auto)!important;align-items:center!important;gap:10px!important;padding:12px!important;border:1px solid rgba(126,151,180,.18)!important;border-radius:12px!important;background:linear-gradient(105deg,#142235,#0b1420)!important;min-width:0!important}
+#app #view .evo-install-row-number{display:grid!important;place-items:center!important;width:27px!important;height:27px!important;border-radius:8px!important;background:rgba(53,169,239,.12)!important;color:#8bd5ff!important;font-size:10px!important;font-weight:800!important}
+#app #view .evo-install-customer{display:flex!important;align-items:center!important;gap:9px!important;min-width:0!important}
+#app #view .evo-install-person-icon{display:grid!important;place-items:center!important;width:34px!important;height:34px!important;flex:0 0 34px!important;border-radius:10px!important;background:rgba(239,35,60,.12)!important;color:#ff6378!important}
+#app #view .evo-install-customer-main{display:flex!important;flex-direction:column!important;gap:4px!important;min-width:0!important}
+#app #view .evo-install-customer-main b{overflow-wrap:anywhere!important;color:#f1f5f9!important;font-size:12px!important}
+#app #view .evo-install-customer-main small{color:#8fa1b5!important;font-size:10px!important;line-height:1.35!important}
+#app #view .evo-install-data-cell small{display:block!important;color:#8194a9!important;font-size:9px!important;font-weight:800!important;letter-spacing:.06em!important}
+#app #view .evo-install-data-cell b{display:block!important;margin-top:4px!important;color:#dce6ef!important;font-size:10px!important;overflow-wrap:anywhere!important}
+#app #view .evo-install-row-actions{display:flex!important;align-items:flex-end!important;flex-direction:column!important;gap:7px!important;min-width:0!important}
+#app #view .evo-install-row-actions button{padding:7px 9px!important;font-size:10px!important}
+#app #view .evo-install-row-meta{grid-column:2/-1!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:9px!important;flex-wrap:wrap!important;padding-top:7px!important;border-top:1px solid rgba(126,151,180,.13)!important;color:#91a2b6!important;font-size:10px!important}
+#app #view .evo-install-row-meta details{min-width:0!important}
+#app #view .evo-install-status.available,#app #view .evo-install-status.completed{background:rgba(32,201,120,.13)!important;border:1px solid rgba(32,201,120,.28)!important;color:#8cf0b8!important}
+#app #view .evo-install-status.claimed,#app #view .evo-install-status.in_progress{background:rgba(53,169,239,.13)!important;border:1px solid rgba(53,169,239,.28)!important;color:#9bd9ff!important}
+#app #view .evo-install-status.not_possible{background:rgba(239,35,60,.13)!important;border:1px solid rgba(239,35,60,.28)!important;color:#ff9eaa!important}
+
+/* Interventions use clear, persistent state colors without oversized legacy boxes. */
+#app #view .evo-intervention-board{padding:16px!important}
+#app #view .evo-intervention-section{border-color:var(--evo-line)!important;border-radius:16px!important;background:rgba(9,16,25,.7)!important;padding:11px!important}
+#app #view .evo-intervention-card{border:1px solid var(--evo-line)!important;border-left:3px solid #f0ad3d!important;border-radius:13px!important;background:linear-gradient(145deg,#142235,#0a121d)!important;box-shadow:0 8px 22px rgba(0,0,0,.14)!important}
+#app #view .evo-intervention-card button{min-height:38px!important}
+#app #view .evo-intervention-history{padding:10px!important;border-radius:11px!important;background:rgba(3,8,14,.45)!important;color:#dce6ef!important}
+#app #view .evo-intervention-history-item{padding:9px 0!important;border-bottom:1px solid rgba(126,151,180,.13)!important}
+
+/* Project cards and summaries are now consistent with the executive dashboard. */
+#app #view .evo-project-summary{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;margin:0 0 18px!important}
+#app #view .evo-project-stat{padding:13px!important;border:1px solid var(--evo-line)!important;border-radius:13px!important;background:linear-gradient(145deg,#142235,#0a121d)!important}
+#app #view .evo-project-stat small{display:block!important;color:#94a6ba!important;font-size:10px!important}
+#app #view .evo-project-stat b{display:block!important;margin-top:5px!important;color:#fff!important;font-size:23px!important}
+#app #view .evo-project-stat.active{border-top:2px solid #20c978!important}
+#app #view .evo-project-stat.paused{border-top:2px solid #f0ad3d!important}
+#app #view .evo-project-stat.completed{border-top:2px solid #35a9ef!important}
+#app #view .evo-project-section{margin:18px 0!important}
+#app #view .evo-project-section-title{display:flex!important;align-items:center!important;gap:10px!important;margin-bottom:12px!important}
+#app #view .evo-project-section-title h2{margin:0!important}
+#app #view .evo-project-section-title span{padding:4px 9px!important;border-radius:999px!important;background:rgba(53,169,239,.13)!important;color:#8bd5ff!important;font-size:10px!important}
+#app #view .evo-project-grid{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))!important;gap:13px!important}
+#app #view .evo-project-card{padding:17px!important}
+#app #view .evo-project-card-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important}
+#app #view .evo-project-number{color:#8fa1b5!important;font-size:9px!important;font-weight:850!important;letter-spacing:.12em!important}
+#app #view .evo-project-card h3{margin:12px 0 5px!important;font-size:17px!important}
+#app #view .evo-project-client{margin:0 0 12px!important;color:#8fa1b5!important;font-size:11px!important}
+#app #view .evo-project-meta{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;padding:11px 0!important;border-top:1px solid rgba(126,151,180,.13)!important;border-bottom:1px solid rgba(126,151,180,.13)!important}
+#app #view .evo-project-meta small{display:block!important;color:#8194a9!important;font-size:9px!important;font-weight:800!important}
+#app #view .evo-project-meta b{display:block!important;margin-top:4px!important;color:#dce6ef!important;font-size:11px!important;overflow-wrap:anywhere!important}
+#app #view .evo-project-description{font-size:11px!important;line-height:1.5!important}
+#app #view .evo-project-actions{display:flex!important;flex-wrap:wrap!important;gap:7px!important;margin-top:8px!important}
+#app #view .evo-project-actions button{flex:1 1 auto!important;padding:8px!important;font-size:10px!important}
+
+/* Report archive filters and stock management use compact, consistent grids. */
+#app #view .report-archive-filters{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;margin:14px 0!important}
+#app #view .report-archive-title{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:12px!important}
+#app #view .report-archive-quick{display:flex!important;flex-wrap:wrap!important;gap:8px!important;margin:10px 0!important}
+#app #view .report-archive-quick button{padding:8px 11px!important;font-size:10px!important}
+#app #view #materialStats{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important}
+#app #view #materialStats>*{padding:14px!important;border:1px solid var(--evo-line)!important;border-radius:13px!important;background:linear-gradient(145deg,#142235,#0a121d)!important}
+@media(max-width:1100px){
+ #app #view .evo-install-summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ #app #view .evo-install-list-row{grid-template-columns:28px minmax(140px,1fr) minmax(90px,.7fr) repeat(3,minmax(60px,.6fr))!important}
+ #app #view .evo-install-row-actions{grid-column:2/-1!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;flex-wrap:wrap!important}
+ #app #view .evo-project-summary{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ #app #view .report-archive-filters{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:680px){
+ #app #view .evo-install-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #app #view .evo-install-filters{grid-template-columns:1fr!important}
+ #app #view .evo-install-list-row{grid-template-columns:27px minmax(0,1fr)!important;gap:8px!important;padding:11px!important}
+ #app #view .evo-install-customer{grid-column:2!important}
+ #app #view .evo-install-phone,#app #view .evo-install-data-cell{grid-column:2!important}
+ #app #view .evo-install-row-actions{grid-column:2!important;align-items:flex-start!important}
+ #app #view .evo-install-row-meta{grid-column:2!important;flex-direction:column!important;align-items:flex-start!important}
+ #app #view .evo-project-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #app #view .report-archive-filters{grid-template-columns:1fr!important}
+ #app #view #materialStats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
