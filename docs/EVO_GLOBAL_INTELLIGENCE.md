@@ -33,9 +33,11 @@ One shared, conservative analysis layer for all EVO modules. It must understand 
 ## Integration status
 - Daily worker reports: shared text intelligence and contract matching are present; real worker/admin end-to-end verification remains required.
 - Residential installations: universal document extraction plus grid-aware OCR fallback is connected to the import preview.
+- GPON expansion: administrator can extract a GPON document, review/edit up to 100 rows, select the Rahovica subproject and create a submitted report; approval and closeout remain separate.
+- Interventions: administrator can extract an intervention document to prefill the new-intervention form; the director must review and submit it manually.
 - Contract catalogue: universal document extraction is connected to the contract preview; existing Excel parser remains fallback.
-- Interventions and priority-task expense reports: existing text/contract intelligence is present; universal file-import adapter is not yet connected.
-- GPON expansion and material implementation: structured module validation is present; universal file-import adapter is not yet connected.
+- Interventions: document extraction pre-fills the existing intervention creation form. Expense lines and contract matching are still entered/reviewed through the existing completion and expense workflows.
+- GPON expansion: reviewed document import is connected to the existing report submission API. Material implementation remains dependent on GPON report review and category mapping.
 - Historical work and project closeout: existing source/ledger and closeout safeguards remain; universal document-import adapters are not yet connected.
 - Dashboards, exports, and reconciliation: continue to consume approved source records and ledgers; they are not direct document-ingestion targets.
 
