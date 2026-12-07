@@ -56,4 +56,16 @@ assert.equal(workDraft.report_date,"2026-12-07");
 assert.match(workDraft.description,/1.800 m/);
 assert.throws(()=>require("../assets/evo-document-intelligence.js").toWorkReportDraft(parsed),/nuk është raport pune/);
 
+
+const historical=normalizeDocumentResult({
+  document_type:"historical_work",
+  title:"Kolaudimi UB24",
+  rows:[{row_number:7,position_code:"21.2",description:"Shtrirja e kabllos ADSS 72F",area:"Paldenic",quantity:"1.250",unit:"m",worker_name:"Ekipi 1",project_name:"Hani i Elezit",confidence:.92,issues:[]}]
+},"historical_work");
+const historicalRows=require("../assets/evo-document-intelligence.js").toHistoricalWorkDraft(historical);
+assert.equal(historicalRows[0].work_code,"21.2");
+assert.equal(historicalRows[0].client_location,"Paldenic");
+assert.equal(historicalRows[0].quantity,"1.250");
+assert.equal(historicalRows[0].section_title,"Hani i Elezit");
+
 console.log("PASS universal document normalization and safe installation mapping.");
