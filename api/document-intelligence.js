@@ -72,13 +72,14 @@ module.exports=async function handler(req,res){
     if(authError||!authData.user)return send(res,401,{error:"Sesioni nuk është i vlefshëm."});
     const admin=createClient(url,service,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
     const {data:profile,error:profileError}=await admin.from("profiles").select("id,role,is_active").eq("id",authData.user.id).maybeSingle();
-    if(profileError||!profile||profile.role!=="admin"||profile.is_active===false)return send(res,403,{error:"Përpunimi i dokumenteve lejohet vetëm për administratorin aktiv."});
+    if(profileError||!profile||profile.is_active===false||!["admin","worker"].includes(profile.role))return send(res,403,{error:"Llogaria nuk ka leje për përpunimin e dokumenteve."});
     if(!openaiKey)return send(res,503,{error:"Shërbimi AI nuk është konfiguruar në këtë mjedis. EVO do të përdorë lexuesin rezervë."});
     const body=req.body||{},filename=String(body.filename||"document").replace(/[^\w.\- ()]/g,"_").slice(0,160);
     const extension=filename.toLowerCase().split(".").pop();
     const mime=mimeByExtension[extension];
     const base64=String(body.content_base64||"").replace(/\s/g,"");
     const target=String(body.target_module||"auto");
+    if(profile.role!=="admin"&&!(profile.role==="worker"&&target==="work_reports"))return send(res,403,{error:"Punëtorët mund të përdorin përpunimin AI vetëm për raportet e tyre të punës."});
     if(!mime||!base64||!/^[A-Za-z0-9+/]+={0,2}$/.test(base64))return send(res,400,{error:"Formati ose përmbajtja e dokumentit nuk është e vlefshme."});
     if(!["auto",...documentIntel.modules].includes(target))return send(res,400,{error:"Moduli i synuar nuk është i vlefshëm."});
     const approxBytes=Math.floor(base64.length*3/4);
