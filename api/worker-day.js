@@ -39,10 +39,7 @@ module.exports = async function handler(req, res) {
       auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false }
     });
 
-    const [{ data: authData, error: authError }, profileResult] = await Promise.all([
-      userClient.auth.getUser(token),
-      Promise.resolve(null)
-    ]);
+    const { data: authData, error: authError } = await userClient.auth.getUser(token);
     if (authError || !authData?.user) return send(res, 401, { error: "Sesioni nuk është i vlefshëm." });
 
     const { data: profile, error: profileError } = await admin
