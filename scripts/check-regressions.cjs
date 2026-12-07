@@ -11,6 +11,8 @@ const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/inde
 const intelligence = read("lib/evo-intelligence.cjs");
 const intelligenceTests = read("tests/evo-intelligence.test.cjs");
 const reportApi = read("api/reports.js");
+const workerDayApi = read("api/worker-day.js");
+const workerDayMigration = read("supabase/migrations/20261207230000_evo_worker_day_close.sql");
 const closeoutUi = section(app, "async function renderProjectKolaudim", "window.openEvoContractSettings");
 const migration = read("supabase/migrations/20261120121504_intervention_archive_and_fdb_piece_tariff.sql");
 const reconcile = read("supabase/migrations/20261120121558_reconcile_historical_fdb_intervention_position.sql");
@@ -553,3 +555,28 @@ assert.match(reportApi, /line\.item_type === "material" \? null/,
 assert.match(app, /legacyAudit/,
   "legacy reports with incomplete contract totals must be visibly flagged without backfilling them");
 console.log("PASS daily report intelligence regression guards (contract-only parsing, review gate, admin resolution, RLS and monthly archive).");
+
+
+assert.match(reportApi, /evo_worker_day_closures/,
+  "daily report submissions must check the worker's day-closure state");
+assert.match(reportApi, /EVO_DAY_CLOSED/,
+  "closed-day submissions must receive an explicit conflict response");
+assert.match(workerDayApi, /auth\.getUser\(token\)/,
+  "worker day actions must validate the caller's JWT");
+assert.match(workerDayApi, /profile\.role !== "worker"/,
+  "only a worker may close their own day");
+assert.match(workerDayApi, /profile\.role !== "admin"/,
+  "only an administrator may reopen a worker day");
+assert.match(workerDayApi, /onConflict: "worker_id,report_date"/,
+  "day close must be idempotent for each worker and report date");
+assert.match(workerDayMigration, /enable row level security/i,
+  "worker day closure records must have RLS enabled");
+assert.match(workerDayMigration, /pg_advisory_xact_lock/,
+  "day close and report insertion must serialize to prevent race conditions");
+assert.match(workerDayMigration, /evo_work_report_day_close_guard/,
+  "the database must reject report inserts or edits after a day is closed");
+assert.match(app, /async function renderWorkerDayCloseout/,
+  "the worker report page must render the day-close control");
+assert.match(app, /Mbyll Ditën/,
+  "the worker must have a visible close-day action");
+console.log("PASS worker daily close regression guards (JWT, worker/admin permissions, idempotency, RLS, race-safe report guard and UI).");
