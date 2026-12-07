@@ -16,7 +16,7 @@
         if(luminance<145&&data[i+3]>100)dark[x]++;
       }
     }
-    const threshold=Math.max(0.18,Math.min(0.34,0.22));
+    const threshold=0.22;
     const candidates=[];
     let start=-1;
     for(let x=1;x<width-1;x++){
@@ -92,7 +92,7 @@
       for(const word of row.words.sort((a,b)=>a.x-b.x)){
         let index;
         if(multiColumn){
-          index=edges.findIndex((edge,i)=>i>0&&word.x<edge);
+          index=edges.findIndex((edge,i)=>i>0&&word.x<edge)-1;
           if(index<0)index=7;
         }else{
           const p=word.x/width;
