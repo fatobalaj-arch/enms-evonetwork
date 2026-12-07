@@ -8,7 +8,7 @@ const parsed=normalizeDocumentResult({
   rows:[
     {row_number:2,customer_name:"Arben Bajrami",address:"Rruga e Kosovës",phone:"377 4455 6677",area:"Ferizaj",lc:"LC123",username:"arben@ptk",ott_code:"998877",note:"Nuk jemi të pranishëm",confidence:.96,issues:[]},
     {row_number:3,customer_name:"Emër i paqartë",phone:"",area:"Ferizaj",lc:"LC456",confidence:.45,issues:["Numri i telefonit nuk lexohet"]},
-    {row_number:4,customer_name:"Klient pa ID",address:"Rruga e re",area:"Ferizaj",confidence:.9,issues:[]}
+    {row_number:4,customer_name:"Klient pa ID",area:"Ferizaj",confidence:.9,issues:[]}
   ]
 },"installations");
 const rows=toInstallationOrders(parsed);
