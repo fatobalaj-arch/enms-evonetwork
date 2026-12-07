@@ -430,3 +430,20 @@ body:before{
  #app>.main{padding-bottom:0!important}
  #app .content{box-sizing:border-box!important;max-width:100%!important;min-width:0!important;overflow-x:clip!important}
 }
+
+/* Seven-day reporting activity chart — values come from the real work_reports cache. */
+#app #view .evo-weekly-activity{margin:0!important}
+#app #view .evo-weekly-total{padding:7px 10px!important;border:1px solid rgba(53,169,239,.22)!important;border-radius:10px!important;background:rgba(53,169,239,.09)!important;color:#a7ddff!important;font-size:10px!important;font-weight:800!important;white-space:nowrap!important}
+#app #view .evo-weekly-chart{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:12px!important;align-items:end!important;min-height:150px!important;padding:10px 4px 0!important}
+#app #view .evo-weekly-day{display:grid!important;grid-template-rows:104px auto auto!important;align-items:end!important;justify-items:center!important;gap:6px!important;min-width:0!important}
+#app #view .evo-weekly-bar-track{display:flex!important;align-items:flex-end!important;justify-content:center!important;width:min(100%,38px)!important;height:100%!important;padding:3px!important;border:1px solid rgba(126,151,180,.13)!important;border-radius:9px!important;background:rgba(255,255,255,.025)!important}
+#app #view .evo-weekly-bar{display:block!important;width:100%!important;min-height:3px!important;border-radius:6px!important;background:linear-gradient(180deg,#ff526a,#bb1531)!important;box-shadow:0 0 16px rgba(239,35,60,.2)!important}
+#app #view .evo-weekly-day>b{color:#edf3f8!important;font-size:11px!important}
+#app #view .evo-weekly-day>small{color:#8296ab!important;font-size:9px!important}
+@media(max-width:560px){
+ #app #view .evo-weekly-chart{gap:5px!important;min-height:128px!important}
+ #app #view .evo-weekly-day{grid-template-rows:84px auto auto!important;gap:5px!important}
+ #app #view .evo-weekly-bar-track{width:min(100%,29px)!important}
+ #app #view .evo-weekly-day>b{font-size:10px!important}
+ #app #view .evo-weekly-day>small{font-size:8px!important}
+}
