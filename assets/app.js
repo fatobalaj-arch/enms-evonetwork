@@ -2268,6 +2268,28 @@ function directorPremiumSummaryHtml(){
   const height=item.count?Math.max(8,Math.round(item.count/weeklyMax*100)):3;
   return '<div class="evo-weekly-day" title="'+esc(item.label+": "+item.count+" raporte")+'"><div class="evo-weekly-bar-track"><span class="evo-weekly-bar" style="height:'+height+'%"></span></div><b>'+item.count+'</b><small>'+esc(item.label)+'</small></div>';
  }).join("");
+ const monthKey=todayKey.slice(0,7);
+ const monthReports=reports.filter(report=>!report.source_intervention_task_id&&String(report.report_date||"").slice(0,7)===monthKey);
+ const monthApproved=monthReports.filter(report=>report.status==="approved");
+ const monthPending=monthReports.filter(report=>report.status==="pending").length;
+ const approvedMonthIds=new Set(monthApproved.map(report=>report.id));
+ const positionMap=new Map([...(cache.historyPositions||[]),...(cache.positions||[])].map(position=>[position.id,position]));
+ const monthlyPositionTotals=new Map();
+ for(const item of (cache.items||[])){
+  if(!approvedMonthIds.has(item.report_id))continue;
+  const position=positionMap.get(item.position_id);
+  const name=String(position?.name||item.description||"Pozicion pa emër");
+  const unit=String(item.unit||position?.unit||"");
+  const quantity=Number(item.quantity);
+  if(item.quantity===null||item.quantity===undefined||String(item.quantity).trim()===""||!Number.isFinite(quantity))continue;
+  const key=String(item.position_id||name)+"::"+unit;
+  const current=monthlyPositionTotals.get(key)||{name,unit,quantity:0};
+  current.quantity+=quantity;monthlyPositionTotals.set(key,current);
+ }
+ const quantityFormat=value=>Number(value||0).toLocaleString("sq-AL",{maximumFractionDigits:2});
+ const monthlyPositionRows=[...monthlyPositionTotals.values()].sort((a,b)=>a.name.localeCompare(b.name,"sq")).slice(0,7).map(item=>'<div class="evo-monthly-position-row"><span>'+esc(item.name)+'</span><b>'+quantityFormat(item.quantity)+(item.unit?' '+esc(item.unit):"")+'</b></div>').join("");
+ const monthLabel=new Intl.DateTimeFormat("sq-AL",{timeZone:"Europe/Belgrade",month:"long",year:"numeric"}).format(new Date());
+ const monthlySummaryHtml='<section class="evo-dashboard-panel evo-monthly-summary"><div class="evo-panel-heading"><div><h2>Përmbledhja mujore</h2><p>Raportet dhe pozicionet e aprovuara · '+esc(monthLabel)+'</p></div></div><div class="evo-monthly-stats"><div><small>Raporte</small><b>'+monthReports.length+'</b></div><div><small>Të aprovuara</small><b>'+monthApproved.length+'</b></div><div><small>Në pritje</small><b>'+monthPending+'</b></div><div><small>Intervenime të mbyllura</small><b>'+done+'</b></div><div><small>Instalime të kryera</small><b>'+completedInstallations+'</b></div></div><div class="evo-monthly-positions"><h3>Sasitë sipas pozicionit · raportet e aprovuara</h3>'+(monthlyPositionRows||'<p class="evo-dashboard-empty">Nuk ka pozicione të aprovuara këtë muaj.</p>')+'</div></section>';
  const date=new Date().toLocaleDateString("sq-AL",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});
  const rows=tasks.slice().sort((a,b)=>(a.is_active===b.is_active?0:a.is_active?-1:1)).map((t,i)=>{
   const closed=!t.is_active,claimed=!!t.claimed_by,person=claimed?cache.priorityWorkers.find(x=>x.id===t.claimed_by):null;
@@ -2312,6 +2334,7 @@ function directorPremiumSummaryHtml(){
   directorTodayWorkSummaryHtml()+
   dashboardProjectsHtml()+
   '<section class="evo-dashboard-panel evo-weekly-activity"><div class="evo-panel-heading"><div><h2>Aktiviteti i raporteve · 7 ditët e fundit</h2><p>Raportet e punës të regjistruara sipas ditës</p></div><span class="evo-weekly-total">'+weeklyTotal+' raporte</span></div><div class="evo-weekly-chart">'+weeklyBars+'</div></section>'+
+  monthlySummaryHtml+
   '<section class="evo-interventions-section"><div class="evo-interventions-heading"><h2>Intervenimet prioritare</h2><button type="button" onclick="go(\'priorities\')">Të gjitha statuset⌄</button></div>'+
    (rows||'<div class="evo-empty-interventions">Nuk ka intervenime të regjistruara.</div>')+
   '</section>'+
