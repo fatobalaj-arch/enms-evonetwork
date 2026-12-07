@@ -79,7 +79,11 @@ module.exports=async function handler(req,res){
     const mime=mimeByExtension[extension];
     const base64=String(body.content_base64||"").replace(/\s/g,"");
     const target=String(body.target_module||"auto");
-    if(profile.role!=="admin"&&!(profile.role==="worker"&&target==="work_reports"))return send(res,403,{error:"Punëtorët mund të përdorin përpunimin AI vetëm për raportet e tyre të punës."});
+    if(profile.role==="worker"&&target==="interventions"){
+      const taskId=String(body.task_id||"").trim();
+      const {data:task,error:taskError}=await admin.from("evo_priority_tasks").select("id,claimed_by,is_active,closed_at").eq("id",taskId).maybeSingle();
+      if(taskError||!task||task.claimed_by!==authData.user.id||task.is_active!==true||task.closed_at)return send(res,403,{error:"Dokumenti i intervenimit mund të lexohet vetëm për një detyrë aktive që e ke marrë përsipër."});
+    }else if(profile.role!=="admin"&&!(profile.role==="worker"&&target==="work_reports"))return send(res,403,{error:"Punëtorët mund të përdorin përpunimin AI vetëm për raportet e tyre të punës dhe intervenimet që kanë marrë përsipër."});
     if(!mime||!base64||!/^[A-Za-z0-9+/]+={0,2}$/.test(base64))return send(res,400,{error:"Formati ose përmbajtja e dokumentit nuk është e vlefshme."});
     if(!["auto",...documentIntel.modules].includes(target))return send(res,400,{error:"Moduli i synuar nuk është i vlefshëm."});
     const approxBytes=Math.floor(base64.length*3/4);
