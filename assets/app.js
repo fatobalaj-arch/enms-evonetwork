@@ -1262,9 +1262,9 @@ async function renderProjectKolaudim(root,eur){
    root.innerHTML=data.imports.map(importRow=>{
     const lines=(data.lines||[]).filter(line=>line.import_id===importRow.id);
     const rows=lines.map(line=>{
-     const sameUnit=historicalContractItems.filter(item=>kolaudUnit(item.unit)===kolaudUnit(line.unit));
-     const materialMatches=historicalMaterialItems.filter(item=>String(item.code||"").trim()===String(line.work_code||"").trim()&&kolaudUnit(item.unit)===kolaudUnit(line.unit));
-     const exactContract=sameUnit.find(item=>String(item.item_code||"").trim()===String(line.work_code||"").trim());
+     const sameUnit=historicalContractItems.filter(item=>kolaudUnit(item.unit)===kolaudUnit(line.unit)&&item.unit_price!==null&&item.unit_price!==undefined&&String(item.item_code||"").trim());
+     const materialMatches=historicalMaterialItems.filter(item=>kolaudNormalize(item.code)===kolaudNormalize(line.work_code)&&kolaudUnit(item.unit)===kolaudUnit(line.unit));
+     const exactContract=sameUnit.find(item=>kolaudNormalize(item.item_code)===kolaudNormalize(line.work_code));
      const exactMaterial=materialMatches[0];
      const selected=exactContract?"C:"+exactContract.id:exactMaterial?"M:"+exactMaterial.code:"";
      const options='<option value="">Zgjidh pozicionin / materialin…</option><optgroup label="Pozicionet e kontratës">'+sameUnit.map(item=>'<option value="C:'+esc(item.id)+'" '+(selected==="C:"+item.id?"selected":"")+'>'+esc(item.item_code+" · "+item.description+" · "+item.unit+" · "+Number(item.unit_price||0).toFixed(4)+" €")+'</option>').join("")+'</optgroup><optgroup label="Materialet ekzistuese">'+historicalMaterialItems.filter(item=>kolaudUnit(item.unit)===kolaudUnit(line.unit)).map(item=>'<option value="M:'+esc(item.code)+'" '+(selected==="M:"+item.code?"selected":"")+'>'+esc(item.code+" · "+item.name+" · "+item.unit)+'</option>').join("")+'</optgroup>';
@@ -1283,8 +1283,14 @@ async function renderProjectKolaudim(root,eur){
     if(mappings.some(row=>!row.mode)){alert("Lidh çdo rresht me një pozicion kontraktual ose me një material ekzistues.");return}
     if(!confirm("Posto "+mappings.length+" rreshta historikë? Çmimet do të merren nga kontrata e projektit; materialet mbeten evidencë jo e faturueshme. Kolaudimi do të rifreskohet. "))return;
     button.disabled=true;
-    try{await historicalApi({action:"post",project_id:projectId,import_id:importId,mappings});alert("Importi historik u postua dhe do të përfshihet në kolaudim.");await load()}
-    catch(error){alert(error.message||"Importi nuk u postua.");button.disabled=false}
+    try{
+     await historicalApi({action:"post",project_id:projectId,import_id:importId,mappings});
+     let refreshNote="";
+     try{const refreshed=await db.functions.invoke("evo-project-closeout-worker",{body:{project_id:projectId}});if(refreshed.error||!refreshed.data?.ok)refreshNote=" Kolaudimi mbeti në pritje të rifreskimit: "+(refreshed.error?.message||refreshed.data?.error||"kontrollo pozicionet pa lidhje dhe çmimet.");}
+     catch(refreshError){refreshNote=" Importi u postua, por rifreskimi i kolaudimit kërkon kontroll: "+(refreshError.message||refreshError);}
+     alert("Importi historik u postua. "+mappings.length+" rreshta u lidhën me kontratën ose katalogun e materialeve."+refreshNote);
+     await load();
+    }catch(error){alert(error.message||"Importi nuk u postua.");button.disabled=false}
    });
   }catch(error){root.innerHTML='<div class="notice error">'+esc(error.message||error)+'</div>'}
  };
