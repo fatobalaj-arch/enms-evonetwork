@@ -17,5 +17,5 @@ assert.equal(rows[0].comment,"Nuk jemi të pranishëm");
 assert.equal(rows[0]._ocr_line,"");
 assert.match(rows[1]._ocr_line,/45%/);
 assert.throws(()=>normalizeDocumentResult({document_type:"materials",rows:[]},"installations"),/jo si installations/);
-assert.equal(toInstallationOrders({document_type:"materials",rows:[]}).length,0);
+assert.throws(()=>toInstallationOrders({document_type:"materials",rows:[]}),/nuk është listë instalimesh/);
 console.log("PASS universal document normalization and safe installation mapping.");
