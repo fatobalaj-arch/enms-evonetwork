@@ -151,7 +151,7 @@ if(mobileNav)mobileNav.addEventListener("click",e=>{const b=e.target.closest("bu
 function renderEvoGlobalSearch(rawQuery){
  const root=$("evoGlobalSearchResults"),input=$("evoGlobalSearch");
  if(!root||!input)return;
- const normalize=value=>String(value??"").normalize("NFD").replace(/\\p{Diacritic}/gu,"").toLocaleLowerCase("sq-AL").trim();
+ const normalize=value=>String(value??"").normalize("NFD").replace(/\p{Diacritic}/gu,"").toLocaleLowerCase("sq-AL").trim();
  const query=normalize(rawQuery);
  if(!query){root.innerHTML="";root.classList.add("hidden");return;}
  const results=[];
