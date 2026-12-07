@@ -447,6 +447,7 @@ function bindPriorityTaskToggles(root){
  if(!root||root.dataset.priorityHandlersBound==="true")return;
  root.dataset.priorityHandlersBound="true";
  const normalizeExpenseUnit=value=>{const x=String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();return ["m","metra","meter","metre"].includes(x)?"meter":["cop","cope","copa"].includes(x)?"cope":x};
+ const parseExpenseQuantity=value=>{let raw=String(value??"").trim().replace(/\s/g,"").replace(/[^0-9,.-]/g,"");if(raw.includes(",")&&raw.includes("."))raw=raw.replace(/\./g,"").replace(",",".");else if(raw.includes(","))raw=raw.replace(",",".");else if(/^\d{1,3}(\.\d{3})+$/.test(raw))raw=raw.replace(/\./g,"");const n=raw===""?NaN:Number(raw);return Number.isFinite(n)?n:NaN};
  root.addEventListener("change",event=>{const select=event.target.closest("[data-intervention-item] select[name=\"position_id\"]");if(!select||!root.contains(select))return;const row=select.closest("[data-intervention-item]"),unit=row?.querySelector("input[name=\"unit\"]"),selected=select.selectedOptions?.[0];if(unit&&selected?.dataset.unit)unit.value=selected.dataset.unit;});
  root.addEventListener("invalid",event=>{const control=event.target.closest("[data-intervention-item] select[name=\"position_id\"]");if(control&&root.contains(control)){event.preventDefault();alert("Zgjidh pozicionin nga lista para se ta dërgosh raportin.");control.focus();}},true);
  root.addEventListener("submit",async event=>{
@@ -496,7 +497,7 @@ function bindPriorityTaskToggles(root){
      const nameMatches=positions.filter(position=>kolaudNormalize(position.name)===kolaudNormalize(row.description)&&String(position.unit||"").trim().toLowerCase()===String(row.unit||"").trim().toLowerCase());
      const match=codeMatches.length===1?codeMatches[0]:codeMatches.length===0&&nameMatches.length===1?nameMatches[0]:null;
      if(match){select.value=match.id;matched++}
-     item.querySelector('[name="quantity"]').value=row.quantity;
+     const parsedQuantity=parseExpenseQuantity(row.quantity);item.querySelector('[name="quantity"]').value=Number.isFinite(parsedQuantity)?String(parsedQuantity):row.quantity;
      item.querySelector('[name="unit"]').value=match?.unit||row.unit;
      item.querySelector('[name="description"]').value=[row.description,row.note].filter(Boolean).join(" | ").slice(0,1000);
     }
