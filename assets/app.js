@@ -475,13 +475,14 @@ function bindPriorityTaskToggles(root){
     const rows=window.EVODocumentIntelligence.toInterventionExpenseDraft(document);
     if(!rows.length)throw new Error("Nuk u gjetën pozicione në dokument.");
     const positions=(cache.positions||[]).filter(x=>x.is_active!==false);
+    const expenseUnit=value=>{const x=String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();return x==="cop"||x==="cope"?"cope":x};
     const options='<option value="">Zgjidh pozicionin</option>'+positions.map(x=>'<option value="'+esc(x.id)+'" data-unit="'+esc(x.unit||"")+'" data-code="'+esc(x.code||"")+'">'+esc(admin()?x.name:shortWorkerPositionName(x.name))+'</option>').join("");
     box.innerHTML="";
     let matched=0;
     for(const row of rows){
      box.insertAdjacentHTML("beforeend",interventionItemRow(options));
      const item=box.lastElementChild,select=item.querySelector('[name="position_id"]');
-     const codeMatches=positions.filter(position=>row.position_code&&kolaudNormalize(position.code)===kolaudNormalize(row.position_code)&&String(position.unit||"").trim().toLowerCase()===String(row.unit||"").trim().toLowerCase());
+     const codeMatches=positions.filter(position=>row.position_code&&kolaudNormalize(position.code)===kolaudNormalize(row.position_code)&&expenseUnit(position.unit)===expenseUnit(row.unit));
      const nameMatches=positions.filter(position=>kolaudNormalize(position.name)===kolaudNormalize(row.description)&&String(position.unit||"").trim().toLowerCase()===String(row.unit||"").trim().toLowerCase());
      const match=codeMatches.length===1?codeMatches[0]:codeMatches.length===0&&nameMatches.length===1?nameMatches[0]:null;
      if(match){select.value=match.id;matched++}
@@ -495,7 +496,7 @@ function bindPriorityTaskToggles(root){
    return;
   }
   const addItem=event.target.closest("[data-intervention-add-item]");
-  if(addItem&&root.contains(addItem)){const box=addItem.parentElement.querySelector("[data-intervention-items]");if(box){const options='<option value="">Zgjidh pozicionin</option>'+(cache.positions||[]).filter(x=>x.is_active!==false).map(x=>'<option value="'+esc(x.id)+'" data-unit="'+esc(x.unit||"")+'">'+esc(admin()?x.name:shortWorkerPositionName(x.name))+'</option>').join("");box.insertAdjacentHTML("beforeend",interventionItemRow(options));}return}
+  if(addItem&&root.contains(addItem)){const box=addItem.parentElement.querySelector("[data-intervention-items]");if(box){const options='<option value="">Zgjidh pozicionin</option>'+(cache.positions||[]).filter(x=>x.is_active!==false).map(x=>'<option value="'+esc(x.id)+'" data-unit="'+esc(x.unit||"")+'" data-code="'+esc(x.code||"")+'">'+esc(admin()?x.name:shortWorkerPositionName(x.name))+'</option>').join("");box.insertAdjacentHTML("beforeend",interventionItemRow(options));}return}
   const removeItem=event.target.closest("[data-intervention-remove-item]");
   if(removeItem&&root.contains(removeItem)){const box=removeItem.closest("[data-intervention-items]");if(box?.querySelectorAll("[data-intervention-item]").length>1)removeItem.closest("[data-intervention-item]").remove();return}
   const assignProject=event.target.closest("[data-priority-assign-project]");
