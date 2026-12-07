@@ -1222,6 +1222,105 @@ const kolaudUnit=s=>{const x=kolaudNormalize(s);return ({m:"metër",meter:"metë
 async function renderProjectKolaudim(root,eur){
  root.innerHTML='<section class="card"><h3>Kolaudimi final i projektit</h3><p class="muted">Përmbledh pozicionet e aprovuara, importet historike dhe instalimet e faturuara për projektin e zgjedhur. Çdo vlerë financiare përdor çmimin e ruajtur; evidenca operative dhe pozicionet jo të faturueshme paraqiten veçmas.</p><div class="field"><label>Projekti</label><select id="kolaudProject">'+cache.projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("")+'</select></div><div id="kolaudResult" class="small muted">Duke lexuar punët e projektit…</div></section>';
  const projectSelect=$("kolaudProject"),out=$("kolaudResult");
+ if(admin())root.insertAdjacentHTML("beforeend",'<section class="card" id="historicalDocImport"><h3>Importo punët historike</h3><p class="muted">Dokumenti ruhet fillimisht si draft. Para se të hyjë në kolaudim, çdo rresht duhet lidhur me një pozicion të kontratës ose me një kod ekzistues të materialeve. Çmimet merren vetëm nga kontrata.</p><div class="formgrid"><div class="field"><label>Dokumenti (deri 3 MB)</label><input id="historicalDocumentFile" type="file" accept=".pdf,.xlsx,.xls,.csv,.jpg,.jpeg,.png,.webp,application/pdf,image/*"></div><div class="field"><label>Titulli i importit</label><input id="historicalDocumentTitle" maxlength="240" placeholder="Kolaudimi / evidenca historike"></div><div class="field"><label>Lokacioni i parazgjedhur (nëse mungon në rreshta)</label><input id="historicalDocumentLocation" maxlength="300" placeholder="Paldenic, Seqisht, Goranc..."></div></div><div class="row"><button type="button" id="historicalDocumentRead">Lexo dokumentin</button><button type="button" class="primary" id="historicalDocumentCreate" disabled>Ruaj si draft historik</button></div><div id="historicalDocumentStatus" class="small muted">Asnjë rresht nuk hyn në kolaudim pa u lidhur me kontratën ose katalogun e materialeve.</div><div id="historicalDocumentPreview"></div><div class="divider"></div><h4>Draftet që presin lidhje</h4><div id="historicalDraftList" class="small muted">Duke lexuar draftet historike…</div></section>');
+ let historicalRows=[],historicalContractItems=[],historicalMaterialItems=[];
+ const historicalApi=async payload=>{
+  if(!session?.access_token)throw new Error("Sesioni ka skaduar. Kyçu përsëri.");
+  const response=await fetch("/api/historical-work-imports",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify(payload)});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.error||"Veprimi i importit historik dështoi.");
+  return result;
+ };
+ const historicalNumber=value=>{
+  let raw=String(value??"").trim().replace(/\s/g,"").replace(/[^0-9,.-]/g,"");
+  if(raw.includes(",")&&raw.includes("."))raw=raw.replace(/\./g,"").replace(",",".");
+  else if(raw.includes(","))raw=raw.replace(",",".");
+  else if(/^\d{1,3}(\.\d{3})+$/.test(raw))raw=raw.replace(/\./g,"");
+  const n=raw===""?NaN:Number(raw);return Number.isFinite(n)?n:NaN;
+ };
+ const renderHistoricalPreview=()=>{
+  const preview=$("historicalDocumentPreview"),create=$("historicalDocumentCreate");
+  if(!preview)return;
+  preview.innerHTML=historicalRows.length?'<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Kodi</th><th>Përshkrimi</th><th>Lokacioni</th><th>Sasia</th><th>Njësia</th><th>Punëtori / shënim</th></tr></thead><tbody>'+historicalRows.map((row,index)=>'<tr><td><input data-historical-field="work_code" data-index="'+index+'" value="'+esc(row.work_code)+'" maxlength="100"></td><td><input data-historical-field="description" data-index="'+index+'" value="'+esc(row.description)+'" maxlength="1000"></td><td><input data-historical-field="client_location" data-index="'+index+'" value="'+esc(row.client_location)+'" maxlength="500"></td><td><input data-historical-field="quantity" data-index="'+index+'" value="'+esc(row.quantity)+'" maxlength="40"></td><td><input data-historical-field="unit" data-index="'+index+'" value="'+esc(row.unit)+'" maxlength="40"></td><td><input data-historical-field="worker_name" data-index="'+index+'" value="'+esc(row.worker_name)+'" maxlength="200"><textarea data-historical-field="note" data-index="'+index+'" rows="2">'+esc(row.note)+'</textarea></td></tr>').join("")+'</tbody></table></div>':'';
+  const validate=()=>{
+   if(!historicalRows.length){create.disabled=true;return false}
+   let valid=true;
+   for(const input of preview.querySelectorAll("[data-historical-field]"))historicalRows[Number(input.dataset.index)][input.dataset.historicalField]=input.value.trim();
+   const fallback=$("historicalDocumentLocation")?.value.trim()||"";
+   for(const row of historicalRows)if(!row.description||(!row.client_location&&!fallback)||!Number.isFinite(historicalNumber(row.quantity))||historicalNumber(row.quantity)<0||!row.unit)valid=false;
+   create.disabled=!valid;
+   return valid;
+  };
+  preview.querySelectorAll("[data-historical-field]").forEach(input=>input.addEventListener("input",validate));
+  create.disabled=!validate();
+ };
+ const renderHistoricalDrafts=async projectId=>{
+  const root=$("historicalDraftList");if(!root)return;
+  try{
+   const data=await historicalApi({action:"list_drafts",project_id:projectId});
+   if(!data.imports?.length){root.innerHTML='<p class="muted">Nuk ka drafte historike në pritje për këtë projekt.</p>';return}
+   root.innerHTML=data.imports.map(importRow=>{
+    const lines=(data.lines||[]).filter(line=>line.import_id===importRow.id);
+    const rows=lines.map(line=>{
+     const sameUnit=historicalContractItems.filter(item=>kolaudUnit(item.unit)===kolaudUnit(line.unit));
+     const materialMatches=historicalMaterialItems.filter(item=>String(item.code||"").trim()===String(line.work_code||"").trim()&&kolaudUnit(item.unit)===kolaudUnit(line.unit));
+     const exactContract=sameUnit.find(item=>String(item.item_code||"").trim()===String(line.work_code||"").trim());
+     const exactMaterial=materialMatches[0];
+     const selected=exactContract?"C:"+exactContract.id:exactMaterial?"M:"+exactMaterial.code:"";
+     const options='<option value="">Zgjidh pozicionin / materialin…</option><optgroup label="Pozicionet e kontratës">'+sameUnit.map(item=>'<option value="C:'+esc(item.id)+'" '+(selected==="C:"+item.id?"selected":"")+'>'+esc(item.item_code+" · "+item.description+" · "+item.unit+" · "+Number(item.unit_price||0).toFixed(4)+" €")+'</option>').join("")+'</optgroup><optgroup label="Materialet ekzistuese">'+historicalMaterialItems.filter(item=>kolaudUnit(item.unit)===kolaudUnit(line.unit)).map(item=>'<option value="M:'+esc(item.code)+'" '+(selected==="M:"+item.code?"selected":"")+'>'+esc(item.code+" · "+item.name+" · "+item.unit)+'</option>').join("")+'</optgroup>';
+     return '<tr><td>'+esc(line.work_code||"—")+'</td><td>'+esc(line.description)+'</td><td>'+esc(line.client_location)+'</td><td>'+esc(line.quantity)+'</td><td>'+esc(line.unit)+'</td><td><select data-historical-map="'+esc(line.id)+'">'+options+'</select></td></tr>';
+    }).join("");
+    return '<div class="card" style="margin:12px 0"><h4>'+esc(importRow.title)+'</h4><p class="small muted">'+esc(importRow.source_filename)+' · '+lines.length+' rreshta · Draft</p><div class="tablewrap"><table><thead><tr><th>Kodi burimor</th><th>Përshkrimi</th><th>Lokacioni</th><th>Sasia</th><th>Njësia</th><th>Lidhja me kontratë/material</th></tr></thead><tbody>'+rows+'</tbody></table></div><button type="button" class="primary" data-historical-post="'+esc(importRow.id)+'">Posto në kolaudim pas verifikimit</button></div>';
+   }).join("");
+   root.querySelectorAll("[data-historical-post]").forEach(button=>button.onclick=async()=>{
+    const importId=button.dataset.historicalPost,lines=(data.lines||[]).filter(line=>line.import_id===importId);
+    const mappings=lines.map(line=>{
+     const value=root.querySelector('[data-historical-map="'+line.id+'"]')?.value||"";
+     if(value.startsWith("C:"))return {line_id:line.id,mode:"billable",contract_item_id:value.slice(2)};
+     if(value.startsWith("M:"))return {line_id:line.id,mode:"material",material_code:value.slice(2)};
+     return {line_id:line.id,mode:""};
+    });
+    if(mappings.some(row=>!row.mode)){alert("Lidh çdo rresht me një pozicion kontraktual ose me një material ekzistues.");return}
+    if(!confirm("Posto "+mappings.length+" rreshta historikë? Çmimet do të merren nga kontrata e projektit; materialet mbeten evidencë jo e faturueshme. Kolaudimi do të rifreskohet. "))return;
+    button.disabled=true;
+    try{await historicalApi({action:"post",project_id:projectId,import_id:importId,mappings});alert("Importi historik u postua dhe do të përfshihet në kolaudim.");await load()}
+    catch(error){alert(error.message||"Importi nuk u postua.");button.disabled=false}
+   });
+  }catch(error){root.innerHTML='<div class="notice error">'+esc(error.message||error)+'</div>'}
+ };
+ const historicalRead=$("historicalDocumentRead");
+ if(historicalRead)historicalRead.onclick=async()=>{
+  const file=$("historicalDocumentFile")?.files?.[0],status=$("historicalDocumentStatus"),create=$("historicalDocumentCreate");
+  if(!file){status.textContent="Zgjidh dokumentin historik.";return}
+  if(file.size>3*1024*1024){status.textContent="Dokumenti duhet të jetë deri 3 MB për përpunim AI.";return}
+  historicalRead.disabled=true;create.disabled=true;status.textContent="EVO po lexon evidencën historike…";
+  try{
+   const document=await evoReadDocumentWithAI(file,"historical_work");
+   if(!document?.rows?.length)throw new Error("Nuk u identifikuan pozicione historike në dokument.");
+   historicalRows=window.EVODocumentIntelligence.toHistoricalWorkDraft(document);
+   $("historicalDocumentTitle").value=document.title||file.name;
+   renderHistoricalPreview();
+   status.textContent="U lexuan "+historicalRows.length+" rreshta. Kontrollo lokacionin, kodin, sasinë dhe njësinë. Ende nuk janë ruajtur.";
+  }catch(error){status.textContent=error.message||"Dokumenti nuk u lexua."}
+  finally{historicalRead.disabled=false}
+ };
+ const historicalCreate=$("historicalDocumentCreate");
+ if(historicalCreate)historicalCreate.onclick=async()=>{
+  const file=$("historicalDocumentFile")?.files?.[0],status=$("historicalDocumentStatus"),projectId=projectSelect.value;
+  const preview=$("historicalDocumentPreview");
+  if(!file||!historicalRows.length){status.textContent="Lexo dokumentin para krijimit të draftit.";return}
+  for(const input of preview.querySelectorAll("[data-historical-field]"))historicalRows[Number(input.dataset.index)][input.dataset.historicalField]=input.value.trim();
+  const defaultLocation=$("historicalDocumentLocation")?.value.trim()||"";
+  const rows=historicalRows.map(row=>({...row,client_location:row.client_location||defaultLocation}));
+  if(rows.some(row=>!row.description||!row.client_location||!Number.isFinite(historicalNumber(row.quantity))||historicalNumber(row.quantity)<0||!row.unit)){status.textContent="Plotëso përshkrimin, lokacionin, sasinë dhe njësinë në çdo rresht.";return}
+  historicalCreate.disabled=true;status.textContent="Duke ruajtur draftin historik…";
+  try{
+   const result=await historicalApi({action:"create_draft",project_id:projectId,title:$("historicalDocumentTitle").value.trim()||file.name,source_filename:file.name,source_reference:file.name,default_location:defaultLocation,rows});
+   historicalRows=[];renderHistoricalPreview();status.textContent="Drafti u ruajt me "+result.rows+" rreshta. Lidhe çdo rresht me kontratën ose katalogun e materialeve para postimit.";
+   await renderHistoricalDrafts(projectId);
+  }catch(error){status.textContent=error.message||"Drafti nuk u ruajt."}
+  finally{historicalCreate.disabled=false}
+ };
  if(window.__evoCloseoutProjectId){projectSelect.value=window.__evoCloseoutProjectId;window.__evoCloseoutProjectId=null;}
  const load=async()=>{
   out.innerHTML='<p class="muted">Duke mbledhur raportet, sasitë dhe çmimet…</p>';
@@ -1269,6 +1368,8 @@ async function renderProjectKolaudim(root,eur){
    const legacyInterventionItems=legacyItemsResult.data||[];
    const contractItems=(ci.data||[]).filter(x=>x.contract_id===contractId);
    const catalogItems=lot4.data||[],catalogById=new Map(catalogItems.map(x=>[x.id,x]));
+   historicalContractItems=contractItems;historicalMaterialItems=catalogItems.filter(x=>x.category==="Materiali");
+   await renderHistoricalDrafts(projectId);
    const catalogContractMap=new Map((contractMappings.data||[]).map(x=>[x.catalog_item_id,x.contract_item_id]));
    const historicalImportIds=(hi.data||[]).map(x=>x.id);
    const historicalResult=historicalImportIds.length?await db.from("evo_historical_work_import_lines").select("id,import_id,line_no,work_code,description,quantity,unit,contract_item_id,item_code,unit_price,is_billable,estimated_quantity,section_title").in("import_id",historicalImportIds):{data:[],error:null};
