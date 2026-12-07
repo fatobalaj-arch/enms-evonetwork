@@ -2238,7 +2238,7 @@ function directorPremiumSummaryHtml(){
  const interventionRows=tasks.slice().sort((a,b)=>(a.is_active===b.is_active?0:a.is_active?-1:1)).slice(0,5).map((t,i)=>{
   const closed=!t.is_active,claimed=!!t.claimed_by,person=claimed?cache.priorityWorkers.find(x=>x.id===t.claimed_by):null;
   const label=closed?"E përfunduar":claimed?"Në proces":"Në pritje",tone=closed?"done":claimed?"progress":"pending";
-  return '<button type="button" class="evo-intervention-row '+tone+'" onclick="go(\\'priorities\\')" aria-label="Hap intervenimin '+esc(t.title||"")+'"><span class="evo-intervention-accent"></span><span class="evo-intervention-main"><b>'+(i+1)+'. '+esc(t.title||"Intervenim")+'</b><span class="evo-intervention-meta"><span>⌖ '+esc(t.location||"Lokacioni nuk është caktuar")+'</span><span>▦ '+esc(t.due_date?String(t.due_date).slice(0,10):"Pa afat")+'</span><span>♙ '+esc(person?.full_name||"Pa përgjegjës")+'</span></span></span><span class="evo-intervention-status">'+label+'</span><span class="evo-intervention-arrow">›</span></button>';
+  return '<button type="button" class="evo-intervention-row '+tone+'" onclick="go(\'priorities\')" aria-label="Hap intervenimin '+esc(t.title||"")+'"><span class="evo-intervention-accent"></span><span class="evo-intervention-main"><b>'+(i+1)+'. '+esc(t.title||"Intervenim")+'</b><span class="evo-intervention-meta"><span>⌖ '+esc(t.location||"Lokacioni nuk është caktuar")+'</span><span>▦ '+esc(t.due_date?String(t.due_date).slice(0,10):"Pa afat")+'</span><span>♙ '+esc(person?.full_name||"Pa përgjegjës")+'</span></span></span><span class="evo-intervention-status">'+label+'</span><span class="evo-intervention-arrow">›</span></button>';
  }).join("");
  return '<section class="evo-director-dashboard">'+
   '<div class="evo-dashboard-greeting"><div class="evo-greeting-person"><span class="evo-user-outline">♙</span><div><h1>EVO ONE</h1><p>Përmbledhje e kompanisë dhe realizimit të punëve</p></div></div><span class="evo-date-chip">▦ &nbsp;'+esc(date)+'</span></div>'+
@@ -2250,19 +2250,19 @@ function directorPremiumSummaryHtml(){
    '<div class="evo-status-card total"><span class="evo-status-icon">▣</span><span><small>Projekte aktive</small><b>'+activeProjects.length+'</b></span></div>'+
   '</div>'+
   '<div class="evo-dashboard-actions">'+
-   '<button class="evo-action-primary" type="button" onclick="go(\\'priorities\\')"><span>＋</span>Publiko intervenim</button>'+
-   '<button type="button" onclick="go(\\'installations\\')"><span>⚒</span>Instalimet</button>'+
-   '<button type="button" onclick="go(\\'reports\\')"><span>▤</span>Raporti ditor</button>'+
+   '<button class="evo-action-primary" type="button" onclick="go(\'priorities\')"><span>＋</span>Publiko intervenim</button>'+
+   '<button type="button" onclick="go(\'installations\')"><span>⚒</span>Instalimet</button>'+
+   '<button type="button" onclick="go(\'reports\')"><span>▤</span>Raporti ditor</button>'+
    '<button type="button" onclick="openEvoContractSettings()"><span>▱</span>Kontratat &amp; Çmimet</button>'+
   '</div>'+
   '<div class="evo-one-overview-grid">'+
-   '<section class="evo-one-panel"><header><div><h2>Progresi i projekteve</h2><p>Aktiviteti i raporteve gjatë 7 ditëve të fundit</p></div><button type="button" onclick="go(\\'projects\\')">Projektet ↗</button></header>'+(projectRows||'<p class="muted">Nuk ka projekte aktive.</p>')+'</section>'+
-   '<section class="evo-one-panel"><header><div><h2>Realizimi ditor</h2><p>Raporte të regjistruara · 7 ditët e fundit</p></div><button type="button" onclick="go(\\'reports\\')">Raportet ↗</button></header><div class="evo-one-chart">'+chart+'</div></section>'+
-   '<section class="evo-one-panel"><header><div><h2>Pozicionet e raportuara</h2><p>Sasitë nga raportet e 7 ditëve të fundit</p></div><button type="button" onclick="go(\\'reports\\')">Detajet ↗</button></header>'+(positionRows||'<p class="muted">Nuk ka pozicione të raportuara në këtë periudhë.</p>')+'</section>'+
-   '<section class="evo-one-panel"><header><div><h2>Gjendja e instalimeve</h2><p>Përmbledhje sipas statusit të ruajtur</p></div><button type="button" onclick="go(\\'installations\\')">Hap listën ↗</button></header><div class="evo-one-install-stats"><div><b>'+installPending+'</b><span>Në pritje</span></div><div><b>'+installProgress+'</b><span>Në proces</span></div><div><b>'+installDone+'</b><span>Të kryera</span></div></div></section>'+
+   '<section class="evo-one-panel"><header><div><h2>Progresi i projekteve</h2><p>Aktiviteti i raporteve gjatë 7 ditëve të fundit</p></div><button type="button" onclick="go(\'projects\')">Projektet ↗</button></header>'+(projectRows||'<p class="muted">Nuk ka projekte aktive.</p>')+'</section>'+
+   '<section class="evo-one-panel"><header><div><h2>Realizimi ditor</h2><p>Raporte të regjistruara · 7 ditët e fundit</p></div><button type="button" onclick="go(\'reports\')">Raportet ↗</button></header><div class="evo-one-chart">'+chart+'</div></section>'+
+   '<section class="evo-one-panel"><header><div><h2>Pozicionet e raportuara</h2><p>Sasitë nga raportet e 7 ditëve të fundit</p></div><button type="button" onclick="go(\'reports\')">Detajet ↗</button></header>'+(positionRows||'<p class="muted">Nuk ka pozicione të raportuara në këtë periudhë.</p>')+'</section>'+
+   '<section class="evo-one-panel"><header><div><h2>Gjendja e instalimeve</h2><p>Përmbledhje sipas statusit të ruajtur</p></div><button type="button" onclick="go(\'installations\')">Hap listën ↗</button></header><div class="evo-one-install-stats"><div><b>'+installPending+'</b><span>Në pritje</span></div><div><b>'+installProgress+'</b><span>Në proces</span></div><div><b>'+installDone+'</b><span>Të kryera</span></div></div></section>'+
   '</div>'+
   directorTodayWorkSummaryHtml()+
-  '<section class="evo-interventions-section"><div class="evo-interventions-heading"><h2>Intervenimet</h2><button type="button" onclick="go(\\'priorities\\')">Të gjitha intervenimet ↗</button></div>'+
+  '<section class="evo-interventions-section"><div class="evo-interventions-heading"><h2>Intervenimet</h2><button type="button" onclick="go(\'priorities\')">Të gjitha intervenimet ↗</button></div>'+
    (interventionRows||'<div class="evo-empty-interventions">Nuk ka intervenime të regjistruara.</div>')+
   '</section>'+
  '</section>';
