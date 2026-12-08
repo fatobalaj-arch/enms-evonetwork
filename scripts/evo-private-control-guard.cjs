@@ -68,6 +68,31 @@ for (const relative of ownerProtectedRoutes) {
   }
 }
 
+const ownerMigrationPath = path.join(root, "supabase/migrations/20261208160000_evo_private_owner_boundary.sql");
+if (!fs.existsSync(ownerMigrationPath)) {
+  console.error("SECURITY GUARD: owner-boundary migration is missing.");
+  failures++;
+} else {
+  const migration = fs.readFileSync(ownerMigrationPath, "utf8");
+  const publicAdminStart = migration.indexOf("create or replace function public.is_admin()");
+  const publicAdminEnd = migration.indexOf("revoke all on function public.is_admin()", publicAdminStart);
+  const publicAdmin = publicAdminStart >= 0 && publicAdminEnd > publicAdminStart
+    ? migration.slice(publicAdminStart, publicAdminEnd) : "";
+  if (!/security definer/i.test(publicAdmin) || !/select private\\.is_admin\\(\\)/i.test(publicAdmin)) {
+    console.error("SECURITY GUARD: public.is_admin must execute as definer and delegate to the private owner gate.");
+    failures++;
+  }
+
+  const resetStart = migration.indexOf("create or replace function public.evo_reset_work_reports(");
+  const resetEnd = migration.indexOf("revoke all on function public.evo_reset_work_reports(text)", resetStart);
+  const resetWrapper = resetStart >= 0 && resetEnd > resetStart
+    ? migration.slice(resetStart, resetEnd) : "";
+  if (!/security definer/i.test(resetWrapper) || !/select private\\.evo_reset_work_reports\\(p_period_label\\)/i.test(resetWrapper)) {
+    console.error("SECURITY GUARD: public report-reset RPC must delegate to the private owner-gated function.");
+    failures++;
+  }
+}
+
 const corePath = path.join(root, "api/evo-core.js");
 if (!fs.existsSync(corePath)) {
   console.error("SECURITY GUARD: api/evo-core.js is missing.");
