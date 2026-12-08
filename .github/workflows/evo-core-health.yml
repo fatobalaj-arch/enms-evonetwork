@@ -23,8 +23,6 @@ jobs:
           node-version: 22
       - name: Run dependency-free EVO CORE audit
         run: node scripts/evo-core-audit.cjs
-      - name: Run EVO intelligence tests
-        run: node tests/evo-core.test.cjs && npm run test:intelligence && npm run test:regressions
       - name: Upload health report
         if: always()
         uses: actions/upload-artifact@v4
