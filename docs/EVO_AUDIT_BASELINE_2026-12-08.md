@@ -313,3 +313,28 @@
 | 2026-12-08 | Read-only Rahovica GPON expansion inventory | 6 completed cable rows, 60,200 m total; FLET 12F = 38,215 m |
 | 2026-12-08 | Compare with warehouse material movements | No Rahovica material-movement rows; expansion register remains separate |
 | 2026-12-08 | Clarify UI label | Cable total labelled as implemented material on audit branch |
+
+
+## Rahovica GPON report-to-implementation reconciliation — 2026-12-08
+
+### Live evidence
+- Rahovica has **5 approved GPON reports**. The consolidated report dated 2026-11-13 explicitly says it was compiled from existing MAS ORARI and WhatsApp evidence; its source notes state that source entries labelled Ferizaj are classified under Rahovica.
+- Approved GPON report items contain **36,685 m of FLET 12F** across 14 rows.
+- The separate completed implemented-network register contains **38,215 m of FLET 12F** in the director's final evidence batch dated 2026-11-17.
+- Difference: **1,530 m** between approved GPON report items and the completed expansion register.
+- `evo_gpon_finalizations` currently has no finalization record for Rahovica, despite the five approved reports.
+- No Rahovica warehouse material-movement rows were found; the implemented-network register remains separate from stock consumption.
+- The final evidence row's `source_excerpt` is null, so the extra 1,530 m cannot be traced from that row alone.
+
+### Decision
+- Do not overwrite either total, create a balancing row, or automatically sync approved reports into the implementation register.
+- Keep the director's completed expansion register as its own evidence source and the approved report items as a separate source until the 1,530 m difference is reconciled against the original MAS ORARI/WhatsApp evidence.
+- Treat GPON finalization as pending until that source reconciliation and the director's finalization decision are complete.
+
+| Date | Action | Result |
+|---|---|---|
+| 2026-12-08 | Inspect Rahovica approved GPON reports | 5 approved reports, including consolidated MAS ORARI/WhatsApp report |
+| 2026-12-08 | Sum approved FLET 12F report items | 36,685 m across 14 rows |
+| 2026-12-08 | Compare completed implementation register | 38,215 m FLET 12F; 1,530 m difference |
+| 2026-12-08 | Inspect GPON finalizations | No Rahovica finalization rows |
+| 2026-12-08 | Review source traceability | Final implementation row has no source excerpt; discrepancy left for director review |
