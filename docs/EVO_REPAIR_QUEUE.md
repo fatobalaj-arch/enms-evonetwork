@@ -54,3 +54,12 @@ This queue is subordinate to `docs/EVO_MASTER_PLAN.md`. It does not change the f
 ## Migration reconciliation note
 
 PR #135 contains a detailed 2026-11-28 migration archive with 211 applied versions, 217 active files and 6 pending migrations. Its branch is 162 commits ahead and 120 behind current main, so it is not a merge candidate as-is. Use its archived SQL and reconciliation evidence to classify the 19 current-main filename mismatches against today's 230-row live ledger. Do not assume they are all missing or pending migrations.
+
+
+## P1 — stale application shell and navigation compatibility
+
+| Item | Evidence | Current action | Remaining gate |
+|---|---|---|---|
+| CDN may serve an older shell | Existing browser no-cache headers did not explicitly set CDN/Vercel-CDN cache controls | Added explicit no-store headers for `/`, `/index.html`, `/public-sw.js`, and `/manifest.json`; added regression guards | Approved Vercel release and verify response headers in the live deployment |
+| Legacy GPON deep link | Existing render route redirects to projects, but landing allowlist omitted `gpon` | Added `gpon` to allowlist and a regression guard | Director acceptance after approved release |
+
