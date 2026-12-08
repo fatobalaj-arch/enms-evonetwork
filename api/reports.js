@@ -1,4 +1,5 @@
 const { createClient } = require("@supabase/supabase-js");
+const { isEvoOwner } = require("../lib/evo-owner-auth.cjs");
 const webpush = require("web-push");
 const { normalizeUnit, isInterventionDescription, isGenericInterventionProject, matchProjectsFromReport } = require("../lib/evo-intelligence.cjs");
 const reportIntelligence = require("../assets/evo-report-intelligence.js");
@@ -70,6 +71,9 @@ async function optionsHandler(req, res) {
     if (profileError || !profile || profile.is_active === false || !["admin", "worker"].includes(profile.role)) {
       return res.status(403).json({ error: "Llogaria nuk është aktive ose nuk ka leje për raportim." });
     }
+    if (profile.role === "admin" && !(await isEvoOwner(userClient))) {
+      return res.status(403).json({ error: "Veprimet administrative lejohen vetëm për pronarin e verifikuar të EVO-s." });
+    }
 
     const [projectsResult, positionsResult, subprojectsResult] = await Promise.all([
       admin.from("projects").select("id,name,location,status").eq("status", "active").order("name", { ascending: true }),
@@ -135,6 +139,9 @@ async function submitHandler(req, res) {
       .from("profiles").select("id,role,is_active").eq("id", authData.user.id).maybeSingle();
     if (profileError || !profile || profile.is_active === false || !["admin", "worker"].includes(profile.role)) {
       return res.status(403).json({ error: "Llogaria nuk është aktive ose nuk ka leje për raportim." });
+    }
+    if (profile.role === "admin" && !(await isEvoOwner(userClient))) {
+      return res.status(403).json({ error: "Veprimet administrative lejohen vetëm për pronarin e verifikuar të EVO-s." });
     }
 
     const body = req.body || {};
