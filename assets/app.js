@@ -2553,7 +2553,7 @@ async function openGponExpansion(projectId){
   root.innerHTML=
    '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0">'+esc(project.name)+'</h2><p class="small muted" style="margin:6px 0 0">Evidencë e rrjetit GPON · vetëm punime infrastrukture dhe rrjeti</p></div><button type="button" onclick="go(\'projects\')">Kthehu te projektet</button></div>'+
    '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));margin-top:16px">'+
-   '<div class="card" style="margin:0"><div class="small muted">Metrazh kabllosh i raportuar</div><h2>'+fmt(meters)+' m</h2><div class="small muted">Shuma e rreshtave të kryer; jo domosdoshmërisht trase unike</div></div>'+
+   '<div class="card" style="margin:0"><div class="small muted">Material i implementuar – kabllo</div><h2>'+fmt(meters)+' m</h2><div class="small muted">Kabllot e vendosura në terren; të ndara nga lëvizjet e materialit të depos. Shuma e rreshtave të kryer, jo domosdoshmërisht trase unike.</div></div>'+
    '<div class="card" style="margin:0"><div class="small muted">Xhunta</div><h2>'+fmt(joints)+'</h2></div>'+
    '<div class="card" style="margin:0"><div class="small muted">Fije të spajsuara</div><h2>'+fmt(fibers)+'</h2></div>'+
    '<div class="card" style="margin:0"><div class="small muted">FDB</div><h2>'+fmt(fdbs)+'</h2></div>'+
