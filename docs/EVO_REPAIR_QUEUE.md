@@ -155,3 +155,8 @@ Production records 230 applied migrations, while the repository contains 93 SQL 
 ## P0 — CI runner provisioning
 
 Both quality workflows now trigger on the audit branch, but GitHub reports runner_id 0 and zero executed steps for each. This is not a code/test failure and does not provide a passing result. Keep the change set unmerged until GitHub Actions can allocate a runner and the workflows complete; do not bypass the gates.
+
+
+## P1 — EVO CORE deep-link routing
+
+The admin navigation exposed EVO CORE, but the landing-page allow-list omitted it and the main router did not invoke the dedicated panel renderer for direct URLs. The audit branch now supports direct/history navigation, keeps the panel's own history handling from duplicating entries, and redirects non-admin users to the dashboard. Regression checks and asset version bumps are included. Functional test remains with the director.
