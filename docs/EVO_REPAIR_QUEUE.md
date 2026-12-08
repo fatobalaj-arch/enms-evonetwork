@@ -122,3 +122,8 @@ PR #135 contains a detailed 2026-11-28 migration archive with 211 applied versio
 |---|---|---|---|
 | Expected 65 essential positions vs 67 live contract item codes | All 67 codes are unique; no duplicate or missing code. Four active projects and default contract use the same active Telekom LOT 4 contract | No positions deleted or hidden | Compare the 67 rows with the signed official workbook and confirm whether 2 are additional contractual lines or should be excluded from the 65-position working view |
 
+
+
+## Billing ledger — no repair currently required
+
+The 145 active-project billing entries passed project-contract, contract-item, arithmetic and posted-timestamp checks. No duplicate posted source keys were found. Seven historical price-snapshot differences belong only to void installation entries; preserve them as void history and do not reactivate or rewrite them.
