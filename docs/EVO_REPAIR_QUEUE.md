@@ -87,3 +87,13 @@ PR #135 contains a detailed 2026-11-28 migration archive with 211 applied versio
 |---|---|---|---|
 | Implemented cable vs warehouse consumption unclear in UI | Rahovica has 60,200 m in the separate completed GPON expansion register, including FLET 12F 38,215 m; no warehouse material movements exist for that project | Renamed the GPON cable summary to `Material i implementuar – kabllo` and clarified it is placed in the field, separate from stock movements | Review the source/approval workflow before adding a write path for the expansion register |
 
+
+
+## P0 — Rahovica GPON quantity reconciliation
+
+| Item | Evidence | Current action | Remaining gate |
+|---|---|---|---|
+| FLET 12F approved reports vs implemented register differ | 5 approved GPON reports contain 36,685 m FLET 12F; completed implementation register contains 38,215 m; difference 1,530 m | Both source totals preserved; no balancing entry or automatic sync created | Director/source reconciliation against original MAS ORARI/WhatsApp evidence; then decide finalization |
+| GPON finalization not recorded | No row in `evo_gpon_finalizations` for Rahovica despite 5 approved reports | Recorded as pending, not treated as completed | Complete only after quantity reconciliation and director approval |
+| Final implementation source trace incomplete | The FLET 12F final register row has no `source_excerpt` | No source data fabricated | Locate original evidence for the extra 1,530 m |
+
