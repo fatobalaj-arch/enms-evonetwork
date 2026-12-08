@@ -66,7 +66,7 @@ for (const relative of ownerProtectedRoutes) {
     continue;
   }
   const source = fs.readFileSync(file, "utf8");
-  if (!/requireEvoOwner\\s*\\(/.test(source)) {
+  if (!/requireEvoOwner\s*\(/.test(source)) {
     console.error("SECURITY GUARD: owner authorization is not enforced in:", relative);
     failures++;
   }
