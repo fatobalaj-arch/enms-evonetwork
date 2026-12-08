@@ -1,5 +1,6 @@
 const { createClient } = require("@supabase/supabase-js");
 const { randomUUID } = require("crypto");
+const { requireEvoOwner } = require("../../lib/evo-owner-auth.cjs");
 
 function supabaseFetch(timeoutMs) {
   return (input, init = {}) => fetch(input, {
@@ -101,6 +102,7 @@ module.exports = async function handler(req, res) {
     const admin=createClient(url,secret,{global:{fetch:supabaseFetch(12000)},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
     const {data:profile,error:profileError}=await admin.from("profiles").select("*").eq("id",userData.user.id).maybeSingle();
     if(profileError||!profile||profile.role!=="admin"||profile.is_active===false) return res.status(403).json({error:"Autorizimi i administratorit dështoi: "+(profileError?.message||"Profili nuk është administrator aktiv.")});
+    if (!requireEvoOwner(userData.user.id, res)) return;
     if(req.method!=="POST") {res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed"});}
     if(body.action==="list_workers") {
       // Read profiles and Auth users concurrently. Keep Auth metadata fallback so
