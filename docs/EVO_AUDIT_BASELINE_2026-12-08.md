@@ -138,3 +138,56 @@
 | 2026-12-08 | Constraint validation inspection | No unvalidated constraints returned |
 | 2026-12-08 | GitHub Actions job inspection | One current-main job failed before any steps; runner_id 0 |
 | 2026-12-08 | Release branch safety | New audit branch created from main; divergent workbench branch preserved |
+
+
+## Additional findings — database drift and closeout guard
+
+### Migration reconciliation refined
+- Current live Supabase migration history contains **230 entries**.
+- The repository contains **93 migration files**.
+- Normalizing the migration names (ignoring timestamp prefixes) matched **74 repository migration names** to live history; **19 repository migration files do not have an exact name match** in the live history. Some may have been superseded or applied under a different migration name, so this is a reconciliation queue, not proof that all 19 SQL files are unapplied.
+- The Production snapshot CSV from 2026-12-06 contains 214 rows; the current live history has 16 later entries beyond that snapshot.
+- No migration repair, migration push, or schema mutation was performed.
+
+### Confirmed closeout guard gap
+- Production has an active `BEFORE UPDATE OF status` trigger `evo_project_closeout_guard` on `public.projects`.
+- The live function body checks open priority tasks, open installations, pending work/GPON reports, pending intervention-expense reports, and a current `ready` closeout snapshot.
+- However, the live function body does **not** check that the snapshot contract equals the project's contract, does not require zero `unmatched` rows, and does not require zero `unpriced_or_conflicting` rows.
+- Repository migration `20261202205000_strengthen_project_closeout_contract_guard.sql` contains those stricter checks, but its migration name is not present in current live history.
+- A forward-only, idempotent corrective migration was added to this audit branch as `supabase/migrations/20261208190000_restore_project_closeout_contract_guard.sql`. It only replaces the guard function; it does not change project rows.
+- **Not applied to Production.** It requires review and controlled migration approval before use.
+
+### Migration-name mismatch that appears functionally present
+- Repository migration `20261206194500_route_intervention_reports_to_selected_project.sql` does not appear by exact name in live history.
+- The live `evo_complete_intervention_report` function nevertheless contains the intended rule that the intervention task remains in the dedicated `Intervenimet` project while the worker's completion report may be saved to the selected active project. This is a name/history mismatch, not a confirmed missing behavior.
+
+### Additional database structure checks
+- Public tables: 59; primary keys: 59; foreign keys: 131; valid indexes: 227.
+- No public table without a primary key was found.
+- A first FK-index scan flagged 10 nullable FK columns because it did not count partial indexes. Manual index-definition inspection found supporting indexes for the flagged nullable columns (including partial indexes on non-null values); no missing FK index is confirmed by this pass.
+- Security advisors currently report:
+  - 12 RLS-enabled tables with no policies. The direct privilege query found no direct `anon` or `authenticated` table privileges on those tables; review intended service-role/RPC access before changing them.
+  - 2 authenticated-executable SECURITY DEFINER payroll RPCs. Both functions explicitly call `private.is_admin()`; do not revoke them blindly because the admin payroll workflow may depend on them.
+  - Leaked-password protection is disabled in Supabase Auth; this is an owner-level setting, not a SQL migration.
+- Performance advisors currently report 5 multiple-permissive-policy findings and 70 unused-index candidates. These are review items only: do not merge policies or drop indexes without validating access semantics and workload/statistics windows.
+
+## Additional workstream 1/3/5 evidence — application structure
+
+- `index.html` is approximately 236 KB and loads the main application script plus the report-intelligence and EVO CORE panel scripts.
+- `assets/app.js` is approximately 446 KB and references 8 API route families: workers/manage, intervention-expenses, priority-tasks, installations, director-notices, gpon/reports, reports, and push/subscribe.
+- `assets/evo-core-panel.js` calls the read-only `/api/evo-core` endpoint.
+- Server routes read/write multiple related tables; the module-to-table inventory is recorded in `docs/EVO_MODULE_INVENTORY.md`.
+- The current application is a large browser-side monolith with a thin set of shared CommonJS libraries; any modularization must be incremental and preserve existing endpoint URLs.
+- Existing quality workflows overlap. The current `evo-quality.yml` and `evo-quality-gate.yml` have different branch filters. The observed GitHub Actions failure had no runner and no executed steps; the workflow configuration cannot be blamed for that infrastructure-level failure without further evidence.
+
+## Audit log — continued
+
+| Date | Action | Result |
+|---|---|---|
+| 2026-12-08 | Compare live migration history to repository filenames | 230 live records; 93 files; 74 name matches; 19 unmatched file names require semantic reconciliation |
+| 2026-12-08 | Compare live closeout guard to repository guard migration | Confirmed missing contract/snapshot/unmatched/unpriced checks in live function |
+| 2026-12-08 | Add corrective migration on audit branch | Forward-only SQL file added; not applied to Production |
+| 2026-12-08 | Database key/index inventory | 59 PKs, 131 FKs, 227 valid indexes; no public table without PK |
+| 2026-12-08 | Review FK index candidates | All 10 initially flagged nullable FK columns have supporting indexes, including partial indexes |
+| 2026-12-08 | Review Supabase advisors | 12 RLS-no-policy tables, 2 admin-guarded payroll SECURITY DEFINER RPC warnings, Auth leaked-password setting disabled, 5 permissive-policy and 70 unused-index performance findings |
+| 2026-12-08 | Application route inventory | 8 main API families + EVO CORE health endpoint documented |
