@@ -393,3 +393,17 @@
 | 2026-12-08 | Audit active-project billing ledger | 145 entries; all posted rows pass contract and arithmetic checks |
 | 2026-12-08 | Check source-key duplication | No duplicate posted source keys |
 | 2026-12-08 | Inspect historical price differences | 7 price differences are void installation rows; no posted price mismatch |
+
+
+## Recent daily report mapping spot-check — 2026-12-08
+
+- The active-project report dated 2026-12-07 from Arianiti contains three intelligence lines and all three are `resolved`:
+  1. `200 m ADSS indoor 72F` → contract item `31.3` (gallery).
+  2. `72` spliced fibers → contract item `41.0`.
+  3. `1 ODF 72F` → contract item `33.2`.
+- The report remains `pending`; no billing entry has been posted from it. This is the correct separation between mapping and approval.
+- This confirms the recent Arianiti report's three lines are no longer unmatched in the live intelligence table. The separate parser correction in the audit branch tightens ambiguous/conflicting cable-method handling for future lines.
+
+| Date | Action | Result |
+|---|---|---|
+| 2026-12-08 | Inspect 2026-12-07 Arianiti report intelligence | 3/3 lines resolved; report remains pending; no billing posted |
