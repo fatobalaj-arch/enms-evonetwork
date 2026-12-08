@@ -35,8 +35,8 @@ Status: implementation baseline in progress on the dedicated security branch. Th
 - Configured `EVO_OWNER_USER_ID` as a sensitive Vercel environment variable for the security preview branch only. It is not configured for Production.
 - Extended `scripts/evo-private-control-guard.cjs` to require the owner helper and owner checks in the protected API routes, scan browser files for server-secret patterns, and preserve EVO CORE's GET-only/read-only/auth-before-service-role invariants.
 - Added `npm run security:guard` and wired it into the existing EVO quality-gate workflow. Removed the duplicate workflow introduced during the first pass.
-- Added a dedicated SQL migration at `supabase/migrations/20261208160000_evo_private_owner_boundary.sql`: it bootstraps a private owner registry only when exactly one active admin exists, fails closed if the owner is ambiguous or conflicts with an existing owner, then enforces that identity in the shared admin predicate used by direct RPC/RLS paths. It also owner-gates report archive/reset and adds hash-only audit triggers for payroll, salary settings, contracts, contract settings/items, and project contract changes. It remains committed to this security branch only; it has NOT been applied to any database.
-- No Production environment variable was changed. No Production deployment was created. No changes were made to `main`.
+- Added a dedicated SQL migration at `supabase/migrations/20261208160000_evo_private_owner_boundary.sql`: it bootstraps a private owner registry only when exactly one active admin exists, fails closed if the owner is ambiguous or conflicts with an existing owner, then enforces that identity in the shared admin predicate used by direct RPC/RLS paths. It also owner-gates report archive/reset and adds hash-only audit triggers for payroll, salary settings, contracts, contract settings/items, and project contract changes. It was applied to Supabase Production as migration `evo_private_owner_boundary_20261208` after confirming exactly one active admin; read-only verification confirmed the stored owner matches the previously verified owner account, the owner-aware admin predicate is active, and all six audit triggers exist.
+- No Production environment variable was changed and no Production deployment was created. The Supabase Production database migration was applied as explicitly requested in the current phase. No changes were made to `main`.
 
 ## Important remaining security boundary
 
@@ -44,9 +44,9 @@ The browser currently calls some privileged Supabase RPCs directly, including mo
 
 ## Verification status
 
-- GitHub Actions reruns were requested more than once. Latest runs for commit c0f11b7eaf4f7cef59ed201b4a5d803006041b4e still fail with zero job steps; the static guard, syntax checks, and regression tests have not executed.
+- GitHub Actions runs for the updated branch still fail before any job steps execute; reruns were requested again. The static guard, syntax checks, and regression tests have not executed, so CI remains an infrastructure blocker.
 - A Vercel Preview build for commit c0f11b7eaf4f7cef59ed201b4a5d803006041b4e reached READY; build logs report “Build Completed” and “Deployment completed”. This verifies build/deploy only, not application behavior or database migration correctness.
-- Do not describe the security branch as fully tested or the owner lock as complete until the database-level direct-RPC boundary is applied and verified, and CI/Preview verification are complete.
+- Do not describe the security branch as fully tested or the owner lock as complete until the CI runner is operational and authenticated Preview API checks have passed.
 
 ## Remaining implementation gates
 
@@ -54,7 +54,7 @@ The browser currently calls some privileged Supabase RPCs directly, including mo
 - The API uses the stable Auth user UUID in protected server-side configuration; the database migration seeds a private owner registry from the sole active admin profile at migration time and thereafter checks that immutable owner identity plus active admin status. The migration aborts unless exactly one active admin exists and refuses to overwrite a conflicting owner record. Never trust user_metadata or client-supplied role as the owner identity.
 - Implement owner-only server-side authorization for security settings, account/role changes, destructive operations, contract/price/payroll changes, closeout finalization, and Production release.
 - Add a recovery procedure requiring out-of-band owner verification.
-- The Preview branch has a sensitive EVO_OWNER_USER_ID environment variable configured. Its value is not exposed by the Vercel integration's secret-read response, so verify the owner guard through the Preview API before treating it as active.
+- The Preview branch has a sensitive EVO_OWNER_USER_ID environment variable configured. Its value is not exposed by the Vercel integration's secret-read response, so the API owner guard still requires a successful authenticated Preview check.
 
 ### B. Data and RPC authorization
 - Map each of the twelve policy-less tables to the actual UI/API workflows before adding narrow RLS policies.
