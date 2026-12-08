@@ -40,7 +40,11 @@ const closeoutUi = section(app, "async function renderProjectKolaudim", "window.
 const migration = read("supabase/migrations/20261120121504_intervention_archive_and_fdb_piece_tariff.sql");
 const reconcile = read("supabase/migrations/20261120121558_reconcile_historical_fdb_intervention_position.sql");
 const fdbApproval = read("supabase/migrations/20261122195000_allow_intervention_fdb_legacy_tariff_approval.sql");
+const closeoutGuard = read("supabase/migrations/20261208190000_restore_project_closeout_contract_guard.sql");
 const ownerAuth = read("lib/evo-owner-auth.cjs");
+assert.match(closeoutGuard, /old\.contract_id is null/i, "project closeout must reject projects without an assigned contract");
+assert.match(closeoutGuard, /s\.contract_id = old\.contract_id/i, "closeout readiness must match the project's assigned contract");
+assert.match(closeoutGuard, /unmatched[\s\S]*?unpriced_or_conflicting/i, "project closeout must reject unmatched and unpriced/conflicting snapshot lines");
 assert.match(ownerAuth, /userClient\.rpc\("is_admin"\)/,
   "admin API authorization must use the authenticated database owner predicate");
 for (const route of [
