@@ -30,10 +30,22 @@ Status: implementation baseline in progress on the dedicated security branch. Th
 
 ## Changes made on this branch
 
-- Added `scripts/evo-private-control-guard.cjs`: CI check that scans browser-delivered files for server secret patterns and enforces that EVO CORE remains GET-only, read-only, and authenticates the bearer token before creating its service-role client.
-- Added `npm run security:guard`.
-- Added the security guard to the existing ENMS quality-gates workflow.
-- No Supabase schema/data was changed. No Vercel settings were changed. No Production deployment was created. No changes were made to `main`.
+- Added `lib/evo-owner-auth.cjs`: server-side owner check against `EVO_OWNER_USER_ID`, validating UUID format and using constant-time comparison. Missing/invalid configuration fails closed.
+- Added owner checks to admin access in `api/evo-core.js`, `api/reports.js`, `api/workers/manage.js`, `api/installations.js`, `api/priority-tasks.js`, `api/intervention-expenses.js`, `api/gpon/reports.js`, and `api/director-notices.js`. Worker requests remain on their existing worker paths.
+- Configured `EVO_OWNER_USER_ID` as a sensitive Vercel environment variable for the security preview branch only. It is not configured for Production.
+- Extended `scripts/evo-private-control-guard.cjs` to require the owner helper and owner checks in the protected API routes, scan browser files for server-secret patterns, and preserve EVO CORE's GET-only/read-only/auth-before-service-role invariants.
+- Added `npm run security:guard` and wired it into the existing EVO quality-gate workflow. Removed the duplicate workflow introduced during the first pass.
+- No Supabase schema/data was changed. No Production environment variable was changed. No Production deployment was created. No changes were made to `main`.
+
+## Important remaining security boundary
+
+The browser currently calls some privileged Supabase RPCs directly, including monthly payroll generation/saving, default-contract changes, and report reset. The existing payroll functions check the active admin role, but that is not yet the same as the verified owner identity. The API owner guard cannot protect direct RPC calls. A database-level owner registry and owner-aware SQL authorization migration are required before calling the owner lock complete. That migration is prepared only after its bootstrap and rollback behavior are designed; it has not been applied to Production.
+
+## Verification status
+
+- The latest GitHub Actions checks on the security PR failed before running their steps; the recorded runner identifier was zero. Therefore the new static guard and syntax checks have not yet been executed by CI.
+- No Preview deployment is currently listed for this branch.
+- Do not describe the security branch as fully tested or the owner lock as complete until the database-level direct-RPC boundary and CI/Preview verification are complete.
 
 ## Remaining implementation gates
 
