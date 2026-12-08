@@ -150,3 +150,8 @@ The daily reminder is active and idempotent, but database delivery records from 
 ## P0 — production migration provenance reconciliation
 
 Production records 230 applied migrations, while the repository contains 93 SQL migration files. Only 33 match by exact version; 80 records match by normalized name; 12 repository files have no normalized-name match. The remaining historical records may be renamed/consolidated and cannot be safely classified by filename alone. No Production migration was applied or replayed. Before any schema release, recover/archive historical SQL and create an authoritative version-to-source manifest.
+
+
+## P0 — CI runner provisioning
+
+Both quality workflows now trigger on the audit branch, but GitHub reports runner_id 0 and zero executed steps for each. This is not a code/test failure and does not provide a passing result. Keep the change set unmerged until GitHub Actions can allocate a runner and the workflows complete; do not bypass the gates.
