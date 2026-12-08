@@ -2,6 +2,7 @@ const { createClient } = require("@supabase/supabase-js");
 const webpush = require("web-push");
 const { normalizeUnit, isInterventionDescription, isGenericInterventionProject, matchProjectsFromReport } = require("../lib/evo-intelligence.cjs");
 const reportIntelligence = require("../assets/evo-report-intelligence.js");
+const { requireEvoOwner } = require("../lib/evo-owner-auth.cjs");
 
 function buildReportIntelligenceRows(reportId, lines, workerId) {
   return (lines || []).map((line, index) => ({
@@ -70,6 +71,7 @@ async function optionsHandler(req, res) {
     if (profileError || !profile || profile.is_active === false || !["admin", "worker"].includes(profile.role)) {
       return res.status(403).json({ error: "Llogaria nuk është aktive ose nuk ka leje për raportim." });
     }
+    if (profile.role === "admin" && !requireEvoOwner(authData.user.id, res)) return;
 
     const [projectsResult, positionsResult, subprojectsResult] = await Promise.all([
       admin.from("projects").select("id,name,location,status").eq("status", "active").order("name", { ascending: true }),
@@ -136,6 +138,7 @@ async function submitHandler(req, res) {
     if (profileError || !profile || profile.is_active === false || !["admin", "worker"].includes(profile.role)) {
       return res.status(403).json({ error: "Llogaria nuk është aktive ose nuk ka leje për raportim." });
     }
+    if (profile.role === "admin" && !requireEvoOwner(authData.user.id, res)) return;
 
     const body = req.body || {};
     let projectId = String(body.project_id || "");
