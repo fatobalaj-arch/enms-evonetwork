@@ -32,6 +32,42 @@ for (const relative of browserFiles) {
   }
 }
 
+const ownerHelperPath = path.join(root, "lib/evo-owner-auth.cjs");
+if (!fs.existsSync(ownerHelperPath)) {
+  console.error("SECURITY GUARD: EVO owner-auth helper is missing.");
+  failures++;
+} else {
+  const ownerHelper = fs.readFileSync(ownerHelperPath, "utf8");
+  if (!ownerHelper.includes("EVO_OWNER_USER_ID") || !ownerHelper.includes("timingSafeEqual")) {
+    console.error("SECURITY GUARD: owner identity must use protected server configuration and constant-time comparison.");
+    failures++;
+  }
+}
+
+const ownerProtectedRoutes = [
+  "api/evo-core.js",
+  "api/reports.js",
+  "api/workers/manage.js",
+  "api/installations.js",
+  "api/priority-tasks.js",
+  "api/intervention-expenses.js",
+  "api/gpon/reports.js",
+  "api/director-notices.js"
+];
+for (const relative of ownerProtectedRoutes) {
+  const file = path.join(root, relative);
+  if (!fs.existsSync(file)) {
+    console.error("SECURITY GUARD: owner-protected API route is missing:", relative);
+    failures++;
+    continue;
+  }
+  const source = fs.readFileSync(file, "utf8");
+  if (!source.includes("requireEvoOwner")) {
+    console.error("SECURITY GUARD: owner authorization is not enforced in:", relative);
+    failures++;
+  }
+}
+
 const corePath = path.join(root, "api/evo-core.js");
 if (!fs.existsSync(corePath)) {
   console.error("SECURITY GUARD: api/evo-core.js is missing.");
