@@ -36,3 +36,13 @@ Only the cache-control portion of PR #207 was adopted: explicit CDN and Vercel-C
 
 ## Production alias verification
 The latest READY production deployment from current `main` has the three current production aliases. Three prior deployments checked have no aliases. Old immutable deployment URLs remain in Vercel history, but are not current production aliases. Do not roll back or delete them merely because they remain visible in deployment history.
+
+
+## Latest controlled-workspace comparison — 2026-12-08
+
+- Production `main` remains at `f8cd16e79fc5ed6c0f177738bbea644d01bb2ce5`.
+- Latest READY Vercel Production deployment is built from that exact `main` commit.
+- The audit workspace is **100 commits ahead, 0 behind**, with 30 changed files compared with `main`.
+- This is a cumulative audit work branch containing earlier staged API/security/closeout changes plus the current audit repairs. It is not a small one-commit patch and must not be merged wholesale without reviewing all 30 file diffs and migration provenance.
+- No PR merge, Vercel deployment, or Production migration was performed.
+
