@@ -2440,4 +2440,45 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
 }
 </style>
 
+
+<style id="evo-auth-compact-device-fix">
+/* Device-based fallback: some Android in-app browsers report a desktop CSS viewport. */
+@media (pointer:coarse), (max-device-width:850px){
+ html body #auth.auth{
+  min-height:100svh!important;min-height:100vh!important;
+  padding:8px!important;display:grid!important;place-items:start center!important;
+  box-sizing:border-box!important;
+ }
+ html body #auth .authbox{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  width:100%!important;max-width:520px!important;min-width:0!important;
+  min-height:0!important;max-height:none!important;margin:0 auto!important;
+  padding:0!important;border-radius:17px!important;overflow:hidden!important;
+ }
+ html body #auth .auth-brand-panel{
+  min-height:0!important;padding:13px 17px 10px!important;
+  display:block!important;gap:0!important;
+ }
+ html body #auth .auth-brand-copy,
+ html body #auth .auth-brand-footer{display:none!important}
+ html body #auth .auth-brand-lockup{display:flex!important;align-items:center!important;gap:10px!important}
+ html body #auth .auth-brand-eagle,
+ html body #auth .auth-brand-lockup .logo{width:38px!important;height:38px!important;flex:0 0 38px!important}
+ html body #auth .auth-brand-lockup b{font-size:17px!important;line-height:1.2!important}
+ html body #auth .auth-brand-lockup small{margin-top:2px!important;font-size:11px!important;letter-spacing:0!important}
+ html body #auth .auth-form-panel{padding:16px 18px 18px!important;display:flex!important}
+ html body #auth .auth-form-heading{margin:0 0 12px!important}
+ html body #auth .auth-form-heading .auth-eyebrow,
+ html body #auth .auth-form-heading p{display:none!important}
+ html body #auth .auth-form-heading h1{margin:0!important;font-size:23px!important;line-height:1.2!important}
+ html body #auth .auth-form-panel .field{margin:10px 0!important;gap:5px!important}
+ html body #auth .auth-form-panel .field label{font-size:12px!important}
+ html body #auth .auth-form-panel input{height:48px!important;font-size:16px!important}
+ html body #auth .auth-form-panel .login-submit{height:48px!important;margin-top:12px!important}
+ html body #auth .auth-form-panel .loginhint,
+ html body #auth .auth-form-foot{display:none!important}
+ html body #auth #authmsg:empty{display:none!important}
+}
+</style>
+
 </body></html>
