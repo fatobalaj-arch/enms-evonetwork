@@ -72,3 +72,11 @@ The route modules perform server-side bearer-token verification. Admin routes al
 
 ## Verified issue and staged correction
 The Intervenimet closeout snapshot currently contains one price conflict for legacy source position `LOT4-31.3`: the old worker truncates the decimal suffix and resolves to contract item 31.1. The official contract has item 31.3 at the source snapshot's €0.32/m. Both the client closeout path and background closeout worker have been updated on the audit branch to match decimal codes exactly and to reject ambiguous integer-only matches. Regression guards were updated but not executed. Production code, Edge Function, and financial records remain unchanged.
+
+
+## Owner and release authorization boundary
+- The Production owner identity is stored in `private.evo_owner_identity`; `public.is_admin()` delegates to the database owner check and is available to authenticated callers only.
+- The audit branch adds `lib/evo-owner-auth.cjs`, which invokes `public.is_admin()` using the request's authenticated anon-key client. It fails closed on RPC errors.
+- Admin-capable service-role API routes use this helper before privileged operations. Worker requests continue through their existing worker role paths.
+- The Production owner-boundary migration is preserved in this repository under its actual applied version, `20261208150440_evo_private_owner_boundary_20261208.sql`.
+- These API changes are not deployed. Do not configure or expose an owner UUID in browser code; the database remains the owner identity source of truth.
