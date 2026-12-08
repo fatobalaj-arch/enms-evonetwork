@@ -44,8 +44,8 @@ The browser currently calls some privileged Supabase RPCs directly, including mo
 
 ## Verification status
 
-- GitHub Actions reruns were requested, but the latest recorded workflow attempts still concluded failure. Inspect job logs to confirm whether the runner startup failure persists; do not report CI green until jobs actually execute.
-- A Vercel Preview build was created for the security branch and its build logs reported “Build Completed” and “Deployment completed” for commit 7d96d9bf51073c2f6a99f39151ac9109ad3f8d59. A newer migration-hardening commit followed that deployment and requires a fresh Preview build.
+- GitHub Actions reruns were requested more than once. Latest runs for commit c0f11b7eaf4f7cef59ed201b4a5d803006041b4e still fail with zero job steps; the static guard, syntax checks, and regression tests have not executed.
+- A Vercel Preview build for commit c0f11b7eaf4f7cef59ed201b4a5d803006041b4e reached READY; build logs report “Build Completed” and “Deployment completed”. This verifies build/deploy only, not application behavior or database migration correctness.
 - Do not describe the security branch as fully tested or the owner lock as complete until the database-level direct-RPC boundary and CI/Preview verification are complete.
 
 ## Remaining implementation gates
