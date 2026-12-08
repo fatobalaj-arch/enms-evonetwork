@@ -497,3 +497,19 @@ This is a release-blocking provenance issue: reconstruct an authoritative applie
 | 2026-12-08 | Compare exact versions and normalized names | 33 exact-version matches; 80 normalized-name matches |
 | 2026-12-08 | Identify repository files without normalized DB-name match | 12 files |
 | 2026-12-08 | Production write action | None; migration history and schema left unchanged |
+
+
+## GitHub Actions execution check — audit branch
+
+After adding the audit branch to both quality workflow triggers, GitHub created both workflow runs for the branch. Both runs failed before any step executed:
+
+- `EVO quality gates`: runner_id `0`, zero steps.
+- `EVO quality gate`: runner_id `0`, zero steps.
+
+This is runner allocation/startup failure, not an application test result. No test or syntax check actually ran. The workflow trigger wiring is now active for this branch; GitHub-hosted runner availability remains an external blocker. No application code was changed in response to this infrastructure failure.
+
+| Date | Action | Result |
+|---|---|---|
+| 2026-12-08 | Trigger both quality workflows on audit branch | Both runs created |
+| 2026-12-08 | Inspect job metadata | runner_id 0; no steps in either job |
+| 2026-12-08 | Classify outcome | Infrastructure startup failure; test outcome unknown |
