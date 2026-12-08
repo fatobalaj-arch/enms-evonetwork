@@ -276,3 +276,23 @@
 | 2026-12-08 | Legacy GPON deep-link review | Allowlist corrected on audit branch to reach existing projects redirect |
 | 2026-12-08 | CDN cache review | Explicit no-store CDN headers staged for shell, service worker and manifest |
 | 2026-12-08 | Regression guard update | GPON compatibility and CDN cache guards added; not run |
+
+
+## Cable-method classification audit — 2026-12-08
+
+- The shared browser/server report parser already distinguishes:
+  - pulled through a duct: `29.x`;
+  - blown through a duct: `30.x`;
+  - indoor/gallery laying: `31.x`;
+  - aerial on poles: `32.0`.
+- The parser had an ordering weakness: an input containing both an aerial keyword and a duct/gallery context could be classified as aerial before the other method was considered.
+- A regression expectation also incorrectly treated the ambiguous phrase `ADSS 72f shtrirë` as aerial, despite the parser's own rule that ADSS without a stated method must be reviewed.
+- The audit branch now rejects contradictory aerial + duct/gallery descriptions and maps to `32.0` only when aerial is explicit and no duct/gallery method is present.
+- Updated regression cases now cover explicit aerial, pulled-through-duct, indoor-gallery, ambiguous method, and contradictory mixed-method descriptions.
+- No report rows, quantities, prices or contract mappings in Production were changed. Tests were updated but not executed.
+
+| Date | Action | Result |
+|---|---|---|
+| 2026-12-08 | Review cable method parser and existing assertions | Found ambiguous ADSS test incorrectly expected aerial position 32.0 |
+| 2026-12-08 | Tighten method precedence | Contradictory aerial + duct/gallery text now remains in manual review |
+| 2026-12-08 | Update cable classification regression cases | Explicit 29.x/31.x/32.0 cases and ambiguity guards added; not executed |
