@@ -1,5 +1,6 @@
 const { createClient } = require("@supabase/supabase-js");
 const { normalizeUnit } = require("../lib/evo-intelligence.cjs");
+const { isEvoOwner } = require("../lib/evo-owner-auth.cjs");
 
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -36,6 +37,8 @@ module.exports = async function handler(req, res) {
     if (!profile || profile.is_active === false || !["worker", "admin"].includes(profile.role)) {
       return res.status(403).json({ error: "Llogaria nuk është aktive ose nuk ka rol të lejuar." });
     }
+
+    if(profile.role==="admin"&&!(await isEvoOwner(user)))return res.status(403).json({error:"Veprimet financiare administrative lejohen vetëm për pronarin e verifikuar të EVO-s."});
 
     const body = req.body || {};
     const action = String(body.action || "");
