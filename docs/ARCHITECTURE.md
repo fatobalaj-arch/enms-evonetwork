@@ -1,45 +1,83 @@
-# ENMS – struktura dhe arkitektura
+# EVO — repository structure and architecture
 
-Ky dokument përshkruan strukturën reale të depos. Rrugët e API-së janë të organizuara sipas funksionit dhe duhet të ruhen të qëndrueshme sepse emrat e tyre janë URL publike të përdorura nga aplikacioni.
+This document reflects the current repository tree on `main` as inspected on 2026-12-08. API paths are externally used URL contracts; do not rename or move them without updating all callers and deployment routing.
 
-## Struktura
+## Runtime layout
 
 ```text
 /
-├── index.html                 # Aplikacioni web (UI dhe logjika e klientit)
-├── manifest.json              # PWA manifest
-├── public-sw.js               # Service worker; nuk cache-on /api/*
-├── vercel.json                # Headers, cron dhe konfigurimi i funksioneve
-├── package.json               # Runtime dependencies dhe skriptet
-├── evo-icon*.svg              # Ikonat e aplikacionit
+├── index.html
+├── assets/
+│   ├── app.js
+│   ├── evo-core-panel.js
+│   ├── evo-report-intelligence.js
+│   └── evo-one.css
 ├── api/
-│   ├── workers/               # Hyrja dhe menaxhimi i llogarive
-│   ├── installations.js       # Porositë, publikimi, pretendimi dhe historiku
-│   ├── priority-tasks.js      # Rrjedha teknike e intervenimeve (emri i endpoint-it ruhet për përputhshmëri)
-│   ├── director-notices.js    # Njoftimet e drejtorit
-│   ├── reports/               # Opsionet dhe dorëzimi i raporteve
-│   └── push/                  # Abonimi dhe rikujtimet push
-├── supabase/migrations/       # Ndryshimet e versionuara të databazës
-├── scripts/                   # Kontrollet automatike lokale/CI
-├── .github/workflows/         # CI dhe backup mujor
-└── docs/                      # Dokumentimi teknik dhe procedurat
+│   ├── workers/manage.js
+│   ├── reports.js
+│   ├── gpon/reports.js
+│   ├── installations.js
+│   ├── priority-tasks.js
+│   ├── intervention-expenses.js
+│   ├── director-notices.js
+│   ├── evo-core.js
+│   └── push/{subscribe,send-reminders}.js
+├── lib/
+│   ├── evo-core.cjs
+│   ├── evo-intelligence.cjs
+│   └── evo-intervention-materials.cjs
+├── supabase/
+│   ├── migrations/
+│   ├── functions/evo-project-closeout-worker/
+│   └── baselines/
+├── scripts/
+├── tests/
+├── .github/workflows/
+├── docs/
+├── manifest.json
+├── public-sw.js
+├── package.json
+└── vercel.json
 ```
 
-## Rregullat e organizimit
+## Client architecture
 
-- Mos i zhvendos skedarët `api/**` pa përditësuar URL-të e thirrura nga klienti dhe testet; Vercel i ekspozon sipas rrugës së skedarit.
-- Çdo funksion i ri server-side vendoset në nënfolderin përkatës: `api/workers`, `api/reports`, `api/push`, ose një modul i ri me emër të qartë.
-- Çdo ndryshim i skemës së databazës bëhet si migrim i ri me timestamp në `supabase/migrations`. Mos i ndrysho migrimet e aplikuara.
-- UI mbetet në `index.html` për momentin. Ai është skedar i madh monolitik; ndarja e tij në module është punë e veçantë dhe duhet bërë gradualisht, me testim të hyrjes, panelit të punëtorit, instalimeve dhe raporteve.
-- Mos ruaj sekrete, tokenë, dump-e databaze apo skedarë `.env` në Git.
+- `index.html` is the application shell and currently contains substantial inline markup/script.
+- `assets/app.js` is the main browser application and is a large monolithic client module. It calls the existing API route families; preserve these URLs.
+- `assets/evo-report-intelligence.js` contains report interpretation/normalization helpers used by the browser.
+- `assets/evo-core-panel.js` is the EVO CORE admin health panel and calls `/api/evo-core`.
+- `assets/evo-one.css` contains the shared visual system.
+- The service worker is `public-sw.js`; verify cache rules whenever route or asset names change.
 
-## Rrjedha e të dhënave
+## Server/API architecture
 
-Browser → Vercel API → verifikim Supabase Auth → verifikim profili/roli → Supabase DB.
-Funksionet që përdorin service-role duhet ta verifikojnë vetë tokenin e përdoruesit dhe rolin në server. Çelësi service-role nuk dërgohet kurrë te browser-i.
+The API inventory, current route callers and primary table dependencies are recorded in `docs/EVO_MODULE_INVENTORY.md`.
 
-## Kufijtë e aksesit
+General request path:
 
-- Punëtori sheh dhe ndryshon vetëm të dhënat që i lejojnë endpoint-et për rolin worker.
-- Veprimet administrative verifikojnë rolin admin në server dhe në funksionet SQL.
-- Historiku i instalimeve ruhet në tabelën e eventeve; korrigjimet nuk duhet të fshijnë historikun.
+Browser → Vercel API route → Supabase Auth user verification → active profile/role verification → database operation.
+
+Any route using a service-role client must independently verify the bearer token and role on the server. The service-role key must never reach browser code.
+
+## Database architecture
+
+- All schema changes must be forward-only SQL files under `supabase/migrations/`.
+- Do not edit or reorder migrations already applied in Production.
+- RLS and SQL grants are separate controls; inspect both.
+- Contract-linked billing must use the project's assigned contract and exact contract item/unit. Ambiguous mappings remain in review; do not invent prices.
+- Closeout snapshots are derived state. Project closure must require a current snapshot for the project's own contract and zero unresolved/unpriced conflicts.
+- Approved reports, posted financial snapshots, payroll history and source records are immutable except through explicit audited correction flows.
+
+## EVO CORE boundary
+
+EVO CORE is a deterministic read-only audit/monitoring layer. It may report health findings and propose a repair queue. It must not automatically edit source code, contract prices, payroll, approved reports or Production records.
+
+## Safe modularization rule
+
+The current client is intentionally not being rewritten all at once. Split it only in small, independently reviewable slices after documenting:
+1. current UI entry points and route callers;
+2. state ownership and shared dependencies;
+3. API contract and database writes;
+4. rollback path and director acceptance steps.
+
+No module extraction is considered complete until the old and new paths cannot execute twice and existing URL contracts remain intact.
