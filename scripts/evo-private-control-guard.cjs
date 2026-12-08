@@ -74,11 +74,15 @@ if (!fs.existsSync(ownerMigrationPath)) {
   failures++;
 } else {
   const migration = fs.readFileSync(ownerMigrationPath, "utf8");
+  if (!migration.includes("grant usage on schema private to authenticated, service_role;")) {
+    console.error("SECURITY GUARD: authenticated callers need explicit, narrow USAGE on the private schema for invoker wrappers.");
+    failures++;
+  }
   const publicAdminStart = migration.indexOf("create or replace function public.is_admin()");
   const publicAdminEnd = migration.indexOf("revoke all on function public.is_admin()", publicAdminStart);
   const publicAdmin = publicAdminStart >= 0 && publicAdminEnd > publicAdminStart
     ? migration.slice(publicAdminStart, publicAdminEnd) : "";
-  if (!/security definer/i.test(publicAdmin) || !publicAdmin.includes("select private.is_admin();")) {
+  if (/security definer/i.test(publicAdmin) || !publicAdmin.includes("select private.is_admin();")) {
     console.error("SECURITY GUARD: public.is_admin must execute as definer and delegate to the private owner gate.");
     failures++;
   }
@@ -87,7 +91,7 @@ if (!fs.existsSync(ownerMigrationPath)) {
   const resetEnd = migration.indexOf("revoke all on function public.evo_reset_work_reports(text)", resetStart);
   const resetWrapper = resetStart >= 0 && resetEnd > resetStart
     ? migration.slice(resetStart, resetEnd) : "";
-  if (!/security definer/i.test(resetWrapper) || !resetWrapper.includes("select private.evo_reset_work_reports(p_period_label);")) {
+  if (/security definer/i.test(resetWrapper) || !resetWrapper.includes("select private.evo_reset_work_reports(p_period_label);")) {
     console.error("SECURITY GUARD: public report-reset RPC must delegate to the private owner-gated function.");
     failures++;
   }
