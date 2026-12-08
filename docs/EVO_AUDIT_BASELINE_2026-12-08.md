@@ -222,3 +222,39 @@
 | 2026-12-08 | Check official contract catalogue | Exact item 31.3 exists at €0.32/m |
 | 2026-12-08 | Correct UI and Edge Function mapping on audit branch | Exact decimal matching; ambiguous integer codes remain unresolved |
 | 2026-12-08 | Add regression guards | Guard source updated; not executed |
+
+
+## Branch and Production-source reconciliation — 2026-12-08
+
+### PR #135 — migration recovery reference
+- The open migration-reconciliation PR branch `audit/evo-interventions-batch-20261128` documents a read-only state of 211 applied migrations, 217 active migration files, and 6 pending release migrations as of 2026-11-28.
+- It archives 21 exact duplicate pending SQL files and 27 superseded/review-required pending files, preserving the originals. It also restores the exact SQL for applied versions missing from its earlier branch.
+- Its latest branch is heavily divergent from current `main` (162 commits ahead and 120 behind; compare returned 264 changed paths). It is a reference for reconciliation, not safe to merge wholesale.
+- The 19 filename mismatches found against current `main` must be reconciled against this archive and the current 230-row live migration history. Do not treat all 19 as unapplied migrations and do not run `db push` or migration repair.
+
+### PR #212 — owner boundary already applied to Production
+- The open `security/evo-private-control-20261208` branch is 30 commits ahead of current `main` and changes 15 paths.
+- Its migration file is named `20261208160000_evo_private_owner_boundary.sql`, while the live Supabase migration ledger records the applied migration name `evo_private_owner_boundary_20261208` under version **20261208150440**.
+- Read-only live checks confirmed: one active admin profile, one row in `private.evo_owner_identity`, and `private.is_admin()` delegates to `private.is_evo_owner()`. The public `is_admin()` RPC is executable by authenticated users and not by anon.
+- The exact migration SQL from PR #212 has been restored on this audit branch under its actual Production version: `supabase/migrations/20261208150440_evo_private_owner_boundary_20261208.sql`. Its content is byte-for-byte identical to the PR's migration file.
+- PR #212's API helper uses a separate `EVO_OWNER_USER_ID` environment variable, which its documentation says is configured for Preview but not Production. This audit branch instead uses the already-applied database owner identity through the authenticated `public.is_admin()` RPC. No owner UUID or secret is copied into source.
+- The API owner boundary has been staged in `lib/evo-owner-auth.cjs` and eight admin-capable routes: director notices, EVO CORE, GPON reports, installations, intervention expenses, priority tasks, daily reports, and worker management. Checks are conditional on the profile being admin; worker flows remain unchanged. RPC errors fail closed.
+- These API changes are branch-only and not deployed. The live database owner migration remains as applied; this session did not modify it.
+
+### Other open work that must not be merged blindly
+- PR #208 (EVO ONE redesign) is based on an older `main` SHA and is currently reported as not mergeable. It changes `index.html`, `assets/app.js`, and adds a large stylesheet.
+- PR #207 (HTML/CDN cache correction) is also based on an older `main` SHA and not mergeable.
+- PRs #186 and #187 are based on `feat/evo-lightweight-contract-recognition`, not current `main`; they contain modularization and cleanup changes but are not direct mainline candidates.
+- PR #134 changes overlapping quality workflows; PR #135 includes workflow edits as part of the migration recovery. Workflow changes need a single reviewed target, not parallel merges.
+- Historical branches are preserved. The audit branch remains the only active workspace for this work cycle.
+
+## Additional audit log
+
+| Date | Action | Result |
+|---|---|---|
+| 2026-12-08 | Review open migration-reconciliation PR #135 | Found a detailed archive/recovery reference; branch too divergent for wholesale merge |
+| 2026-12-08 | Verify live owner-boundary migration | One active admin, one private owner identity row, owner-aware `private.is_admin()` active |
+| 2026-12-08 | Restore applied owner migration source | Exact SQL copied under live migration version 20261208150440 |
+| 2026-12-08 | Review admin-capable service-role API routes | Found role-only checks that could bypass the DB owner boundary through service-role access |
+| 2026-12-08 | Stage DB-backed owner checks | Shared helper plus eight API routes updated on audit branch; no Production deploy |
+| 2026-12-08 | Review other open PRs | Identified UI, CDN, modularization and workflow changes based on older/divergent branches |
