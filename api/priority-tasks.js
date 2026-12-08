@@ -3,6 +3,7 @@ const webpush=require("web-push");
 const reportIntel=require("../assets/evo-report-intelligence.js");
 const {normalizeUnit}=require("../lib/evo-intelligence.cjs");
 const {extractImplementedMaterials}=require("../lib/evo-intervention-materials.cjs");
+const {isEvoOwner}=require("../lib/evo-owner-auth.cjs");
 const send=(res,status,body)=>res.status(status).json(body);
 module.exports=async function handler(req,res){
  res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");
@@ -16,6 +17,7 @@ module.exports=async function handler(req,res){
   const db=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
   const {data:p,error:pe}=await db.from("profiles").select("id,role,is_active").eq("id",auth.user.id).maybeSingle();
   if(pe||!p||p.is_active===false||!["admin","worker"].includes(p.role))return send(res,403,{error:"Llogaria nuk është aktive."});
+  if(p.role==="admin"&&!(await isEvoOwner(user)))return send(res,403,{error:"Veprimet administrative lejohen vetëm për pronarin e verifikuar të EVO-s."});
   const b=req.body||{},action=String(b.action||"");
   if(action==="list"){
    const {data:allTasks,error:te}=await db.from("evo_priority_tasks").select("id,title,client_name,description,location,due_date,project_id,target_project_id,target_subproject_id,created_by,created_at,is_active,claimed_by,claimed_at,closed_at,resolution_note").order("created_at",{ascending:false});if(te)throw te;
