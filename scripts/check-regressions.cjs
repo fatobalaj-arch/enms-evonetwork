@@ -453,6 +453,13 @@ console.log("PASS closeout export freshness guards (stable read revision, export
 const vercelConfig = read("vercel.json");
 assert.match(vercelConfig, /"key":\s*"Permissions-Policy"[\s\S]*?"value":\s*"camera=\(\), microphone=\(\), geolocation=\(\)"/,
   "EVO must permanently block browser geolocation");
+const vercelJson = JSON.parse(vercelConfig);
+for (const source of ["/", "/index.html", "/public-sw.js", "/manifest.json"]) {
+  const rule = (vercelJson.headers || []).find(item => item.source === source);
+  const headers = new Map((rule?.headers || []).map(item => [item.key.toLowerCase(), item.value]));
+  assert.equal(headers.get("cdn-cache-control"), "no-store", source + " must bypass CDN caching");
+  assert.equal(headers.get("vercel-cdn-cache-control"), "no-store", source + " must bypass Vercel CDN caching");
+}
 console.log("PASS GPS removal guard (browser geolocation remains blocked).");
 
 
