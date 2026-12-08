@@ -9,7 +9,7 @@
     "test:intelligence": "node tests/evo-intelligence.test.cjs",
     "test:regressions": "node scripts/check-regressions.cjs",
     "test": "npm run test:core && npm run test:intelligence && npm run test:regressions",
-    "check:syntax": "node --check assets/app.js && node --check assets/evo-report-intelligence.js && node --check api/reports.js && node --check api/workers/manage.js && node --check api/installations.js && node --check api/gpon/reports.js && node --check api/priority-tasks.js && node --check api/intervention-expenses.js && node --check lib/evo-core.cjs && node --check api/evo-core.js && node --check assets/evo-core-panel.js && node --check scripts/evo-core-audit.cjs",
+    "check:syntax": "node --check assets/app.js && node --check assets/evo-report-intelligence.js && node --check api/reports.js && node --check api/workers/manage.js && node --check api/installations.js && node --check api/gpon/reports.js && node --check api/priority-tasks.js && node --check api/intervention-expenses.js && node --check lib/evo-core.cjs && node --check api/evo-core.js && node --check assets/evo-core-panel.js && node --check scripts/evo-core-audit.cjs && node scripts/check-syntax.cjs",
     "test:core": "node tests/evo-core.test.cjs",
     "audit:core": "node scripts/evo-core-audit.cjs"
   },
