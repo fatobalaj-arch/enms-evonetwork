@@ -9,6 +9,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const app = read("assets/app.js");
 const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
 const intelligence = read("lib/evo-intelligence.cjs");
+const reportIntelligenceSource = read("assets/evo-report-intelligence.js");
 const intelligenceTests = read("tests/evo-intelligence.test.cjs");
 const reportApi = read("api/reports.js");
 const closeoutUi = section(app, "async function renderProjectKolaudim", "window.openEvoContractSettings");
@@ -84,6 +85,10 @@ assert.match(intelligence, /fuzzy_match_requires_approval/,
   "fuzzy matches must require approval and never silently auto-correct");
 assert.match(intelligence, /function findDuplicateLines/,
   "global intelligence must expose duplicate-line detection");
+assert.match(reportIntelligenceSource, /if\(aerial&&\(duct\|\|gallery\)\)return null/,
+  "conflicting aerial, duct or gallery methods must remain in manual review");
+assert.match(reportIntelligenceSource, /if\(aerial&&!duct&&!gallery\)return "32\.0"/,
+  "ADSS must map to aerial position 32.0 only when aerial installation is explicit");
 assert.match(reportApi, /require\("\.\.\/lib\/evo-intelligence\.cjs"\)/,
   "daily report validation must reuse the shared intelligence engine");
 assert.match(reportApi, /normalizeUnit\(item\.unit\)/,
