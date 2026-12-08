@@ -258,3 +258,21 @@
 | 2026-12-08 | Review admin-capable service-role API routes | Found role-only checks that could bypass the DB owner boundary through service-role access |
 | 2026-12-08 | Stage DB-backed owner checks | Shared helper plus eight API routes updated on audit branch; no Production deploy |
 | 2026-12-08 | Review other open PRs | Identified UI, CDN, modularization and workflow changes based on older/divergent branches |
+
+
+## Navigation and stale-shell audit — 2026-12-08
+
+- `assets/app.js` is approximately 446 KB and contains 137 function declarations. No duplicate function declarations were found.
+- Ten page comparison branches were found. Static `index.html` contains 49 IDs with no duplicate IDs.
+- Navigation buttons cover dashboard, installations, reports, projects, interventions, positions, workers, finances, materials and EVO CORE. The EVO CORE button is intentionally intercepted by `assets/evo-core-panel.js` in the capture phase and rendered outside the main `render()` page switch.
+- The legacy `gpon` route redirects to the ordinary projects page and opens the Rahovica project context. The landing-page allowlist previously omitted `gpon`, so a direct legacy `?page=gpon` URL fell back to the dashboard. The audit branch now includes `gpon` in the allowlist and adds a regression guard; this preserves the redirect behavior without restoring a separate GPON module.
+- Main `vercel.json` already sent browser no-cache headers for the shell, but did not explicitly set CDN-specific cache controls. PR #207 also contained unrelated visual redesign changes in `index.html`; only its isolated cache-header correction was applied to this audit branch.
+- Added `CDN-Cache-Control: no-store` and `Vercel-CDN-Cache-Control: no-store` to `/`, `/index.html`, `/public-sw.js`, and `/manifest.json`. Regression guards were added but not executed.
+- No deployment was made. This reduces the risk of the CDN serving a stale shell but does not prove the live deployment has changed.
+
+| Date | Action | Result |
+|---|---|---|
+| 2026-12-08 | Static navigation/function inventory | 137 functions, no duplicate declarations, 49 unique static IDs |
+| 2026-12-08 | Legacy GPON deep-link review | Allowlist corrected on audit branch to reach existing projects redirect |
+| 2026-12-08 | CDN cache review | Explicit no-store CDN headers staged for shell, service worker and manifest |
+| 2026-12-08 | Regression guard update | GPON compatibility and CDN cache guards added; not run |
