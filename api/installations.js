@@ -3,6 +3,7 @@ const webpush = require("web-push");
 const send=(res,status,body)=>res.status(status).json(body);
 const clean=(v,max=500)=>String(v??"").trim().slice(0,max);
 const crypto=require("crypto");
+const { requireEvoOwner } = require("../lib/evo-owner-auth.cjs");
 const norm=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const identityKey=o=>{
  const name=norm(o.customer_name),area=norm(o.area),address=norm(o.address),phone=String(o.phone||"").replace(/\D/g,"");
@@ -48,6 +49,7 @@ module.exports=async function handler(req,res){
   const db=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
   const {data:profile,error:pe}=await db.from("profiles").select("id,role,is_active,full_name").eq("id",auth.user.id).maybeSingle();
   if(pe||!profile||profile.is_active===false||!["admin","worker"].includes(profile.role))return send(res,403,{error:"Llogaria nuk është aktive."});
+   if(profile.role==="admin"&&!requireEvoOwner(auth.user.id,res))return;
   const admin=profile.role==="admin",b=req.body||{},action=clean(b.action,40),uid=auth.user.id;
   if(action==="reset_cycle"){
    if(!admin)return send(res,403,{error:"Vetëm drejtori mund të bëjë reset të ciklit."});
