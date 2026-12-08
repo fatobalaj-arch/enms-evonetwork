@@ -8,7 +8,7 @@ const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const app = read("assets/app.js");
 const indexHtml = read("index.html");
-const htmlIds = [...indexHtml.matchAll(/\\bid=["']([^"']+)["']/g)].map(match => match[1]);
+const htmlIds = [...indexHtml.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
 assert.equal(new Set(htmlIds).size, htmlIds.length, "index.html must not contain duplicate element IDs");
 const navPages = [...new Set([...indexHtml.matchAll(/data-page=["']([^"']+)["']/g)].map(match => match[1]))];
 const appRenderPages = new Set([...app.matchAll(/page==="([^"]+)"/g)].map(match => match[1]));
