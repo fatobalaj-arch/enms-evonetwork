@@ -10,6 +10,10 @@ const app = read("assets/app.js");
 const indexHtml = read("index.html");
 const htmlIds = [...indexHtml.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
 assert.equal(new Set(htmlIds).size, htmlIds.length, "index.html must not contain duplicate element IDs");
+const localAssetRefs = [...indexHtml.matchAll(/(?:src|href)="(\/[^"]+)"/g)].map(match => match[1].split(/[?#]/)[0].replace(/^\/+/, ""));
+for (const asset of localAssetRefs) {
+  assert.ok(fs.existsSync(path.join(root, asset)), "local asset referenced by index.html must exist: " + asset);
+}
 const navPages = [...new Set([...indexHtml.matchAll(/data-page=["']([^"']+)["']/g)].map(match => match[1]))];
 const appRenderPages = new Set([...app.matchAll(/page==="([^"]+)"/g)].map(match => match[1]));
 for (const route of navPages) {
