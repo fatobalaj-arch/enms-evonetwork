@@ -22,7 +22,11 @@ const forbiddenClientPatterns = [
 let failures = 0;
 for (const relative of browserFiles) {
   const file = path.join(root, relative);
-  if (!fs.existsSync(file)) continue;
+  if (!fs.existsSync(file)) {
+    console.error("SECURITY GUARD: expected browser file is missing:", relative);
+    failures++;
+    continue;
+  }
   const source = fs.readFileSync(file, "utf8");
   for (const pattern of forbiddenClientPatterns) {
     if (pattern.test(source)) {
@@ -62,7 +66,7 @@ for (const relative of ownerProtectedRoutes) {
     continue;
   }
   const source = fs.readFileSync(file, "utf8");
-  if (!source.includes("requireEvoOwner")) {
+  if (!/requireEvoOwner\\s*\\(/.test(source)) {
     console.error("SECURITY GUARD: owner authorization is not enforced in:", relative);
     failures++;
   }
@@ -83,7 +87,7 @@ if (!fs.existsSync(ownerMigrationPath)) {
   const publicAdmin = publicAdminStart >= 0 && publicAdminEnd > publicAdminStart
     ? migration.slice(publicAdminStart, publicAdminEnd) : "";
   if (/security definer/i.test(publicAdmin) || !publicAdmin.includes("select private.is_admin();")) {
-    console.error("SECURITY GUARD: public.is_admin must execute as definer and delegate to the private owner gate.");
+    console.error("SECURITY GUARD: public.is_admin must remain SECURITY INVOKER and delegate to the private owner gate.");
     failures++;
   }
 
