@@ -8,8 +8,10 @@
   "scripts": {
     "test:intelligence": "node tests/evo-intelligence.test.cjs",
     "test:regressions": "node scripts/check-regressions.cjs",
-    "test": "npm run test:intelligence && npm run test:regressions",
-    "check:syntax": "node --check assets/app.js && node --check assets/evo-report-intelligence.js && node --check api/reports.js && node --check api/workers/manage.js && node --check api/installations.js && node --check api/gpon/reports.js && node --check api/priority-tasks.js && node --check api/intervention-expenses.js"
+    "test": "npm run test:core && npm run test:intelligence && npm run test:regressions",
+    "check:syntax": "node --check assets/app.js && node --check assets/evo-report-intelligence.js && node --check api/reports.js && node --check api/workers/manage.js && node --check api/installations.js && node --check api/gpon/reports.js && node --check api/priority-tasks.js && node --check api/intervention-expenses.js",
+    "test:core": "node tests/evo-core.test.cjs",
+    "audit:core": "node scripts/evo-core-audit.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",
