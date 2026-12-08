@@ -530,3 +530,11 @@ This is runner allocation/startup failure, not an application test result. No te
 | 2026-12-08 | Repair direct route and panel invocation | Implemented on audit branch |
 | 2026-12-08 | Restrict direct route by role | Non-admins redirected to dashboard |
 | 2026-12-08 | Add regression checks and cache versions | Added; execution pending |
+
+
+## Navigation consistency and latest CI confirmation
+
+- All 10 visible navigation routes now have a renderer: 9 are handled by the main app router and EVO CORE uses its dedicated panel renderer.
+- A regression guard now compares every `data-page` route in `index.html` with the main router and separately asserts the EVO CORE entry.
+- The latest push triggered both quality workflows. Both again ended before any step executed: `runner_id=0`, `steps=0`. No syntax/test outcome is available yet.
+
