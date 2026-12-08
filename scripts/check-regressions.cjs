@@ -7,6 +7,11 @@ const assert = require("node:assert/strict");
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const app = read("assets/app.js");
+const indexHtml = read("index.html");
+assert.match(indexHtml, /assets\/app\.js\?v=94/,
+  "updated app bundle must use a new cache-busting version");
+assert.match(indexHtml, /assets\/evo-report-intelligence\.js\?v=5/,
+  "updated report-intelligence bundle must use a new cache-busting version");
 const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
 const intelligence = read("lib/evo-intelligence.cjs");
 const reportIntelligenceSource = read("assets/evo-report-intelligence.js");
