@@ -13,9 +13,14 @@ revoke all on table private.evo_owner_identity from public, anon, authenticated,
 do $$
 declare v_admin_count integer; v_owner_id uuid;
 begin
-  select count(*), min(id) into v_admin_count, v_owner_id
+  select count(*) into v_admin_count
   from public.profiles
   where role='admin' and is_active is true;
+  select id into v_owner_id
+  from public.profiles
+  where role='admin' and is_active is true
+  order by id
+  limit 1;
   if v_admin_count <> 1 or v_owner_id is null then
     raise exception 'EVO owner bootstrap aborted: expected exactly one active admin profile, found %.', v_admin_count;
   end if;
