@@ -71,3 +71,11 @@ PR #135 contains a detailed 2026-11-28 migration archive with 211 applied versio
 |---|---|---|---|
 | Main client monolith | `assets/app.js` ≈446 KB and `index.html` ≈236 KB; 137 app functions with no duplicate function declarations | Created `docs/EVO_MODULARIZATION_PLAN.md`; mapped client/API/database owners | Trace global state and duplicate business helpers, then extract one pure helper/feature at a time; director acceptance before deleting old paths |
 | Existing modularization PR | PR #187 is based on a feature branch and overlaps current intelligence/normalization modules | Preserved as reference only | Reconcile individual modules against current main; no wholesale cherry-pick |
+
+
+## P0 — contract cable classification integrity
+
+| Item | Evidence | Current action | Remaining gate |
+|---|---|---|---|
+| Ambiguous/contradictory ADSS installation method | Existing parser tests incorrectly expected ambiguous `ADSS 72f shtrirë` to resolve as aerial; parser also prioritized aerial when duct/gallery terms were present | Parser now requires explicit unambiguous method; regression cases cover aerial 32.0, pulled duct 29.x, blown duct 30.x, gallery 31.x, and ambiguous/conflicting descriptions | Director runs final report scenarios after approved release; any historical approved report correction remains separate and audited |
+
