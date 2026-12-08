@@ -97,6 +97,21 @@ if (!fs.existsSync(ownerMigrationPath)) {
   }
 }
 
+const closeoutPath = path.join(root, "supabase/functions/evo-project-closeout-worker/index.ts");
+if (!fs.existsSync(closeoutPath)) {
+  console.error("SECURITY GUARD: project closeout Edge Function is missing.");
+  failures++;
+} else {
+  const closeout = fs.readFileSync(closeoutPath, "utf8");
+  const ownerRpc = closeout.indexOf('userDb.rpc("is_admin")');
+  const callerJwtClient = closeout.indexOf('global:{headers:{Authorization:"Bearer "+bearer}}');
+  const manualOwnerGate = closeout.indexOf("await isVerifiedOwner(bearer)");
+  if (ownerRpc < 0 || callerJwtClient < 0 || manualOwnerGate < 0 || !closeout.includes("evo_validate_closeout_cron_token")) {
+    console.error("SECURITY GUARD: manual closeout refresh must verify the caller JWT against the database owner predicate; cron-token path must remain protected.");
+    failures++;
+  }
+}
+
 const corePath = path.join(root, "api/evo-core.js");
 if (!fs.existsSync(corePath)) {
   console.error("SECURITY GUARD: api/evo-core.js is missing.");
