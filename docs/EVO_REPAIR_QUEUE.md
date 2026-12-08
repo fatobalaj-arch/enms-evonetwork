@@ -79,3 +79,11 @@ PR #135 contains a detailed 2026-11-28 migration archive with 211 applied versio
 |---|---|---|---|
 | Ambiguous/contradictory ADSS installation method | Existing parser tests incorrectly expected ambiguous `ADSS 72f shtrirë` to resolve as aerial; parser also prioritized aerial when duct/gallery terms were present | Parser now requires explicit unambiguous method; regression cases cover aerial 32.0, pulled duct 29.x, blown duct 30.x, gallery 31.x, and ambiguous/conflicting descriptions | Director runs final report scenarios after approved release; any historical approved report correction remains separate and audited |
 
+
+
+## P1 — GPON implemented-material clarity
+
+| Item | Evidence | Current action | Remaining gate |
+|---|---|---|---|
+| Implemented cable vs warehouse consumption unclear in UI | Rahovica has 60,200 m in the separate completed GPON expansion register, including FLET 12F 38,215 m; no warehouse material movements exist for that project | Renamed the GPON cable summary to `Material i implementuar – kabllo` and clarified it is placed in the field, separate from stock movements | Review the source/approval workflow before adding a write path for the expansion register |
+
