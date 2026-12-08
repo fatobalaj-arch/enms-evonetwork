@@ -80,3 +80,7 @@ The Intervenimet closeout snapshot currently contains one price conflict for leg
 - Admin-capable service-role API routes use this helper before privileged operations. Worker requests continue through their existing worker role paths.
 - The Production owner-boundary migration is preserved in this repository under its actual applied version, `20261208150440_evo_private_owner_boundary_20261208.sql`.
 - These API changes are not deployed. Do not configure or expose an owner UUID in browser code; the database remains the owner identity source of truth.
+
+
+## Cable work classification boundary
+The report-intelligence parser is the source for method-based cable mapping: pulled in duct `29.x`, blown in duct `30.x`, indoor/gallery `31.x`, aerial on poles `32.0`. Ambiguous or contradictory method text stays in manual review. The audit branch tightens this rule and updates the regression cases; no Production reports or prices are edited.
