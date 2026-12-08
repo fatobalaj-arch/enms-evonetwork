@@ -463,3 +463,37 @@
 | 2026-12-08 | Inspect daily run ledger | Daily run recorded through 2026-12-08 |
 | 2026-12-08 | Compare active workers with push subscriptions | 8 active workers; 3 subscribed; 5 without push subscription |
 | 2026-12-08 | Inspect delivery ledger | 3 worker deliveries per day for 2026-12-03–08 |
+
+
+## Migration source/history reconciliation — 2026-12-08
+
+A direct comparison was made between the live Supabase migration history and the repository migration directory:
+
+- Live Supabase history: **230 migration records**.
+- Repository `supabase/migrations/`: **93 SQL files**.
+- Only **33** entries match by exact 14-digit migration version.
+- **80** database records match a repository file by normalized migration name (ignoring timestamp prefixes/suffixes); this includes some version-renamed records.
+- **12 repository migration files** have no normalized-name match in the live history:
+  - `20261107000100_admin_only_work_position_prices.sql`
+  - `20261109000200_remove_evo_ai_and_gps.sql`
+  - `202611130001_evo_material_management.sql`
+  - `20261114193000_grant_project_work_entries_authenticated.sql`
+  - `20261114203000_grant_project_position_prices_authenticated.sql`
+  - `20261114213000_gpon_indexes_and_project_rls_performance.sql`
+  - `20261114214000_remove_unused_project_position_price_column_and_tighten_gpon_events.sql`
+  - `20261114215000_seed_rahovica_gpon_position_catalog.sql`
+  - `20261114223000_normalize_rahovica_gpon_anchor_positions.sql`
+  - `20261122214500_grant_admin_closeout_report_reads.sql`
+  - `20261202205000_strengthen_project_closeout_contract_guard.sql`
+  - `20261206194500_route_intervention_reports_to_selected_project.sql`
+- The remaining database-history names without a current source-file name match are not automatically classified as missing SQL: some may have been renamed, consolidated, or recorded under alternate timestamps. The source/history lineage is therefore incomplete and cannot be safely inferred from counts alone.
+- **No migrations were applied, repaired, deleted, re-baselined, or replayed.** Production schema remains untouched by this comparison.
+
+This is a release-blocking provenance issue: reconstruct an authoritative applied-migration manifest and archive exact historical SQL sources before any further Production schema change.
+
+| Date | Action | Result |
+|---|---|---|
+| 2026-12-08 | Compare live migration history with repository filenames | 230 DB records vs 93 SQL files |
+| 2026-12-08 | Compare exact versions and normalized names | 33 exact-version matches; 80 normalized-name matches |
+| 2026-12-08 | Identify repository files without normalized DB-name match | 12 files |
+| 2026-12-08 | Production write action | None; migration history and schema left unchanged |
