@@ -2481,4 +2481,27 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
 }
 </style>
 
+
+<style id="evo-auth-hidden-state-fix">
+/* Keep the login form out of document flow after authentication on mobile devices. */
+@media (pointer:coarse), (max-device-width:850px){
+ html body #auth.auth.hidden,
+ html body #auth.auth[hidden]{
+  display:none!important;
+  visibility:hidden!important;
+  opacity:0!important;
+  pointer-events:none!important;
+  position:absolute!important;
+  inset:auto!important;
+  width:0!important;
+  height:0!important;
+  min-height:0!important;
+  max-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+ }
+}
+</style>
+
 </body></html>
