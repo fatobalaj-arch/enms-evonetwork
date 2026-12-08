@@ -1,4 +1,5 @@
 const { createClient } = require("@supabase/supabase-js");
+const { requireEvoOwner } = require("../lib/evo-owner-auth.cjs");
 const { normalizeUnit } = require("../lib/evo-intelligence.cjs");
 
 module.exports = async function handler(req, res) {
@@ -41,6 +42,7 @@ module.exports = async function handler(req, res) {
     const action = String(body.action || "");
     if (action === "list") {
       if (profile.role !== "admin") return res.status(403).json({ error: "Vetëm drejtori mund t’i shohë raportet financiare." });
+    if (!requireEvoOwner(auth.user.id, res)) return;
       const { data: reports, error: reportsError } = await db.from("evo_intervention_expense_reports")
         .select("id,priority_task_id,worker_id,status,submitted_at,reviewed_at,review_note,calculated_total,contract_id")
         .order("submitted_at", { ascending: false });
@@ -61,6 +63,7 @@ module.exports = async function handler(req, res) {
     }
     if (action === "review") {
       if (profile.role !== "admin") return res.status(403).json({ error: "Vetëm drejtori mund të verifikojë raportet." });
+    if (!requireEvoOwner(auth.user.id, res)) return;
       const reportId = String(body.report_id || "");
       const decision = String(body.decision || "");
       const note = String(body.note || "").trim();
