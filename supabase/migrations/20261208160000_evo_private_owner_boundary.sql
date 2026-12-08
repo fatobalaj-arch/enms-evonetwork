@@ -1,6 +1,34 @@
 begin;
 create schema if not exists private;
 
+-- Capture the single active administrator as the immutable EVO owner at migration time.
+-- Abort rather than guessing if the owner boundary is ambiguous.
+create table if not exists private.evo_owner_identity (
+  singleton boolean primary key default true check (singleton is true),
+  owner_user_id uuid not null unique references auth.users(id) on delete restrict,
+  created_at timestamptz not null default now()
+);
+revoke all on table private.evo_owner_identity from public, anon, authenticated, service_role;
+
+do $$
+declare v_admin_count integer; v_owner_id uuid;
+begin
+  select count(*), min(id) into v_admin_count, v_owner_id
+  from public.profiles
+  where role='admin' and is_active is true;
+  if v_admin_count <> 1 or v_owner_id is null then
+    raise exception 'EVO owner bootstrap aborted: expected exactly one active admin profile, found %.', v_admin_count;
+  end if;
+  insert into private.evo_owner_identity(singleton, owner_user_id)
+  values (true, v_owner_id)
+  on conflict (singleton) do nothing;
+  if not exists (
+    select 1 from private.evo_owner_identity where singleton is true and owner_user_id=v_owner_id
+  ) then
+    raise exception 'EVO owner bootstrap conflict: stored owner differs from the sole active administrator.';
+  end if;
+end $$;
+
 create table if not exists private.evo_security_audit (
   id bigint generated always as identity primary key,
   actor_id uuid,
@@ -16,21 +44,22 @@ revoke all on table private.evo_security_audit from public, anon, authenticated,
 create or replace function private.is_evo_owner() returns boolean
 language sql stable security definer set search_path = ''
 as $$
-  select coalesce((select auth.jwt())->'app_metadata'->>'evo_owner' = 'true', false)
-    and exists (select 1 from public.profiles p
-      where p.id = (select auth.uid()) and p.role = 'admin' and p.is_active is true);
+  select exists (
+    select 1
+    from private.evo_owner_identity o
+    join public.profiles p on p.id=o.owner_user_id
+    where o.singleton is true
+      and o.owner_user_id=(select auth.uid())
+      and p.role='admin'
+      and p.is_active is true
+  );
 $$;
 revoke all on function private.is_evo_owner() from public, anon;
 grant execute on function private.is_evo_owner() to authenticated, service_role;
 
 create or replace function private.is_admin() returns boolean
 language sql stable security definer set search_path = ''
-as $$
-  select private.is_evo_owner() and exists (
-    select 1 from public.profiles p
-    where p.id = (select auth.uid()) and p.role = 'admin' and p.is_active is true
-  );
-$$;
+as $$ select private.is_evo_owner(); $$;
 revoke all on function private.is_admin() from public, anon;
 grant execute on function private.is_admin() to authenticated, service_role;
 
@@ -57,7 +86,7 @@ begin
  select count(*) into v_report_count from public.work_reports;
  select count(*) into v_item_count from public.work_report_items;
  if v_report_count=0 then return jsonb_build_object('ok',true,'report_count',0,'item_count',0,'message','Nuk ka punime aktive për t’u pastruar.'); end if;
- select coalesce(jsonb_agg(jsonb_build_object('report',to_jsonb(r),'items',coalesce((select jsonb_agg(to_jsonb(i)) from public.work_report_items i where i.report_id=r.id),'[]'::jsonb)) order by r.report_date,r.created_at),'[]'::jsonb) into v_data from public.work_reports r;
+ select coalesce(jsonb_agg(jsonb_build_object('report',to_jsonb(r),'items',coalesce((select jsonb_agg(to_jsonb(i)) from public.work_report_items i where i.report_id=r.id),'[]'::jsonb) ) order by r.report_date,r.created_at),'[]'::jsonb) into v_data from public.work_reports r;
  insert into public.work_reports_archive(period_label,report_count,item_count,archived_by,archive_data) values(v_period,v_report_count,v_item_count,v_admin,v_data);
  delete from public.work_report_items where true;
  delete from public.work_reports where true;
