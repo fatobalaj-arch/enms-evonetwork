@@ -296,3 +296,20 @@
 | 2026-12-08 | Review cable method parser and existing assertions | Found ambiguous ADSS test incorrectly expected aerial position 32.0 |
 | 2026-12-08 | Tighten method precedence | Contradictory aerial + duct/gallery text now remains in manual review |
 | 2026-12-08 | Update cable classification regression cases | Explicit 29.x/31.x/32.0 cases and ambiguity guards added; not executed |
+
+
+## GPON implemented-material register — 2026-12-08
+
+### Live data evidence
+- Rahovica has a separate `evo_gpon_expansion_records` evidence register. It is explicitly documented in its migration as a non-financial GPON network expansion register, separate from ordinary material stock movements.
+- Current Rahovica register contains 6 completed cable rows totaling **60,200 m**. The `FLET 12F` row is **38,215 m**, category `cable`, status `completed`, unit `m`.
+- The same project currently has no rows in `evo_material_movements`; the GPON expansion register is therefore the current implemented-network evidence source, not a stock-consumption ledger.
+- The project screen previously labelled the cable total `Metrazh kabllosh i raportuar`, which did not clearly distinguish installed/implemented cable from stock movements.
+- The audit branch now labels this card `Material i implementuar – kabllo` and explicitly explains that it represents cable placed in the field and is separate from warehouse material movements.
+- The GPON expansion register remains read-only from the current UI; no new insert/update workflow was added because source ownership and approval rules for these records must be reconciled before introducing a write path.
+
+| Date | Action | Result |
+|---|---|---|
+| 2026-12-08 | Read-only Rahovica GPON expansion inventory | 6 completed cable rows, 60,200 m total; FLET 12F = 38,215 m |
+| 2026-12-08 | Compare with warehouse material movements | No Rahovica material-movement rows; expansion register remains separate |
+| 2026-12-08 | Clarify UI label | Cable total labelled as implemented material on audit branch |
