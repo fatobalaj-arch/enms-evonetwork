@@ -6,10 +6,10 @@ create table if not exists private.evo_owner_registry (
   created_at timestamptz not null default now(),
   created_by uuid references auth.users(id)
 );
-revoke all on table private.evo_owner_registry from public, anon, authenticated;
+revoke all on table private.evo_owner_registry from public, anon, authenticated, service_role;
 insert into private.evo_owner_registry(user_id,is_enabled)
 values ('1a64965e-1298-4c27-beee-8ff01ae88665'::uuid,true)
-on conflict (user_id) do update set is_enabled=excluded.is_enabled;
+on conflict (user_id) do nothing;
 
 create table if not exists private.evo_security_audit (
   id bigint generated always as identity primary key,
@@ -21,7 +21,7 @@ create table if not exists private.evo_security_audit (
   after_hash text,
   created_at timestamptz not null default now()
 );
-revoke all on table private.evo_security_audit from public, anon, authenticated;
+revoke all on table private.evo_security_audit from public, anon, authenticated, service_role;
 
 create or replace function private.is_evo_owner() returns boolean
 language sql stable security definer set search_path = ''
