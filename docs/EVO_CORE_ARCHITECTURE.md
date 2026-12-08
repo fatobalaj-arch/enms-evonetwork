@@ -9,6 +9,8 @@ EVO CORE is the system-owned monitoring and decision layer. It must operate with
 - Produces a machine-readable health report.
 - Builds a repair queue for failed checks.
 - Daily GitHub Actions schedule and manual workflow trigger.
+- Administrator-only EVO CORE panel in the application.
+- Server-side read-only health checks for core operational tables and the active contract.
 - Core unit tests.
 - No automatic source-code edits, production database writes, financial changes, contract changes, or deployments.
 
@@ -29,4 +31,4 @@ EVO CORE is the system-owned monitoring and decision layer. It must operate with
 - Add an EVO admin health screen with findings, evidence, proposed repair, approval, and rollback state.
 
 ## Honest status
-The current release is the monitoring foundation, not a claim that every runtime workflow is already monitored or that EVO can rewrite and improve its own code. Those integrations must be implemented and verified incrementally before describing the system as fully autonomous.
+The current release includes an administrator-only read-only runtime health panel for core operational tables and the default contract. It is still a monitoring foundation, not a claim that every workflow is already monitored or that EVO can rewrite and improve its own code. User-facing application tests remain pending. Those integrations must be implemented and verified incrementally before describing the system as fully autonomous.
