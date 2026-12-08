@@ -513,3 +513,20 @@ This is runner allocation/startup failure, not an application test result. No te
 | 2026-12-08 | Trigger both quality workflows on audit branch | Both runs created |
 | 2026-12-08 | Inspect job metadata | runner_id 0; no steps in either job |
 | 2026-12-08 | Classify outcome | Infrastructure startup failure; test outcome unknown |
+
+
+## EVO CORE route audit and repair
+
+- The admin navigation contained an EVO CORE entry and a dedicated panel script, but the application landing-page allow-list omitted `core`. A direct `?page=core` link therefore fell back to the dashboard.
+- The main router also had no integration point to invoke the dedicated panel renderer during direct navigation.
+- The audit branch now allows the `core` route, adds its page title, calls the dedicated renderer for direct/history navigation, and exposes a no-history renderer from the CORE panel so it does not push duplicate browser-history entries.
+- The router redirects non-admin users to the dashboard if they attempt to open `core` directly.
+- The main app and CORE panel asset URLs were bumped to `app.js?v=95` and `evo-core-panel.js?v=3`; regression guards were added.
+- This is a source-level repair only. GitHub Actions currently cannot allocate a runner, and the user has not yet performed the functional navigation test.
+
+| Date | Action | Result |
+|---|---|---|
+| 2026-12-08 | Compare navigation entries with router allow-list | Found missing `core` route |
+| 2026-12-08 | Repair direct route and panel invocation | Implemented on audit branch |
+| 2026-12-08 | Restrict direct route by role | Non-admins redirected to dashboard |
+| 2026-12-08 | Add regression checks and cache versions | Added; execution pending |
