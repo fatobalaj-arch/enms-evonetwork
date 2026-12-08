@@ -68,7 +68,7 @@ for (const relative of ownerProtectedRoutes) {
   }
 }
 
-const ownerMigrationPath = path.join(root, "supabase/migrations/20261208160000_evo_private_owner_boundary.sql");
+const ownerMigrationPath = path.join(root, "supabase/migrations/20261208150440_evo_private_owner_boundary_20261208.sql");
 if (!fs.existsSync(ownerMigrationPath)) {
   console.error("SECURITY GUARD: owner-boundary migration is missing.");
   failures++;
