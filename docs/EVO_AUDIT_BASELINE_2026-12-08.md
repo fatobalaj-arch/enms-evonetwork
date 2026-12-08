@@ -338,3 +338,24 @@
 | 2026-12-08 | Compare completed implementation register | 38,215 m FLET 12F; 1,530 m difference |
 | 2026-12-08 | Inspect GPON finalizations | No Rahovica finalization rows |
 | 2026-12-08 | Review source traceability | Final implementation row has no source excerpt; discrepancy left for director review |
+
+
+## GPON source trace, FDB review and numbering audit
+
+- The 71 Rahovica GPON report items all have `position_id`, but all 71 have `position_code IS NULL`. Fourteen have no `contract_item_id` and no approved unit price; these are non-billable equipment/material evidence lines, including KAPSE FLAT, Fundore and anchor devices.
+- KAPSE FLAT totals **1,505 pieces** across 9 source rows. Its notes explicitly classify it as implemented anchoring/reinforcement equipment included in contract position 32.0 when tied to aerial laying, not a separately billed item.
+- Fundore totals **20 pieces** across two source rows. Its notes similarly classify it as implemented equipment included in the relevant aerial contract price, not separately billed.
+- The two categories are preserved separately in GPON report items. Do not merge KAPSE FLAT and Fundore into one item.
+- FDB report items currently record counts and source notes but there is no dedicated FDB number/serial field in the GPON tables. The user-requested separate FDB numbering is therefore not fully represented by the current schema.
+- One FDB row is a specific unresolved source item: **2 FDB**, source `MAS-ORARI-20261003-FDB2`, whose note says the source does not confirm installation and requires verification. Nevertheless, the containing report is approved and the row has approved quantity 2 at €2.10 each. Do not treat these two units as physically completed until the director confirms.
+- Another source line for 3,330 m FLET 2F originally had source status `verify`, but its note records the director's later confirmation on 2026-11-15 that it is FLET 2F. This is not an unresolved blocker.
+- A source reference may legitimately appear on multiple report items (e.g. one cable line and a separate anchor-equipment line). Therefore, deduplicating by source reference alone would delete valid evidence. A future idempotency key must include source reference plus item identity/unit.
+- The GPON report-item schema has no first-class `source_ref` or item-level review status; source references and source verification state are currently embedded in `note`. This makes duplicate prevention and per-line approval weaker than the report-level approval flow.
+
+| Date | Action | Result |
+|---|---|---|
+| 2026-12-08 | Inspect Rahovica GPON report item linkage | 71 items have position_id; all position_code values are null; 14 non-billable lines have no contract item/price |
+| 2026-12-08 | Review KAPSE FLAT and Fundore classifications | Separate categories and non-billable implemented-equipment notes are present |
+| 2026-12-08 | Review FDB source evidence | One 2-unit FDB row is approved despite source note requiring physical verification |
+| 2026-12-08 | Review FDB schema | No dedicated FDB number/serial field found |
+| 2026-12-08 | Review source-reference duplication | One source ref spans different item categories; source-ref-only deduplication is unsafe |
