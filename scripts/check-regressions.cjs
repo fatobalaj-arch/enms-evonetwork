@@ -326,6 +326,13 @@ assert.match(closeoutMigration, /REVOKE ALL ON FUNCTION public\.evo_closeout_mar
 
 console.log("PASS closeout migration regression guards (source invalidation, review blockers, readiness gate, restricted trigger functions).");
 const strictCloseoutGuard = read("supabase/migrations/20261202205000_strengthen_project_closeout_contract_guard.sql");
+const productionCloseoutGuardCorrection = read("supabase/migrations/20261208190000_restore_project_closeout_contract_guard.sql");
+assert.match(productionCloseoutGuardCorrection, /s\.contract_id = OLD\.contract_id/,
+  "the staged Production correction must bind closeout readiness to the project's assigned contract");
+assert.match(productionCloseoutGuardCorrection, /snapshot->'summary'->>'unmatched'/,
+  "the staged Production correction must reject unmatched closeout rows");
+assert.match(productionCloseoutGuardCorrection, /snapshot->'summary'->>'unpriced_or_conflicting'/,
+  "the staged Production correction must reject missing/conflicting closeout prices");
 assert.match(closeoutWorker, /unmatched=result\.filter\(\(r:any\)=>!r\.match&&!r\.isIncluded&&!r\.isNonBillableEvidence&&!r\.isMaterial\)/,
   "any unlinked closeout row, including a row marked extra, must keep the snapshot from ready status");
 assert.doesNotMatch(closeoutWorker, /unmatched=result\.filter\(\(r:any\)=>!r\.match&&!r\.isIncluded&&!r\.isNonBillableEvidence&&!r\.isExtra\)/,
