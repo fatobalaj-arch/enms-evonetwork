@@ -174,3 +174,8 @@ The latest push triggered both quality workflows; both again failed with runner_
 ## P0 — restore strict project-closeout guard
 
 The live enabled trigger function omits three protections present in the intended guard: reject missing project contract, require closeout snapshot contract_id to equal the project's assigned contract, and require snapshot counters unmatched=0 and unpriced_or_conflicting=0. A corrective migration is staged at `20261208190000_restore_project_closeout_contract_guard.sql`; it has not been applied to Production. The active Intervenimet project currently has a review_needed snapshot with one unpriced/conflicting line and must not be closed. Reconcile the migration ledger/source first, then apply only with explicit Production approval.
+
+
+## P0 — closeout worker truncates decimal LOT4 contract codes
+
+The live Edge Function v20 reduces `LOT4-31.3` to integer position `31` and resolves contract position 31.1 instead of 31.3. This creates a false €0.16 vs €0.32 conflict for the 200 m intervention line and leaves the Intervenimet closeout snapshot in `review_needed`. The audit branch fixes this by matching the complete decimal `item_code` and unit, and a regression guard prevents integer-only matching. Do not edit the historic finance line or manually force the snapshot; deploy the corrected Edge Function only after migration/source reconciliation and explicit release approval, then refresh the snapshot and review the result.
