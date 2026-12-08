@@ -407,3 +407,19 @@
 | Date | Action | Result |
 |---|---|---|
 | 2026-12-08 | Inspect 2026-12-07 Arianiti report intelligence | 3/3 lines resolved; report remains pending; no billing posted |
+
+
+## Asset cache-version integrity — 2026-12-08
+
+- The service worker is network-first for same-origin assets and prunes older query-versioned copies for the same asset path.
+- However, the modified browser files were still referenced by the old URLs `app.js?v=93` and `evo-report-intelligence.js?v=4`. Keeping the same URLs could allow a CDN/browser cache to serve the old bundle.
+- The audit branch now bumps the references to `app.js?v=94` and `evo-report-intelligence.js?v=5`.
+- Added regression guards for the versioned asset references.
+- No service-worker code change was needed; its existing network-first/version-pruning behavior remains.
+- Combined with the CDN no-store response headers for the shell, service worker and manifest, this addresses the known stale-shell path at source level. Live deployment verification remains pending.
+
+| Date | Action | Result |
+|---|---|---|
+| 2026-12-08 | Compare changed assets with index script URLs | Found old query versions still referenced |
+| 2026-12-08 | Bump changed asset URLs | app.js v94; report intelligence v5 |
+| 2026-12-08 | Add cache-version regression guards | Added; not executed |
