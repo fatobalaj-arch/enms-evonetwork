@@ -42,3 +42,15 @@ This queue is subordinate to `docs/EVO_MASTER_PLAN.md`. It does not change the f
 - No historical report, payroll, billing, contract or project data edits.
 - No branch deletion or force reset.
 - No automated acceptance tests executed on behalf of the director.
+
+
+## P0 — owner boundary alignment
+
+| Item | Evidence | Current action | Remaining gate |
+|---|---|---|---|
+| Production owner migration source missing from main | Live ledger records `evo_private_owner_boundary_20261208` at 20261208150440; open PR #212 used filename version 20261208160000 | Exact SQL restored under the actual applied version on audit branch | Review repository history alignment before release; do not rerun the already-applied migration |
+| Service-role API owner bypass | Admin-capable API routes used only `profiles.role='admin'` before service-role operations, while RLS owner checks are bypassed by service-role | Added DB-backed owner RPC helper and guards to 8 API route families; workers remain unaffected | Review diff and deploy only after explicit release approval; director performs acceptance tests |
+
+## Migration reconciliation note
+
+PR #135 contains a detailed 2026-11-28 migration archive with 211 applied versions, 217 active files and 6 pending migrations. Its branch is 162 commits ahead and 120 behind current main, so it is not a merge candidate as-is. Use its archived SQL and reconciliation evidence to classify the 19 current-main filename mismatches against today's 230-row live ledger. Do not assume they are all missing or pending migrations.
