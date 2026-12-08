@@ -15,6 +15,23 @@ const closeoutUi = section(app, "async function renderProjectKolaudim", "window.
 const migration = read("supabase/migrations/20261120121504_intervention_archive_and_fdb_piece_tariff.sql");
 const reconcile = read("supabase/migrations/20261120121558_reconcile_historical_fdb_intervention_position.sql");
 const fdbApproval = read("supabase/migrations/20261122195000_allow_intervention_fdb_legacy_tariff_approval.sql");
+const ownerAuth = read("lib/evo-owner-auth.cjs");
+assert.match(ownerAuth, /userClient\.rpc\("is_admin"\)/,
+  "admin API authorization must use the authenticated database owner predicate");
+for (const route of [
+  "api/director-notices.js",
+  "api/evo-core.js",
+  "api/gpon/reports.js",
+  "api/installations.js",
+  "api/intervention-expenses.js",
+  "api/priority-tasks.js",
+  "api/reports.js",
+  "api/workers/manage.js"
+]) {
+  const source = read(route);
+  assert.match(source, /isEvoOwner\((?:authClient|user|userClient)\)/,
+    route + " must enforce the database owner boundary before privileged service-role actions");
+}
 
 function section(source, start, end) {
   const a = source.indexOf(start);
