@@ -63,3 +63,11 @@ PR #135 contains a detailed 2026-11-28 migration archive with 211 applied versio
 | CDN may serve an older shell | Existing browser no-cache headers did not explicitly set CDN/Vercel-CDN cache controls | Added explicit no-store headers for `/`, `/index.html`, `/public-sw.js`, and `/manifest.json`; added regression guards | Approved Vercel release and verify response headers in the live deployment |
 | Legacy GPON deep link | Existing render route redirects to projects, but landing allowlist omitted `gpon` | Added `gpon` to allowlist and a regression guard | Director acceptance after approved release |
 
+
+
+## P3 — incremental modularization
+
+| Item | Evidence | Current action | Remaining gate |
+|---|---|---|---|
+| Main client monolith | `assets/app.js` ≈446 KB and `index.html` ≈236 KB; 137 app functions with no duplicate function declarations | Created `docs/EVO_MODULARIZATION_PLAN.md`; mapped client/API/database owners | Trace global state and duplicate business helpers, then extract one pure helper/feature at a time; director acceptance before deleting old paths |
+| Existing modularization PR | PR #187 is based on a feature branch and overlaps current intelligence/normalization modules | Preserved as reference only | Reconcile individual modules against current main; no wholesale cherry-pick |
