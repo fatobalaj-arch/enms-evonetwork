@@ -423,3 +423,26 @@
 | 2026-12-08 | Compare changed assets with index script URLs | Found old query versions still referenced |
 | 2026-12-08 | Bump changed asset URLs | app.js v94; report intelligence v5 |
 | 2026-12-08 | Add cache-version regression guards | Added; not executed |
+
+
+## Vercel production alias and reminder schedule audit — 2026-12-08
+
+### Deployment aliases
+- Vercel project `evonetwork-production-final` has a latest READY production deployment from current `main` commit `f8cd16e79fc5ed6c0f177738bbea644d01bb2ce5`.
+- The current production alias set points to that one deployment: `enms-evonetwork.vercel.app`, `evonetwork.vercel.app`, and `evonetwork-production-final-evonetwork.vercel.app`.
+- Three previous production deployments inspected have **zero aliases**. Their immutable deployment URLs remain in history, but they are not current production aliases.
+- There are many deployment records in history (20 recent production records returned), but the alias inspection confirms one active production deployment target. No deployment was created or changed in this audit.
+
+### Daily reminder delivery
+- The current source config has two UTC cron slots (16:00 and 17:00) to cover winter/summer DST, with the API checking local `Europe/Belgrade` time and using a 19:00 local retry window.
+- Supabase delivery records show daily successful reminders from 2026-11-25 through 2026-12-08. Recent runs delivered to 3 workers each day (2 on 2026-12-02).
+- The actual `sent_at` timestamps for 2026-12-01 through 2026-12-08 are consistently around **17:24 UTC / 18:24 local**, not 18:00 local.
+- The source has two cron slots and idempotent retry handling, but the observed delivery time is approximately 24 minutes later than the requested 18:00. The cause is not established from database records alone; do not shift the cron blindly.
+- Reminder delivery is active and idempotent; exact-time accuracy remains open.
+
+| Date | Action | Result |
+|---|---|---|
+| 2026-12-08 | Inspect current Vercel production aliases | Three production domains point to one READY deployment from current main |
+| 2026-12-08 | Inspect previous production deployment aliases | Three prior deployments have zero aliases |
+| 2026-12-08 | Inspect reminder run history | Daily run records present; 3 workers received reminders on most recent days |
+| 2026-12-08 | Compare reminder timestamps to requested time | Observed around 18:24 local; exact 18:00 timing remains unresolved |
