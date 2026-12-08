@@ -84,3 +84,7 @@ The Intervenimet closeout snapshot currently contains one price conflict for leg
 
 ## Cable work classification boundary
 The report-intelligence parser is the source for method-based cable mapping: pulled in duct `29.x`, blown in duct `30.x`, indoor/gallery `31.x`, aerial on poles `32.0`. Ambiguous or contradictory method text stays in manual review. The audit branch tightens this rule and updates the regression cases; no Production reports or prices are edited.
+
+
+## GPON implemented material vs warehouse movements
+Rahovica's completed network expansion evidence is stored in `evo_gpon_expansion_records`, separate from `evo_material_movements`. The project screen now labels completed cable metres as implemented material in the field, not generic reported quantity or warehouse consumption. The expansion register currently has no UI write path; do not add one until source ownership and approval rules are defined.
