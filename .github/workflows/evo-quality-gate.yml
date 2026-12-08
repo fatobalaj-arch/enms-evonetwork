@@ -53,5 +53,10 @@ jobs:
       - name: Run EVO regression guards
         run: node scripts/check-regressions.cjs
 
+      - name: Run complete syntax and regression suites
+        run: |
+          npm run check:syntax
+          npm test
+
       - name: Check patch whitespace
         run: git diff --check
