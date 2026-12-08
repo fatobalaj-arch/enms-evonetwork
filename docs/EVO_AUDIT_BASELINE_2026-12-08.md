@@ -562,3 +562,13 @@ This is a critical release blocker: keep the strict guard staged and do not clos
 | 2026-12-08 | Inspect current closeout snapshots | Intervenimet: review_needed, 1 unpriced/conflicting; other active snapshots ready/clean |
 | 2026-12-08 | Production migration action | None; strict correction remains staged |
 
+
+
+## Closeout decimal contract-code defect — root cause identified
+
+The active Intervenimet project's one `unpriced_or_conflicting` line is a 200 m entry for catalogue position `LOT4-31.3` (72–144 fibres, €0.32/m). The live Edge Function v20 parses only the integer portion of `LOT4-31.3` (`31`) and selects a contract item by `position_no`; this resolves to position **31.1** (€0.16/m), not **31.3** (€0.32/m). The closeout snapshot consequently records a price conflict.
+- Live catalogue mapping correctly maps the catalogue position to contract code 31.3 at €0.32/m.
+- The live intervention finance line records 200 m at €0.32/m.
+- The audit-branch Edge Function has been corrected to match the full decimal `item_code` exactly, with unit equality; the matching regression guard now rejects integer-only matching.
+- No financial line, mapping, snapshot, or Production Edge Function was changed by this audit. The corrected Edge Function remains staged for a separately approved deployment.
+
