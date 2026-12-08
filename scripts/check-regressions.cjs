@@ -106,6 +106,10 @@ console.log("PASS installation billing regression guards (one installation, sepa
 
 
 const dashboardRender = section(app, "async function render(){", "let gponExpansionRecords");
+assert.match(app, /const allowed=\["dashboard","reports","priorities","installations","projects","gpon"/,
+  "legacy GPON deep links must reach the compatibility route rather than silently falling back to the dashboard");
+assert.match(app, /else if\(page==="gpon"\)\{[\s\S]*?page="projects";/,
+  "the legacy GPON route must redirect to the ordinary project list and open its project context");
 assert.match(dashboardRender, /else if\(page==="priorities"\)\{\s*renderPriorityTasks\(\);/,
   "the interventions page must render the shared three-stage intervention register");
 assert.match(dashboardRender, /if\(page==="dashboard"\)\{[\s\S]*?directorPremiumSummaryHtml\(\)/,
