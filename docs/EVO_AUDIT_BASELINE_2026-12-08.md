@@ -572,3 +572,8 @@ The active Intervenimet project's one `unpriced_or_conflicting` line is a 200 m 
 - The audit-branch Edge Function has been corrected to match the full decimal `item_code` exactly, with unit equality; the matching regression guard now rejects integer-only matching.
 - No financial line, mapping, snapshot, or Production Edge Function was changed by this audit. The corrected Edge Function remains staged for a separately approved deployment.
 
+
+
+## Release/source comparison update
+
+Production remains on `main` commit `f8cd16e79fc5ed6c0f177738bbea644d01bb2ce5`, matching the latest READY Vercel Production deployment. The active audit branch is 100 commits ahead, 0 behind, with 30 changed files. Treat it as a cumulative work branch; do not merge it wholesale. No Production write or deployment was performed.
