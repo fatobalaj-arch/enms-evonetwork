@@ -51,10 +51,10 @@ The browser currently calls some privileged Supabase RPCs directly, including mo
 ## Remaining implementation gates
 
 ### A. Owner boundary
-- Use the stable Auth user UUID in protected server-side configuration or a private registry; never trust email, display name, user metadata, or client-supplied role as the owner identity.
+- The API uses the stable Auth user UUID in protected server-side configuration; the database uses the server-managed Auth app_metadata claim evo_owner=true plus the active admin profile. Never trust email, user_metadata, or client-supplied role as the owner identity.
 - Implement owner-only server-side authorization for security settings, account/role changes, destructive operations, contract/price/payroll changes, closeout finalization, and Production release.
 - Add a recovery procedure requiring out-of-band owner verification.
-- The owner secret/identity must be configured in Vercel by the account owner before any endpoint depends on it. Do not invent or commit secrets.
+- The Preview branch has EVO_OWNER_USER_ID configured in Vercel. The matching Auth app_metadata claim evo_owner=true still requires a trusted Auth Admin update by the account owner; this integration did not perform that user update.
 
 ### B. Data and RPC authorization
 - Map each of the twelve policy-less tables to the actual UI/API workflows before adding narrow RLS policies.
