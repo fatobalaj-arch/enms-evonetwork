@@ -1,0 +1,70 @@
+# EVO module inventory
+
+Inventory derived from the current `main` source tree and route/table references inspected on 2026-12-08. This is a map for structural audit, not a claim that every end-to-end workflow has been accepted by the director.
+
+## Client and assets
+
+| Component | Responsibility | Current dependency |
+|---|---|---|
+| `index.html` | Application shell and embedded layout | Loads the browser assets below |
+| `assets/app.js` | Main admin/worker UI, navigation, forms and API calls | 8 API route families |
+| `assets/evo-report-intelligence.js` | Deterministic text/unit interpretation helpers | Used by report workflows |
+| `assets/evo-core-panel.js` | Admin-only health panel | `GET /api/evo-core` |
+| `assets/evo-one.css` | Shared UI theme and responsive styling | Main app shell |
+| `public-sw.js` | PWA service worker/cache behavior | Must not cache API responses |
+
+Observed source sizes: `index.html` ≈236 KB; `assets/app.js` ≈446 KB; `assets/evo-report-intelligence.js` ≈17 KB; `assets/evo-core-panel.js` ≈5.5 KB. The client is currently a large monolithic browser application, not a component-bundled frontend.
+
+## API route ownership
+
+| Route | Functional owner | Main database objects observed |
+|---|---|---|
+| `/api/workers/manage` | Worker account/admin management | `profiles`, `work_reports`, `work_report_items` |
+| `/api/reports` | Daily work report submission and retrieval; report intelligence and contract linkage | `profiles`, `projects`, `work_positions`, `evo_project_subprojects`, `work_reports`, `work_report_items`, `evo_contracts`, `evo_contract_items`, `evo_catalog_contract_mappings`, `evo_work_report_intelligence_items` |
+| `/api/gpon/reports` | GPON reports, project qualification positions and formal finalization | `evo_gpon_reports`, `evo_gpon_report_items`, `evo_gpon_report_events`, `evo_gpon_finalizations`, `evo_gpon_finalization_items`, `project_positions`, `evo_project_subprojects`, `projects` |
+| `/api/installations` | Installation batches, publishing, claiming, status and event history | `evo_installations`, `evo_installation_batches`, `evo_installation_entries`, `evo_installation_events`, `profiles`, `push_subscriptions` |
+| `/api/priority-tasks` | Director priority tasks and worker intervention lifecycle | `evo_priority_tasks`, `evo_priority_task_updates`, `projects`, `evo_project_subprojects`, `work_positions`, `evo_contracts`, `evo_contract_items`, `evo_catalog_contract_mappings`, `push_subscriptions` |
+| `/api/intervention-expenses` | Intervention expense submission, review and pricing evidence | `evo_intervention_expense_reports`, `evo_intervention_expense_report_items`, `evo_priority_tasks`, `work_positions`, `profiles` |
+| `/api/director-notices` | Director daily notices and worker acceptance/completion status | `evo_director_daily_reports`, `evo_director_daily_report_status`, `profiles` |
+| `/api/push/subscribe` | Worker/browser push subscription | `profiles`, `push_subscriptions` |
+| `/api/push/send-reminders` | Scheduled daily-report reminders and delivery tracking | `profiles`, `work_reports`, `push_subscriptions`, `push_reminder_runs`, `push_reminder_deliveries` |
+| `/api/evo-core` | Admin-only read-only operational health endpoint | `profiles`, `evo_contract_settings`, `evo_contracts`, plus read-only counts of core operational tables |
+
+The route modules perform server-side bearer-token verification. Admin routes also inspect the active profile/role. Recheck every route's authorization before moving shared logic or changing table grants.
+
+## Shared server libraries
+
+| Library | Responsibility |
+|---|---|
+| `lib/evo-core.cjs` | Deterministic source/config/syntax health audit and manual repair queue |
+| `lib/evo-intelligence.cjs` | Shared deterministic report interpretation and normalization |
+| `lib/evo-intervention-materials.cjs` | Shared intervention material classification helpers |
+
+## Database domains and source-of-truth boundaries
+
+| Domain | Main objects | Boundary to preserve |
+|---|---|---|
+| Identity and roles | `profiles`, Supabase Auth | Role and active status must be verified server-side |
+| Projects and subprojects | `projects`, `evo_project_subprojects`, `project_positions` | Every project uses its own `contract_id`; subproject references must match their parent project |
+| Official contract and catalog | `evo_contracts`, `evo_contract_items`, `lot4_ferizaj_catalog`, `evo_catalog_contract_mappings`, `work_positions` | Official contract/catalog price is the billing source of truth; do not invent mappings or mix material and work namespaces |
+| Daily work reports | `work_reports`, `work_report_items`, `evo_work_report_intelligence_items` | Preserve source report, approval state, exact units, contract mapping and immutable price snapshots |
+| GPON expansion | `evo_gpon_reports`, `evo_gpon_report_items`, `evo_gpon_expansion_records`, `evo_gpon_finalizations` | Separate offered, approved and finalized quantities; preserve source evidence and project identity |
+| Installations | `evo_installation_batches`, `evo_installations`, `evo_installation_entries`, `evo_installation_events` | Claiming must be exclusive; retain batch/source IDs and event history |
+| Interventions | `evo_priority_tasks`, `evo_priority_task_updates`, `evo_intervention_expense_reports` | Keep the intervention ticket lifecycle distinct from the selected project where work is reported |
+| Finance and closeout | `evo_billing_entries`, `evo_project_finance`, `evo_project_payments`, `evo_project_closeout_state`, `evo_project_closeout_mappings` | Posted/voided billing history is retained; closeout uses the project's own contract and a current reconciled snapshot |
+| Payroll | `evo_worker_salary_settings`, `evo_worker_payroll` | Payroll is separate from project billing; salary changes are effective-dated and must not rewrite paid history |
+| Push and notices | `push_subscriptions`, `push_reminder_runs`, `push_reminder_deliveries`, director notice tables | Delivery is idempotent and separate from the report's business record |
+
+## Background processing
+
+- Supabase Edge Function: `supabase/functions/evo-project-closeout-worker/index.ts` — refreshes project closeout snapshots.
+- The live Supabase project currently reports this Edge Function as ACTIVE.
+- GitHub workflows include quality gates, EVO CORE health, monthly backup, and schema-baseline snapshot workflows. Their branch filters and permissions must be reviewed together.
+
+## Structural risks to address incrementally
+
+1. Main client logic is concentrated in `assets/app.js`; a broad rewrite risks breaking many screens at once.
+2. Report, GPON, intervention and installation modules all touch project/contract concepts. Shared validation and source-of-truth ownership need to remain consistent.
+3. The repository has multiple overlapping quality workflows with different branch filters.
+4. Migration history and repository migration filenames are not fully reconciled; no migration push is safe until the mismatch is explained.
+5. The live project-closeout guard is missing stricter checks present in the repository migration; a corrective migration is staged on the audit branch only.
