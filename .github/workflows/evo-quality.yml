@@ -6,6 +6,7 @@ on:
       - main
       - "feat/**"
       - "fix/**"
+      - evo-master-audit-20261208
   pull_request:
     branches:
       - main
