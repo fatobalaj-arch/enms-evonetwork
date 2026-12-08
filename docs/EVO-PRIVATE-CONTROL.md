@@ -49,7 +49,7 @@ The database-level owner boundary is already applied in Production under migrati
 
 - GitHub Actions attempts for the latest security-branch commit still fail before any job steps execute (`steps: null`); the guard script, syntax checks, Deno type-check, and regression tests have not executed. CI is not green.
 - I manually reproduced the static guard's source assertions against 17 current branch files: no browser-secret patterns, all eight API owner-call checks present, migration wrappers/grants correct, closeout owner/cron checks present, and EVO CORE GET-only/read-only/auth-before-service-role checks passed. This source review is not a substitute for running the guard script or CI.
-- Vercel Preview build for application commit `87de67ae81ccd586bf1ccb292b702a6d6d51ae83` reached READY. Later branch changes are documentation, static-guard, and Supabase Edge Function source; Vercel Preview does not deploy the Supabase Edge Function. Build READY verifies deployment only, not browser behavior or authenticated authorization.
+- Vercel Preview build for branch commit `7c27b179e3350e6aa236e2aaaa343bf3402df957` reached READY. This verifies the Vercel application build only; Vercel Preview does not deploy the Supabase Edge Function. Build READY is not proof of browser behavior or authenticated authorization.
 - Do not describe the security branch as fully tested or the owner lock as complete until the CI runner is operational and authenticated Preview API checks have passed.
 
 ## Remaining implementation gates
