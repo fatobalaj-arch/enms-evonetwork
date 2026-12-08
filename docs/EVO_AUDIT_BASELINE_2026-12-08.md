@@ -191,3 +191,34 @@
 | 2026-12-08 | Review FK index candidates | All 10 initially flagged nullable FK columns have supporting indexes, including partial indexes |
 | 2026-12-08 | Review Supabase advisors | 12 RLS-no-policy tables, 2 admin-guarded payroll SECURITY DEFINER RPC warnings, Auth leaked-password setting disabled, 5 permissive-policy and 70 unused-index performance findings |
 | 2026-12-08 | Application route inventory | 8 main API families + EVO CORE health endpoint documented |
+
+
+## Confirmed legacy intervention decimal-code mapping defect
+
+### Production evidence (read-only)
+- The `Intervenimet` project's current closeout snapshot is `review_needed`, with `unmatched = 0` and `unpriced_or_conflicting = 1`.
+- The conflicting row is `72-144 fije (31.3)`, source code `LOT4-31.3`, quantity **200 m**.
+- Its historical intervention-finance line stores unit price **€0.32/m**.
+- The closeout worker incorrectly resolves this source code to contract item **31.1** at **€0.16/m** because it truncates the decimal suffix and compares only `position_no = 31`.
+- The project's assigned contract contains exact item **31.3** at **€0.32/m**, with the same unit. The correct exact match is therefore established by the source code and the official contract catalogue.
+- The separate `Fundore – evidencë, pa pagesë` row (204 pieces) is correctly marked non-billable evidence and is excluded from the worker's `unpriced_or_conflicting` count. It is not the cause of the one remaining conflict.
+
+### Staged correction on the audit branch
+- Updated both `assets/app.js` and `supabase/functions/evo-project-closeout-worker/index.ts`.
+- Decimal LOT4 codes now match the complete `evo_contract_items.item_code` (e.g. `31.3` → `31.3`), never the parent integer `position_no`.
+- Integer-only legacy codes are resolved by `position_no` only if exactly one contract item matches the unit. If more than one candidate exists, the row remains unresolved instead of selecting the first result.
+- Updated `scripts/check-regressions.cjs` to guard against decimal truncation and ambiguous integer matches.
+- No historical intervention finance line, approved report, billing ledger entry, project snapshot, or Production function was changed.
+- The live Edge Function remains at version 20 with the old mapping until an explicitly approved deployment. The staged source change has not been deployed or acceptance-tested.
+
+### Director review queue
+- After the corrected worker is deployed in an approved release, refresh the Intervenimet closeout snapshot and confirm that the 200 m line maps to 31.3 at €0.32/m.
+- Do not edit the historical source line or finance ledger; the source snapshot already records €0.32/m.
+- The director performs the final application test.
+
+| Date | Action | Result |
+|---|---|---|
+| 2026-12-08 | Trace Intervenimet closeout conflict to source finance line | Confirmed 31.3 source code/€0.32 incorrectly resolved to contract 31.1/€0.16 |
+| 2026-12-08 | Check official contract catalogue | Exact item 31.3 exists at €0.32/m |
+| 2026-12-08 | Correct UI and Edge Function mapping on audit branch | Exact decimal matching; ambiguous integer codes remain unresolved |
+| 2026-12-08 | Add regression guards | Guard source updated; not executed |
