@@ -45,6 +45,8 @@ const ownerAuth = read("lib/evo-owner-auth.cjs");
 assert.match(closeoutGuard, /old\.contract_id is null/i, "project closeout must reject projects without an assigned contract");
 assert.match(closeoutGuard, /s\.contract_id = old\.contract_id/i, "closeout readiness must match the project's assigned contract");
 assert.match(closeoutGuard, /unmatched[\s\S]*?unpriced_or_conflicting/i, "project closeout must reject unmatched and unpriced/conflicting snapshot lines");
+assert.match(closeoutWorker, /String\(c\.item_code\|\|""\)\.trim\(\)===codeMatch\[1\]/, "closeout worker must preserve decimal LOT4 position codes such as 31.3");
+assert.doesNotMatch(closeoutWorker, /Number\(c\.position_no\)===Number\(codePosition\)/, "closeout worker must not truncate decimal LOT4 position codes");
 assert.match(ownerAuth, /userClient\.rpc\("is_admin"\)/,
   "admin API authorization must use the authenticated database owner predicate");
 for (const route of [
