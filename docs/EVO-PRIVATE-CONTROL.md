@@ -20,9 +20,9 @@ Status: implementation baseline in progress on the dedicated security branch. Th
 - Public tables inspected have RLS enabled.
 - Twelve public tables have RLS enabled and no policies: `evo_daily_report_opens`, `evo_director_daily_report_status`, `evo_director_daily_reports`, `evo_installation_entries`, `evo_installation_events`, `evo_intervention_events`, `evo_interventions`, `evo_priority_task_events`, `positions`, `push_reminder_deliveries`, `push_reminder_runs`, and `push_subscriptions`. They currently fail closed for ordinary client roles; do not add blanket policies. Their intended workflows must be mapped to the API handlers before enabling client access.
 - Read-only privilege checks confirm those twelve tables grant no SELECT/INSERT/UPDATE/DELETE to `anon` or `authenticated`; `service_role` has server-side access. The table-by-table route mapping and keep-closed decisions are recorded in `docs/EVO-RLS-TABLE-ACCESS-MAP.md`. No table grants or RLS policies were changed in this audit.
-- Two payroll RPCs are SECURITY DEFINER and executable by `authenticated`; their current bodies check `auth.uid()` and the active admin predicate before writes. Preserve these guards and test direct RPC denial for workers in a safe environment.
-- The exposed `evo_reset_work_reports(text)` wrapper delegates to a private SECURITY DEFINER routine. The private routine checks `auth.uid()` against an active admin profile before archiving and deleting report rows. Keep this check intact; never call the reset in Production as a test.
-- Other privileged SECURITY DEFINER routines are granted to `service_role` only in the inspected ACL output. Keep the service key server-side and audit every handler that invokes them.
+- Two public payroll RPCs are SECURITY DEFINER and executable by `authenticated`; both call the owner-aware `private.is_admin()` predicate before writes. Preserve these guards and test direct RPC denial for workers in a safe environment.
+- The public `evo_reset_work_reports(text)` invoker wrapper delegates to a private SECURITY DEFINER routine. The private routine checks `auth.uid()` through the owner-aware `private.is_admin()` predicate before archiving and deleting report rows. Keep this check intact; never call the reset in Production as a test.
+- Beyond the ten authenticated-executable functions in the inventory, the remaining SECURITY DEFINER routines have narrower grants, including service-role-only functions. No SECURITY DEFINER function in the inspected public/private schemas is executable by `anon`.
 - A full read-only SECURITY DEFINER inventory found 67 functions across `public` and `private`, none executable by `anon`; ten are executable by `authenticated` at the PostgreSQL privilege layer. Their bodies and caller scopes are mapped in `docs/EVO-PRIVILEGED-ACCESS-MAP.md`. The private schema's PostgREST exposure still needs confirmation.
 - Existing `api/evo-core.js` is GET-only and read-only. It validates the bearer token with Supabase Auth before creating a service-role client, and checks the active admin profile.
 - Security advisor findings include the twelve policy-less tables and disabled leaked-password protection. The latter needs Auth settings/plan review before changing it.
@@ -47,15 +47,16 @@ The database-level owner boundary is already applied in Production under migrati
 
 ## Verification status
 
-- GitHub Actions attempts for the security branch still fail before any job steps execute (`steps: null`); the static guard, syntax checks, and regression tests have not executed. CI is not green.
-- A Vercel Preview build for the earlier commit `fd633e52ff3f1e471e12eaf4eaf7757050127d0b` reached READY. A fresh Preview is required for the latest migration-history and static-guard corrections. Build READY verifies deployment only, not browser behavior or authenticated authorization.
+- GitHub Actions attempts for the latest security-branch commit still fail before any job steps execute (`steps: null`); the guard script, syntax checks, Deno type-check, and regression tests have not executed. CI is not green.
+- I manually reproduced the static guard's source assertions against 17 current branch files: no browser-secret patterns, all eight API owner-call checks present, migration wrappers/grants correct, closeout owner/cron checks present, and EVO CORE GET-only/read-only/auth-before-service-role checks passed. This source review is not a substitute for running the guard script or CI.
+- Vercel Preview build for application commit `87de67ae81ccd586bf1ccb292b702a6d6d51ae83` reached READY. Later branch changes are documentation, static-guard, and Supabase Edge Function source; Vercel Preview does not deploy the Supabase Edge Function. Build READY verifies deployment only, not browser behavior or authenticated authorization.
 - Do not describe the security branch as fully tested or the owner lock as complete until the CI runner is operational and authenticated Preview API checks have passed.
 
 ## Remaining implementation gates
 
 ### A. Owner boundary
 - The Production database already has the immutable owner registry seeded from the sole active admin and checks that identity plus active admin status. The matching migration source is tracked at the already-applied version `20261208150440`; do not add or apply a second owner-boundary migration. The API uses the stable Auth user UUID in protected server-side configuration. Never trust user_metadata or client-supplied role as the owner identity.
-- Implement owner-only server-side authorization for security settings, account/role changes, destructive operations, contract/price/payroll changes, closeout finalization, and Production release.
+- Deploy the branch's owner check for the interactive closeout Edge Function only after CI and explicit approval; Production version 20 still has the older admin-role-only interactive path. Continue owner-only authorization for security settings, account/role changes, destructive operations, contract/price/payroll changes, closeout finalization, and Production release.
 - Add a recovery procedure requiring out-of-band owner verification.
 - The Preview branch has a sensitive EVO_OWNER_USER_ID environment variable configured. Its value is not exposed by the Vercel integration's secret-read response, so the API owner guard still requires a successful authenticated Preview check.
 
