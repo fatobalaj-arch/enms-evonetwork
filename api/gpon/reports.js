@@ -1,5 +1,6 @@
 const { createClient } = require("@supabase/supabase-js");
 const { normalizeText, normalizeUnit } = require("../../lib/evo-intelligence.cjs");
+const { isEvoOwner } = require("../../lib/evo-owner-auth.cjs");
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const esc=v=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
 const xmlCell=(v,type)=>'<Cell><Data ss:Type="'+(type||"String")+'">'+esc(v)+'</Data></Cell>';
@@ -68,7 +69,9 @@ module.exports=async function(req,res){
   const {data:a,error:ae}=await authClient.auth.getUser(token);if(ae||!a.user)return res.status(401).json({error:"Sesioni nuk është i vlefshëm."});
   const {data:profile,error:pe}=await admin.from("profiles").select("id,role,is_active,full_name").eq("id",a.user.id).maybeSingle();
   if(pe||!profile||profile.is_active===false||!["admin","worker"].includes(profile.role))return res.status(403).json({error:"Llogaria nuk ka leje."});
-  const isAdmin=profile.role==="admin",body=req.body||{},action=String(body.action||"");
+  const isAdmin=profile.role==="admin";
+  if(isAdmin&&!(await isEvoOwner(authClient)))return res.status(403).json({error:"Veprimet administrative lejohen vetëm për pronarin e verifikuar të EVO-s."});
+  const body=req.body||{},action=String(body.action||"");
   const requestedProjectId=String(body.project_id||req.query?.project_id||"");
   const projectQuery=UUID.test(requestedProjectId)
    ?admin.from("projects").select("id,name,status").eq("id",requestedProjectId).eq("status","active").maybeSingle()
