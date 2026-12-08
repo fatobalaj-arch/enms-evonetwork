@@ -538,3 +538,27 @@ This is runner allocation/startup failure, not an application test result. No te
 - A regression guard now compares every `data-page` route in `index.html` with the main router and separately asserts the EVO CORE entry.
 - The latest push triggered both quality workflows. Both again ended before any step executed: `runner_id=0`, `steps=0`. No syntax/test outcome is available yet.
 
+
+
+## Production project-closeout guard mismatch — critical
+
+Read-only inspection of the live `public.evo_project_closeout_guard()` and its enabled trigger on `public.projects` found that the function body is weaker than the repository's intended guard:
+
+- The live function checks for open interventions, installations, pending work reports, pending GPON reports, pending intervention expenses, and a current closeout state with `status='ready'`, matching revisions and no error.
+- It does **not** reject a project with `contract_id IS NULL`.
+- It does **not** require `evo_project_closeout_state.contract_id = projects.contract_id`.
+- It does **not** require snapshot summary counters `unmatched=0` and `unpriced_or_conflicting=0`.
+- The trigger `evo_project_closeout_guard` is enabled as a BEFORE UPDATE OF status trigger.
+- The staged migration `20261208190000_restore_project_closeout_contract_guard.sql` restores these missing checks and does not modify project rows.
+- Current live state for the active project **Intervenimet** is `review_needed`, with `unpriced_or_conflicting=1`; it is currently not ready for closeout. Other active projects inspected show ready snapshots with zero unmatched and zero unpriced/conflicting lines.
+- The staged migration is not recorded as applied in Production. No SQL was executed against Production.
+
+This is a critical release blocker: keep the strict guard staged and do not close any project until the guard is restored through an approved, reconciled migration.
+
+| Date | Action | Result |
+|---|---|---|
+| 2026-12-08 | Read live closeout guard definition | Found three missing checks |
+| 2026-12-08 | Verify project status trigger | Enabled on `projects.status` updates |
+| 2026-12-08 | Inspect current closeout snapshots | Intervenimet: review_needed, 1 unpriced/conflicting; other active snapshots ready/clean |
+| 2026-12-08 | Production migration action | None; strict correction remains staged |
+
