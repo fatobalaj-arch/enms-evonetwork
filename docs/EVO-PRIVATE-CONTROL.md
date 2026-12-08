@@ -35,7 +35,8 @@ Status: implementation baseline in progress on the dedicated security branch. Th
 - Configured `EVO_OWNER_USER_ID` as a sensitive Vercel environment variable for the security preview branch only. It is not configured for Production.
 - Extended `scripts/evo-private-control-guard.cjs` to require the owner helper and owner checks in the protected API routes, scan browser files for server-secret patterns, and preserve EVO CORE's GET-only/read-only/auth-before-service-role invariants.
 - Added `npm run security:guard` and wired it into the existing EVO quality-gate workflow. Removed the duplicate workflow introduced during the first pass.
-- No Supabase schema/data was changed. No Production environment variable was changed. No Production deployment was created. No changes were made to `main`.
+- Added a dedicated SQL migration draft at `supabase/migrations/20261208160000_evo_private_owner_boundary.sql`: private owner registry, owner-aware admin predicate for direct RPC/RLS paths, owner-only report archive/reset, and hash-only audit triggers for payroll, salary settings, contracts, contract settings/items, and project contract changes. It is committed to this security branch only; it has NOT been applied to any database.
+- No Production environment variable was changed. No Production deployment was created. No changes were made to `main`.
 
 ## Important remaining security boundary
 
@@ -43,8 +44,8 @@ The browser currently calls some privileged Supabase RPCs directly, including mo
 
 ## Verification status
 
-- The latest GitHub Actions checks on the security PR failed before running their steps; the recorded runner identifier was zero. Therefore the new static guard and syntax checks have not yet been executed by CI.
-- No Preview deployment is currently listed for this branch.
+- GitHub Actions reruns were requested, but the latest recorded workflow attempts still concluded failure. Inspect job logs to confirm whether the runner startup failure persists; do not report CI green until jobs actually execute.
+- A Vercel Preview build was created for the security branch and its build logs reported “Build Completed” and “Deployment completed” for commit 7d96d9bf51073c2f6a99f39151ac9109ad3f8d59. A newer migration-hardening commit followed that deployment and requires a fresh Preview build.
 - Do not describe the security branch as fully tested or the owner lock as complete until the database-level direct-RPC boundary and CI/Preview verification are complete.
 
 ## Remaining implementation gates
