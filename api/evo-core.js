@@ -81,8 +81,8 @@ module.exports = async function handler(req, res) {
     } else if (settings?.default_contract_id) {
       activeContractId = settings.default_contract_id;
       const { data: contract, error: contractError } = await admin
-        .from("evo_contracts").select("id,is_active").eq("id", activeContractId).maybeSingle();
-      if (contractError || !contract || contract.is_active === false) {
+        .from("evo_contracts").select("id,status").eq("id", activeContractId).maybeSingle();
+      if (contractError || !contract || contract.status !== "active") {
         contractStatus = "fail";
         contractMessage = "Kontrata e parazgjedhur mungon ose nuk është aktive.";
       } else {
