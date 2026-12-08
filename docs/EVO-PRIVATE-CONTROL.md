@@ -15,6 +15,7 @@ Status: design and security baseline in progress. This branch is not Production.
 ## Initial live audit (read-only, 2026-12-08)
 
 - Repository: `fatobalaj-arch/enms-evonetwork`, default branch `main`.
+- Owner identity confirmed by the user and cross-checked read-only against Supabase: exactly one active `admin` profile exists and its Auth email matches the user's stated owner email. Do not store the email or Auth UUID in source control; bind the owner boundary using a protected server-side configuration/secret and verify it against the Auth UUID.
 - Supabase project: `nuuwdhqifawprtdcghkz`.
 - Vercel project: `evonetwork-production-final`.
 - Public-schema tables inspected have RLS enabled.
@@ -27,7 +28,8 @@ Status: design and security baseline in progress. This branch is not Production.
 ## Required implementation sequence
 
 ### A. Establish the owner boundary
-- Identify exactly one owner identity using a stable Supabase Auth user UUID, confirmed by the owner.
+- Confirmed: the user states they are the sole owner; a read-only Supabase query found exactly one active `admin` profile matching the supplied Auth email.
+- Bind the owner identity using the stable Supabase Auth user UUID. Keep the email and UUID out of source control; store the UUID in protected server-side configuration or a private owner registry.
 - Keep owner identity in server-side configuration or a private database setting not editable by ordinary admins/workers.
 - Do not infer ownership from email, display name, user metadata, or a client-supplied role.
 - Add a recovery procedure that requires out-of-band owner verification.
