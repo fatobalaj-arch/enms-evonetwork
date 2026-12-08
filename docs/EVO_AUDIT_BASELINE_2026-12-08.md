@@ -446,3 +446,20 @@
 | 2026-12-08 | Inspect previous production deployment aliases | Three prior deployments have zero aliases |
 | 2026-12-08 | Inspect reminder run history | Daily run records present; 3 workers received reminders on most recent days |
 | 2026-12-08 | Compare reminder timestamps to requested time | Observed around 18:24 local; exact 18:00 timing remains unresolved |
+
+
+## Daily push reminder delivery audit — 2026-12-08
+
+- Vercel Production configuration contains two cron slots for `/api/push/send-reminders`: 16:00 UTC and 17:00 UTC. The handler converts to `Europe/Belgrade` and only sends at local 18:xx or 19:xx, so the winter 17:00 UTC slot is the 18:00 local delivery slot; the other slot is the alternate-DST/retry window.
+- Supabase `cron.job` contains only the separate project-closeout job; the push reminder is scheduled by Vercel, not Supabase pg_cron.
+- `push_reminder_runs` has a successful daily run record from 2026-11-29 through 2026-12-08, including today. Today's run was recorded at 17:24 UTC (18:24 Kosovo local time).
+- Delivery ledger records 3 distinct workers/subscriptions on each of the last six dates checked (2026-12-03 through 2026-12-08); 2 on 2026-12-02.
+- There are **8 active worker accounts**, but only **3 active workers currently have push subscriptions**. Therefore, the cron and delivery path are running, but the system cannot notify the other 5 workers until they register/enable push notifications on their devices.
+- No reminder configuration or delivery data was changed during this audit.
+
+| Date | Action | Result |
+|---|---|---|
+| 2026-12-08 | Inspect Vercel cron schedule and reminder handler | 16:00 and 17:00 UTC slots; handler gates delivery at local 18:xx/19:xx |
+| 2026-12-08 | Inspect daily run ledger | Daily run recorded through 2026-12-08 |
+| 2026-12-08 | Compare active workers with push subscriptions | 8 active workers; 3 subscribed; 5 without push subscription |
+| 2026-12-08 | Inspect delivery ledger | 3 worker deliveries per day for 2026-12-03–08 |
