@@ -359,3 +359,18 @@
 | 2026-12-08 | Review FDB source evidence | One 2-unit FDB row is approved despite source note requiring physical verification |
 | 2026-12-08 | Review FDB schema | No dedicated FDB number/serial field found |
 | 2026-12-08 | Review source-reference duplication | One source ref spans different item categories; source-ref-only deduplication is unsafe |
+
+
+## Project-to-contract structure audit — 2026-12-08
+
+- All **4 active projects** currently have a non-null `contract_id`.
+- All 4 point to the same active Telekom LOT 4 Ferizaj contract, which contains **67 distinct item codes** with no duplicate or missing item codes.
+- `evo_contract_settings.default_contract_id` points to that same active contract.
+- This confirms the current active-project linkage is consistent. No project contract links were changed.
+- Earlier project requirements referred to 65 essential positions, while the current live contract contains 67 distinct codes. This is not a database duplicate; reconcile the 65-vs-67 expectation against the signed official workbook before removing or hiding any two positions.
+
+| Date | Action | Result |
+|---|---|---|
+| 2026-12-08 | Audit active project contract links | 4/4 active projects linked to the same active contract |
+| 2026-12-08 | Audit contract item codes | 67 rows, 67 distinct codes, no missing codes or duplicate codes |
+| 2026-12-08 | Check default contract setting | Default contract matches the active project contract |
