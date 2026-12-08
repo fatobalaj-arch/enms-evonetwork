@@ -98,7 +98,9 @@ assert.equal(reportIntel.parse("58 K.O.", reportPositions, reportPrices)[0].item
 assert.equal(reportIntel.parse("100000001m FLET 12f shtrirë", reportPositions, reportPrices).length, 0);
 assert.equal(reportIntel.parse("200m FLET 12f shtrirjen", reportPositions, reportPrices)[0].contract_item_code, "31.1");
 assert.equal(reportIntel.parse("200m Indoor 24f shtrirë", reportPositions, reportPrices)[0].contract_item_code, "31.2");
-assert.equal(reportIntel.parse("200m ADSS 72f shtrirë", reportPositions, reportPrices)[0].contract_item_code, "32.0");
+const ambiguousAdssReport = reportIntel.parse("200m ADSS 72f shtrirë", reportPositions, reportPrices)[0];
+assert.equal(ambiguousAdssReport.match_status, "needs_review");
+assert.equal(ambiguousAdssReport.contract_item_code, null);
 
 console.log("PASS EVO intelligence engine tests");
 
@@ -182,7 +184,15 @@ assert.equal(parseContractLine("100m FLET 72f fryrje").contract_item_code, "30.3
 assert.equal(parseContractLine("100m FLET 12f shtrirë").contract_item_code, "31.1");
 assert.equal(parseContractLine("100m Indoor 24f shtrirë").contract_item_code, "31.2");
 assert.equal(parseContractLine("100m Indoor 72f shtrirë").contract_item_code, "31.3");
-assert.equal(parseContractLine("100m ADSS 72f shtrirë").contract_item_code, "32.0");
+const ambiguousAdss = parseContractLine("100m ADSS 72f shtrirë");
+assert.equal(ambiguousAdss.match_status, "needs_review");
+assert.equal(ambiguousAdss.contract_item_code, null);
+assert.equal(parseContractLine("100m ADSS 72f ajrore në shtylla").contract_item_code, "32.0");
+assert.equal(parseContractLine("100m ADSS 72f futje në gyp me tërheqje").contract_item_code, "29.3");
+assert.equal(parseContractLine("100m ADSS 72f indoor në galeri").contract_item_code, "31.3");
+const conflictingAdss = parseContractLine("100m ADSS 72f ajrore me futje në gyp");
+assert.equal(conflictingAdss.match_status, "needs_review");
+assert.equal(conflictingAdss.contract_item_code, null);
 assert.equal(parseContractLine("1 ODF 48 fije").contract_item_code, "33.1");
 assert.equal(parseContractLine("1 ODF 72 fije").contract_item_code, "33.2");
 assert.equal(parseContractLine("1 patch panel 12 fije").contract_item_code, "34.1");
