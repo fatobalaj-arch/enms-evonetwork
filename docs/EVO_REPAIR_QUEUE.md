@@ -179,3 +179,8 @@ The live enabled trigger function omits three protections present in the intende
 ## P0 — closeout worker truncates decimal LOT4 contract codes
 
 The live Edge Function v20 reduces `LOT4-31.3` to integer position `31` and resolves contract position 31.1 instead of 31.3. This creates a false €0.16 vs €0.32 conflict for the 200 m intervention line and leaves the Intervenimet closeout snapshot in `review_needed`. The audit branch fixes this by matching the complete decimal `item_code` and unit, and a regression guard prevents integer-only matching. Do not edit the historic finance line or manually force the snapshot; deploy the corrected Edge Function only after migration/source reconciliation and explicit release approval, then refresh the snapshot and review the result.
+
+
+## P0 — audit branch integration gate
+
+The audit workspace is 100 commits ahead of `main` and changes 30 files. Production remains on `main` and the latest READY deployment matches its SHA. Review every changed file and reconcile the live migration history before integration. Do not merge the cumulative branch wholesale or deploy it as-is.
