@@ -1,6 +1,6 @@
 # EVO PRIVATE CONTROL
 
-Status: design and security baseline in progress. This branch is not Production.
+Status: implementation baseline in progress on the dedicated security branch. This branch is not Production.
 
 ## Non-negotiable invariants
 
@@ -12,61 +12,55 @@ Status: design and security baseline in progress. This branch is not Production.
 6. Never expose Supabase service-role/secret keys to browser code, logs, or client-visible environment variables.
 7. Fail closed: missing/invalid session, missing owner identity, policy uncertainty, or failed authorization means deny the operation.
 
-## Initial live audit (read-only, 2026-12-08)
+## Verified live audit (read-only, 2026-12-08)
 
 - Repository: `fatobalaj-arch/enms-evonetwork`, default branch `main`.
-- Owner identity confirmed by the user and cross-checked read-only against Supabase: exactly one active `admin` profile exists and its Auth email matches the user's stated owner email. Do not store the email or Auth UUID in source control; bind the owner boundary using a protected server-side configuration/secret and verify it against the Auth UUID.
+- Owner identity confirmed by the user and cross-checked read-only against Supabase: exactly one active `admin` profile matches the owner's stated Auth account. Do not store the email or Auth UUID in source control; the owner boundary must use a protected server-side identity value.
 - Supabase project: `nuuwdhqifawprtdcghkz`.
-- Vercel project: `evonetwork-production-final`.
-- Public-schema tables inspected have RLS enabled.
-- Supabase security advisor reports 12 public tables with RLS enabled and no policies. This is fail-closed for normal client roles, not evidence of public write access. Each table must be classified by intended access before any policy is added.
-- Advisor reports two SECURITY DEFINER payroll RPC functions executable by authenticated users. Their current function bodies explicitly require `auth.uid()` and `private.is_admin()` before modifying payroll. Keep the guard; additionally review/restrict EXECUTE grants and test both admin and worker denial in a safe test environment.
-- Advisor reports leaked-password protection disabled; enabling it requires checking the current Auth plan/settings and user impact.
-- Vercel project protection flags (password, SSO, trusted IP) are disabled. This may be intentional because workers need the app. Do not enable global protection until worker access and public production login behavior are mapped.
-- Existing `api/evo-core.js` uses a server-side service key only after validating the bearer token and active admin profile; the route is GET-only and read-only. Do not expose the service key or broaden this route into a write endpoint.
+- Public tables inspected have RLS enabled.
+- Twelve public tables have RLS enabled and no policies: `evo_daily_report_opens`, `evo_director_daily_report_status`, `evo_director_daily_reports`, `evo_installation_entries`, `evo_installation_events`, `evo_intervention_events`, `evo_interventions`, `evo_priority_task_events`, `positions`, `push_reminder_deliveries`, `push_reminder_runs`, and `push_subscriptions`. They currently fail closed for ordinary client roles; do not add blanket policies. Their intended workflows must be mapped to the API handlers before enabling client access.
+- Two payroll RPCs are SECURITY DEFINER and executable by `authenticated`; their current bodies check `auth.uid()` and the active admin predicate before writes. Preserve these guards and test direct RPC denial for workers in a safe environment.
+- The exposed `evo_reset_work_reports(text)` wrapper delegates to a private SECURITY DEFINER routine. The private routine checks `auth.uid()` against an active admin profile before archiving and deleting report rows. Keep this check intact; never call the reset in Production as a test.
+- Other privileged SECURITY DEFINER routines are granted to `service_role` only in the inspected ACL output. Keep the service key server-side and audit every handler that invokes them.
+- Existing `api/evo-core.js` is GET-only and read-only. It validates the bearer token with Supabase Auth before creating a service-role client, and checks the active admin profile.
+- Security advisor findings include the twelve policy-less tables and disabled leaked-password protection. The latter needs Auth settings/plan review before changing it.
+- Performance advisor also reports unused indexes and multiple permissive SELECT policies on five tables. These are performance warnings, not proof of an access bypass; consolidate only after measuring query behavior and preserving row visibility.
+- Vercel production deployment protection is not globally enabled. Do not switch on a global login wall because field workers need normal app login. Protect deployment controls separately.
+- Storage bucket inventory returned no rows.
 
-## Required implementation sequence
+## Changes made on this branch
 
-### A. Establish the owner boundary
-- Confirmed: the user states they are the sole owner; a read-only Supabase query found exactly one active `admin` profile matching the supplied Auth email.
-- Bind the owner identity using the stable Supabase Auth user UUID. Keep the email and UUID out of source control; store the UUID in protected server-side configuration or a private owner registry.
-- Keep owner identity in server-side configuration or a private database setting not editable by ordinary admins/workers.
-- Do not infer ownership from email, display name, user metadata, or a client-supplied role.
-- Add a recovery procedure that requires out-of-band owner verification.
+- Added `scripts/evo-private-control-guard.cjs`: CI check that scans browser-delivered files for server secret patterns and enforces that EVO CORE remains GET-only, read-only, and authenticates the bearer token before creating its service-role client.
+- Added `npm run security:guard`.
+- Added the security guard to the existing ENMS quality-gates workflow.
+- No Supabase schema/data was changed. No Vercel settings were changed. No Production deployment was created. No changes were made to `main`.
 
-### B. Enforce privileged operations
-- Inventory every public table, view, RPC, Edge Function, API route, Storage bucket, and GitHub/Vercel deployment path.
-- Classify each table by worker/admin/owner access.
-- Add or tighten RLS only after the intended workflow is confirmed; preserve fail-closed tables until classified.
-- Ensure UPDATE policies include both USING and WITH CHECK.
-- Restrict SECURITY DEFINER EXECUTE grants to the minimum required role; keep explicit authorization checks inside the function.
-- Verify all views use security_invoker where appropriate and no service-role key reaches the browser.
+## Remaining implementation gates
 
-### C. Protect code and deployment
-- Require review/approval before merge to main and before Production deployment.
-- Keep development changes in a separate branch and use Preview only for validation.
+### A. Owner boundary
+- Use the stable Auth user UUID in protected server-side configuration or a private registry; never trust email, display name, user metadata, or client-supplied role as the owner identity.
+- Implement owner-only server-side authorization for security settings, account/role changes, destructive operations, contract/price/payroll changes, closeout finalization, and Production release.
+- Add a recovery procedure requiring out-of-band owner verification.
+- The owner secret/identity must be configured in Vercel by the account owner before any endpoint depends on it. Do not invent or commit secrets.
+
+### B. Data and RPC authorization
+- Map each of the twelve policy-less tables to the actual UI/API workflows before adding narrow RLS policies.
+- Review every SECURITY DEFINER function and every service-role API call, including whether caller identity is derived from the verified JWT rather than a request-body UUID.
+- Preserve existing payroll, reset, installation, and contract guards. Restrict EXECUTE grants to the smallest required role only after confirming all callers.
+- Review views for `security_invoker`, triggers, storage policies, and table grants.
+- Add append-only audit records for owner/privileged actions; ensure ordinary workers cannot insert, update, or delete audit records.
+
+### C. Code and deployment control
+- Require owner approval before merging to `main` and before Production deployment.
 - Restrict GitHub collaborators and Vercel project members to the minimum necessary.
-- Keep Production accessible to authorized workers; protect deployment/admin controls rather than indiscriminately password-locking the worker app.
-- Maintain a known-good deployment and documented rollback procedure.
+- Keep worker access to the Production app working; protect deployment/admin controls rather than the worker login.
+- Keep a known-good deployment and a documented rollback procedure.
 
-### D. Audit trail and safe recovery
-- Record actor, action, target, timestamp, request/correlation ID, and before/after hashes for privileged changes; avoid storing secrets.
-- Use append-only audit records where possible.
-- Back up before schema or data changes and verify restore procedures.
-- Require explicit owner approval for delete, role changes, contract/price changes, payroll changes, closeout finalization, security setting changes, and Production release.
-
-## Verification gates
-
-No Production release until all are true:
-- Worker cannot read or modify another worker's private records.
-- Worker cannot access payroll, contracts, price administration, owner settings, or audit administration.
-- Non-owner admin cannot change owner identity or security boundary.
-- Unauthenticated requests are denied by server/database.
-- Privileged RPCs deny workers even when called directly through REST.
-- Browser bundle and network responses contain no service-role/secret key.
-- All RLS tables have a documented access classification; no policy is added just to silence an advisor.
-- Preview regression checks pass and owner explicitly approves Production release.
+### D. Recovery and verification
+- Back up before schema/data changes and verify restore procedures.
+- Verify worker-to-worker isolation, worker denial for payroll/contracts/prices, unauthenticated denial, direct RPC denial, absence of browser secrets, and audit integrity in Preview or a safe test environment.
+- No Production release until all classifications and security checks are complete and the owner explicitly approves.
 
 ## Cost constraint
 
-Prefer existing GitHub, Supabase, and Vercel capabilities and the current plan limits. Do not create paid Supabase branches, paid compute, AI API usage, or new infrastructure without a separate cost check and explicit approval. Zero additional subscription cost is the target, not a promise that hosting usage is free.
+Prefer existing GitHub, Supabase, and Vercel capabilities and current plan limits. Do not create paid Supabase branches, paid compute, AI API usage, or new infrastructure without a separate cost check and explicit approval. Zero additional subscription cost is the target, not a promise that hosting usage is free.
