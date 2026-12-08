@@ -1209,9 +1209,10 @@ async function renderProjectKolaudim(root,eur){
    legacyInterventionItems.forEach(x=>{
     const p=positions.get(x.position_id);
     const codeMatch=String(p?.code||"").match(/^LOT4-(\d+(?:\.\d+)?)$/i);
-    // LOT4 decimal suffixes are distinct contract item codes (e.g. 31.1, 31.2, 31.3).
-    // position_no stores only the parent number, so never truncate the suffix.
-    const mapped=codeMatch?contractItems.find(c=>String(c.item_code||"").trim()===codeMatch[1]&&kolaudUnit(c.unit)===kolaudUnit(x.unit||p?.unit||"")&&kolaudNormalize(c.description).includes("degezuese")&&kolaudNormalize(p?.name||"").includes("degezuese")):null;
+    // Decimal LOT4 suffixes are distinct item codes. Integer codes may resolve
+    // by position_no only when exactly one contract item matches the unit.
+    const mappedCandidates=codeMatch?contractItems.filter(c=>(codeMatch[1].includes(".")?String(c.item_code||"").trim()===codeMatch[1]:Number(c.position_no)===Number(codeMatch[1]))&&kolaudUnit(c.unit)===kolaudUnit(x.unit||p?.unit||"")):[];
+    const mapped=mappedCandidates.length===1?mappedCandidates[0]:null;
     source.push({key:"intervention:"+x.id,source:"Intervenimet e mbyllura",name:p?.name||"Pozicion intervenimi",unit:x.unit||p?.unit||"",contractItemId:mapped?.id||null,contractItemCode:mapped?.item_code||null,contractItemCodes:mapped?[mapped.item_code]:[],quantity:Number(x.quantity||0),price:x.unit_price==null?null:Number(x.unit_price),sourceId:x.id});
    });
    const billedWorkLineIds=new Set((wbe.data||[]).filter(x=>!interventionWorkReportIds.has(x.source_record_id)).map(x=>x.source_line_key));
