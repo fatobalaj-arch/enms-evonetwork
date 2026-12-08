@@ -374,3 +374,22 @@
 | 2026-12-08 | Audit active project contract links | 4/4 active projects linked to the same active contract |
 | 2026-12-08 | Audit contract item codes | 67 rows, 67 distinct codes, no missing codes or duplicate codes |
 | 2026-12-08 | Check default contract setting | Default contract matches the active project contract |
+
+
+## Billing ledger integrity audit — 2026-12-08
+
+- Read-only inspection covered **145 billing entries** across the four active projects.
+- Zero project/contract mismatches.
+- Zero missing contract item references.
+- Zero contract-item-to-contract mismatches.
+- Zero arithmetic mismatches between quantity × unit price snapshot and line total.
+- Zero posted entries without `posted_at`.
+- Zero duplicate posted source keys.
+- Seven entries with a price snapshot different from the current contract item price were all `void` installation entries for the historical combined `42.0+43.0` installation line (old snapshot €39.50; current contract item price €21.00). They are void, not posted, and their historical snapshots must remain preserved.
+- No billing rows were edited.
+
+| Date | Action | Result |
+|---|---|---|
+| 2026-12-08 | Audit active-project billing ledger | 145 entries; all posted rows pass contract and arithmetic checks |
+| 2026-12-08 | Check source-key duplication | No duplicate posted source keys |
+| 2026-12-08 | Inspect historical price differences | 7 price differences are void installation rows; no posted price mismatch |
