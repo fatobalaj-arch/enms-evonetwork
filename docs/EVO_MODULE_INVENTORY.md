@@ -68,3 +68,7 @@ The route modules perform server-side bearer-token verification. Admin routes al
 3. The repository has multiple overlapping quality workflows with different branch filters.
 4. Migration history and repository migration filenames are not fully reconciled; no migration push is safe until the mismatch is explained.
 5. The live project-closeout guard is missing stricter checks present in the repository migration; a corrective migration is staged on the audit branch only.
+
+
+## Verified issue and staged correction
+The Intervenimet closeout snapshot currently contains one price conflict for legacy source position `LOT4-31.3`: the old worker truncates the decimal suffix and resolves to contract item 31.1. The official contract has item 31.3 at the source snapshot's €0.32/m. Both the client closeout path and background closeout worker have been updated on the audit branch to match decimal codes exactly and to reject ambiguous integer-only matches. Regression guards were updated but not executed. Production code, Edge Function, and financial records remain unchanged.
