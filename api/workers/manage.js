@@ -1,5 +1,6 @@
 const { createClient } = require("@supabase/supabase-js");
 const { randomUUID } = require("crypto");
+const { isEvoOwner } = require("../lib/evo-owner-auth.cjs");
 
 function supabaseFetch(timeoutMs) {
   return (input, init = {}) => fetch(input, {
@@ -91,6 +92,7 @@ module.exports = async function handler(req, res) {
       if(!profile) return res.status(404).json({error:"Nuk ekziston profili për këtë llogari."});
       if(profile.is_active===false) return res.status(403).json({error:"Kjo llogari është çaktivizuar."});
       if(!["admin","worker"].includes(profile.role)) return res.status(403).json({error:"Roli i llogarisë nuk është i vlefshëm."});
+      if(profile.role==="admin"&&!(await isEvoOwner(userClient)))return res.status(403).json({error:"Veprimet administrative lejohen vetëm për pronarin e verifikuar të EVO-s."});
       if(profile.role==="worker"){
         const safeProfile={id:profile.id,full_name:profile.full_name,role:profile.role,is_active:profile.is_active,phone:profile.phone,created_at:profile.created_at};
         return res.status(200).json({profile:safeProfile});
@@ -101,6 +103,7 @@ module.exports = async function handler(req, res) {
     const admin=createClient(url,secret,{global:{fetch:supabaseFetch(12000)},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
     const {data:profile,error:profileError}=await admin.from("profiles").select("*").eq("id",userData.user.id).maybeSingle();
     if(profileError||!profile||profile.role!=="admin"||profile.is_active===false) return res.status(403).json({error:"Autorizimi i administratorit dështoi: "+(profileError?.message||"Profili nuk është administrator aktiv.")});
+    if(!(await isEvoOwner(userClient)))return res.status(403).json({error:"Veprimet administrative lejohen vetëm për pronarin e verifikuar të EVO-s."});
     if(req.method!=="POST") {res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed"});}
     if(body.action==="list_workers") {
       // Read profiles and Auth users concurrently. Keep Auth metadata fallback so
