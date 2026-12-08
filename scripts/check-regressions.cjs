@@ -11,8 +11,10 @@ const indexHtml = read("index.html");
 assert.match(indexHtml, /assets\/app\.js\?v=95/,
   "updated app bundle must use a new cache-busting version");
 assert.match(indexHtml, /assets\/evo-report-intelligence\.js\?v=5/,
-  "updated report-intelligence bundle must use a new cache-busting version");assert.ok(indexHtml.includes("evo-core-panel.js?v=3"), "EVO CORE panel bundle must use a new cache-busting version");
+  "updated report-intelligence bundle must use a new cache-busting version");
+assert.ok(indexHtml.includes("evo-core-panel.js?v=3"), "EVO CORE panel bundle must use a new cache-busting version");
 assert.ok(app.includes('"core"]'), "EVO CORE must be included in allowed direct page routes");
+assert.ok(app.includes('if(p==="core"&&!admin())p="dashboard";'), "EVO CORE must remain restricted to administrators on direct navigation");
 assert.ok(app.includes("window.evoCoreOpenPanel()"), "app routing must invoke the dedicated EVO CORE panel renderer");
 assert.ok(read("assets/evo-core-panel.js").includes("window.evoCoreOpenPanel = () => openPanel(null, false)"), "EVO CORE panel must expose a no-history renderer");
 
