@@ -1,4 +1,5 @@
 const { createClient } = require("@supabase/supabase-js");
+const { isEvoOwner } = require("../lib/evo-owner-auth.cjs");
 const webpush = require("web-push");
 const send=(res,status,body)=>res.status(status).json(body);
 const clean=(v,max=500)=>String(v??"").trim().slice(0,max);
@@ -48,7 +49,9 @@ module.exports=async function handler(req,res){
   const db=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
   const {data:profile,error:pe}=await db.from("profiles").select("id,role,is_active,full_name").eq("id",auth.user.id).maybeSingle();
   if(pe||!profile||profile.is_active===false||!["admin","worker"].includes(profile.role))return send(res,403,{error:"Llogaria nuk është aktive."});
-  const admin=profile.role==="admin",b=req.body||{},action=clean(b.action,40),uid=auth.user.id;
+  const admin=profile.role==="admin";
+  if(admin&&!(await isEvoOwner(user)))return send(res,403,{error:"Veprimet administrative lejohen vetëm për pronarin e verifikuar të EVO-s."});
+  const b=req.body||{},action=clean(b.action,40),uid=auth.user.id;
   if(action==="reset_cycle"){
    if(!admin)return send(res,403,{error:"Vetëm drejtori mund të bëjë reset të ciklit."});
    const confirmation=clean(b.confirmation,40);
