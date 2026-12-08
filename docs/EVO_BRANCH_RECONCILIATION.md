@@ -28,3 +28,7 @@
 
 ## Current audit branch changes
 The active audit branch contains the master plan, read-only baseline, module inventory, prioritized repair queue, exact applied owner migration source, strict closeout guard correction, decimal LOT4 mapping correction, and DB-backed owner checks in admin-capable API routes. See `docs/EVO_AUDIT_BASELINE_2026-12-08.md` for evidence and status.
+
+
+## Selective PR #207 extraction
+Only the cache-control portion of PR #207 was adopted: explicit CDN and Vercel-CDN `no-store` headers for the shell, service worker and manifest. Its `index.html` visual changes were not copied because they are unrelated to cache correctness and overlap the separate EVO ONE redesign. The cache change remains audit-branch-only.
