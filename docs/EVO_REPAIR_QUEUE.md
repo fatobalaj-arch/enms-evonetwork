@@ -137,3 +137,11 @@ The service worker is network-first and prunes old query versions, but the chang
 ## P1 — exact reminder timing
 
 The daily reminder is active and idempotent, but database delivery records from 2026-12-01 through 2026-12-08 show delivery around 18:24 local, not 18:00. The current Vercel cron has two UTC slots for DST and a local-time retry gate. Do not adjust the schedule based on a presumed fixed 24-minute delay; establish actual Vercel invocation timing first, then correct it.
+
+
+## P1 — push reminder coverage for all active workers
+
+| Item | Evidence | Current state | Remaining action |
+|---|---|---|---|
+| 5 active workers do not receive push reminders | 8 active worker accounts; only 3 have push subscriptions; delivery ledger shows 3 distinct recipients/day | Vercel cron and delivery handler are operating; no code/config change needed for the current 3 subscriptions | Workers must enable/register push notifications on their own devices; verify subscription count rises to cover all 8 |
+
