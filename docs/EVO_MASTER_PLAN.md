@@ -39,3 +39,16 @@ The companion file `docs/EVO_AUDIT_BASELINE_2026-12-08.md` records the first rea
 ## Completion definition
 
 A workstream is complete only when its inventory is covered, findings are repaired or explicitly listed as blocked, changes are reviewed, and supporting technical evidence is recorded. Director acceptance testing remains a separate final gate.
+
+
+## Current progress — 2026-12-08
+
+| Fixed workstream | Status | Evidence already recorded | Next work |
+|---|---|---|---|
+| 1. Core structure and module relationships | OPEN — inventory started | `docs/EVO_MODULE_INVENTORY.md`; client/API/table ownership mapped | Trace the end-to-end flows and remove duplicate responsibility only where proven |
+| 2. Database structure and integrity | OPEN — read-only baseline complete | 59 public tables, all RLS enabled; 59 PKs; 131 FKs; 230 live migration records; owner migration source restored; closeout guard correction staged | Reconcile all migration files against the live ledger; review policies/functions and the closeout correction |
+| 3. Application code and business logic | OPEN — targeted corrections staged | Decimal LOT4 mapping corrected in UI/worker; DB-backed owner checks staged in eight API routes; regression guards updated | Review the full diff and continue API/business-flow audit; no tests executed |
+| 4. UI, design and navigation | OPEN — source inventory only | Current client entry points and styles documented | Review every screen/role/menu and compare with approved EVO ONE design; no visual acceptance claimed |
+| 5. Release and version architecture | OPEN — workspace isolated | One audit branch based on main; old branches preserved; no Production changes | Reconcile divergent PRs and migration history; prepare a reviewed release only after explicit approval |
+
+**Current rule:** The director performs all final tests. Implementation work continues without waiting for those tests, but no test or release is claimed complete until the director confirms acceptance.
