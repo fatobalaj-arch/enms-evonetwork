@@ -1,15 +1,5 @@
 begin;
 create schema if not exists private;
-create table if not exists private.evo_owner_registry (
-  user_id uuid primary key references auth.users(id) on delete restrict,
-  is_enabled boolean not null default true,
-  created_at timestamptz not null default now(),
-  created_by uuid references auth.users(id)
-);
-revoke all on table private.evo_owner_registry from public, anon, authenticated, service_role;
-insert into private.evo_owner_registry(user_id,is_enabled)
-values ('1a64965e-1298-4c27-beee-8ff01ae88665'::uuid,true)
-on conflict (user_id) do nothing;
 
 create table if not exists private.evo_security_audit (
   id bigint generated always as identity primary key,
@@ -26,8 +16,9 @@ revoke all on table private.evo_security_audit from public, anon, authenticated,
 create or replace function private.is_evo_owner() returns boolean
 language sql stable security definer set search_path = ''
 as $$
-  select exists (select 1 from private.evo_owner_registry r
-    where r.user_id = (select auth.uid()) and r.is_enabled is true);
+  select coalesce((select auth.jwt())->'app_metadata'->>'evo_owner' = 'true', false)
+    and exists (select 1 from public.profiles p
+      where p.id = (select auth.uid()) and p.role = 'admin' and p.is_active is true);
 $$;
 revoke all on function private.is_evo_owner() from public, anon;
 grant execute on function private.is_evo_owner() to authenticated, service_role;
