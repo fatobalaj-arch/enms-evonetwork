@@ -1,0 +1,34 @@
+name: EVO CORE autonomous health audit
+
+on:
+  push:
+    branches: [main, "feat/**", "fix/**"]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run dependency-free EVO CORE audit
+        run: node scripts/evo-core-audit.cjs
+      - name: Run EVO intelligence tests
+        run: node tests/evo-core.test.cjs && npm run test:intelligence && npm run test:regressions
+      - name: Upload health report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evo-core-health
+          path: evo-core-health.json
+          if-no-files-found: ignore
