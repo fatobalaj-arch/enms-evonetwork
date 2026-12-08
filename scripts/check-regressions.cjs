@@ -128,6 +128,8 @@ console.log("PASS installation billing regression guards (one installation, sepa
 
 
 const dashboardRender = section(app, "async function render(){", "let gponExpansionRecords");
+assert.match(app, /Material i implementuar – kabllo/,
+  "GPON expansion cable totals must be labelled as implemented material, not generic reported quantity");
 assert.match(app, /const allowed=\["dashboard","reports","priorities","installations","projects","gpon"/,
   "legacy GPON deep links must reach the compatibility route rather than silently falling back to the dashboard");
 assert.match(app, /else if\(page==="gpon"\)\{[\s\S]*?page="projects";/,
