@@ -19,6 +19,7 @@ Status: implementation baseline in progress on the dedicated security branch. Th
 - Supabase project: `nuuwdhqifawprtdcghkz`.
 - Public tables inspected have RLS enabled.
 - Twelve public tables have RLS enabled and no policies: `evo_daily_report_opens`, `evo_director_daily_report_status`, `evo_director_daily_reports`, `evo_installation_entries`, `evo_installation_events`, `evo_intervention_events`, `evo_interventions`, `evo_priority_task_events`, `positions`, `push_reminder_deliveries`, `push_reminder_runs`, and `push_subscriptions`. They currently fail closed for ordinary client roles; do not add blanket policies. Their intended workflows must be mapped to the API handlers before enabling client access.
+- Read-only privilege checks confirm those twelve tables grant no SELECT/INSERT/UPDATE/DELETE to `anon` or `authenticated`; `service_role` has server-side access. The table-by-table route mapping and keep-closed decisions are recorded in `docs/EVO-RLS-TABLE-ACCESS-MAP.md`. No table grants or RLS policies were changed in this audit.
 - Two payroll RPCs are SECURITY DEFINER and executable by `authenticated`; their current bodies check `auth.uid()` and the active admin predicate before writes. Preserve these guards and test direct RPC denial for workers in a safe environment.
 - The exposed `evo_reset_work_reports(text)` wrapper delegates to a private SECURITY DEFINER routine. The private routine checks `auth.uid()` against an active admin profile before archiving and deleting report rows. Keep this check intact; never call the reset in Production as a test.
 - Other privileged SECURITY DEFINER routines are granted to `service_role` only in the inspected ACL output. Keep the service key server-side and audit every handler that invokes them.
@@ -57,7 +58,7 @@ The database-level owner boundary is already applied in Production under migrati
 - The Preview branch has a sensitive EVO_OWNER_USER_ID environment variable configured. Its value is not exposed by the Vercel integration's secret-read response, so the API owner guard still requires a successful authenticated Preview check.
 
 ### B. Data and RPC authorization
-- Map each of the twelve policy-less tables to the actual UI/API workflows before adding narrow RLS policies.
+- Keep the twelve policy-less tables service-role-only according to `docs/EVO-RLS-TABLE-ACCESS-MAP.md`; only reconsider a table after a concrete direct-client workflow, row-level policy design, and worker-isolation tests exist.
 - Review every SECURITY DEFINER function and every service-role API call, including whether caller identity is derived from the verified JWT rather than a request-body UUID.
 - Preserve existing payroll, reset, installation, and contract guards. Both monthly payroll SECURITY DEFINER RPCs call `private.is_admin()` and remain executable by `authenticated`; Supabase flags them for review. Keep the owner predicate intact and test worker denial in a safe environment before changing their grants or moving the RPCs.
 - Review views for `security_invoker`, triggers, storage policies, and table grants.
