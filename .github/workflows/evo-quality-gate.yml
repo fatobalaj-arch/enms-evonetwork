@@ -8,6 +8,7 @@ on:
     branches:
       - main
       - evo-closeout-workbench
+      - evo-master-audit-20261208
       - production-stable-*
       - evo-global-contract-selector
       - feat/evo-2.0-*
