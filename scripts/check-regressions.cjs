@@ -8,6 +8,13 @@ const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const app = read("assets/app.js");
 const indexHtml = read("index.html");
+const navPages = [...new Set([...indexHtml.matchAll(/data-page=["']([^"']+)["']/g)].map(match => match[1]))];
+const appRenderPages = new Set([...app.matchAll(/page==="([^"]+)"/g)].map(match => match[1]));
+for (const route of navPages) {
+  if (route === "core") continue; // EVO CORE has its own dedicated panel renderer.
+  assert.ok(appRenderPages.has(route), "navigation route must have a page renderer: " + route);
+}
+assert.ok(navPages.includes("core"), "EVO CORE navigation entry must remain present");
 assert.match(indexHtml, /assets\/app\.js\?v=95/,
   "updated app bundle must use a new cache-busting version");
 assert.match(indexHtml, /assets\/evo-report-intelligence\.js\?v=5/,
