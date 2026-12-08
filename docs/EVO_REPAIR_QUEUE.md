@@ -127,3 +127,8 @@ PR #135 contains a detailed 2026-11-28 migration archive with 211 applied versio
 ## Billing ledger — no repair currently required
 
 The 145 active-project billing entries passed project-contract, contract-item, arithmetic and posted-timestamp checks. No duplicate posted source keys were found. Seven historical price-snapshot differences belong only to void installation entries; preserve them as void history and do not reactivate or rewrite them.
+
+
+## P1 — changed browser asset URLs
+
+The service worker is network-first and prunes old query versions, but the changed `app.js` and report-intelligence bundles were still referenced with their previous query strings. The audit branch bumps them to v94 and v5 and adds regression guards. Live verification requires the approved Vercel deployment.
