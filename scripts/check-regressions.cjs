@@ -406,12 +406,16 @@ assert.match(closeoutUi, /category==="Materiali"[\s\S]*?materialCatalogItem/,
   "official catalog material rows must be classified separately from construction work");
 assert.match(closeoutUi, /approvedExpenseTaskIds=new Set\(interventionReports\.filter\(x=>closedPriorityTaskIds\.has\(x\.priority_task_id\)\)/,
   "only closed tasks with approved new intervention reports may suppress legacy intervention rows");
-assert.match(closeoutUi, /codeMatch\?contractItems\.find\(c=>String\(c\.item_code\|\|""\)\.trim\(\)===codeMatch\[1\]/,
-  "project closeout UI must resolve the complete LOT4 item code, including decimal suffixes");
+assert.match(closeoutUi, /const mappedCandidates=codeMatch\?contractItems\.filter\(/,
+  "project closeout UI must resolve LOT4 codes using exact decimal item codes or a unique integer-position match");
+assert.match(closeoutUi, /mappedCandidates\.length===1\?mappedCandidates\[0\]:null/,
+  "project closeout UI must leave ambiguous legacy position codes unresolved");
 assert.doesNotMatch(closeoutUi, /codeMatch\[1\]\.split\("\."\)\[0\]/,
   "project closeout UI must never truncate a decimal LOT4 code to its parent position");
-assert.match(closeoutWorker, /codeMatch\?ci\.find\(\(c:any\)=>String\(c\.item_code\|\|""\)\.trim\(\)===codeMatch\[1\]/,
-  "background closeout worker must resolve the complete LOT4 item code, including decimal suffixes");
+assert.match(closeoutWorker, /const mappedCandidates=codeMatch\?ci\.filter\(/,
+  "background closeout worker must resolve LOT4 codes using exact decimal item codes or a unique integer-position match");
+assert.match(closeoutWorker, /mappedCandidates\.length===1\?mappedCandidates\[0\]:null/,
+  "background closeout worker must leave ambiguous legacy position codes unresolved");
 assert.doesNotMatch(closeoutWorker, /codeMatch\[1\]\.split\("\."\)\[0\]/,
   "background closeout worker must never truncate a decimal LOT4 code to its parent position");
 assert.match(closeoutUi, /nonBillableTestEvidence[\s\S]*?nonBillableReason/,
