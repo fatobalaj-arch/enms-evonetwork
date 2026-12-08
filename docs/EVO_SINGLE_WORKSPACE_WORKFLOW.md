@@ -1,29 +1,35 @@
-# EVO — Single workspace and production workflow
+# EVO — canonical trunk and controlled work branch
 
-This is the operating rule for the EVO repository. Keep the product on one canonical trunk and use one persistent workspace only.
+**Production trunk:** `main`.  
+**Current audit workspace:** `evo-master-audit-20261208`, created from the exact Production baseline inspected on 2026-12-08.  
+**Historical workbench:** `evo-closeout-workbench`, preserved but frozen for this audit because it is heavily divergent from current `main`.
 
-## Canonical locations
+## One active workspace rule
 
-- **Production trunk:** `main`. The official EVO production domain stays attached to the Vercel production project; do not create another Vercel project or a replacement live domain for routine work.
-- **One persistent workspace:** `evo-closeout-workbench`. This existing branch is the only normal development workspace. Do not create a branch, preview project, or PR for each small task.
-- **No routine preview deployments:** Vercel Preview Deployments are disabled to stop automatic preview URLs and deployment quota churn. Validate changes with the repository's GitHub Actions checks and local/manual review before promoting.
+- Only `main` is the Production source of truth.
+- Only `evo-master-audit-20261208` is the active workspace for this audit cycle.
+- Do not start parallel feature branches or create replacement production projects/domains.
+- Do not delete or force-reset the historical workbench branch. Its changes must be reviewed individually before any cherry-pick.
+- Once this audit branch is reviewed and explicitly approved for integration, close the cycle and return to one canonical active workspace based on the resulting `main`.
 
 ## Cycle for every change
 
-1. Start by synchronizing `evo-closeout-workbench` with the current `main` production trunk.
-2. Make the requested edits only in that workspace. Keep the change set focused; do not add unrelated cleanup.
-3. Run the existing quality checks: JavaScript syntax checks, JSON validation, and `node scripts/check-regressions.cjs`. The PR quality gate must pass.
-4. Review the actual diff and verify the affected flow. Do not claim a UI or database behavior is verified unless it was actually tested.
-5. Only when the director explicitly says **publish/live**, promote the tested workspace to `main` through the repository's normal review/check path. This is the single production release event.
-6. Verify the official production URL, startup, sign-in, and the changed feature. If verification fails, roll back the production deployment; do not create a second project or leave a competing live version.
-7. After successful release, reset the same workspace branch to the new `main` commit (force-with-lease against the inspected workspace SHA). This clears the working changes while preserving the published code and Git history in `main`.
+1. Inspect the exact current `main` baseline and relevant files/database state.
+2. Make one focused, reversible change on the active audit workspace.
+3. Record the reason, evidence, affected modules, and rollback path in the audit register.
+4. Review the actual diff and migration implications. Do not run the director's acceptance tests on their behalf.
+5. Keep Production untouched until the director explicitly approves a release.
+6. Before release, reconcile migrations, review the complete diff, and confirm the intended PR/check process.
+7. After an approved release, verify the official Production deployment and the changed feature; never create a competing live version.
 
 ## Guardrails
 
 - Never push unfinished work directly to `main`.
-- Never use an old immutable Vercel deployment URL as the official EVO link.
-- Never create a new permanent branch, project, or production alias for a routine change.
-- Do not delete historical branches/backups blindly; remove only after verifying their work is merged or intentionally abandoned.
-- If production quota is exhausted, keep the change in the single workspace and wait. Do not attempt repeated deploys or create new projects to bypass the limit.
+- Never merge a divergent historical branch wholesale.
+- Never apply SQL to Production merely because a migration file exists in Git.
+- Never alter contract rates, payroll, approved quantities, source reports or historical financial snapshots as incidental cleanup.
+- Never delete indexes, policies, tables or branches based only on automated warnings.
+- Do not claim a feature or release is verified without evidence.
+- The director performs final application acceptance testing.
 
-The workspace is reusable: work → test → explicit publish → verify live → clear workspace → repeat.
+The audit branch is a work area only; it does not change Vercel Production or Supabase Production.
