@@ -2343,6 +2343,18 @@ body{background-image:none!important}
 #app .evo-header-left{display:flex!important;align-items:center!important;gap:11px!important;min-width:0!important}
 #app .evo-header-eagle{display:block!important;visibility:visible!important;opacity:1!important;width:43px!important;height:43px!important;flex:0 0 43px!important;background:url("https://upload.wikimedia.org/wikipedia/commons/b/b7/Albanian_Eagle.svg") center/contain no-repeat!important;border:0!important;border-radius:0!important;filter:brightness(0) invert(1)!important}
 @media(max-width:600px){#app .evo-header-eagle{width:37px!important;height:37px!important;flex-basis:37px!important}}
+
+/* Simplified EVO sign-in: one title, two fields, one action. */
+#auth .authbox{width:min(460px,100%);padding:clamp(22px,5vw,34px);border-radius:20px}
+#auth .evo-login-simple{display:block;width:100%;max-width:none}
+#auth .auth-form-heading{margin:0 0 22px}
+#auth .auth-form-heading h1{margin:0;font-size:clamp(27px,6vw,34px);line-height:1.15;letter-spacing:-.035em}
+#auth #loginform .field{margin:16px 0}
+#auth #loginform label{font-size:15px}
+#auth #loginform input{min-height:56px;font-size:17px}
+#auth #loginSubmit{min-height:54px;padding:13px 24px;font-size:17px}
+#auth .loginhint,#auth .auth-form-foot,#auth .auth-brand-panel{display:none!important}
+
 </style>
 
 
@@ -2364,31 +2376,16 @@ body{background-image:none!important}
 <div id="evo-flag-watermark" aria-hidden="true"></div>
 <div id="auth" class="auth">
  <div class="authbox">
-  <section class="auth-brand-panel" aria-label="EvoNetwork">
-   <div class="auth-brand-lockup">
-    <div class="logo"><img class="brand-mark" src="/evo-icon-v2.svg" alt="Logo EvoNetwork"></div>
-    <div><b><span>EvoNetwork</span> <strong>05</strong></b><small>Fatos Balaj</small></div>
-   </div>
-   <div class="auth-brand-copy">
-    <span class="auth-eyebrow">EVONETWORK MANAGEMENT SYSTEM</span>
-    <h2>Menaxhim i qartë.<br><em>Punë e organizuar.</em></h2>
-    <p>Një hapësirë e vetme për projektet, instalimet dhe raportet ditore.</p>
-   </div>
-   <div class="auth-brand-footer"><span><i></i> Platformë e brendshme e EvoNetwork</span><b>EVO / 05</b></div>
-  </section>
-  <section class="auth-form-panel" aria-label="Hyrja në EVO">
+  <section class="auth-form-panel evo-login-simple" aria-label="Kyçu në EVO">
    <div class="auth-form-heading">
-    <span class="auth-eyebrow">QASJE E SIGURT</span>
-    <h1>Mirë se vjen në EVO</h1>
-    <p>Hyr me llogarinë tënde për të vazhduar.</p>
+    <h1>Kyçu në EVO</h1>
    </div>
    <div id="authmsg" role="status" aria-live="polite"></div>
    <form id="loginform" autocomplete="on">
-    <div class="field"><label for="email">Emaili ose emri dhe mbiemri</label><input id="email" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Shkruaj emrin ose emailin"></div>
+    <div class="field"><label for="email">Emri ose emaili</label><input id="email" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Shkruaj emrin ose emailin"></div>
     <div class="field"><label for="password">Fjalëkalimi</label><input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Shkruaj fjalëkalimin"></div>
-    <button id="loginSubmit" class="primary login-submit" type="submit">Hyr në sistem <span aria-hidden="true">→</span></button>
+    <button id="loginSubmit" class="primary login-submit" type="submit">Kyçu</button>
    </form>
-   <p class="loginhint">Përdor emrin dhe fjalëkalimin që t’i ka krijuar administratori.</p>
    <button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button>
    <form id="signupform" class="hidden">
     <div class="field"><label>Email i regjistruar nga administratori</label><input id="newemail" type="email" required></div>
@@ -2396,7 +2393,6 @@ body{background-image:none!important}
     <button class="primary" style="width:100%">Krijo llogarinë</button>
     <button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button>
    </form>
-   <div class="auth-form-foot"><span>© EvoNetwork 05</span><span>Qasje vetëm për personel të autorizuar</span></div>
   </section>
  </div>
 </div>
