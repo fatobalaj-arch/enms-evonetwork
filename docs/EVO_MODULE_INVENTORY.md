@@ -88,3 +88,7 @@ The report-intelligence parser is the source for method-based cable mapping: pul
 
 ## GPON implemented material vs warehouse movements
 Rahovica's completed network expansion evidence is stored in `evo_gpon_expansion_records`, separate from `evo_material_movements`. The project screen now labels completed cable metres as implemented material in the field, not generic reported quantity or warehouse consumption. The expansion register currently has no UI write path; do not add one until source ownership and approval rules are defined.
+
+
+## GPON item-level traceability and FDB numbering
+GPON report items currently use `position_id` links, but historical `position_code` values are null and source references/review states are embedded in free-text notes. KAPSE FLAT and Fundore are separate non-billable implemented-equipment categories and must remain separate. One two-unit FDB line is approved despite source evidence saying installation is unconfirmed. No FDB serial-number field exists; both the physical confirmation and numbering convention remain director decisions.
