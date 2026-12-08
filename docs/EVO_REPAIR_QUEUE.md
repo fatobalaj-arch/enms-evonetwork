@@ -132,3 +132,8 @@ The 145 active-project billing entries passed project-contract, contract-item, a
 ## P1 — changed browser asset URLs
 
 The service worker is network-first and prunes old query versions, but the changed `app.js` and report-intelligence bundles were still referenced with their previous query strings. The audit branch bumps them to v94 and v5 and adds regression guards. Live verification requires the approved Vercel deployment.
+
+
+## P1 — exact reminder timing
+
+The daily reminder is active and idempotent, but database delivery records from 2026-12-01 through 2026-12-08 show delivery around 18:24 local, not 18:00. The current Vercel cron has two UTC slots for DST and a local-time retry gate. Do not adjust the schedule based on a presumed fixed 24-minute delay; establish actual Vercel invocation timing first, then correct it.
