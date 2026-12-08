@@ -129,6 +129,7 @@ const evoAuthFetch=async(input,init={})=>{
  return fetch(input,init);
 };
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{global:{fetch:evoAuthFetch}});
+window.evoCoreGetSession=async()=>{const result=await db.auth.getSession();if(result.error)throw result.error;return result.data?.session||null;};
 let session=null,profile=null,page="dashboard";
 let cache={projects:[],positions:[],historyPositions:[],prices:[],profiles:[],reports:[],items:[],intelligenceItems:[],priorityTasks:[],priorityUpdates:[],priorityWorkers:[],installations:[],installationBatches:[],installationEntries:[],installationWorkers:[],installationError:null};
 const applyEvoTheme=()=>{document.documentElement.dataset.evoTheme="midnight";document.querySelector('meta[name="theme-color"]')?.setAttribute("content","#050608");try{localStorage.setItem("evo-theme","midnight")}catch(_){}};

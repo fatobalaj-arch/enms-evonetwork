@@ -250,3 +250,96 @@ body:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;back
  #app .evo-dashboard-greeting:before{right:5px!important;width:128px!important;height:140px!important}
  #app #evoMobileNav button{font-size:11px!important}
 }
+
+/* EVO STRUCTURE UPDATE v6 — unified spacing, hierarchy and mobile behavior.
+   Presentation-only layer: preserves existing page markup and application workflows. */
+:root{
+ --evo-space-1:6px;--evo-space-2:10px;--evo-space-3:14px;--evo-space-4:18px;
+ --evo-radius-sm:10px;--evo-radius-md:14px;--evo-radius-lg:18px;
+ --evo-surface:#0b0c11;--evo-surface-raised:#111218;
+ --evo-border:rgba(229,29,53,.30);--evo-text:#f4f4f6;--evo-muted:#aeb2bd;
+}
+#app .content{width:100%;min-width:0;box-sizing:border-box}
+#app .content>*{min-width:0;max-width:100%}
+#app .content h1,#app .content h2,#app .content h3{letter-spacing:-.025em}
+#app .content h1{font-size:clamp(22px,2.5vw,30px);line-height:1.2}
+#app .content h2{font-size:clamp(18px,2vw,23px);line-height:1.25}
+#app .content h3{font-size:16px;line-height:1.3}
+#app .content p{line-height:1.5}
+#app .content .card,
+#app .content section.card{
+ min-width:0;border-radius:var(--evo-radius-lg)!important;
+ border-color:var(--evo-border)!important;
+}
+#app .content .card>h2:first-child,
+#app .content .card>h3:first-child{margin-top:0}
+#app .content button,
+#app .content .button{
+ min-height:40px;border-radius:var(--evo-radius-sm);
+ font-weight:700;line-height:1.25;max-width:100%;
+}
+#app .content input:not([type=checkbox]):not([type=radio]),
+#app .content select,
+#app .content textarea{
+ min-width:0;max-width:100%;box-sizing:border-box;border-radius:11px;
+}
+#app .content input:not([type=checkbox]):not([type=radio]),
+#app .content select{min-height:42px}
+#app .content textarea{min-height:88px;line-height:1.45}
+#app .content label{line-height:1.35}
+#app .content table{width:100%;border-collapse:separate;border-spacing:0}
+#app .content th{font-weight:800;color:#f1dfe2}
+#app .content td,#app .content th{overflow-wrap:anywhere}
+#app .content .muted,
+#app .content .small{color:var(--evo-muted)}
+#app .content .grid{min-width:0}
+#app .content :focus-visible,
+#app #evoMobileNav button:focus-visible,
+#app .side .nav button:focus-visible{
+ outline:2px solid #ff6578!important;outline-offset:2px!important;
+}
+#app .content .notice{border-radius:12px;line-height:1.45}
+#app .content .pill{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#app .content img,#app .content svg{max-width:100%}
+#app .content pre,#app .content code{max-width:100%;overflow-x:auto}
+#app .content .row{min-width:0;flex-wrap:wrap}
+#app .content .row>*{min-width:0}
+#app .content [style*="margin-top: 40px"],
+#app .content [style*="margin-top:40px"]{margin-top:20px!important}
+#app .content [style*="margin-bottom: 40px"],
+#app .content [style*="margin-bottom:40px"]{margin-bottom:20px!important}
+#app .content .evo-director-dashboard{gap:14px!important}
+#app .content .evo-interventions-section,
+#app .content .evo-today-work-summary,
+#app .content .evo-approved-task-section,
+#app .content .evo-one-panel{border-radius:var(--evo-radius-lg)!important}
+#app .content .evo-dashboard-actions button,
+#app #evoMobileNav button{touch-action:manipulation}
+#app #evoMobileNav{z-index:60!important}
+@media(max-width:850px){
+ #app .content{padding:12px 11px calc(24px + env(safe-area-inset-bottom))!important}
+ #app .content>*+*{margin-top:12px}
+ #app .content .card,
+ #app .content section.card{padding:13px!important;border-radius:15px!important}
+ #app .content h1{font-size:22px}
+ #app .content h2{font-size:19px}
+ #app .content h3{font-size:15px}
+ #app .content button,#app .content .button{min-height:42px;padding:9px 12px}
+ #app .content input:not([type=checkbox]):not([type=radio]),
+ #app .content select{min-height:44px;font-size:16px}
+ #app .content textarea{font-size:16px}
+ #app .content table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ #app .content .row{gap:8px}
+ #app .content .evo-director-dashboard{gap:11px!important}
+ #app .content .evo-dashboard-actions{gap:8px!important}
+ #app .content .evo-interventions-section,
+ #app .content .evo-today-work-summary,
+ #app .content .evo-approved-task-section,
+ #app .content .evo-one-panel{padding:12px!important}
+ #app #evoMobileNav{padding-bottom:calc(7px + env(safe-area-inset-bottom))!important}
+}
+@media(max-width:390px){
+ #app .content{padding-left:9px!important;padding-right:9px!important}
+ #app .content .card,#app .content section.card{padding:11px!important}
+ #app #evoMobileNav button{min-width:0;font-size:10px!important}
+}

@@ -1,0 +1,34 @@
+# EVO CORE — autonomous system intelligence
+
+## Purpose
+EVO CORE is the system-owned monitoring and decision layer. It must operate without ChatGPT and without a paid AI API. The first implementation is dependency-free Node.js and deterministic; it does not require an AI model to run its checks.
+
+## Current implementation
+- Read-only audit of critical source/API/Edge Function files.
+- Checks required project scripts and JavaScript syntax.
+- Produces a machine-readable health report.
+- Builds a repair queue for failed checks.
+- Daily GitHub Actions schedule and manual workflow trigger.
+- Administrator-only EVO CORE panel in the application.
+- Server-side read-only health checks for core operational tables and the active contract.
+- Core unit tests.
+- No automatic source-code edits, production database writes, financial changes, contract changes, or deployments.
+
+## Safety contract
+1. Never invent or silently alter contract mappings, rates, payroll, approved reports, or source records.
+2. Exact deterministic rules may classify data; uncertain/fuzzy matches go to director review.
+3. Every future repair must be idempotent, logged, scoped, and reversible.
+4. Database changes require a migration, backup/rollback plan, RLS review, and non-production verification.
+5. Production release requires passing CI and an explicit release gate.
+6. The application must remain usable if any optional AI model is offline.
+
+## Roadmap to full EVO autonomy
+- Add read-only Supabase health adapters for schema, RLS, migration drift, orphan references, duplicate operational keys, and finance reconciliation.
+- Add module adapters for projects, teams, worker reports, GPON, installations, interventions, materials, contract catalogue, payroll, and closeout.
+- Add a durable audit/event log with severity, evidence, owner, and resolution history.
+- Add safe self-healing only for explicitly allowlisted idempotent operations; all financial and production-data repairs remain approval-gated.
+- Add local/open-weight AI as an optional analysis assistant, never as a dependency for core operation.
+- Add an EVO admin health screen with findings, evidence, proposed repair, approval, and rollback state.
+
+## Honest status
+The current release includes an administrator-only read-only runtime health panel for core operational tables and the default contract. It is still a monitoring foundation, not a claim that every workflow is already monitored or that EVO can rewrite and improve its own code. User-facing application tests remain pending. Those integrations must be implemented and verified incrementally before describing the system as fully autonomous.
