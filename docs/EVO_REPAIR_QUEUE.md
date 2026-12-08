@@ -169,3 +169,8 @@ All 10 visible navigation routes now have a corresponding renderer (9 in the mai
 ## CI runner remains blocked
 
 The latest push triggered both quality workflows; both again failed with runner_id 0 and zero steps. No tests ran. Do not merge or publish until the runner starts and the checks complete.
+
+
+## P0 — restore strict project-closeout guard
+
+The live enabled trigger function omits three protections present in the intended guard: reject missing project contract, require closeout snapshot contract_id to equal the project's assigned contract, and require snapshot counters unmatched=0 and unpriced_or_conflicting=0. A corrective migration is staged at `20261208190000_restore_project_closeout_contract_guard.sql`; it has not been applied to Production. The active Intervenimet project currently has a review_needed snapshot with one unpriced/conflicting line and must not be closed. Reconcile the migration ledger/source first, then apply only with explicit Production approval.
