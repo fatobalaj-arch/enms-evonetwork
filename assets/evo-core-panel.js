@@ -7,18 +7,20 @@
   const statusClass = status => status === "pass" ? "green" : status === "warning" ? "amber" : "red";
   let checking = false;
 
-  async function openPanel(button) {
+  async function openPanel(button, updateHistory = true) {
     if (button) button.classList.add("active");
     document.querySelectorAll("#nav button[data-page]").forEach(item => item.classList.toggle("active", item.dataset.page === "core"));
     const title = document.getElementById("topTitle");
     const view = document.getElementById("view");
     if (!view) return;
     if (title) title.textContent = "EVO CORE";
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.set("page", "core");
-      history.pushState({ evoPage: "core" }, "", url.pathname + url.search + url.hash);
-    } catch (_) {}
+    if (updateHistory) {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set("page", "core");
+        history.pushState({ evoPage: "core" }, "", url.pathname + url.search + url.hash);
+      } catch (_) {}
+    }
     view.innerHTML = '<section class="card"><h2>🧠 EVO CORE</h2><p>Po kontrollohet gjendja e moduleve dhe databazës…</p></section>';
     await refreshPanel();
   }
@@ -77,7 +79,5 @@
     openPanel(navButton);
   }, true);
 
-  window.addEventListener("popstate", event => {
-    if (event.state?.evoPage === "core") openPanel();
-  });
+  window.evoCoreOpenPanel = () => openPanel(null, false);
 })();
