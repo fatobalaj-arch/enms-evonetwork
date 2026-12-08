@@ -160,3 +160,12 @@ Both quality workflows now trigger on the audit branch, but GitHub reports runne
 ## P1 — EVO CORE deep-link routing
 
 The admin navigation exposed EVO CORE, but the landing-page allow-list omitted it and the main router did not invoke the dedicated panel renderer for direct URLs. The audit branch now supports direct/history navigation, keeps the panel's own history handling from duplicating entries, and redirects non-admin users to the dashboard. Regression checks and asset version bumps are included. Functional test remains with the director.
+
+
+## Navigation route consistency — source repair complete
+
+All 10 visible navigation routes now have a corresponding renderer (9 in the main app and EVO CORE in its dedicated panel). A regression guard checks this relationship. Functional test remains with the director.
+
+## CI runner remains blocked
+
+The latest push triggered both quality workflows; both again failed with runner_id 0 and zero steps. No tests ran. Do not merge or publish until the runner starts and the checks complete.
