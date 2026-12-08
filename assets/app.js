@@ -1500,7 +1500,7 @@ async function renderFinanceManagement(){
  '<div class="row" style="gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" data-fin-tab="overview">Përmbledhja financiare</button><button type="button" data-fin-tab="contracts">Kontratat</button><button type="button" data-fin-tab="payments">Pagesat e projekteve</button><button type="button" data-fin-tab="expenses">Shpenzimet operative</button><button type="button" data-fin-tab="payroll">Pagat mujore</button><button type="button" data-fin-tab="interventions">Financat e intervenimeve</button><button type="button" data-fin-tab="expense_reports">Raportet e shpenzimeve</button><button type="button" data-fin-tab="settlement">Kolaudimi final</button></div><div id="finBody"></div>';
  const root=$("finBody");
  const selectedPayrollMonth=String(window.__evoPayrollMonth||month);
- const payrollEnsureResult=await db.rpc("evo_ensure_monthly_payroll",{p_month:selectedPayrollMonth+"-01"});
+ const payrollEnsureResult=financeSection==="payroll"?await db.rpc("evo_ensure_monthly_payroll",{p_month:selectedPayrollMonth+"-01"}):{error:null};
  $("finRefresh").onclick=()=>renderFinanceManagement();
  v.querySelectorAll("[data-fin-tab]").forEach(b=>{b.classList.toggle("primary",b.dataset.finTab===financeSection);b.onclick=()=>{financeSection=b.dataset.finTab;renderFinanceManagement()}});
  const financeSettled=await Promise.allSettled([
