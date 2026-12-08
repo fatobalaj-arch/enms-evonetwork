@@ -97,3 +97,20 @@ PR #135 contains a detailed 2026-11-28 migration archive with 211 applied versio
 | GPON finalization not recorded | No row in `evo_gpon_finalizations` for Rahovica despite 5 approved reports | Recorded as pending, not treated as completed | Complete only after quantity reconciliation and director approval |
 | Final implementation source trace incomplete | The FLET 12F final register row has no `source_excerpt` | No source data fabricated | Locate original evidence for the extra 1,530 m |
 
+
+
+## P0 — GPON item-level evidence and FDB control
+
+| Item | Evidence | Current action | Remaining gate |
+|---|---|---|---|
+| Two FDBs approved without confirmed installation | Source `MAS-ORARI-20261003-FDB2` says installation is unconfirmed and requires verification; report is approved with quantity 2 and €2.10 unit price | Left unchanged; not included in any new finalization | Director confirms whether the two FDBs were physically installed; if not, use audited correction rather than deleting source |
+| GPON item-level verification is not first-class | Source status is embedded in note; report-level approval sets approved quantities across lines | Recorded as schema/workflow gap | Add item-level review status and approval override with event history before further GPON finalization |
+| FDB separate numbering not represented | GPON tables have FDB category and quantity but no FDB number/serial field | No guessed numbering added | Director confirms numbering convention and source of FDB IDs |
+
+## P1 — GPON source-reference idempotency
+
+| Item | Evidence | Current action | Remaining gate |
+|---|---|---|---|
+| Source reference is stored inside free-text note | One WhatsApp reference legitimately appears on both a cable line and its anchor-equipment line; source-ref-only uniqueness would be unsafe | No rows deduplicated; preserved all separate item categories | Design first-class source reference + item identity key, then backfill only after parsing and duplicate review |
+| Position code absent on historical GPON report items | All 71 Rahovica items have `position_code IS NULL`, while `position_id` is populated | Existing position links preserved | Backfill stable codes from project positions only after validating all mappings and preserving material/equipment exceptions |
+
