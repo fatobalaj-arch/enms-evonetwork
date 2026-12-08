@@ -146,10 +146,12 @@
         const duct=has(/\b(gyp|gypa|gypave|kanalizim|duct|tub)\b/);
         const pulled=has(/\b(futje|futja|futur|terheq|terheqja|terheqje|terhequr)\w*\b/);
         const gallery=has(/\b(indoor|galeri|galerite|galerive|tavan|tavane|trar|metalike|brenda)\w*\b/);
-        if(aerial)return "32.0";
+        // Conflicting installation methods are never guessed.
+        if(aerial&&(duct||gallery))return null;
         if(duct&&pulled)return range?"29."+range:null;
         if(duct&&has(/\b(fryrje|fryr|presion|blow)\b/))return range?"30."+range:null;
         if(gallery&&!duct)return range?"31."+range:null;
+        if(aerial&&!duct&&!gallery)return "32.0";
         // ADSS without a stated installation method must be reviewed, never guessed as aerial.
         if(has(/\b(adss)\b/))return null;
         if(has(/\b(futje|futja|futur|terheq|terheqja|terheqje|gyp|kanalizim|duct)\b/))return range?"29."+range:null;
