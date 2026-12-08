@@ -32,3 +32,7 @@ The active audit branch contains the master plan, read-only baseline, module inv
 
 ## Selective PR #207 extraction
 Only the cache-control portion of PR #207 was adopted: explicit CDN and Vercel-CDN `no-store` headers for the shell, service worker and manifest. Its `index.html` visual changes were not copied because they are unrelated to cache correctness and overlap the separate EVO ONE redesign. The cache change remains audit-branch-only.
+
+
+## Production alias verification
+The latest READY production deployment from current `main` has the three current production aliases. Three prior deployments checked have no aliases. Old immutable deployment URLs remain in Vercel history, but are not current production aliases. Do not roll back or delete them merely because they remain visible in deployment history.
