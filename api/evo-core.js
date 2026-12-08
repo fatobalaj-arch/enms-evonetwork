@@ -1,6 +1,7 @@
 "use strict";
 
 const { createClient } = require("@supabase/supabase-js");
+const { isEvoOwner } = require("../lib/evo-owner-auth.cjs");
 
 const TABLES = [
   ["Punëtorët", "profiles", "workers"],
@@ -53,6 +54,8 @@ module.exports = async function handler(req, res) {
     if (profileError || !profile || profile.role !== "admin" || profile.is_active === false) {
       return res.status(403).json({ error: "EVO CORE është i qasshëm vetëm për drejtorin aktiv." });
     }
+
+    if (!(await isEvoOwner(authClient))) return res.status(403).json({ error: "EVO CORE është i qasshëm vetëm për pronarin e verifikuar." });
 
     const checks = await Promise.all(TABLES.map(async ([label, table, key]) => {
       let query = admin.from(table).select("*", { count: "exact", head: true });
