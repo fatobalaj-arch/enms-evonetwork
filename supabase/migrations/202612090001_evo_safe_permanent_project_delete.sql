@@ -183,19 +183,22 @@ BEGIN
   DELETE FROM public.evo_priority_task_updates e
   USING public.evo_priority_tasks t
   WHERE e.task_id = t.id AND t.project_id = p_project_id;
+  DELETE FROM public.evo_priority_tasks WHERE project_id = p_project_id;
 
   -- Project finance and project text reports.
   DELETE FROM public.evo_project_payments p
   USING public.evo_project_finance f
   WHERE p.project_finance_id = f.id AND f.project_id = p_project_id;
   DELETE FROM public.evo_project_finance WHERE project_id = p_project_id;
+  -- Work entries may reference parsed text-report items and project positions.
+  -- Remove only entries owned by this project; cross-project references fail closed.
+  DELETE FROM public.project_work_entries WHERE project_id = p_project_id;
   DELETE FROM public.evo_project_text_report_items i
   USING public.evo_project_text_reports r
   WHERE i.report_id = r.id AND r.project_id = p_project_id;
   DELETE FROM public.evo_project_text_reports WHERE project_id = p_project_id;
 
   -- Work entries must be removed before project positions and project subprojects.
-  DELETE FROM public.project_work_entries WHERE project_id = p_project_id;
   DELETE FROM public.project_position_prices p
   USING public.project_positions pp
   WHERE p.project_position_id = pp.id AND pp.project_id = p_project_id;
