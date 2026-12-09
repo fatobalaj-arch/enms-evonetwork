@@ -3285,23 +3285,18 @@ async function deleteProject(id){
   actions.append(no,yes);dialog.append(title,message,actions);overlay.append(dialog);document.body.append(overlay);no.focus();
  });
  if(!confirmed)return;
- const {count,error:countError}=await db.from("work_reports").select("id",{count:"exact",head:true}).eq("project_id",id);
- if(countError){alert("Nuk u verifikua historiku i projektit. Për siguri nuk u fshi.");return}
- if((count||0)>0){
-  const {data:updated,error}=await db.from("projects").update({status:"archived"}).eq("id",id).select("id").maybeSingle();
-  if(error){alert("Projekti nuk u hoq nga struktura: "+error.message);return}
-  if(!updated){alert("Projekti nuk u hoq nga struktura. Kontrollo hyrjen si administrator.");return}
-  await refresh();go("projects");alert("Projekti u hoq nga struktura aktive. "+count+" raportet historike u ruajtën.");
-  return;
+ const deleteButton=Array.from(document.querySelectorAll('[role="alertdialog"] button')).find(button=>button.textContent==="Po, fshije");
+ if(deleteButton){deleteButton.disabled=true;deleteButton.textContent="Duke fshirë…"}
+ try{
+  const {data,error}=await db.rpc("evo_delete_project",{p_project_id:id});
+  if(error)throw error;
+  if(data===false)throw new Error("Databaza nuk konfirmoi fshirjen e projektit.");
+  await refresh();go("projects");
+  alert("Projekti dhe të dhënat e tij të lidhura u fshinë.");
+ }catch(error){
+  alert("Projekti nuk u fshi. Asnjë ndryshim nuk u ruajt. Arsyeja: "+(error?.message||String(error)));
+  if(deleteButton){deleteButton.disabled=false;deleteButton.textContent="Po, fshije"}
  }
- const {error}=await db.from("projects").delete().eq("id",id);
- if(error){
-  const {data:archived,error:archiveError}=await db.from("projects").update({status:"archived"}).eq("id",id).select("id").maybeSingle();
-  if(archiveError||!archived){alert("Projekti nuk u hoq: "+(archiveError?.message||error.message));return}
-  await refresh();go("projects");alert("Projekti u hoq nga struktura aktive. Të dhënat e lidhura u ruajtën për siguri.");
-  return;
- }
- await refresh();go("projects");
 }
 function formPosition(){
  $("positionform").innerHTML='<div class="card"><h3>Pozicion i ri në katalog</h3><form id="fpos" class="formgrid"><div class="field"><label>Kodi</label><input name="code" placeholder="p.sh. GPON-001"></div><div class="field"><label>Emri i pozicionit *</label><input name="name" required maxlength="160"></div><div class="field"><label>Kategoria</label><input name="category" maxlength="80"></div><div class="field"><label>Njësia</label><input name="unit" maxlength="40" placeholder="m, copë, fibër, instalim"></div><div class="field full"><label>Përshkrimi</label><textarea name="description" maxlength="1000"></textarea></div><div class="field"><button class="primary" type="submit">Ruaj pozicionin</button></div></form></div>';
