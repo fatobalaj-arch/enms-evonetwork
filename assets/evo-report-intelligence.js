@@ -104,7 +104,7 @@
     }
 
     if(qtyUnit==="fije"){
-      if(has(/\b(spais|spajs|spajsim\w*|splais|splice|splicing|fusion|spllajsim|spllajsimi)\b/))return "41.0";
+      if(has(/\b(spais|spaisuar|spajs|spajsuar|splaisuar|splajsuar|spajsim\w*|splais|splice|splicing|fusion|spllajsim|spllajsimi)\b/))return "41.0";
       if(has(/\b(otdr|matje optike|testim optik)\b/))return "45.0";
       return null;
     }
@@ -141,10 +141,18 @@
       if(has(/\b(skajor|skajore|bordur)\w*\b/))return "11.0";
       if(has(/\b(dokumentacion|skeme e trases|projektim teknik|gjendjes faktike)\b/))return "46.0";
       if(has(/\b(kabllo|kabll|flet|flat|adss|fiber|indoor)\w*\b/)){
-        if(has(/\b(ajror|shtyll)\w*\b/))return "32.0";
-        if(has(/\b(fryrje|fryr|presion|blow)\b/))return range?"30."+range:null;
+        // 32.0 = aerial on poles; 29.x = pulled through ducts; 31.x = indoor gallery laying.
+        const aerial=has(/\b(ajror|ajrore|shtyll|shtylla|shtylle)\w*\b/);
+        const duct=has(/\b(gyp|gypa|gypave|kanalizim|duct|tub)\b/);
+        const pulled=has(/\b(futje|futja|futur|terheq|terheqja|terheqje|terhequr)\w*\b/);
+        const gallery=has(/\b(indoor|galeri|galerite|galerive|tavan|tavane|trar|metalike|brenda)\w*\b/);
+        if(aerial)return "32.0";
+        if(duct&&pulled)return range?"29."+range:null;
+        if(duct&&has(/\b(fryrje|fryr|presion|blow)\b/))return range?"30."+range:null;
+        if(gallery&&!duct)return range?"31."+range:null;
+        // ADSS without a stated installation method must be reviewed, never guessed as aerial.
+        if(has(/\b(adss)\b/))return null;
         if(has(/\b(futje|futja|futur|terheq|terheqja|terheqje|gyp|kanalizim|duct)\b/))return range?"29."+range:null;
-        if(has(/\b(adss)\b/)&&has(/\b(shtrir|shtrire|shtrirja|shtrirje|vendos|mont|instal)\w*\b/))return "32.0";
         if(has(/\b(shtrir|shtrire|shtrirja|shtrirje|shtrirjen|shtrirjes|vendos|mont|instal|horizontal|vertikal|brenda|tavan|pa gyp|pa kanaleta)\w*\b/))return range?"31."+range:null;
         return null;
       }

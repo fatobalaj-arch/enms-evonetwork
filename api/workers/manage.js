@@ -1,5 +1,6 @@
 const { createClient } = require("@supabase/supabase-js");
 const { randomUUID } = require("crypto");
+const { requireEvoOwner } = require("../../lib/evo-owner-auth.cjs");
 
 function supabaseFetch(timeoutMs) {
   return (input, init = {}) => fetch(input, {
@@ -23,6 +24,11 @@ module.exports = async function handler(req, res) {
   const key=process.env.VITE_SUPABASE_ANON_KEY;
   const secret=process.env.SUPABASE_SERVICE_ROLE_KEY||process.env.SUPABASE_SECRET_KEY;
   if(!url||!key) return res.status(503).json({error:"Konfigurimi publik i Supabase në Vercel nuk është i plotë."});
+  // Preview deployments intentionally use sentinel credentials. Do not issue
+  // outbound requests to the reserved .invalid host or mistake this for outage.
+  let previewDatabaseDisabled=key==="PREVIEW_DISABLED_NO_DATABASE";
+  try{previewDatabaseDisabled=previewDatabaseDisabled||new URL(url).hostname.endsWith(".invalid")}catch(_){previewDatabaseDisabled=true}
+  if(previewDatabaseDisabled)return res.status(503).json({error:"Ky version Preview është i izoluar nga databaza. Përdor Production për të dhënat reale."});
   const body=req.body||{};
   if(!body.action){
     const legacy=new URL(req.url||"/","http://localhost").searchParams.get("legacy");
@@ -101,6 +107,7 @@ module.exports = async function handler(req, res) {
     const admin=createClient(url,secret,{global:{fetch:supabaseFetch(12000)},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
     const {data:profile,error:profileError}=await admin.from("profiles").select("*").eq("id",userData.user.id).maybeSingle();
     if(profileError||!profile||profile.role!=="admin"||profile.is_active===false) return res.status(403).json({error:"Autorizimi i administratorit dështoi: "+(profileError?.message||"Profili nuk është administrator aktiv.")});
+    if (!requireEvoOwner(userData.user.id, res)) return;
     if(req.method!=="POST") {res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed"});}
     if(body.action==="list_workers") {
       // Read profiles and Auth users concurrently. Keep Auth metadata fallback so

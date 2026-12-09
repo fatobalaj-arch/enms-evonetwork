@@ -195,6 +195,9 @@ assert.equal(parseContractLine("2 priza optike SC/PC").contract_item_code, "38.0
 assert.equal(parseContractLine("2 kuti degëzuese me kasetë spllajsuese").contract_item_code, "39.0");
 assert.equal(parseContractLine("1 FDB").contract_item_code, "40.0");
 assert.equal(parseContractLine("5 fije spais").contract_item_code, "41.0");
+assert.equal(parseContractLine("72 fije spaisuar").contract_item_code, "41.0");
+assert.equal(parseContractLine("72 fije spajsuar").contract_item_code, "41.0");
+assert.equal(parseContractLine("72 fije splaisuar").contract_item_code, "41.0");
 assert.equal(parseContractLine("3 klientë rrjet i brendshëm").contract_item_code, "42.0");
 assert.equal(parseContractLine("3 klientë instalim GPON ONT").contract_item_code, "43.0");
 assert.equal(parseContractLine("3 klientë drop").contract_item_code, "44.0");

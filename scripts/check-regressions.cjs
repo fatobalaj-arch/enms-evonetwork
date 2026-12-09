@@ -510,6 +510,14 @@ assert.match(dailyReportIntelligence, /return range\?"30\."\+range:null/,
   "cable blowing must map only when fibre range and operation are known");
 assert.match(dailyReportIntelligence, /return range\?"31\."\+range:null/,
   "ordinary cable laying must map only when fibre range and operation are known");
+assert.match(dailyReportIntelligence, /const aerial=has\([\s\S]*?if\(aerial\)return "32\.0"/,
+  "ADSS must map to aerial position 32.0 only when aerial/pole installation is explicitly stated");
+assert.match(dailyReportIntelligence, /const duct=has\([\s\S]*?if\(duct&&pulled\)return range\?"29\."\+range:null/,
+  "ADSS pulled through ducts must map to position 29.x, never the aerial or gallery position");
+assert.match(dailyReportIntelligence, /const gallery=has\([\s\S]*?if\(gallery&&!duct\)return range\?"31\."\+range:null/,
+  "ADSS indoor/gallery laying without duct pulling must map to position 31.x");
+assert.match(dailyReportIntelligence, /ADSS without a stated installation method must be reviewed/,
+  "ADSS without an explicit installation method must remain unresolved instead of being guessed");
 assert.match(intelligenceTests, /contract_item_code/ ,
   "daily intelligence tests must exercise the real contract code mapping");
 assert.match(dailyReportManagementApi, /evo_resolve_work_report_intelligence_item/,
@@ -544,4 +552,33 @@ assert.match(reportApi, /line\.item_type === "material" \? null/,
   "recognised material lines must not retain contract price mappings");
 assert.match(app, /legacyAudit/,
   "legacy reports with incomplete contract totals must be visibly flagged without backfilling them");
-console.log("PASS daily report intelligence regression guards (contract-only parsing, review gate, admin resolution, RLS and monthly archive).");
+assert.ok(app.includes('$("topTitle").textContent="Projektet";'),
+  "GPON shortcut must synchronize the header title with the canonical Projects route");
+assert.ok(app.includes('$("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page==="projects"));'),
+  "GPON shortcut must synchronize desktop navigation active state");
+assert.ok(app.includes('$("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page==="projects"));'),
+  "GPON shortcut must synchronize mobile navigation active state");
+
+const evoCss = read("assets/evo-one.css");
+const evoHtml = read("index.html");
+assert.match(evoHtml, /assets\\/evo-one\\.css\\?v=8/,
+  "EVO ONE stylesheet cache version must match the current visual layer");
+assert.match(evoCss, /@media\\s*\\(max-width:1000px\\)/,
+  "EVO ONE must retain the responsive mobile layout breakpoint");
+assert.match(evoCss, /prefers-reduced-motion:reduce/,
+  "EVO ONE must respect reduced-motion accessibility settings");
+assert.match(evoCss, /:focus-visible/,
+  "EVO ONE interactive controls must expose keyboard focus");
+assert.match(evoCss, /evo-greeting-person\\{width:100%[\\s\\S]*?overflow-wrap:anywhere/,
+  "long mobile dashboard headings must wrap inside the greeting card");
+assert.match(evoCss, /padding-bottom:calc\\(180px \\+ env\\(safe-area-inset-bottom\\)\\)/,
+  "mobile content must reserve space below the fixed navigation dock");
+let cssDepth = 0;
+for (const token of evoCss) {
+  if (token === "{") cssDepth++;
+  if (token === "}") cssDepth--;
+  assert.ok(cssDepth >= 0, "EVO ONE stylesheet must not close an unopened CSS block");
+}
+assert.equal(cssDepth, 0, "EVO ONE stylesheet must have balanced CSS blocks");
+
+console.log("PASS daily report intelligence, EVO navigation and visual stylesheet guards.");
