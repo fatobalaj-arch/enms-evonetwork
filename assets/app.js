@@ -214,7 +214,7 @@ async function go(p,fromPop=false){
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  $("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja"};
+ const names={dashboard:"Paneli kryesor",core:"EVO CORE",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja"};
  $("topTitle").textContent=names[p]||p;
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -2442,6 +2442,10 @@ async function render(){
   // No background dashboard refresh: data changes only when the user requests a refresh
   // or performs an action that explicitly reloads the relevant section.
   if(dashboardRefreshTimer){clearInterval(dashboardRefreshTimer);dashboardRefreshTimer=null;}
+ }else if(page==="core"){
+  if(!admin()){go("dashboard");return;}
+  if(!window.EvoCorePanel||typeof window.EvoCorePanel.open!=="function")throw new Error("Moduli EVO CORE nuk u inicializua.");
+  await window.EvoCorePanel.open();
  }else if(page==="priorities"){
   renderPriorityTasks();
  }else if(page==="installations"){
@@ -2537,6 +2541,9 @@ async function renderProjectInterventions(projectId,root){
    return linkedReportTaskIds.has(task.id);
   }).sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
   const reports=new Map((reportRows||[]).map(x=>[x.source_intervention_task_id,x]));
+  const workers=taskResult.workers||[],updates=taskResult.updates||[];
+  const taskStatus=task=>{if(!task.is_active)return "completed";const update=updates.find(x=>x.task_id===task.id&&x.worker_id===task.claimed_by);return update?.status==="in_progress"?"in_progress":"pending"};
+  const pendingTasks=tasks.filter(x=>taskStatus(x)==="pending"),inProgressTasks=tasks.filter(x=>taskStatus(x)==="in_progress"),closedTasks=tasks.filter(x=>taskStatus(x)==="completed");
   const reportIds=(reportRows||[]).map(x=>x.id);
   let reportItems=[],financeRows=[];
   if(reportIds.length){
@@ -2552,9 +2559,6 @@ async function renderProjectInterventions(projectId,root){
    financeRows=data||[];
   }
   const finance=new Map(financeRows.map(x=>[x.priority_task_id,x]));
-  const workers=taskResult.workers||[],updates=taskResult.updates||[];
-  const taskStatus=task=>{if(!task.is_active)return "completed";const update=updates.find(x=>x.task_id===task.id&&x.worker_id===task.claimed_by);return update?.status==="in_progress"?"in_progress":"pending"};
-  const pendingTasks=tasks.filter(x=>taskStatus(x)==="pending"),inProgressTasks=tasks.filter(x=>taskStatus(x)==="in_progress"),closedTasks=tasks.filter(x=>taskStatus(x)==="completed");
   const positionById=new Map((cache.historyPositions||[]).map(x=>[x.id,x]));
   const reportLabel={pending:"Arkivuar · në pritje të shqyrtimit",approved:"Arkivuar",rejected:"Raporti u refuzua",returned:"Raporti u kthye për korrigjim"};
   const renderTaskCards=list=>list.map(task=>{

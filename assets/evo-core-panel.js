@@ -14,11 +14,6 @@
     const view = document.getElementById("view");
     if (!view) return;
     if (title) title.textContent = "EVO CORE";
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.set("page", "core");
-      history.pushState({ evoPage: "core" }, "", url.pathname + url.search + url.hash);
-    } catch (_) {}
     view.innerHTML = '<section class="card"><h2>🧠 EVO CORE</h2><p>Po kontrollohet gjendja e moduleve dhe databazës…</p></section>';
     await refreshPanel();
   }
@@ -58,26 +53,17 @@
     }
   }
 
-  // Delegated capture listener survives every panel re-render and mobile taps.
+  // The app router owns navigation/history; this module owns only its panel actions.
   document.addEventListener("click", event => {
     const refresh = event.target.closest("#evoCoreRefresh, #evoCoreRetry");
-    if (refresh) {
-      event.preventDefault();
-      event.stopPropagation();
-      refreshPanel();
-      return;
-    }
-    const navButton = event.target.closest('#nav button[data-page="core"]');
-    if (!navButton) return;
+    if (!refresh) return;
     event.preventDefault();
-    event.stopImmediatePropagation();
-    document.getElementById("sidebar")?.classList.remove("open");
-    document.getElementById("app")?.classList.remove("menu-open");
-    document.body.style.overflow = "";
-    openPanel(navButton);
+    event.stopPropagation();
+    refreshPanel();
   }, true);
 
-  window.addEventListener("popstate", event => {
-    if (event.state?.evoPage === "core") openPanel();
+  window.EvoCorePanel = Object.freeze({
+    open: openPanel,
+    refresh: refreshPanel
   });
 })();
