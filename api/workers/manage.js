@@ -60,7 +60,16 @@ module.exports = async function handler(req, res) {
         }
         const {data:matches,error:lookupError}=lookupResult;
         if(lookupError) {
-          console.error("[EVO login profile lookup]",{code:lookupError.code,message:lookupError.message});
+          const lookupMessage=String(lookupError.message||"");
+          const lookupNetworkFailure=/fetch failed|network|timeout|timed out|aborted|econnreset|enotfound|eai_again|socket hang up/i.test(lookupMessage);
+          console.error("[EVO login profile lookup]",{
+            code:lookupError.code||null,
+            message:lookupMessage,
+            networkFailure:lookupNetworkFailure
+          });
+          if(lookupNetworkFailure) {
+            return res.status(503).json({error:"Lidhja me databazën dështoi gjatë verifikimit të emrit. Provo përsëri pas pak."});
+          }
           return res.status(500).json({error:"Nuk u verifikua emri në databazë. Provo përsëri.",diagnostic_code:lookupError.code||"PROFILE_LOOKUP"});
         }
         if(!matches||matches.length!==1||matches[0].is_active===false||!matches[0].email) {
