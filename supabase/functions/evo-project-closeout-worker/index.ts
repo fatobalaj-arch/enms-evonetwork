@@ -1,6 +1,14 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
+const publishableKeys=(()=>{try{return JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS")||"{}");}catch{return {};}})();
+const userApiKey=publishableKeys.default||Deno.env.get("SUPABASE_ANON_KEY")||"";
+async function isVerifiedOwner(bearer:string){
+ if(!userApiKey)return {ok:false,configMissing:true};
+ const userDb=createClient(Deno.env.get("SUPABASE_URL")!,userApiKey,{global:{headers:{Authorization:"Bearer "+bearer}},auth:{persistSession:false,autoRefreshToken:false}});
+ const {data,error}=await userDb.rpc("is_admin");
+ return {ok:!error&&data===true,configMissing:false};
+}
 const norm=(v:unknown)=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLocaleLowerCase("sq").normalize("NFKC");
 const unit=(v:unknown)=>{const value=norm(v).replace(/\s+/g," ");return value==="cop"||value==="cope"?"copë":value;};
 async function rows(table:string,select="*",configure?:(q:any)=>any){const out:any[]=[];for(let from=0;;from+=1000){let q:any=db.from(table).select(select);if(configure)q=configure(q);const {data,error}=await q.range(from,from+999);if(error)throw new Error(table+": "+error.message);out.push(...(data||[]));if(!data||data.length<1000)break;}return out;}
@@ -83,6 +91,9 @@ Deno.serve(async(req:Request)=>{
   if(!authError&&authData?.user){
    const {data:profile,error:profileError}=await db.from("profiles").select("role,is_active").eq("id",authData.user.id).maybeSingle();
    if(!profileError&&profile?.role==="admin"&&profile.is_active!==false){
+    const ownerCheck=await isVerifiedOwner(bearer);
+    if(ownerCheck.configMissing)return Response.json({error:"Owner authorization is not configured."},{status:503,headers:corsHeaders});
+    if(!ownerCheck.ok)return Response.json({error:"Only the verified EVO owner may refresh project closeout."},{status:403,headers:corsHeaders});
     const projectId=String(body.project_id);
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId))return Response.json({error:"ID e projektit nuk është i vlefshëm."},{status:400,headers:corsHeaders});
     const {data:project,error}=await db.from("projects").select("id,name,status,closed_at,contract_id").eq("id",projectId).maybeSingle();

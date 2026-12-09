@@ -1,4 +1,5 @@
 const {createClient}=require("@supabase/supabase-js");
+const { requireEvoOwner } = require("../lib/evo-owner-auth.cjs");
 const webpush=require("web-push");
 const reportIntel=require("../assets/evo-report-intelligence.js");
 const {normalizeUnit}=require("../lib/evo-intelligence.cjs");
@@ -16,6 +17,7 @@ module.exports=async function handler(req,res){
   const db=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
   const {data:p,error:pe}=await db.from("profiles").select("id,role,is_active").eq("id",auth.user.id).maybeSingle();
   if(pe||!p||p.is_active===false||!["admin","worker"].includes(p.role))return send(res,403,{error:"Llogaria nuk është aktive."});
+   if(p.role==="admin"&&!requireEvoOwner(auth.user.id,res))return;
   const b=req.body||{},action=String(b.action||"");
   if(action==="list"){
    const {data:allTasks,error:te}=await db.from("evo_priority_tasks").select("id,title,client_name,description,location,due_date,project_id,target_project_id,target_subproject_id,created_by,created_at,is_active,claimed_by,claimed_at,closed_at,resolution_note").order("created_at",{ascending:false});if(te)throw te;

@@ -52,5 +52,8 @@ jobs:
       - name: Run EVO regression guards
         run: node scripts/check-regressions.cjs
 
+      - name: Enforce EVO PRIVATE CONTROL owner and secret guards
+        run: npm run security:guard
+
       - name: Check patch whitespace
         run: git diff --check

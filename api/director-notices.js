@@ -1,4 +1,5 @@
 const {createClient}=require("@supabase/supabase-js");
+const { requireEvoOwner } = require("../lib/evo-owner-auth.cjs");
 const send=(res,status,body)=>res.status(status).json(body);
 module.exports=async function handler(req,res){
  res.setHeader("Cache-Control","no-store");
@@ -15,6 +16,7 @@ module.exports=async function handler(req,res){
   const db=createClient(url,secret,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
   const {data:profile,error:pe}=await db.from("profiles").select("id,role,is_active").eq("id",auth.user.id).maybeSingle();
   if(pe||!profile||profile.is_active===false||!["admin","worker"].includes(profile.role))return send(res,403,{error:"Llogaria nuk është aktive."});
+   if(profile.role==="admin"&&!requireEvoOwner(auth.user.id,res))return;
   const body=req.body||{},action=String(body.action||"");
   if(action==="list"){
    const {data:reports,error:re}=await db.from("evo_director_daily_reports").select("id,title,body,created_by,created_at,published_at,is_published,claimed_by,claimed_at").eq("is_published",true).order("published_at",{ascending:false});
