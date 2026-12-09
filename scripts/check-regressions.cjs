@@ -552,4 +552,8 @@ assert.match(reportApi, /line\.item_type === "material" \? null/,
   "recognised material lines must not retain contract price mappings");
 assert.match(app, /legacyAudit/,
   "legacy reports with incomplete contract totals must be visibly flagged without backfilling them");
-console.log("PASS daily report intelligence regression guards (contract-only parsing, review gate, admin resolution, RLS and monthly archive).");
+assert.match(app, /page="projects";[\\s\\S]*?evoMobileNav[\\s\\S]*?topTitle\\)\.textContent="Projektet"/,
+  "GPON shortcut must synchronize project URL, desktop/mobile active navigation and header title");
+assert.match(app, /evoMobileNav[\\s\\S]*?b\.dataset\.page==="projects"/,
+  "mobile navigation must reflect the canonical Projects route after GPON redirect");
+console.log("PASS daily report intelligence and EVO navigation regression guards.");
