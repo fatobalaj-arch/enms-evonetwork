@@ -2451,7 +2451,12 @@ async function render(){
   }else if(page==="gpon"){
   const rahovica=(cache.projects||[]).find(p=>p.id==="e047440d-f683-40c8-9922-662f6a185c93"||/^rahovica$/i.test(p.name||""));
   page="projects";
+  // Keep URL, desktop navigation, mobile dock and header title in sync when
+  // the legacy GPON shortcut resolves into the standard Projects workspace.
   try{const url=new URL(window.location.href);url.searchParams.set("page","projects");history.replaceState({evoPage:"projects"},"",url.pathname+url.search+url.hash)}catch(_){}
+  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page==="projects"));
+  $("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page==="projects"));
+  $("topTitle").textContent="Projektet";
   v.innerHTML=shell("Projektet","Rahovica është projekt i zakonshëm; evidenca GPON hapet brenda projektit.")+(admin()?'<div id="projectform"></div>':"")+'<div class="evo-project-list">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
   if(rahovica)await openProjectWork(rahovica.id);
  }else if(page==="projects"){
