@@ -88,6 +88,7 @@ SET search_path = ''
 AS $function$
 DECLARE
   v_project_id uuid;
+  v_stock_reversal_ok boolean;
 BEGIN
   IF auth.uid() IS NULL OR NOT public.is_admin() THEN
     RAISE EXCEPTION 'Nuk keni autorizim për fshirjen e projektit.';
@@ -176,6 +177,49 @@ BEGIN
   USING public.evo_historical_work_imports i
   WHERE l.import_id = i.id AND i.project_id = p_project_id;
   DELETE FROM public.evo_historical_work_imports WHERE project_id = p_project_id;
+
+  -- Reverse this project's stock movements before removing its ledger rows.
+  -- If later global consumption would make the corrected stock negative, abort
+  -- the entire purge instead of silently corrupting the shared inventory balance.
+  PERFORM 1
+  FROM public.evo_materials m
+  WHERE m.id IN (
+    SELECT DISTINCT mm.material_id
+    FROM public.evo_material_movements mm
+    WHERE mm.project_id = p_project_id
+  )
+  ORDER BY m.id
+  FOR UPDATE;
+
+  WITH stock_reversal AS (
+    SELECT mm.material_id,
+           SUM(CASE WHEN mm.movement_type = 'out' THEN mm.quantity
+                    WHEN mm.movement_type IN ('in','return') THEN -mm.quantity
+                    ELSE 0 END) AS delta
+    FROM public.evo_material_movements mm
+    WHERE mm.project_id = p_project_id
+    GROUP BY mm.material_id
+  ),
+  updated AS (
+    UPDATE public.evo_materials m
+    SET current_stock = m.current_stock + r.delta,
+        updated_at = now()
+    FROM stock_reversal r
+    WHERE m.id = r.material_id
+      AND m.current_stock + r.delta >= 0
+    RETURNING m.id
+  )
+  SELECT CASE
+    WHEN (SELECT count(*) FROM updated) =
+         (SELECT count(*) FROM stock_reversal) THEN true
+    ELSE false
+  END
+  INTO STRICT v_stock_reversal_ok;
+
+  IF NOT v_stock_reversal_ok THEN
+    RAISE EXCEPTION 'Fshirja u ndal: korrigjimi i stokut për materialet e këtij projekti do të krijonte gjendje negative. Stoku nuk u ndryshua.';
+  END IF;
+
   DELETE FROM public.evo_material_movements WHERE project_id = p_project_id;
   DELETE FROM public.evo_priority_task_events e
   USING public.evo_priority_tasks t
