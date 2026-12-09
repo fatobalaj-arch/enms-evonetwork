@@ -558,4 +558,23 @@ assert.ok(app.includes('$("nav").querySelectorAll("button[data-page]").forEach(b
   "GPON shortcut must synchronize desktop navigation active state");
 assert.ok(app.includes('$("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page==="projects"));'),
   "GPON shortcut must synchronize mobile navigation active state");
-console.log("PASS daily report intelligence and EVO navigation regression guards.");
+
+const evoCss = read("assets/evo-one.css");
+const evoHtml = read("index.html");
+assert.match(evoHtml, /assets\\/evo-one\\.css\\?v=7/,
+  "EVO ONE stylesheet cache version must match the current visual layer");
+assert.match(evoCss, /@media\\s*\\(max-width:1000px\\)/,
+  "EVO ONE must retain the responsive mobile layout breakpoint");
+assert.match(evoCss, /prefers-reduced-motion:reduce/,
+  "EVO ONE must respect reduced-motion accessibility settings");
+assert.match(evoCss, /:focus-visible/,
+  "EVO ONE interactive controls must expose keyboard focus");
+let cssDepth = 0;
+for (const token of evoCss) {
+  if (token === "{") cssDepth++;
+  if (token === "}") cssDepth--;
+  assert.ok(cssDepth >= 0, "EVO ONE stylesheet must not close an unopened CSS block");
+}
+assert.equal(cssDepth, 0, "EVO ONE stylesheet must have balanced CSS blocks");
+
+console.log("PASS daily report intelligence, EVO navigation and visual stylesheet guards.");
