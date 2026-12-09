@@ -24,6 +24,17 @@ module.exports = async function handler(req, res) {
   const key=process.env.VITE_SUPABASE_ANON_KEY;
   const secret=process.env.SUPABASE_SERVICE_ROLE_KEY||process.env.SUPABASE_SECRET_KEY;
   if(!url||!key) return res.status(503).json({error:"Konfigurimi publik i Supabase në Vercel nuk është i plotë."});
+  // Review Previews deliberately use sentinel credentials and must never
+  // attempt network requests to a fake Supabase host.
+  let previewDatabaseDisabled = key === "PREVIEW_DISABLED_NO_DATABASE";
+  try {
+    previewDatabaseDisabled = previewDatabaseDisabled || new URL(url).hostname.toLowerCase().endsWith(".invalid");
+  } catch (_) {
+    previewDatabaseDisabled = true;
+  }
+  if (previewDatabaseDisabled) {
+    return res.status(503).json({error:"Ky version Preview është i izoluar nga databaza. Përdor Production për të dhënat reale."});
+  }
   const body=req.body||{};
   if(!body.action){
     const legacy=new URL(req.url||"/","http://localhost").searchParams.get("legacy");
