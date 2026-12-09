@@ -3285,8 +3285,6 @@ async function deleteProject(id){
   actions.append(no,yes);dialog.append(title,message,actions);overlay.append(dialog);document.body.append(overlay);no.focus();
  });
  if(!confirmed)return;
- const deleteButton=Array.from(document.querySelectorAll('[role="alertdialog"] button')).find(button=>button.textContent==="Po, fshije");
- if(deleteButton){deleteButton.disabled=true;deleteButton.textContent="Duke fshirë…"}
  try{
   const {data,error}=await db.rpc("evo_delete_project",{p_project_id:id});
   if(error)throw error;
@@ -3295,7 +3293,6 @@ async function deleteProject(id){
   alert("Projekti dhe të dhënat e tij të lidhura u fshinë.");
  }catch(error){
   alert("Projekti nuk u fshi. Asnjë ndryshim nuk u ruajt. Arsyeja: "+(error?.message||String(error)));
-  if(deleteButton){deleteButton.disabled=false;deleteButton.textContent="Po, fshije"}
  }
 }
 function formPosition(){
