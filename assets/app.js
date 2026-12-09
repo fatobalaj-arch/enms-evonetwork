@@ -3265,21 +3265,35 @@ async function toggleProject(id,active){
 }
 async function deleteProject(id){
  const project=cache.projects.find(p=>p.id===id);if(!project)return;
- if(!confirm("A dëshiron ta fshish projektin '"+(project.name||"")+"'?"))return;
- const {count,error:countError}=await db.from("work_reports").select("id",{count:"exact",head:true}).eq("project_id",id);
- if(countError){alert("Nuk u verifikua historiku i projektit. Për siguri nuk u fshi.");return}
- if((count||0)>0){
-  const archive=confirm("Ky projekt ka "+count+" raport(e) pune. Për të ruajtur historikun, projekti nuk mund të fshihet fizikisht. Dëshiron ta heqësh nga paneli? Projekti do të arkivohet dhe raportet historike do të mbeten të paprekura.");
-  if(!archive)return;
-  const {data:updated,error}=await db.from("projects").update({status:"archived"}).eq("id",id).select("id").maybeSingle();
-  if(error){alert("Projekti nuk u arkivua: "+error.message);return}
-  if(!updated){alert("Projekti nuk u arkivua. Kontrollo hyrjen si administrator.");return}
-  await refresh();go("projects");alert("Projekti u hoq nga paneli dhe u arkivua. "+count+" raportet historike u ruajtën.");
-  return;
+ const confirmed=await new Promise(resolve=>{
+  const overlay=document.createElement("div");
+  overlay.setAttribute("role","presentation");
+  overlay.style.cssText="position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.78);backdrop-filter:blur(5px)";
+  const dialog=document.createElement("section");
+  dialog.setAttribute("role","alertdialog");dialog.setAttribute("aria-modal","true");dialog.setAttribute("aria-labelledby","evoProjectDeleteTitle");dialog.setAttribute("aria-describedby","evoProjectDeleteText");
+  dialog.style.cssText="width:min(420px,100%);padding:24px;border:1px solid #e21c2b;border-radius:18px;background:#111116;box-shadow:0 20px 70px rgba(0,0,0,.55);color:#fff";
+  const title=document.createElement("h3");title.id="evoProjectDeleteTitle";title.textContent="Fshije projektin?";
+  title.style.cssText="margin:0 0 12px;color:#ff3548;font-size:20px";
+  const message=document.createElement("p");message.id="evoProjectDeleteText";message.textContent="A dëshiron ta fshish projektin '"+(project.name||"")+"'?";message.style.cssText="margin:0 0 22px;line-height:1.5;color:#e6e6e9";
+  const actions=document.createElement("div");actions.style.cssText="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap";
+  const no=document.createElement("button");no.type="button";no.textContent="Jo, anulo";no.style.cssText="min-width:112px;background:#24242b;border:1px solid #555;color:#fff";
+  const yes=document.createElement("button");yes.type="button";yes.textContent="Po, fshije";yes.className="danger";yes.style.cssText="min-width:112px;background:#7d1722;border:1px solid #e21c2b;color:#fff";
+  const finish=value=>{overlay.remove();resolve(value)};
+  no.addEventListener("click",()=>finish(false));yes.addEventListener("click",()=>finish(true));
+  overlay.addEventListener("click",event=>{if(event.target===overlay)finish(false)});
+  dialog.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();finish(false)}});
+  actions.append(no,yes);dialog.append(title,message,actions);overlay.append(dialog);document.body.append(overlay);no.focus();
+ });
+ if(!confirmed)return;
+ try{
+  const {data,error}=await db.rpc("evo_delete_project",{p_project_id:id});
+  if(error)throw error;
+  if(data===false)throw new Error("Databaza nuk konfirmoi fshirjen e projektit.");
+  await refresh();go("projects");
+  alert("Projekti dhe të dhënat e tij të lidhura u fshinë.");
+ }catch(error){
+  alert("Projekti nuk u fshi. Asnjë ndryshim nuk u ruajt. Arsyeja: "+(error?.message||String(error)));
  }
- const {error}=await db.from("projects").delete().eq("id",id);
- if(error){alert("Projekti nuk u fshi: "+error.message);return}
- await refresh();go("projects");
 }
 function formPosition(){
  $("positionform").innerHTML='<div class="card"><h3>Pozicion i ri në katalog</h3><form id="fpos" class="formgrid"><div class="field"><label>Kodi</label><input name="code" placeholder="p.sh. GPON-001"></div><div class="field"><label>Emri i pozicionit *</label><input name="name" required maxlength="160"></div><div class="field"><label>Kategoria</label><input name="category" maxlength="80"></div><div class="field"><label>Njësia</label><input name="unit" maxlength="40" placeholder="m, copë, fibër, instalim"></div><div class="field full"><label>Përshkrimi</label><textarea name="description" maxlength="1000"></textarea></div><div class="field"><button class="primary" type="submit">Ruaj pozicionin</button></div></form></div>';
