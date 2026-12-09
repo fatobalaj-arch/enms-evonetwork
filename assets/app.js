@@ -2486,6 +2486,9 @@ async function renderProjectInterventions(projectId,root){
    return linkedReportTaskIds.has(task.id);
   }).sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
   const reports=new Map((reportRows||[]).map(x=>[x.source_intervention_task_id,x]));
+  const workers=taskResult.workers||[],updates=taskResult.updates||[];
+  const taskStatus=task=>{if(!task.is_active)return "completed";const update=updates.find(x=>x.task_id===task.id&&x.worker_id===task.claimed_by);return update?.status==="in_progress"?"in_progress":"pending"};
+  const pendingTasks=tasks.filter(x=>taskStatus(x)==="pending"),inProgressTasks=tasks.filter(x=>taskStatus(x)==="in_progress"),closedTasks=tasks.filter(x=>taskStatus(x)==="completed");
   const reportIds=(reportRows||[]).map(x=>x.id);
   let reportItems=[],financeRows=[];
   if(reportIds.length){
@@ -2501,9 +2504,6 @@ async function renderProjectInterventions(projectId,root){
    financeRows=data||[];
   }
   const finance=new Map(financeRows.map(x=>[x.priority_task_id,x]));
-  const workers=taskResult.workers||[],updates=taskResult.updates||[];
-  const taskStatus=task=>{if(!task.is_active)return "completed";const update=updates.find(x=>x.task_id===task.id&&x.worker_id===task.claimed_by);return update?.status==="in_progress"?"in_progress":"pending"};
-  const pendingTasks=tasks.filter(x=>taskStatus(x)==="pending"),inProgressTasks=tasks.filter(x=>taskStatus(x)==="in_progress"),closedTasks=tasks.filter(x=>taskStatus(x)==="completed");
   const positionById=new Map((cache.historyPositions||[]).map(x=>[x.id,x]));
   const reportLabel={pending:"Arkivuar · në pritje të shqyrtimit",approved:"Arkivuar",rejected:"Raporti u refuzua",returned:"Raporti u kthye për korrigjim"};
   const renderTaskCards=list=>list.map(task=>{
