@@ -10,6 +10,7 @@ on:
       - evo-closeout-workbench
       - production-stable-*
       - evo-global-contract-selector
+      - evo-librit-ndertimor-module
       - feat/evo-2.0-*
 
 permissions:
