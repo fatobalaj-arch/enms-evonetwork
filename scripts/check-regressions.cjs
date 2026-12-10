@@ -7,6 +7,7 @@ const assert = require("node:assert/strict");
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const app = read("assets/app.js");
+const index = read("index.html");
 const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
 const intelligence = read("lib/evo-intelligence.cjs");
 const intelligenceTests = read("tests/evo-intelligence.test.cjs");
