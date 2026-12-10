@@ -8,7 +8,6 @@
   "scripts": {
     "test:intelligence": "node tests/evo-intelligence.test.cjs",
     "test:regressions": "node scripts/check-regressions.cjs",
-    "test:libri-ndertimor": "node scripts/check-regressions.cjs",
     "test": "npm run test:core && npm run test:intelligence && npm run test:regressions",
     "check:syntax": "find api assets lib scripts tests vendor -type f \\( -name '*.js' -o -name '*.cjs' \\) -print0 | xargs -0 -r -n1 node --check && node --check public-sw.js",
     "test:core": "node tests/evo-core.test.cjs",
