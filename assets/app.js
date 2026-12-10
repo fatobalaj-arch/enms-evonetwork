@@ -1907,10 +1907,11 @@ function evoReadKolaudimRows(workbook,XLSX){
   let qty=evoParseRealizedQuantity(rawQty);
   const realizedTotal=evoParseRealizedQuantity(row[9]);
   if(qty===null&&realizedTotal===0)qty=0;
-  if(!code||!detail){issues.push("Rreshti "+(i+1)+": mungon kodi ose përshkrimi i pozicionit.");continue}
+  if(!code)continue;
+  if(!detail){issues.push("Pozicioni "+code+" (rreshti "+(i+1)+"): mungon përshkrimi.");continue}
   if(qty===null){issues.push("Pozicioni "+code+" (rreshti "+(i+1)+"): sasia e realizuar nuk lexohet.");continue}
   if(qty<=0)continue;
-  const fullDescription=(/^\d+(?:[.,]\d+)?$/.test(c)&&section?section+" — ":"")+detail;
+  const fullDescription=(cIsCode&&section?section+"\n":"")+detail;
   if(!unit){issues.push("Pozicioni "+code+": mungon njësia matëse.");continue}
   output.push({code,description:fullDescription,unit,quantity:qty,sourceRow:i+1});
  }
@@ -1920,12 +1921,17 @@ function evoReadKolaudimRows(workbook,XLSX){
 }
 function evoSetWordCellText(cell,value,wordNs){
  const texts=Array.from(cell.getElementsByTagNameNS(wordNs,"t"));
- if(texts.length){texts[0].textContent=String(value);texts[0].setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");for(const node of texts.slice(1))node.parentNode?.removeChild(node)}
- else{
+ let first=texts[0],run=first?.parentNode;
+ if(!first){
   const p=cell.getElementsByTagNameNS(wordNs,"p")[0]||cell.appendChild(cell.ownerDocument.createElementNS(wordNs,"w:p"));
-  const r=cell.ownerDocument.createElementNS(wordNs,"w:r"),t=cell.ownerDocument.createElementNS(wordNs,"w:t");t.textContent=String(value);t.setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");r.appendChild(t);p.appendChild(r);
+  run=cell.ownerDocument.createElementNS(wordNs,"w:r");p.appendChild(run);
+  first=cell.ownerDocument.createElementNS(wordNs,"w:t");run.appendChild(first);
  }
+ for(const node of texts.slice(1))node.parentNode?.removeChild(node);
  Array.from(cell.getElementsByTagNameNS(wordNs,"tab")).forEach(node=>node.parentNode?.removeChild(node));
+ Array.from(run.childNodes).filter(node=>node.nodeType===1&&node.localName==="br").forEach(node=>node.parentNode?.removeChild(node));
+ const parts=String(value).split("\\n");first.textContent=parts[0];first.setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");
+ for(const part of parts.slice(1)){const br=cell.ownerDocument.createElementNS(wordNs,"w:br"),t=cell.ownerDocument.createElementNS(wordNs,"w:t");t.textContent=part;t.setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");run.appendChild(br);run.appendChild(t)}
 }
 async function evoBuildLibriWord(templateFile,items){
  const JSZip=await ensureEvoJsZip(),zip=await JSZip.loadAsync(await templateFile.arrayBuffer());
