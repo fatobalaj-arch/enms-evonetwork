@@ -7,6 +7,7 @@ const assert = require("node:assert/strict");
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const app = read("assets/app.js");
+const index = read("index.html");
 const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
 const intelligence = read("lib/evo-intelligence.cjs");
 const intelligenceTests = read("tests/evo-intelligence.test.cjs");
@@ -582,3 +583,23 @@ for (const token of evoCss) {
 assert.equal(cssDepth, 0, "EVO ONE stylesheet must have balanced CSS blocks");
 
 console.log("PASS daily report intelligence, EVO navigation and visual stylesheet guards.");
+
+
+// Libri Ndërtimor replacement regression guards.
+assert.doesNotMatch(app, /renderProjectKolaudim|exportProjectCollation/,
+  "legacy Kolaudim financial renderer and project Excel exporter must be retired");
+assert.doesNotMatch(app, /data-fin-tab="settlement"|financeSection\s*===\s*"settlement"/,
+  "legacy settlement tab must not remain in finance navigation");
+assert.match(app, /async function renderBuildingBook\(\)/,
+  "the new Libri Ndërtimor generator must exist");
+assert.match(app, /if\(page==="buildingbook"\)[\s\S]*?await renderBuildingBook\(\)/,
+  "the Libri Ndërtimor page must be routed through admin-only navigation");
+assert.match(app, /evoParseRealizedQuantity[\s\S]*?if\(qty<=0\)continue/,
+  "zero and negative realized quantities must be excluded");
+assert.match(app, /accept="\.docx"/,
+  "the official Word template must be supplied as DOCX");
+assert.match(app, /status:"completed"[\s\S]*?Të gjitha raportet dhe historiku u ruajtën/,
+  "operational project closure must remain available without the retired export");
+assert.match(index, /data-page="buildingbook"/,
+  "the new admin module must be present in the navigation");
+console.log("PASS Libri Ndërtimor migration guards.\n");
