@@ -324,7 +324,6 @@ assert.match(app, /displayPositions=\[\{__section:"MATERIALI"\}[\s\S]*?__section
   "project positions must remain separated into material and contract-work sections while the project is open");
 assert.match(app, /projectMaterialForm[\s\S]*?source_catalog_id:item\.id,contract_item_id:null,code:item\.code,name:item\.name,category:"Materiali"/,
   "project material entries must use the official material catalog and must not be added as contract work");
-  "included cable accessories and unresolved project positions must be shown in separate groups");
 assert.match(app, /data-project-position-link-save[\s\S]*?contract_item_id:null,source_catalog_id:item\.id,code:item\.code,name:item\.name,unit:item\.unit,category:"Materiali"/,
   "an administrator must be able to explicitly link an unresolved project position to the official material catalog");
 assert.match(closeoutWorker, /rows\("project_positions"[\s\S]*?Number\(last\?\.source_revision\|\|0\)!==rev/,
