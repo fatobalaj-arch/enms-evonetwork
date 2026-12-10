@@ -1896,13 +1896,17 @@ function evoReadKolaudimRows(workbook,XLSX){
  const output=[],issues=[];let section="";
  for(let i=0;i<matrix.length;i++){
   const row=matrix[i]||[],b=String(row[1]??"").trim(),c=String(row[2]??"").trim(),d=String(row[3]??"").trim(),unit=String(row[4]??"").trim(),rawQty=row[8];
-  if(!unit){
+  const unitIsNumeric=unit!==""&&Number.isFinite(Number(unit.replace(",",".")));
+  if(!unit||unitIsNumeric||/nj[eë]sia/i.test(unit)){
    if(c&&b&&!d)section=c;
    continue;
   }
-  const code=(/^\d+(?:[.,]\d+)?$/.test(c)?c:(/^\d+(?:[.,]\d+)?$/.test(b)?b:"")).replace(",",".");
-  const detail=(/^\d+(?:[.,]\d+)?$/.test(c)?d:c).trim();
-  const qty=evoParseRealizedQuantity(rawQty);
+  const cIsCode=/^\d+(?:[.,]\d+)?$/.test(c),bIsCode=/^\d+(?:[.,]\d+)?$/.test(b);
+  const code=(cIsCode?c:(bIsCode?b:"")).replace(",",".");
+  const detail=(cIsCode?d:(d||c)).trim();
+  let qty=evoParseRealizedQuantity(rawQty);
+  const realizedTotal=evoParseRealizedQuantity(row[9]);
+  if(qty===null&&realizedTotal===0)qty=0;
   if(!code||!detail){issues.push("Rreshti "+(i+1)+": mungon kodi ose përshkrimi i pozicionit.");continue}
   if(qty===null){issues.push("Pozicioni "+code+" (rreshti "+(i+1)+"): sasia e realizuar nuk lexohet.");continue}
   if(qty<=0)continue;
