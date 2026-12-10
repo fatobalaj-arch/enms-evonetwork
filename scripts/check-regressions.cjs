@@ -73,4 +73,16 @@ assert.match(priorityApi, /if\(p\.role!=="admin"\)/,
 assert.match(priorityApi, /if\(p\.role!=="worker"\)/,
   "priority task claim and completion must remain worker-only");
 
+const closureMigration = fs.readFileSync("supabase/migrations/20261210213300_decouple_project_closure_from_legacy_kolaudim.sql", "utf8");
+assert.match(closureMigration, /CREATE OR REPLACE FUNCTION public\\.evo_project_closeout_guard/,
+  "project closure must retain its database guard");
+assert.match(closureMigration, /evo_priority_tasks[\\s\\S]*?is_active = true/,
+  "open interventions must continue to block project closure");
+assert.match(closureMigration, /evo_installations[\\s\\S]*?available','claimed','in_progress/,
+  "open installations must continue to block project closure");
+assert.match(closureMigration, /work_reports[\\s\\S]*?status = 'pending'/,
+  "pending daily reports must continue to block project closure");
+assert.doesNotMatch(closureMigration, /evo_project_closeout_state|refreshed_revision|unpriced_or_conflicting/,
+  "legacy financial closeout snapshot must no longer block operational project closure");
+
 console.log("PASS EVO regression guards (legacy retirement, admin-only Libri Ndërtimor, source quantity validation, DOCX template preservation, worker/finance separation and intervention access).");
