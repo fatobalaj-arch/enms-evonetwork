@@ -10,6 +10,6 @@
     "web-push": "^3.6.7"
   },
   "scripts": {
-    "test:legacy-closeout": "node scripts/check-librit-ndertimor.cjs"
+    "test:libri-ndertimor": "node scripts/check-regressions.cjs"
   }
 }
