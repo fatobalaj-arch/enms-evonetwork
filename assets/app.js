@@ -2136,7 +2136,7 @@ function evoSetWordCellText(cell,value,wordNs){
  for(const node of texts.slice(1))node.parentNode?.removeChild(node);
  Array.from(cell.getElementsByTagNameNS(wordNs,"tab")).forEach(node=>node.parentNode?.removeChild(node));
  Array.from(run.childNodes).filter(node=>node.nodeType===1&&node.localName==="br").forEach(node=>node.parentNode?.removeChild(node));
- const parts=String(value).split("\\n");first.textContent=parts[0];first.setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");
+ const parts=String(value).split("\n");first.textContent=parts[0];first.setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");
  for(const part of parts.slice(1)){const br=cell.ownerDocument.createElementNS(wordNs,"w:br"),t=cell.ownerDocument.createElementNS(wordNs,"w:t");t.textContent=part;t.setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");run.appendChild(br);run.appendChild(t)}
 }
 async function evoBuildLibriWord(templateFile,items){
