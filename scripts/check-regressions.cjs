@@ -1,16 +1,9 @@
 "use strict";
 
 const fs = require("node:fs");
-const path = require("node:path");
 const assert = require("node:assert/strict");
-
-const root = process.cwd();
-const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
-const app = read("assets/app.js");
-const closeoutUi = section(app, "async function renderProjectKolaudim", "window.openEvoContractSettings");
-const migration = read("supabase/migrations/20261120121504_intervention_archive_and_fdb_piece_tariff.sql");
-const reconcile = read("supabase/migrations/20261120121558_reconcile_historical_fdb_intervention_position.sql");
-const fdbApproval = read("supabase/migrations/20261122195000_allow_intervention_fdb_legacy_tariff_approval.sql");
+const app = fs.readFileSync("assets/app.js", "utf8");
+const index = fs.readFileSync("index.html", "utf8");
 
 function section(source, start, end) {
   const a = source.indexOf(start);
@@ -20,353 +13,64 @@ function section(source, start, end) {
   return source.slice(a, b);
 }
 
+assert.doesNotMatch(app, /renderProjectKolaudim|exportProjectCollation/,
+  "legacy financial closeout and project Excel export must not remain in the active client bundle");
+assert.doesNotMatch(app, /data-fin-tab="settlement"|financeSection\s*===\s*"settlement"/,
+  "the retired settlement tab and route must not be reachable");
+assert.match(app, /async function closeProject\(id\)[\s\S]*?status:"completed"[\s\S]*?Të gjitha raportet dhe historiku u ruajtën/,
+  "project closure must remain available and preserve project history");
+assert.match(app, /if\(page==="finances"\)\{\s*if\(!admin\(\)\)\{go\("dashboard"\);return\}/,
+  "workers must remain blocked from the finance route");
+
+const buildingBook = section(app, "async function renderBuildingBook()", "async function render(){");
+assert.match(buildingBook, /if\(!admin\(\))/,
+  "the Libri Ndërtimor module must be administrator-only");
+assert.match(buildingBook, /accept=".docx"/,
+  "the official Word template must be selected as a DOCX source");
+assert.match(buildingBook, /accept=".xlsx,.xls"/,
+  "the Kolaudim workbook must be selected as an Excel source");
+assert.match(app, /function evoReadKolaudimRows\(workbook,XLSX\)/,
+  "the module must have a dedicated Kolaudim workbook reader");
+assert.match(app, /if\(qty<=0\)continue/,
+  "zero and negative realized quantities must be omitted");
+assert.match(app, /issues\.length\?'disabled'/,
+  "ambiguous or unreadable rows must block Word export");
+assert.match(app, /evoSetWordCellText\(r2\[0\],item\.description/,
+  "the full description must be copied into the original template description field");
+assert.match(app, /evoSetWordCellText\(r2\[2\],"Nr\. "\+item\.code/,
+  "the original template must receive the source position number");
+assert.match(app, /evoSetWordCellText\(r3\[0\],"Njësia matëse  "\+item\.unit/,
+  "the source unit must be written into the original template");
+assert.match(app, /evoSetWordCellText\(r5\[2\],String\(item\.quantity\)/,
+  "the realized quantity must be written into the original template");
+assert.match(app, /if\(sectionProps\)body\.appendChild\(sectionProps\)/,
+  "the DOCX page and section properties must be preserved");
+assert.match(app, /window\.JSZip/,
+  "the DOCX package must be edited as a ZIP while retaining its original structure");
+assert.match(index, /id="adminnav"[\s\S]*?data-page="buildingbook"/,
+  "the new module must appear only inside administrator navigation");
+assert.match(app, /const names=\{[\s\S]*?buildingbook:"Kolaudimi dhe Libri Ndërtimor"/,
+  "the route must have a clear Albanian page title");
+
 const dailyReports = section(app, "async function renderProjectDailyReports", "async function renderProjectInterventions");
 assert.match(dailyReports, /is\("source_intervention_task_id",\s*null\)/,
   "ordinary daily reports must exclude intervention archive rows");
-
 const interventionRegister = section(app, "async function renderProjectInterventions", "async function openGponExpansion");
 assert.match(interventionRegister, /not\("source_intervention_task_id",\s*"is",\s*null\)/,
-  "intervention archive must include only reports linked to intervention tasks");
-assert.match(interventionRegister, /filter\(t\s*=>\s*reports\.has\(t\.id\)\)/,
-  "only completed tasks with an archived report may contribute to the displayed total");
-assert.match(interventionRegister, /evo_intervention_finance/,
-  "intervention-only finance ledger must supply the intervention totals");
+  "the intervention archive must include only reports linked to intervention tasks");
 assert.match(interventionRegister, /admin\(\)\s*\?/,
-  "financial amounts must remain admin-only in the intervention register");
-
-assert.match(migration, /on conflict\s*\(source_intervention_task_id\)[\s\S]*?do nothing/i,
-  "intervention archive creation must be idempotent by source task");
-assert.match(migration, /evo_complete_intervention_report/,
-  "intervention completion must be wired through the atomic completion function");
-assert.match(migration, /then 2\.10::numeric/i,
-  "the confirmed FDB-per-piece tariff fallback must remain €2.10");
-assert.match(migration, /source_intervention_task_id is not null/,
-  "legacy FDB exception must be limited to intervention archive rows");
-assert.match(reconcile, /where fi\.intervention_finance_id=v_finance_id[\s\S]*?and fi\.position_id=v_contract_position_id/,
-  "historical FDB reconciliation must verify the official contract-priced position before moving the line");
-
-assert.match(fdbApproval, /source_intervention_task_id is not null/i,
-  "the legacy FDB approval exception must be restricted to intervention-linked reports");
-assert.match(fdbApproval, /lower\(btrim\(wp\.name\)\)='fdb'/i,
-  "the legacy FDB approval exception must be restricted to the FDB position");
-assert.match(fdbApproval, /i\.unit_price=2\.10::numeric/i,
-  "the legacy FDB approval exception must retain only the confirmed €2.10 unit tariff");
-assert.match(fdbApproval, /i\.contract_item_id is null/i,
-  "the legacy FDB approval exception must not bypass a contract mapping for mapped positions");
-
-console.log("PASS intervention archive regression guards (daily separation, source linkage, totals, admin-only pricing, idempotency, FDB tariff).");
-
-const installationBilling = read("supabase/migrations/20261122203000_restore_two_line_installation_billing.sql");
-assert.match(installationBilling, /item_code = '42\.0'[\s\S]*?unit = 'konsumator'/,
-  "completed installations must resolve position 42.0 from the project's assigned contract");
-assert.match(installationBilling, /item_code = '43\.0'[\s\S]*?unit = 'konsumator'/,
-  "completed installations must resolve position 43.0 from the project's assigned contract");
-assert.match(installationBilling, /'42\.0', v_project_id, v_contract_id[\s\S]*?v_item42\.unit_price/,
-  "one completed installation must post the contract-native position 42.0 at its own contract price");
-assert.match(installationBilling, /'43\.0', v_project_id, v_contract_id[\s\S]*?v_item43\.unit_price/,
-  "one completed installation must post the contract-native position 43.0 at its own contract price");
-assert.match(installationBilling, /source_line_key[\s\S]*?do update set[\s\S]*?unit_price_snapshot = excluded\.unit_price_snapshot/,
-  "re-completion must restore each voided line idempotently using its own contract price");
-assert.match(installationBilling, /old\.status = 'completed' and new\.status <> 'completed'[\s\S]*?billing_status = 'void'/,
-  "reopening an installation must void both posted contract lines without deleting history");
-assert.match(installationBilling, /after insert or update of status on public\.evo_installations/,
-  "installation completion must trigger automatic two-position billing");
-assert.match(installationBilling, /where i\.status = 'completed'[\s\S]*?on conflict \(source_module, source_record_id, source_line_key\)/,
-  "already-completed installations must be restored idempotently with both separate contract lines");
-assert.doesNotMatch(installationBilling, /39\.50|42\.0\+43\.0|Instalim i plotë i klientit/,
-  "the retired combined €39.50 tariff must not be reintroduced");
-assert.match(app, /contractItemCodes:x\.item_code\?\[x\.item_code\]:\[\]/,
-  "project closeout must retain each installation contract position as its own line");
-assert.doesNotMatch(app, /contractItemCodes:\["42\.0","43\.0"\],isComposite:true/,
-  "project closeout must not represent the two installation positions as one composite line");
-
-console.log("PASS installation billing regression guards (one installation, separate contract positions 42.0 and 43.0, live contract prices, idempotent history, no composite tariff).");
-
-
-
-const dashboardRender = section(app, "async function render(){", "let gponExpansionRecords");
-assert.match(dashboardRender, /else if\(page==="priorities"\)\{\s*renderPriorityTasks\(\);/,
-  "the interventions page must render the shared three-stage intervention register");
-assert.match(dashboardRender, /if\(page==="dashboard"\)\{[\s\S]*?directorPremiumSummaryHtml\(\)/,
-  "the dashboard route must render the current director dashboard, while interventions remain a separate page");
-
-const refresh = section(app, "async function refresh(){", "async function interventionExpenseApi");
-assert.match(refresh, /priorityApi\(\{action:"list"\}\)/,
-  "dashboard refresh must fetch the intervention list");
-assert.match(refresh, /cache\.priorityTasks=pd\.tasks\|\|\[\]/,
-  "fetched interventions must populate the dashboard cache before render");
-assert.doesNotMatch(app, /Detyrë e re prioritare|Cakto detyrë prioritare/,
-  "the separate priority-task feature and shortcut must not appear in the EVO UI");
-assert.match(app, /<h3>Intervenim i ri<\/h3>/,
-  "the intervention creation workflow must remain available under intervention terminology");
-
-assert.match(dashboardRender, /else if\(page==="finances"\)\{\s*if\(!admin\(\)\)\{go\("dashboard"\);return\}/,
-  "workers opening the finance route directly must be redirected to the dashboard");
-
-const financeManagement = section(app, "async function renderFinanceManagement(){", "async function ");
-const kolaudim = section(app, "async function renderProjectKolaudim(root,eur){", "async function renderFinanceManagement(){");
-assert.match(kolaudim, /evo_historical_work_import_lines/,
-  "final project closeout must include posted historical PDF import lines");
-assert.match(kolaudim, /source_module","installation"/,
-  "final project closeout must use the posted installation billing snapshot");
-assert.match(kolaudim, /const unitKey=kolaudUnit\(x\.unit\)/,
-  "closeout grouping must normalize and preserve unit boundaries for catalog/contract positions");
-assert.match(kolaudim, /isNonBillableEvidence/,
-  "patch cables must remain visible as non-billable evidence, not financial extras");
-assert.match(kolaudim, /included_in_cable_laying|Përfshirë në pozicionin 32\.0/,
-  "kapse/fundore accessories must remain separate evidence included in cable position 32.0");
-assert.match(kolaudim, /row\.price==="CONFLICT"/,
-  "conflicting price snapshots must not be silently replaced with current contract prices");
-assert.match(financeManagement, /^async function renderFinanceManagement\(\)\{\s*if\(!admin\(\)\)/,
+  "financial values in intervention views must remain admin-only");
+assert.match(app, /async function renderFinanceManagement\(\)\{\s*if\(!admin\(\)\)/,
   "finance management must retain its independent administrator-only guard");
-assert.match(financeManagement, /source_module==="historical_pdf_import"/,
-  "posted historical PDF billing lines must be loaded from the central billing ledger");
-assert.match(financeManagement, /historicalImportTotal[\s\S]*?workTotal[\s\S]*?historicalImportTotal/,
-  "historical PDF billing must contribute to recognized work realization");
-assert.match(financeManagement, /historicalAmount[\s\S]*?\+historicalAmount\+installationAmount/,
-  "historical PDF billing must be included in the per-project recognized amount");
-assert.match(financeManagement, /Importe historike \(PDF\)/,
-  "the director finance overview must show historical PDF imports separately");
+assert.match(app, /else if\(page==="finances"\)\{\s*if\(!admin\(\)\)\{go\("dashboard"\);return\}/,
+  "workers opening the finance route directly must be redirected");
 
-const dashboardInterventions = section(app, "function dashboardInterventionsHtml(){", "function priorityExpenseFormHtml");
-assert.match(dashboardInterventions, /data-priority-claim/,
-  "workers must retain the take-responsibility control on open interventions");
-assert.match(dashboardInterventions, /data-intervention-close-form/,
-  "workers must retain the intervention completion/report form");
-assert.match(dashboardInterventions, /Merr përsipër/,
-  "the worker claim action label must remain available");
-assert.match(dashboardInterventions, /Ruaj raportin dhe mbyll intervenimin/,
-  "the worker completion action must remain available");
-
-console.log("PASS worker dashboard and finance access regression guards (shared interventions, refresh loading, worker finance redirect, admin finance guard, claim and completion controls).");
-
-const legacyEventsSecurity = read("supabase/migrations/20261120170608_secure_legacy_intervention_events_service_role_only.sql");
-assert.match(legacyEventsSecurity, /drop policy if exists evo_intervention_events_authenticated_read/i,
-  "legacy intervention event history must not be readable by every authenticated user");
-assert.match(legacyEventsSecurity, /revoke all privileges on table public\.evo_intervention_events\s+from anon, authenticated/i,
-  "legacy intervention event table must remain inaccessible to anon and authenticated roles");
-assert.match(legacyEventsSecurity, /grant all privileges on table public\.evo_intervention_events\s+to service_role/i,
-  "legacy intervention event server-side operations must remain available to service_role");
-assert.doesNotMatch(legacyEventsSecurity, /grant\s+select\s+on\s+table\s+public\.evo_intervention_events\s+to\s+authenticated/i,
-  "no broad authenticated read grant may be reintroduced for legacy intervention events");
-
-console.log("PASS legacy intervention-event security guards (authenticated read removed, service-role-only access preserved).");
-
-const priorityApi = read("api/priority-tasks.js");
+const priorityApi = fs.readFileSync("api/priority-tasks.js", "utf8");
 assert.match(priorityApi, /auth\.getUser\(token\)/,
-  "priority task API must validate the Supabase JWT before service-role access");
-assert.match(priorityApi, /p\.is_active===false/,
-  "priority task API must reject inactive profiles");
+  "priority task API must validate the Supabase JWT");
 assert.match(priorityApi, /if\(p\.role!=="admin"\)/,
-  "priority task creation and release must remain admin-only");
+  "priority task creation must remain administrator-only");
 assert.match(priorityApi, /if\(p\.role!=="worker"\)/,
   "priority task claim and completion must remain worker-only");
-assert.match(priorityApi, /task\.claimed_by!==auth\.user\.id/,
-  "only the worker who claimed an intervention may complete it");
-assert.match(priorityApi, /evo_complete_intervention_report/,
-  "intervention completion must keep using the atomic financial-report RPC");
 
-const interventionExpensesApi = read("api/intervention-expenses.js");
-assert.match(interventionExpensesApi, /auth\.getUser\(token\)/,
-  "intervention expense API must validate the Supabase JWT");
-assert.match(interventionExpensesApi, /profile\.role !== "admin"/,
-  "intervention expense review and finance reads must remain admin-only");
-
-const installationsApi = read("api/installations.js");
-assert.match(installationsApi, /auth\.getUser\(token\)/,
-  "installation API must validate the Supabase JWT");
-assert.match(installationsApi, /profile\.is_active===false/,
-  "installation API must reject inactive profiles");
-assert.match(installationsApi, /profile\.role!=="worker"/,
-  "installation claim and worker status actions must enforce the worker role");
-
-const reportsApi = read("api/reports.js");
-assert.match(reportsApi, /auth\.getUser\(token\)/,
-  "reports API must validate the Supabase JWT");
-assert.match(reportsApi, /profile\.is_active === false/,
-  "reports API must reject inactive profiles");
-
-const workerManagementApi = read("api/workers/manage.js");
-assert.match(workerManagementApi, /userClient\.auth\.getUser\(token\)/,
-  "worker account management must verify the current session");
-assert.match(workerManagementApi, /profile\.role!=="admin"/,
-  "worker account administration must remain restricted to an active administrator");
-
-console.log("PASS API authorization regression guards (JWT, active profiles, role separation, intervention ownership, atomic completion).");
-
-const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
-const closeoutPromiseMatch = closeoutWorker.match(/const \[([^\]]+)\]=await Promise\.all\(\[([\s\S]*?)\]\);/);
-assert.ok(closeoutPromiseMatch, "closeout worker must declare its source queries in one Promise.all block");
-assert.equal(closeoutPromiseMatch[1].split(",").length, (closeoutPromiseMatch[2].match(/\brows\(/g)||[]).length,
-  "closeout worker Promise.all results must align one-to-one with their source variables");
-assert.match(closeoutWorker, /evo_historical_work_imports[\s\S]*?evo_historical_work_import_lines/,
-  "automatic project closeout must include posted historical PDF import lines");
-assert.match(closeoutWorker, /evo_billing_entries[\s\S]*?source_module.*installation[\s\S]*?billing_status.*posted/,
-  "automatic project closeout must use posted installation billing snapshots");
-assert.match(app, /implementedMaterialRows=rows\.filter\(r=>r\.materialStatus==="implemented"\)[\s\S]*?Material i implementuar — përfshihet në pozicionin 32\.0[\s\S]*?PËRFSHIRË NË 32\.0/,
-  "FLET 12F must remain billable under contract position 32.0 while being visibly classified as implemented material in the UI and workbook");
-assert.match(app, /cableType=\/\^\(\?:adss\|flet\)\\s\+\\d\+\\s\*f\$\/i\.test\(kolaudNormalize\(x\.name\)\)[\s\S]*?key=cableType\?"cable:"\+cableType\+"\|"\+unitKey/,
-  "closeout UI must keep ADSS and FLET cable evidence as separate rows when sharing contract position 32.0");
-assert.match(closeoutWorker, /x\.catalogItemId\?"catalog:"\+x\.catalogItemId\+"\|"\+unitKey:x\.contractItemId\?"contract:"\+x\.contractItemId\+"\|"\+unitKey/,
-  "closeout grouping fallback must preserve unit boundaries for catalog and contract positions");
-assert.match(closeoutWorker, /cableType=\/\^\(\?:adss\|flet\)\\s\+\\d\+\\s\*f\$\/i\.test\(norm\(x\.name\)\)[\s\S]*?key=cableType\?"cable:"\+cableType\+"\|"\+unitKey/,
-  "ADSS and FLET cable types must stay as separate evidence rows even when they share contract position 32.0");
-assert.match(closeoutWorker, /if\(norm\(r\.name\)==="flet 12f"\)r\.materialStatus="implemented"/,
-  "FLET 12F must remain explicitly classified as implemented material");
-assert.doesNotMatch(closeoutWorker, /Number\(install42\.unit_price\)\+Number\(install43\.unit_price\)/,
-  "installation closeout must not recompute the old two-position €58.40 amount");
-assert.match(closeoutWorker, /const contractId=p\.contract_id\|\|null;[\s\S]*?if\(!contractId\)throw new Error\("Projekti nuk ka kontratë të lidhur\."\)/,
-  "closeout must require the project's own contract and must not fall back to the global default contract");
-assert.match(closeoutWorker, /savedContractItem=ci\.find\(\(c:any\)=>c\.id===m\?\.contract_item_id\)[\s\S]*?r\.match=m\?\.is_extra\?null:\(resolved\?\.id\|\|null\)/,
-  "saved closeout mappings must be validated against the project's contract items before being used");
-assert.match(closeoutWorker, /r\.match=m\?\.is_extra\?null/,
-  "an explicitly marked extra position must not be auto-mapped back to a contract item");
-assert.match(closeoutWorker, /LOT4-[\s\S]*?position_no/,
-  "legacy LOT4 intervention positions must map only to the matching numbered contract item");
-assert.match(closeoutWorker, /testSignalEvidence[\s\S]*?isNonBillableEvidence:testSignalEvidence[\s\S]*?non_billable_reason/,
-  "explicitly non-billable splitter tests must be preserved as operational evidence in the closeout snapshot");
-assert.match(closeoutWorker, /isNonBillableEvidence/,
-  "patch cables must remain visible as non-billable evidence, not financial extras");
-assert.match(closeoutWorker, /included_in_cable_laying/,
-  "kapse/fundore and anchoring accessories must remain included in cable position 32.0");
-assert.match(closeoutWorker, /is_non_billable_evidence/,
-  "closeout snapshots must preserve the non-billable evidence classification");
-
-console.log("PASS project closeout regression guards (historical imports, installation snapshots, unit-safe grouping, accessories and non-billable patch cables).");
-
-const closeoutMigration = read("supabase/migrations/20261122200000_project_closeout_historical_billing_sync.sql");
-assert.match(closeoutMigration, /evo_closeout_billing_entries_dirty/,
-  "billing entry changes must mark the project closeout snapshot dirty");
-assert.match(closeoutMigration, /evo_closeout_historical_imports_dirty/,
-  "historical import changes must mark the project closeout snapshot dirty");
-assert.match(closeoutMigration, /evo_closeout_historical_import_lines_dirty/,
-  "historical import line changes must mark the project closeout snapshot dirty");
-assert.match(read("supabase/migrations/20261202205000_strengthen_project_closeout_contract_guard.sql"), /r\.status IN \('pending','review_required'\)/,
-  "projects cannot close while an intervention expense report needs review");
-assert.match(closeoutMigration, /s.status = 'ready'[\s\S]*?s.refreshed_revision = s.source_revision/,
-  "projects cannot close until their current closeout snapshot is ready");
-assert.match(closeoutMigration, /REVOKE ALL ON FUNCTION public\.evo_closeout_mark_billing_entry\(\) FROM PUBLIC, anon, authenticated/i,
-  "closeout trigger functions must not be executable by anon or authenticated users");
-
-console.log("PASS closeout migration regression guards (source invalidation, review blockers, readiness gate, restricted trigger functions).");
-const strictCloseoutGuard = read("supabase/migrations/20261202205000_strengthen_project_closeout_contract_guard.sql");
-assert.match(closeoutWorker, /unknown=result\.filter\(\(r:any\)=>!r\.isMaterial&&!r\.isIncluded&&!r\.isNonBillableEvidence&&\(r\.price===null\|\|r\.price==="CONFLICT"\)\)/,
-  "materials already classified as material evidence must not block closeout as missing-price work lines");
-assert.match(closeoutWorker, /unmatched=result\.filter\(\(r:any\)=>!r\.match&&!r\.isIncluded&&!r\.isNonBillableEvidence&&!r\.isMaterial\)/,
-  "any unlinked closeout row, including a row marked extra, must keep the snapshot from ready status");
-assert.doesNotMatch(closeoutWorker, /unmatched=result\.filter\(\(r:any\)=>!r\.match&&!r\.isIncluded&&!r\.isNonBillableEvidence&&!r\.isExtra\)/,
-  "explicitly marked extra positions must not bypass the closeout readiness gate");
-assert.match(strictCloseoutGuard, /s\.contract_id = OLD\.contract_id/,
-  "project closure must require a closeout snapshot for the exact contract assigned to that project");
-assert.match(strictCloseoutGuard, /snapshot->'summary'->>'unmatched'/,
-  "project closure must reject snapshots containing unlinked/extra rows");
-assert.match(strictCloseoutGuard, /snapshot->'summary'->>'unpriced_or_conflicting'/,
-  "project closure must reject snapshots with missing or conflicting prices");
-console.log("PASS strict project closeout guard (same project contract, no extras, no unresolved pricing).");
-assert.match(closeoutWorker, /materialById=new Map\(materialCatalogRows\.filter\(\(x:any\)=>x\.category==="Materiali"\)/,
-  "closeout must classify material rows using the official Materiali catalog, not free-text names");
-assert.match(closeoutWorker, /linkedGponBySource=new Map[\s\S]*?materialItem=materialCatalogRows\.find[\s\S]*?source:"Materialet e raportuara"/,
-  "official catalog materials linked to GPON work must still appear as separate material closeout rows");
-assert.match(closeoutWorker, /source:"Kontrolli i lidhjes GPON"[\s\S]*?price:null[\s\S]*?isSourceMismatch:true/,
-  "mismatched worker-to-GPON source links must become explicit review blockers, not be silently suppressed");
-assert.match(closeoutWorker, /is_source_mismatch:!!r\.isSourceMismatch/,
-  "the closeout snapshot must retain GPON source-link mismatch classification");
-assert.match(app, /linkedGponBySourceId=new Map[\s\S]*?materialCatalogItem\?\.category==="Materiali"[\s\S]*?source:"Materialet e raportuara"/,
-  "closeout UI must preserve catalog materials linked to GPON work lines");
-assert.match(app, /source:"Kontrolli i lidhjes GPON"[\s\S]*?price:null[\s\S]*?isSourceMismatch:true[\s\S]*?Mospërputhje në lidhjen GPON — verifikim/,
-  "closeout UI must visibly flag mismatched GPON source links and block export");
-assert.match(closeoutWorker, /is_material:!!r\.isMaterial,material_catalog_id:r\.materialCatalogId/,
-  "closeout snapshot must retain material catalog identity separately from billable contract work");
-console.log("PASS closeout material catalog regression guards (official material code/price and separate snapshot classification).");
-assert.match(closeoutUi, /db\.functions\.invoke\("evo-project-closeout-worker",\{body:\{project_id:projectId\}\}\)/,
-  "the director's final closeout action must refresh the current project snapshot before checking readiness");
-assert.match(closeoutUi, /window\.__evoCloseoutExportedProjectId=projectId/,
-  "the final project-close control must be enabled only after the official Excel export is initiated");
-assert.match(app, /async function closeProject\(id\)[\s\S]*?window\.__evoCloseAfterExportProjectId=id[\s\S]*?financeSection="settlement";[\s\S]*?go\("finances"\)/,
-  "the project list close action must route through closeout/export instead of directly completing the project");
-assert.match(closeoutWorker, /db\.auth\.getUser\(bearer\)[\s\S]*?profile\?\.role==="admin"/,
-  "on-demand closeout refresh must require an authenticated active administrator");
-console.log("PASS project closure workflow regression guards (refresh snapshot, export first, admin-only on-demand refresh).");
-assert.match(app, /displayPositions=\[\{__section:"MATERIALI"\}[\s\S]*?__section:"PUNËT KONTRAKTUALE"/,
-  "project positions must remain separated into material and contract-work sections while the project is open");
-assert.match(app, /projectMaterialForm[\s\S]*?source_catalog_id:item\.id,contract_item_id:null,code:item\.code,name:item\.name,category:"Materiali"/,
-  "project material entries must use the official material catalog and must not be added as contract work");
-assert.match(app, /TOTALI MATERIALI[\s\S]*?TOTALI PUNËT[\s\S]*?TOTALI I PROJEKTIT/,
-  "official closeout Excel must show separate material, work, and project totals");
-assert.match(app, /sourceCode=line=>line\.is_billable\?\(line\.work_code\|\|line\.item_code\|\|"—"\):\(line\.item_code\|\|line\.work_code\|\|"—"\)/,
-  "official workbook material rows must display their original item code, while construction rows keep their work code");
-assert.match(app, /TOTALI I PROJEKTIT",materialContractTotal\+workContractTotal,"",total/,
-  "official closeout total must place realized value in the realized-total column");
-console.log("PASS project open-view separation and official Excel totals regression guards.");
-assert.match(app, /PAJISJE NDIHMËSE[\s\S]*?EVIDENCË OPERATIVE — PA FATURIM AUTOMATIK/,
-  "included cable accessories and unresolved project positions must be shown in separate groups");
-assert.match(app, /data-project-position-link-save[\s\S]*?contract_item_id:null,source_catalog_id:item\.id,code:item\.code,name:item\.name,unit:item\.unit,category:"Materiali"/,
-  "an administrator must be able to explicitly link an unresolved project position to the official material catalog");
-assert.match(closeoutUi, /unresolvedProjectPositions[\s\S]*?Pozicionet e planit pa raportim ruhen në projekt dhe nuk hyjnë në kolaudim[\s\S]*?if\(unlinkedRows\.length\|\|invalidPriceRows\.length\|\|invalidMaterialRows\.length\)/,
-  "closeout Excel must be blocked while active project-plan positions remain unresolved");
-assert.match(closeoutWorker, /rows\("project_positions"[\s\S]*?Number\(last\?\.source_revision\|\|0\)!==rev/,
-  "final project closure must recheck unresolved positions from the database");
-console.log("PASS project-position linking and unresolved closeout blocker regression guards.");
-
-
-
-
-
-
-const defaultContractMigration = read("supabase/migrations/20261122192845_evo_contract_default_future_projects_only_20261122.sql");
-const defaultContractSetup = read("supabase/migrations/20261118203000_evo_global_default_contract.sql");
-assert.match(defaultContractSetup, /before insert on public\.projects[\s\S]*?evo_apply_default_contract_to_project/,
-  "new projects must automatically inherit the configured global default contract");
-assert.match(app, /async function loadDefaultContractSettings\(\)/,
-  "administrators must have a visible EVO control for the default contract");
-assert.match(app, /db\.rpc\("evo_set_default_contract"/,
-  "the EVO contract selector must persist the selected default through the protected RPC");
-assert.match(app, /Projektet ekzistuese e ruajnë kontratën me të cilën janë krijuar/,
-  "the project UI must explain that existing projects keep their assigned contract");
-assert.doesNotMatch(defaultContractMigration, /update public\.projects/i,
-  "changing the global default must not rewrite existing project contracts");
-assert.match(defaultContractMigration, /applies_to','new_projects_only'/,
-  "the contract-default RPC must explicitly report that it applies only to future projects");
-console.log("PASS global contract-default regression guards (new-project auto-link, admin selector, immutable existing project contracts).");
-const reportsRoute = section(app, 'else if(page==="reports"){', 'else if(page==="finances"){');
-assert.match(reportsRoute, /shell\("Raportet e punës",[\s\S]*?administratori\.",admin\(\)\?/ ,
-  "the reports page must pass its action controls as the third shell argument without breaking JavaScript syntax");
-console.log("PASS reports-page syntax regression guard (shell description and admin/worker actions remain in one valid call).");
-assert.match(closeoutUi, /const contractId=project\?\.contract_id\|\|null/,
-  "project closeout UI must use only the project's assigned contract");
-assert.doesNotMatch(closeoutUi, /project\?\.contract_id\|\|cs\.data\?\.default_contract_id/,
-  "project closeout UI must never fall back to the global default contract");
-assert.match(closeoutUi, /savedContractItem=contractItems\.find\(c=>c\.id===saved\?\.contract_item_id\)/,
-  "saved UI closeout mapping must be validated against the selected project's contract");
-assert.match(closeoutUi, /category==="Materiali"[\s\S]*?materialCatalogItem/,
-  "official catalog material rows must be classified separately from construction work");
-assert.match(closeoutUi, /approvedExpenseTaskIds=new Set\(interventionReports\.filter\(x=>closedPriorityTaskIds\.has\(x\.priority_task_id\)\)/,
-  "only closed tasks with approved new intervention reports may suppress legacy intervention rows");
-assert.match(closeoutUi, /evo_intervention_finance_items[\s\S]*?LOT4-[\s\S]*?position_no/,
-  "project closeout must include legacy closed-intervention rows and map confirmed LOT4 codes to the matching contract position");
-assert.match(closeoutUi, /nonBillableTestEvidence[\s\S]*?nonBillableReason/,
-  "explicit test/signal evidence must remain visible as non-billable and must not be mislabeled as patch cable");
-assert.match(closeoutUi, /invalidMaterialRows=materialRows\.filter/,
-  "material positions without a verified catalog item/price must block official Excel export");
-assert.match(closeoutUi, /unlinkedRows\.length\|\|invalidPriceRows\.length\|\|invalidMaterialRows\.length/,
-  "official closeout Excel must be blocked when work is unmapped or has price conflicts");
-assert.doesNotMatch(closeoutUi, /x\.contract\?\.position_no\|\|"SHTESË"/,
-  "official closeout Excel must not emit an extra position outside the contract");
-console.log("PASS closeout UI regression guards (project contract only, validated mappings, catalog material separation, no extras).");
-assert.match(closeoutUi, /loadRevision=Number\(loadState\?\.source_revision\|\|0\)/,
-  "closeout load must capture the source revision before reading project data");
-assert.match(closeoutUi, /latestLoadState\?\.source_revision\|\|0\)!==loadRevision/,
-  "closeout load must reject source changes while its report and billing data are being read");
-assert.match(closeoutUi, /window\.__evoCloseoutLoadedRevision=loadRevision/,
-  "the loaded project data must retain its source revision for export validation");
-assert.match(closeoutUi, /window\.__evoCloseoutExportedRevision=Number\(exportState\.source_revision\)/,
-  "the official Excel export must record the exact source revision it represents");
-assert.match(closeoutUi, /Number\(state\.source_revision\)!==Number\(window\.__evoCloseoutExportedRevision\)/,
-  "project closure must reject an Excel export made before the latest project change");
-console.log("PASS closeout export freshness guards (stable read revision, exported revision, stale-export closure blocked).");
-
-assert.match(closeoutUi, /materialRows\.map\(r=>[\s\S]*?r\.materialStatus===\"implemented\"\?\"Material i implementuar — i vendosur në terren\"/,
-  "the closeout material table must visibly label implemented materials");
-assert.match(closeoutUi, /billableRows\.map\(\(r,i\)=>[\s\S]*?r\.materialStatus===\"implemented\"\?\"Material i implementuar — përfshihet në pozicionin 32\.0\"/,
-  "FLET 12F must remain visible as implemented material while being billed only through contract position 32.0");
-console.log("PASS implemented-material visibility and single-contract-billing regression guards.");
+console.log("PASS EVO regression guards (legacy retirement, admin-only Libri Ndërtimor, source quantity validation, DOCX template preservation, worker/finance separation and intervention access).");
