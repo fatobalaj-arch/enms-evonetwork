@@ -2122,7 +2122,7 @@ function evoReadKolaudimRows(workbook,XLSX){
   output.push({code,description:fullDescription,unit,quantity:qty,sourceRow:i+1});
  }
  if(!output.length&&!issues.length)throw Error("Nuk u gjet asnjë pozicion me sasi të realizuar më të madhe se zero.");
- const seen=new Set();for(const item of output){const key=item.code;if(seen.has(key))issues.push("Kodi "+key+" paraqitet më shumë se një herë; kontrollo Excel-in.");seen.add(key)}
+ const seen=new Set();for(const item of output){const category=String(item.description.split("\n")[0]||"").trim().toLocaleLowerCase("sq");const key=category+"::"+String(item.code).trim().replace(",",".");if(seen.has(key))issues.push("Kodi "+item.code+" përsëritet brenda së njëjtës kategori ("+(item.description.split("\n")[0]||"pa kategori")+"); kontrollo Excel-in.");seen.add(key)}
  return {items:output,issues,sheetName};
 }
 function evoSetWordCellText(cell,value,wordNs){
