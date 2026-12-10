@@ -152,7 +152,7 @@ async function go(p,fromPop=false){
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  $("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja"};
+ const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",buildingbook:"Kolaudimi dhe Libri Ndërtimor",materials:"Materialet / Depoja"};
  $("topTitle").textContent=names[p]||p;
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -1931,6 +1931,7 @@ async function evoBuildLibriWord(templateFile,items){
  const ns="http://schemas.openxmlformats.org/wordprocessingml/2006/main",body=doc.getElementsByTagNameNS(ns,"body")[0];
  const title=Array.from(body.childNodes).find(n=>n.nodeType===1&&n.localName==="p");
  const originalTable=Array.from(body.childNodes).find(n=>n.nodeType===1&&n.localName==="tbl");
+ const sectionProps=Array.from(body.childNodes).find(n=>n.nodeType===1&&n.localName==="sectPr");
  if(!body||!title||!originalTable)throw Error("Modeli nuk përputhet me formatin zyrtar të Librit Ndërtimor.");
  const titleCopy=title.cloneNode(true),tableCopy=originalTable.cloneNode(true);
  while(body.firstChild)body.removeChild(body.firstChild);
@@ -1951,6 +1952,7 @@ async function evoBuildLibriWord(templateFile,items){
   evoSetWordCellText(r5[2],String(item.quantity)+" "+item.unit,ns);
   body.appendChild(table);
  }
+ if(sectionProps)body.appendChild(sectionProps);
  const serializer=new XMLSerializer();zip.file("word/document.xml",serializer.serializeToString(doc));
  return await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
 }
