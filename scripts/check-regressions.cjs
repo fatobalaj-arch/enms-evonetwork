@@ -23,7 +23,7 @@ assert.match(app, /if\(page==="finances"\)\{\s*if\(!admin\(\)\)\{go\("dashboard"
   "workers must remain blocked from the finance route");
 
 const buildingBook = section(app, "async function renderBuildingBook()", "async function render(){");
-assert.match(buildingBook, /if\(!admin\(\))/,
+assert.match(buildingBook, /if\(!admin\(\)\)/,
   "the Libri Ndërtimor module must be administrator-only");
 assert.match(buildingBook, /accept=".docx"/,
   "the official Word template must be selected as a DOCX source");
