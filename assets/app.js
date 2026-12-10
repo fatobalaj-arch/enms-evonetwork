@@ -1870,6 +1870,121 @@ function workerPremiumDashboardHtml(){
   '</section>'+
  '</div>';
 }
+
+async function ensureEvoJsZip(){
+ if(window.JSZip)return window.JSZip;
+ if(window.__evoJsZipPromise)return window.__evoJsZipPromise;
+ window.__evoJsZipPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
+  script.onload=()=>window.JSZip?resolve(window.JSZip):reject(new Error("Biblioteka DOCX nuk u inicializua."));
+  script.onerror=()=>reject(new Error("Nuk u ngarkua biblioteka për Word. Kontrollo internetin."));
+  document.head.appendChild(script);
+ });
+ return window.__evoJsZipPromise;
+}
+function evoParseRealizedQuantity(value){
+ if(value===null||value===undefined||String(value).trim()==="")return null;
+ if(typeof value==="number")return Number.isFinite(value)?value:null;
+ let x=String(value).trim().replace(/\s/g,"");
+ if(x.includes(",")&&x.includes("."))x=x.replace(/\./g,"").replace(",",".");else x=x.replace(",",".");
+ const n=Number(x);return Number.isFinite(n)?n:null;
+}
+function evoReadKolaudimRows(workbook,XLSX){
+ const sheetName=workbook.SheetNames.find(n=>workbook.Sheets[n]&&XLSX.utils.decode_range(workbook.Sheets[n]["!ref"]||"A1").e.r>0);
+ if(!sheetName)throw Error("Excel-i nuk përmban fletë me të dhëna.");
+ const matrix=XLSX.utils.sheet_to_json(workbook.Sheets[sheetName],{header:1,defval:"",raw:true});
+ const output=[],issues=[];let section="";
+ for(let i=0;i<matrix.length;i++){
+  const row=matrix[i]||[],b=String(row[1]??"").trim(),c=String(row[2]??"").trim(),d=String(row[3]??"").trim(),unit=String(row[4]??"").trim(),rawQty=row[8];
+  if(!unit){
+   if(c&&b&&!d)section=c;
+   continue;
+  }
+  const code=(/^\d+(?:[.,]\d+)?$/.test(c)?c:(/^\d+(?:[.,]\d+)?$/.test(b)?b:"")).replace(",",".");
+  const detail=(/^\d+(?:[.,]\d+)?$/.test(c)?d:c).trim();
+  const qty=evoParseRealizedQuantity(rawQty);
+  if(!code||!detail){issues.push("Rreshti "+(i+1)+": mungon kodi ose përshkrimi i pozicionit.");continue}
+  if(qty===null){issues.push("Pozicioni "+code+" (rreshti "+(i+1)+"): sasia e realizuar nuk lexohet.");continue}
+  if(qty<=0)continue;
+  const fullDescription=(/^\d+(?:[.,]\d+)?$/.test(c)&&section?section+" — ":"")+detail;
+  if(!unit){issues.push("Pozicioni "+code+": mungon njësia matëse.");continue}
+  output.push({code,description:fullDescription,unit,quantity:qty,sourceRow:i+1});
+ }
+ if(!output.length&&!issues.length)throw Error("Nuk u gjet asnjë pozicion me sasi të realizuar më të madhe se zero.");
+ const seen=new Set();for(const item of output){const key=item.code;if(seen.has(key))issues.push("Kodi "+key+" paraqitet më shumë se një herë; kontrollo Excel-in.");seen.add(key)}
+ return {items:output,issues,sheetName};
+}
+function evoSetWordCellText(cell,value,wordNs){
+ const texts=Array.from(cell.getElementsByTagNameNS(wordNs,"t"));
+ if(texts.length){texts[0].textContent=String(value);texts[0].setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");for(const node of texts.slice(1))node.parentNode?.removeChild(node)}
+ else{
+  const p=cell.getElementsByTagNameNS(wordNs,"p")[0]||cell.appendChild(cell.ownerDocument.createElementNS(wordNs,"w:p"));
+  const r=cell.ownerDocument.createElementNS(wordNs,"w:r"),t=cell.ownerDocument.createElementNS(wordNs,"w:t");t.textContent=String(value);t.setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");r.appendChild(t);p.appendChild(r);
+ }
+ Array.from(cell.getElementsByTagNameNS(wordNs,"tab")).forEach(node=>node.parentNode?.removeChild(node));
+}
+async function evoBuildLibriWord(templateFile,items){
+ const JSZip=await ensureEvoJsZip(),zip=await JSZip.loadAsync(await templateFile.arrayBuffer());
+ const xmlFile=zip.file("word/document.xml");if(!xmlFile)throw Error("Modeli Word nuk ka strukturë të vlefshme DOCX.");
+ const xml=await xmlFile.async("string"),parser=new DOMParser(),doc=parser.parseFromString(xml,"application/xml");
+ if(doc.getElementsByTagName("parsererror").length)throw Error("Dokumenti Word ka XML të dëmtuar.");
+ const ns="http://schemas.openxmlformats.org/wordprocessingml/2006/main",body=doc.getElementsByTagNameNS(ns,"body")[0];
+ const title=Array.from(body.childNodes).find(n=>n.nodeType===1&&n.localName==="p");
+ const originalTable=Array.from(body.childNodes).find(n=>n.nodeType===1&&n.localName==="tbl");
+ if(!body||!title||!originalTable)throw Error("Modeli nuk përputhet me formatin zyrtar të Librit Ndërtimor.");
+ const titleCopy=title.cloneNode(true),tableCopy=originalTable.cloneNode(true);
+ while(body.firstChild)body.removeChild(body.firstChild);
+ const makeBreak=()=>{const p=doc.createElementNS(ns,"w:p"),r=doc.createElementNS(ns,"w:r"),br=doc.createElementNS(ns,"w:br");br.setAttributeNS(ns,"w:type","page");r.appendChild(br);p.appendChild(r);return p};
+ for(let i=0;i<items.length;i++){
+  if(i)body.appendChild(makeBreak());
+  body.appendChild(titleCopy.cloneNode(true));
+  const table=tableCopy.cloneNode(true),rows=Array.from(table.children).filter(n=>n.localName==="tr");
+  if(rows.length<6)throw Error("Modeli Word nuk ka rreshtat e pritur të formularit.");
+  const cellsOf=row=>Array.from(row.children).filter(n=>n.localName==="tc");
+  const r2=cellsOf(rows[2]),r3=cellsOf(rows[3]),r5=cellsOf(rows[5]);
+  if(r2.length<3||r3.length<1||r5.length<3)throw Error("Struktura e tabelës së Librit Ndërtimor nuk përputhet.");
+  const item=items[i];
+  evoSetWordCellText(r2[0],item.description,ns);
+  evoSetWordCellText(r2[2],"Nr. "+item.code,ns);
+  evoSetWordCellText(r3[0],"Njësia matëse  "+item.unit,ns);
+  evoSetWordCellText(r5[0],item.description,ns);
+  evoSetWordCellText(r5[2],String(item.quantity)+" "+item.unit,ns);
+  body.appendChild(table);
+ }
+ const serializer=new XMLSerializer();zip.file("word/document.xml",serializer.serializeToString(doc));
+ return await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+}
+let evoLibriPreview=null;
+async function renderBuildingBook(){
+ if(!admin()){$("view").innerHTML=msg("Vetëm administratori ka qasje në këtë modul.","error");return}
+ const v=$("view");
+ v.innerHTML=shell("Kolaudimi dhe Libri Ndërtimor","Ngarko Kolaudimin Excel dhe modelin zyrtar Word. EVO lexon vetëm sasitë e realizuara dhe përgatit një fletë për secilin pozicion.", "")+
+ '<section class="card"><h3>1. Dokumentet burimore</h3><div class="formgrid"><div class="field"><label for="evoKolaudExcel">Kolaudimi Excel (.xlsx / .xls)</label><input id="evoKolaudExcel" type="file" accept=".xlsx,.xls"></div><div class="field"><label for="evoLibriTemplate">Modeli zyrtar Libri Ndërtimor (.docx)</label><input id="evoLibriTemplate" type="file" accept=".docx"></div></div><p class="muted small">Modeli Word ruhet siç është: tabela, rreshtat, kolonat, nënshkrimet dhe formatimi nuk rindërtohen nga e para.</p><div class="row"><button class="primary" id="evoLibriRead">Lexo dhe kontrollo pozicionet</button><span id="evoLibriStatus" class="muted small" role="status"></span></div></section><section id="evoLibriPreview"></section>';
+ $("evoLibriRead").onclick=async()=>{
+  const status=$("evoLibriStatus"),btn=$("evoLibriRead"),excel=$("evoKolaudExcel").files?.[0],template=$("evoLibriTemplate").files?.[0];
+  evoLibriPreview=null;
+  if(!excel||!template){status.textContent="Zgjidh të dy dokumentet.";return}
+  if(!/\.(xlsx|xls)$/i.test(excel.name)||excel.size>15*1024*1024||! /\.docx$/i.test(template.name)||template.size>10*1024*1024){status.textContent="Kontrollo formatin dhe madhësinë e dokumenteve.";return}
+  btn.disabled=true;status.textContent="Duke lexuar dokumentet…";
+  try{
+   const XLSX=await ensureEvoXlsx(),wb=XLSX.read(await excel.arrayBuffer(),{type:"array"}),parsed=evoReadKolaudimRows(wb,XLSX);
+   if(!parsed.items.length)throw Error("Nuk ka pozicione të realizuara për gjenerim.");
+   evoLibriPreview={items:parsed.items,issues:parsed.issues,template,source:excel.name,sheet:parsed.sheetName};
+   const rows=parsed.items.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.description)+'</td><td>'+esc(x.unit)+'</td><td>'+esc(String(x.quantity))+'</td><td>'+esc(String(x.sourceRow))+'</td></tr>').join("");
+   $("evoLibriPreview").innerHTML='<section class="card"><h3>2. Kontrolli para gjenerimit</h3><p class="muted">Fleta: '+esc(parsed.sheetName)+' · Pozicione me sasi mbi zero: <b>'+parsed.items.length+'</b> · Pozicionet me sasi zero janë përjashtuar.</p>'+(parsed.issues.length?'<div class="notice error"><b>Kërkohet verifikim:</b><ul>'+parsed.issues.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></div>':'<div class="notice success">Nuk u gjetën paqartësi në leximin e kolonave të pozicioneve.</div>')+'<div class="tablewrap"><table><thead><tr><th>Pozicioni</th><th>Përshkrimi i plotë nga Excel</th><th>Njësia</th><th>Sasia e realizuar</th><th>Rreshti burimor</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="row" style="margin-top:14px"><button class="primary" id="evoLibriExport" '+(parsed.issues.length?'disabled':'')+'>Gjenero Librin Ndërtimor Word</button><span id="evoLibriExportStatus" class="muted small" role="status"></span></div></section>';
+   status.textContent="Leximi përfundoi.";
+   if(parsed.issues.length)status.textContent="Ka paqartësi. Rregullo Excel-in dhe ngarko përsëri para eksportit.";
+   const exportButton=$("evoLibriExport");
+   if(exportButton)exportButton.onclick=async()=>{
+    const out=$("evoLibriExportStatus");exportButton.disabled=true;out.textContent="Duke krijuar dokumentin Word…";
+    try{const blob=await evoBuildLibriWord(template,parsed.items),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Libri_Ndertimor_"+new Date().toISOString().slice(0,10)+".docx";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);out.textContent="Dokumenti Word u krijua për "+parsed.items.length+" pozicione."}
+    catch(error){out.textContent="Gjenerimi dështoi: "+(error.message||error);exportButton.disabled=false}
+   };
+  }catch(error){status.textContent="Gabim: "+(error.message||error)}
+  finally{btn.disabled=false}
+ };
+}
+
 async function render(){
  if(!profile)return;const v=$("view");
  if(page==="dashboard"){
@@ -1911,11 +2026,12 @@ async function render(){
   v.innerHTML=shell("Raportet e punës",admin()?"Historiku i raporteve sipas datës, punëtorit ose projektit. Çmimet e reja llogariten nga kontrata bazë.":"Regjistro realizimet ditore. Pas dërgimit, raporti kalon te administratori.",admin()?'<div class="row"><button class="primary" onclick="formReport()">+ Raport i ri</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':'<button class="primary" onclick="formReport()">+ Raport i ri</button>')+
    '<div id="reportform"></div>'+(admin()?reportArchiveHtml():'<div class="card"><h3>Raportet e dërguara</h3><p class="muted">Raportet e konfirmuara dërgohen te administratori. Për historikun dhe miratimin, kontakto administratorin.</p></div>');
   if(admin())renderReportArchive();else formReport();
+ }else if(page==="buildingbook"){
+  if(!admin()){go("dashboard");return}
+  await renderBuildingBook();
  }else if(page==="finances"){
   if(!admin()){go("dashboard");return}
   await renderFinanceManagement()
-
-
  }
 }
 
