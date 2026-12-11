@@ -2,11 +2,12 @@ name: EVO quality gate
 
 on:
   pull_request:
-    branches:
-      - main
+    branches: [main]
   push:
     branches:
       - main
+      - "feat/**"
+      - "fix/**"
       - evo-closeout-workbench
       - production-stable-*
       - evo-global-contract-selector
@@ -21,10 +22,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  static-checks:
-    name: Validate application files
+  validate:
+    name: Validate EVO application and tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -39,22 +40,36 @@ jobs:
           set -euo pipefail
           node -e "for (const f of ['package.json','manifest.json','vercel.json']) { JSON.parse(require('fs').readFileSync(f,'utf8')); console.log('Valid JSON:', f); }"
 
-      - name: Check API JavaScript syntax
-        run: |
-          set -euo pipefail
-          find api -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+      - name: Check JavaScript syntax
+        run: npm run check:syntax
 
-      - name: Check browser JavaScript syntax
-        run: node --check assets/app.js
+      - name: Run EVO CORE audit
+        run: npm run audit:core
 
-      - name: Check service worker JavaScript syntax
-        run: node --check public-sw.js
+      - name: Run application, intelligence, and regression tests
+        run: npm test
 
-      - name: Run EVO regression guards
-        run: node scripts/check-regressions.cjs
+      - name: Run EVO stability tests
+        run: node --test tests/evo-stability.test.js
 
       - name: Enforce EVO PRIVATE CONTROL owner and secret guards
         run: npm run security:guard
 
+      - name: Check closeout Edge Function
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Validate closeout Edge Function
+        run: deno check --node-modules-dir=auto supabase/functions/evo-project-closeout-worker/index.ts
+
       - name: Check patch whitespace
         run: git diff --check
+
+      - name: Upload EVO CORE report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evo-core-health
+          path: evo-core-health.json
+          if-no-files-found: ignore
