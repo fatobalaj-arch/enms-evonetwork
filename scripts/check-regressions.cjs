@@ -184,6 +184,10 @@ assert.doesNotMatch(legacyEventsSecurity, /grant\s+select\s+on\s+table\s+public\
 
 console.log("PASS legacy intervention-event security guards (authenticated read removed, service-role-only access preserved).");
 
+assert.match(priorityApi, /updates=p\.role==="admin"\?\(allUpdates\|\|\[\]\):\(allUpdates\|\|\[\]\)\.filter\(update=>[\s\S]*?task\.claimed_by===update\.worker_id\)/,
+  "workers may see only their own intervention updates and the current claimant's update, never prior workers' history");
+assert.match(priorityApi, /p\.role==="admin"\?tasks\.map\(x=>x\.created_by\):\[\]/,
+  "worker responses must not expose profile records for intervention creators");
 const priorityApi = read("api/priority-tasks.js");
 assert.match(priorityApi, /auth\.getUser\(token\)/,
   "priority task API must validate the Supabase JWT before service-role access");
