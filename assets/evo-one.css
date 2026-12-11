@@ -685,3 +685,35 @@ body:before{
     padding-bottom:calc(180px + env(safe-area-inset-bottom))!important;
   }
 }
+
+
+/* Worker dashboard: compact moving work and conduct notice in the welcome header. */
+#app[data-role="worker"] .evo-worker-guidelines{
+  width:min(100%,900px);margin:13px 0 0;overflow:hidden;
+  border:1px solid rgba(255,55,78,.35);border-radius:10px;
+  background:rgba(8,10,15,.72);color:#e7e8ed;
+}
+#app[data-role="worker"] .evo-worker-guidelines-track{
+  display:flex;width:max-content;align-items:center;
+  animation:evo-worker-guidelines-scroll 58s linear infinite;
+}
+#app[data-role="worker"] .evo-worker-guidelines-track span{
+  display:block;flex:0 0 auto;padding:9px 28px;
+  font-size:12px;line-height:1.5;white-space:nowrap;
+}
+#app[data-role="worker"] .evo-worker-guidelines-track b{color:#ff5368;font-weight:850}
+#app[data-role="worker"] .evo-worker-guidelines:hover .evo-worker-guidelines-track{animation-play-state:paused}
+@keyframes evo-worker-guidelines-scroll{
+  from{transform:translateX(0)}
+  to{transform:translateX(-50%)}
+}
+@media(max-width:600px){
+  #app[data-role="worker"] .evo-worker-guidelines{margin-top:10px;border-radius:8px}
+  #app[data-role="worker"] .evo-worker-guidelines-track span{font-size:11px;padding:8px 20px}
+}
+@media(prefers-reduced-motion:reduce){
+  #app[data-role="worker"] .evo-worker-guidelines{overflow:visible}
+  #app[data-role="worker"] .evo-worker-guidelines-track{display:block;width:auto;animation:none}
+  #app[data-role="worker"] .evo-worker-guidelines-track span[aria-hidden="true"]{display:none}
+  #app[data-role="worker"] .evo-worker-guidelines-track span{white-space:normal}
+}
