@@ -19,6 +19,10 @@ assert.match(app, /përsëritet në projekt[\s\S]*?kontrollo nëse është pozic
   "duplicate position codes across sheets must be flagged for review");
 const index = read("index.html");
 const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
+const interventionReportFields = app.match(/const reportFields=admin\(\)\?"([^"]+)":"([^"]+)"/);
+assert.ok(interventionReportFields, "intervention report query must explicitly separate admin and worker fields");
+assert.match(interventionReportFields[1], /calculated_total/, "admin intervention view may load financial totals");
+assert.doesNotMatch(interventionReportFields[2], /calculated_total/, "worker intervention view must not request financial totals");
 assert.match(closeoutWorker, /String\(c\.item_code\|\|\"\"\)\.trim\(\)===exactItemCode/,
   "legacy intervention closeout must resolve the exact contract item code, including decimal suffixes such as 31.3");
 assert.doesNotMatch(closeoutWorker, /Number\(c\.position_no\)===Number\(codePosition\)/,
