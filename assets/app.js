@@ -2351,7 +2351,8 @@ async function renderProjectDailyReports(projectId,root){
 async function renderProjectInterventions(projectId,root){
  try{
   const taskResult=await priorityApi({action:"list"});
-  const {data:reportRows,error:reportError}=await db.from("work_reports").select("id,worker_id,project_id,project_subproject_id,source_intervention_task_id,status,report_date,description,calculated_total,review_note").eq("project_id",projectId).not("source_intervention_task_id","is",null);
+  const reportFields=admin()?"id,worker_id,project_id,project_subproject_id,source_intervention_task_id,status,report_date,description,calculated_total,review_note":"id,worker_id,project_id,project_subproject_id,source_intervention_task_id,status,report_date,description,review_note";
+  const {data:reportRows,error:reportError}=await db.from("work_reports").select(reportFields).eq("project_id",projectId).not("source_intervention_task_id","is",null);
   if(reportError)throw reportError;
   const reportByTaskId=new Map((reportRows||[]).map(x=>[x.source_intervention_task_id,x]));
   const linkedReportTaskIds=new Set(reportByTaskId.keys());
