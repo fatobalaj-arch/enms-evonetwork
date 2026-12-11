@@ -216,20 +216,21 @@ BEGIN
 END;
 $function$;
 
--- The editor RPC remains admin-only and must reject rows already removed from the active list.
-DO $block$
-DECLARE
-  v_def text;
+-- Keep removed rows immutable so their operational/audit history cannot be edited later.
+CREATE OR REPLACE FUNCTION public.evo_block_deleted_installation_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO ''
+AS $function$
 BEGIN
-  SELECT pg_get_functiondef('public.evo_admin_edit_installation(uuid,uuid,text,text,text,text,text,text,text,text,text,text,text,text)'::regprocedure)
-  INTO v_def;
-  IF position('v_old.deleted_at IS NOT NULL' IN v_def) = 0 THEN
-    v_def := replace(
-      v_def,
-      "IF NOT FOUND THEN raise exception 'Instalimi nuk u gjet.'; end if;",
-      "IF NOT FOUND THEN raise exception 'Instalimi nuk u gjet.'; end if;" || E'\n  IF v_old.deleted_at IS NOT NULL THEN RAISE EXCEPTION ''Instalimi është hequr nga lista.''; END IF;'
-    );
-    EXECUTE v_def;
+  IF OLD.deleted_at IS NOT NULL THEN
+    RAISE EXCEPTION 'Instalimi është hequr nga lista dhe historiku i tij është i pandryshueshëm.';
   END IF;
+  RETURN NEW;
 END;
-$block$;
+$function$;
+
+DROP TRIGGER IF EXISTS evo_block_deleted_installation_mutation ON public.evo_installations;
+CREATE TRIGGER evo_block_deleted_installation_mutation
+BEFORE UPDATE ON public.evo_installations
+FOR EACH ROW EXECUTE FUNCTION public.evo_block_deleted_installation_mutation();
