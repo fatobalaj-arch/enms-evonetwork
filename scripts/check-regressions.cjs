@@ -228,6 +228,15 @@ assert.match(interventionExpensesApi, /profile\.role !== "admin"/,
   "intervention expense review and finance reads must remain admin-only");
 
 const installationsApi = read("api/installations.js");
+assert.match(installationsApi, /action==="delete_order"[\\s\\S]*?if\\(!admin\\)/,
+  "only administrators may remove an installation from the active list");
+assert.match(installationsApi, /deleted_at",null/,
+  "deleted installations must be excluded from the API list returned to all accounts");
+assert.match(app, /onclick="deleteInstall\\(/,
+  "the administrator installation card must expose a per-client delete action");
+assert.match(app, /isAdmin&&item\\.amount!=null/,
+  "installation card amounts must be rendered only for administrators");
+
 assert.match(installationsApi, /auth\.getUser\(token\)/,
   "installation API must validate the Supabase JWT");
 assert.match(installationsApi, /profile\.is_active===false/,
