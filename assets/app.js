@@ -2146,49 +2146,36 @@ async function evoBuildLibriWord(templateFile,items){
  if(doc.getElementsByTagName("parsererror").length)throw Error("Dokumenti Word ka XML të dëmtuar.");
  const ns="http://schemas.openxmlformats.org/wordprocessingml/2006/main",body=doc.getElementsByTagNameNS(ns,"body")[0];
  if(!body)throw Error("Dokumenti Word nuk ka trup të vlefshëm.");
- const originalNodes=Array.from(body.childNodes).filter(n=>n.nodeType===1&&n.localName!=="sectPr");
+ const nodes=Array.from(body.childNodes).filter(n=>n.nodeType===1&&n.localName!=="sectPr");
  const sectionProps=Array.from(body.childNodes).find(n=>n.nodeType===1&&n.localName==="sectPr");
- const tables=originalNodes.filter(n=>n.localName==="tbl");
- const allCells=table=>Array.from(table.getElementsByTagNameNS(ns,"tc"));
- const cellText=cell=>Array.from(cell.getElementsByTagNameNS(ns,"t")).map(t=>t.textContent||"").join("");
- const hasMarkers=tables.some(table=>allCells(table).some(c=>/Pozicioni i punës/i.test(cellText(c)))&&allCells(table).some(c=>/Pozicioni me ofertë/i.test(cellText(c))));
- if(!originalNodes.some(n=>n.localName==="p")||!hasMarkers)throw Error("Modeli Word nuk përmban fushat origjinale 'Pozicioni i punës' dhe 'Pozicioni me ofertë'.");
+ const title=nodes.find(n=>n.localName==="p"&&Array.from(n.getElementsByTagNameNS(ns,"t")).some(t=>/Libri Ndërtimor/i.test(t.textContent||"")));
+ const table=nodes.find(n=>n.localName==="tbl");
+ if(!title||!table)throw Error("Modeli Word duhet të përmbajë titullin 'Libri Ndërtimor' dhe tabelën origjinale.");
+ const rows=Array.from(table.getElementsByTagNameNS(ns,"tr"));
+ const cellsOf=row=>Array.from(row.getElementsByTagNameNS(ns,"tc"));
+ const cellText=cell=>Array.from(cell.getElementsByTagNameNS(ns,"t")).map(t=>t.textContent||"").join("").replace(/\\s+/g," ").trim();
+ if(rows.length!==7)throw Error("Tabela origjinale duhet të ketë 7 rreshta; u gjetën "+rows.length+".");
+ const r2=cellsOf(rows[2]),r3=cellsOf(rows[3]),r5=cellsOf(rows[5]);
+ if(r2.length!==3||r3.length!==2||r5.length!==3||
+    !/Pozicioni me ofertë/i.test(cellText(r2[2]))||
+    !/Njësia matëse/i.test(cellText(r3[0]))||
+    !/Masa/i.test(cellText(r3[1]))||
+    !/^A\\s*=/.test(cellText(cellsOf(rows[4])[0]))||
+    !/^MASA$/i.test(cellText(cellsOf(rows[4])[2])))
+  throw Error("Struktura e tabelës nuk përputhet me formularin origjinal (përshkrimi, pozicioni, njësia, A/A+B/MASA).");
  const makeBreak=()=>{const p=doc.createElementNS(ns,"w:p"),r=doc.createElementNS(ns,"w:r"),br=doc.createElementNS(ns,"w:br");br.setAttributeNS(ns,"w:type","page");r.appendChild(br);p.appendChild(r);return p};
- const setCell=(cell,value)=>evoSetWordCellText(cell,value,ns);
- const fillPage=(nodes,item)=>{
-  const pageTables=nodes.filter(n=>n.localName==="tbl");
-  let positionFound=false,offerFound=false,unitFound=false,measureFound=false,realizedFound=false;
-  for(const table of pageTables){
-   const rows=Array.from(table.children).filter(n=>n.localName==="tr");
-   for(const row of rows){
-    const cells=Array.from(row.children).filter(n=>n.localName==="tc");
-    for(let ci=0;ci<cells.length;ci++){
-     const text=cellText(cells[ci]).replace(/\\s+/g," ").trim();
-     if(/Pozicioni i punës\\s*:/i.test(text)){
-      setCell(cells[ci],"Pozicioni i punës:\\n"+item.description);positionFound=true;
-     }else if(/Pozicioni me ofertë\\s*:/i.test(text)){
-      setCell(cells[ci],"Pozicioni me ofertë:\\nNr. "+item.code);offerFound=true;
-     }else if(/Njësia matëse\\s*:/i.test(text)){
-      setCell(cells[ci],"Njësia matëse: "+item.unit);unitFound=true;
-     }else if(/^Masa\\s*:/i.test(text)&&cells[ci+1]){
-      setCell(cells[ci+1],String(item.quantity)+" "+item.unit);measureFound=true;
-     }else if(/Sasia e realizuar\\s*:/i.test(text)){
-      setCell(cells[ci],"Sasia e realizuar: "+item.quantity+" "+item.unit);realizedFound=true;
-     }
-    }
-   }
-  }
-  if(!positionFound||!offerFound||!unitFound||!measureFound||!realizedFound){
-   const missing=[!positionFound&&"Pozicioni i punës",!offerFound&&"Pozicioni me ofertë",!unitFound&&"Njësia matëse",!measureFound&&"Masa",!realizedFound&&"Sasia e realizuar"].filter(Boolean);
-   throw Error("Modeli Word nuk përmban fushat e nevojshme: "+missing.join(", ")+".");
-  }
- };
  while(body.firstChild)body.removeChild(body.firstChild);
  for(let i=0;i<items.length;i++){
   if(i)body.appendChild(makeBreak());
-  const pageNodes=originalNodes.map(node=>node.cloneNode(true));
-  fillPage(pageNodes,items[i]);
-  pageNodes.forEach(node=>body.appendChild(node));
+  const pageTitle=title.cloneNode(true),pageTable=table.cloneNode(true);
+  const pageRows=Array.from(pageTable.getElementsByTagNameNS(ns,"tr"));
+  const p2=cellsOf(pageRows[2]),p3=cellsOf(pageRows[3]),p5=cellsOf(pageRows[5]),item=items[i];
+  evoSetWordCellText(p2[0],item.description,ns);
+  evoSetWordCellText(p2[2],"Pozicioni me ofertë:\\nNr. "+item.code,ns);
+  evoSetWordCellText(p3[0],"Njësia matëse  "+item.unit,ns);
+  evoSetWordCellText(p5[0],item.description,ns);
+  evoSetWordCellText(p5[2],String(item.quantity)+" "+item.unit,ns);
+  body.appendChild(pageTitle);body.appendChild(pageTable);
  }
  if(sectionProps)body.appendChild(sectionProps);
  const serializer=new XMLSerializer();zip.file("word/document.xml",serializer.serializeToString(doc));
