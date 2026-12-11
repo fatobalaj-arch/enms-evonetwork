@@ -2116,34 +2116,40 @@ function evoParseRealizedQuantity(value){
  const n=Number(x);return Number.isFinite(n)?n:null;
 }
 function evoReadKolaudimRows(workbook,XLSX){
- const sheetName=workbook.SheetNames.find(n=>workbook.Sheets[n]&&XLSX.utils.decode_range(workbook.Sheets[n]["!ref"]||"A1").e.r>0);
- if(!sheetName)throw Error("Excel-i nuk përmban fletë me të dhëna.");
- const matrix=XLSX.utils.sheet_to_json(workbook.Sheets[sheetName],{header:1,defval:"",raw:true});
- const output=[],issues=[];let section="";
- for(let i=0;i<matrix.length;i++){
-  const row=matrix[i]||[],b=String(row[1]??"").trim(),c=String(row[2]??"").trim(),d=String(row[3]??"").trim(),unit=String(row[4]??"").trim(),rawQty=row[8];
-  const unitIsNumeric=unit!==""&&Number.isFinite(Number(unit.replace(",",".")));
-  if(!unit||unitIsNumeric||/nj[eë]sia/i.test(unit)){
-   if(c&&b&&!d)section=c;
-   continue;
+ const output=[],issues=[],sheetNames=[];
+ const sourceSheets=(workbook.SheetNames||[]).filter(name=>workbook.Sheets[name]&&workbook.Sheets[name]["!ref"]);
+ if(!sourceSheets.length)throw Error("Excel-i nuk përmban fletë me të dhëna.");
+ for(const sheetName of sourceSheets){
+  const matrix=XLSX.utils.sheet_to_json(workbook.Sheets[sheetName],{header:1,defval:"",raw:true});
+  if(!matrix.length)continue;
+  sheetNames.push(sheetName);
+  let section="";
+  for(let i=0;i<matrix.length;i++){
+   const row=matrix[i]||[],b=String(row[1]??"").trim(),c=String(row[2]??"").trim(),d=String(row[3]??"").trim(),unit=String(row[4]??"").trim(),rawQty=row[8];
+   const unitIsNumeric=unit!==""&&Number.isFinite(Number(unit.replace(",",".")));
+   if(!unit||unitIsNumeric||/nj[eë]sia/i.test(unit)){
+    if(c&&b&&!d)section=c;
+    continue;
+   }
+   const cIsCode=/^\d+(?:[.,]\d+)?$/.test(c),bIsCode=/^\d+(?:[.,]\d+)?$/.test(b);
+   const code=(cIsCode?c:(bIsCode?b:"")).replace(",",".");
+   const detail=(cIsCode?d:(d||c)).trim();
+   let qty=evoParseRealizedQuantity(rawQty);
+   const realizedTotal=evoParseRealizedQuantity(row[9]);
+   if(qty===null&&realizedTotal===0)qty=0;
+   if(!code)continue;
+   const source="Fleta '"+sheetName+"', rreshti "+(i+1);
+   if(!detail){issues.push("Pozicioni "+code+" ("+source+"): mungon përshkrimi.");continue}
+   if(qty===null){issues.push("Pozicioni "+code+" ("+source+"): sasia e realizuar nuk lexohet.");continue}
+   if(qty<=0)continue;
+   const fullDescription=(cIsCode&&section?section+"\n":"")+detail;
+   if(!unit){issues.push("Pozicioni "+code+" ("+source+"): mungon njësia matëse.");continue}
+   output.push({code,description:fullDescription,unit,quantity:qty,sourceSheet:sheetName,sourceRow:i+1});
   }
-  const cIsCode=/^\d+(?:[.,]\d+)?$/.test(c),bIsCode=/^\d+(?:[.,]\d+)?$/.test(b);
-  const code=(cIsCode?c:(bIsCode?b:"")).replace(",",".");
-  const detail=(cIsCode?d:(d||c)).trim();
-  let qty=evoParseRealizedQuantity(rawQty);
-  const realizedTotal=evoParseRealizedQuantity(row[9]);
-  if(qty===null&&realizedTotal===0)qty=0;
-  if(!code)continue;
-  if(!detail){issues.push("Pozicioni "+code+" (rreshti "+(i+1)+"): mungon përshkrimi.");continue}
-  if(qty===null){issues.push("Pozicioni "+code+" (rreshti "+(i+1)+"): sasia e realizuar nuk lexohet.");continue}
-  if(qty<=0)continue;
-  const fullDescription=(cIsCode&&section?section+"\n":"")+detail;
-  if(!unit){issues.push("Pozicioni "+code+": mungon njësia matëse.");continue}
-  output.push({code,description:fullDescription,unit,quantity:qty,sourceRow:i+1});
  }
- if(!output.length&&!issues.length)throw Error("Nuk u gjet asnjë pozicion me sasi të realizuar më të madhe se zero.");
- const seen=new Set();for(const item of output){const category=String(item.description.split("\n")[0]||"").trim().toLocaleLowerCase("sq");const key=category+"::"+String(item.code).trim().replace(",",".");if(seen.has(key))issues.push("Kodi "+item.code+" përsëritet brenda së njëjtës kategori ("+(item.description.split("\n")[0]||"pa kategori")+"); kontrollo Excel-in.");seen.add(key)}
- return {items:output,issues,sheetName};
+ if(!output.length&&!issues.length)throw Error("Nuk u gjet asnjë pozicion me sasi të realizuar më të madhe se zero në "+sheetNames.length+" fletë.");
+ const seen=new Set();for(const item of output){const category=String(item.description.split("\n")[0]||"").trim().toLocaleLowerCase("sq");const key=category+"::"+String(item.code).trim().replace(",",".");if(seen.has(key))issues.push("Kodi "+item.code+" përsëritet në projekt (përfshirë fletën '"+item.sourceSheet+"', rreshti "+item.sourceRow+"); kontrollo nëse është pozicion i njëjtë apo rresht i dyfishuar.");seen.add(key)}
+ return {items:output,issues,sheetNames,sheetName:sheetNames[0]||""};
 }
 function evoSetWordCellText(cell,value,wordNs){
  const texts=Array.from(cell.getElementsByTagNameNS(wordNs,"t"));
@@ -2230,7 +2236,7 @@ async function renderBuildingBook(){
    if(!parsed.items.length)throw Error("Nuk ka pozicione të realizuara për gjenerim.");
    evoLibriPreview={items:parsed.items,issues:parsed.issues,template,source:excel.name,sheet:parsed.sheetName};
    const rows=parsed.items.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.description)+'</td><td>'+esc(x.unit)+'</td><td>'+esc(String(x.quantity))+'</td><td>'+esc(String(x.sourceRow))+'</td></tr>').join("");
-   $("evoLibriPreview").innerHTML='<section class="card"><h3>2. Kontrolli para gjenerimit</h3><p class="muted">Fleta: '+esc(parsed.sheetName)+' · Pozicione me sasi mbi zero: <b>'+parsed.items.length+'</b> · Pozicionet me sasi zero janë përjashtuar.</p>'+(parsed.issues.length?'<div class="notice error"><b>Kërkohet verifikim:</b><ul>'+parsed.issues.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></div>':'<div class="notice success">Nuk u gjetën paqartësi në leximin e kolonave të pozicioneve.</div>')+'<div class="tablewrap"><table><thead><tr><th>Pozicioni</th><th>Përshkrimi i plotë nga Excel</th><th>Njësia</th><th>Sasia e realizuar</th><th>Rreshti burimor</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="row" style="margin-top:14px"><button class="primary" id="evoLibriExport" '+(parsed.issues.length?'disabled':'')+'>Gjenero Librin Ndërtimor Word</button><span id="evoLibriExportStatus" class="muted small" role="status"></span></div></section>';
+   $("evoLibriPreview").innerHTML='<section class="card"><h3>2. Kontrolli para gjenerimit</h3><p class="muted">Fletë të lexuara: '+parsed.sheetNames.length+' · Pozicione me sasi mbi zero: <b>'+parsed.items.length+'</b> · Pozicionet me sasi zero janë përjashtuar.</p>'+(parsed.issues.length?'<div class="notice error"><b>Kërkohet verifikim:</b><ul>'+parsed.issues.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></div>':'<div class="notice success">Nuk u gjetën paqartësi në leximin e kolonave të pozicioneve.</div>')+'<div class="tablewrap"><table><thead><tr><th>Pozicioni</th><th>Përshkrimi i plotë nga Excel</th><th>Njësia</th><th>Sasia e realizuar</th><th>Rreshti burimor</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="row" style="margin-top:14px"><button class="primary" id="evoLibriExport" '+(parsed.issues.length?'disabled':'')+'>Gjenero Librin Ndërtimor Word</button><span id="evoLibriExportStatus" class="muted small" role="status"></span></div></section>';
    status.textContent="Leximi përfundoi.";
    if(parsed.issues.length)status.textContent="Ka paqartësi. Rregullo Excel-in dhe ngarko përsëri para eksportit.";
    const exportButton=$("evoLibriExport");
