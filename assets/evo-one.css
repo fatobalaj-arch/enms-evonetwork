@@ -685,3 +685,49 @@ body:before{
     padding-bottom:calc(180px + env(safe-area-inset-bottom))!important;
   }
 }
+
+
+/* Worker dashboard: fixed heading with a smooth, accessible horizontal ticker. */
+#app[data-role="worker"] .evo-worker-guidelines{
+  width:min(100%,900px);margin:13px 0 0;padding:13px 16px;
+  border:1px solid rgba(255,55,78,.35);border-left:4px solid #ff354f;
+  border-radius:10px;background:rgba(8,10,15,.72);color:#e7e8ed;
+}
+#app[data-role="worker"] .evo-worker-guidelines h2{
+  margin:0 0 9px;color:#ff5368;font-size:14px;line-height:1.35;
+  font-weight:850;letter-spacing:.035em;
+}
+#app[data-role="worker"] .evo-worker-guidelines-window{
+  width:100%;overflow:hidden;white-space:nowrap;
+  mask-image:linear-gradient(90deg,transparent,#000 2%,#000 98%,transparent);
+}
+#app[data-role="worker"] .evo-worker-guidelines-track{
+  display:flex;width:max-content;align-items:center;
+  animation:evo-worker-guidelines-scroll 58s linear infinite;
+  will-change:transform;
+}
+#app[data-role="worker"] .evo-worker-guidelines-track span{
+  display:block;flex:0 0 auto;padding-right:54px;
+  color:#e7e8ed;font-size:12px;line-height:1.8;white-space:nowrap;
+}
+#app[data-role="worker"] .evo-worker-guidelines-track b{
+  color:#ff5368;font-weight:850;
+}
+#app[data-role="worker"] .evo-worker-guidelines-window:hover .evo-worker-guidelines-track{
+  animation-play-state:paused;
+}
+@keyframes evo-worker-guidelines-scroll{
+  from{transform:translateX(0)}
+  to{transform:translateX(-50%)}
+}
+@media(max-width:600px){
+  #app[data-role="worker"] .evo-worker-guidelines{margin-top:10px;padding:11px 12px;border-radius:8px}
+  #app[data-role="worker"] .evo-worker-guidelines h2{font-size:12px}
+  #app[data-role="worker"] .evo-worker-guidelines-track span{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  #app[data-role="worker"] .evo-worker-guidelines-window{overflow:visible;white-space:normal;mask-image:none}
+  #app[data-role="worker"] .evo-worker-guidelines-track{display:block;width:auto;animation:none;transform:none}
+  #app[data-role="worker"] .evo-worker-guidelines-track span{display:block;padding:0 0 6px;white-space:normal}
+  #app[data-role="worker"] .evo-worker-guidelines-track span[aria-hidden="true"]{display:none}
+}
