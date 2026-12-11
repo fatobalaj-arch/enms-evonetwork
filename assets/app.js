@@ -739,12 +739,12 @@ function renderInstallationCards(){
   const statusClass=["available","claimed","in_progress","completed","not_possible"].includes(order.status)?order.status:"available";
   const statusChip='<span class="evo-install-status '+statusClass+'">'+(statusLabel[statusClass]||"Status i panjohur")+'</span>';
   const action=isAdmin
-   ?'<button type="button" onclick="editInstall(\''+order.id+'\')">✎ Ndrysho</button>'+((order.status==="claimed"||order.status==="in_progress")?'<button class="danger" type="button" onclick="releaseInstall(\''+order.id+'\')">Liro</button>':((order.status==="completed"||order.status==="not_possible")?'<button type="button" onclick="reopenInstall(\''+order.id+'\')">Rikthe në listë</button>':""))
+   ?'<button type="button" onclick="editInstall(\''+order.id+'\')">✎ Ndrysho</button>'+((order.status==="claimed"||order.status==="in_progress")?'<button class="danger" type="button" onclick="releaseInstall(\''+order.id+'\')">Liro</button>':((order.status==="completed"||order.status==="not_possible")?'<button type="button" onclick="reopenInstall(\''+order.id+'\')">Rikthe në listë</button>':""))+'<button class="danger" type="button" onclick="deleteInstall(\''+order.id+'\')">Fshi klientin</button>'
    :(order.status==="available"?'<button type="button" class="primary evo-install-claim" onclick="claimInstall(\''+order.id+'\')">✓ Merr përsipër</button>':own&&![ "completed","not_possible"].includes(order.status)?'<button type="button" class="primary" onclick="openInstallUpdate(\''+order.id+'\')">💬 Koment / Përditëso statusin</button><button type="button" onclick="addInstallEntry(\''+order.id+'\')">＋ Material</button>':"");
   const place=[order.area,order.address].filter(Boolean).map(esc).join(" · ");
   const phone=localCustomerPhone(order.phone);
   const phoneMarkup=phone?'<a href="tel:'+esc(phone.dial)+'" aria-label="Thirr klientin '+esc(phone.display)+'" style="color:inherit;text-decoration:underline;text-decoration-color:rgba(148,163,184,.45);text-underline-offset:3px;display:inline-block;min-height:28px;padding:3px 0;touch-action:manipulation">'+esc(phone.display)+'</a>':"Pa telefon";
-  const footer=(entries.length?'<details><summary>Materialet / shpenzimet ('+entries.length+')</summary><ul>'+entries.map(item=>'<li>'+esc(item.description)+' — '+esc(item.quantity)+' '+esc(item.unit)+(item.amount!=null?' · '+esc(item.amount)+' €':"")+'</li>').join("")+'</ul></details>':'<span class="small muted">Materialet / shpenzimet: 0</span>')+
+  const footer=(entries.length?'<details><summary>Materialet / shpenzimet ('+entries.length+')</summary><ul>'+entries.map(item=>'<li>'+esc(item.description)+' — '+esc(item.quantity)+' '+esc(item.unit)+(isAdmin&&item.amount!=null?' · '+esc(item.amount)+' €':"")+'</li>').join("")+'</ul></details>':'<span class="small muted">Materialet / shpenzimet: 0</span>')+
    (order.comment?'<div class="notice evo-install-comment">'+esc(order.comment)+'</div>':"")+
    (project?'<span class="small muted">Projekti: '+esc(project.name)+'</span>':"")+
    (worker?'<div class="evo-install-claimed-by" style="padding:8px 10px;border:1px solid rgba(34,197,94,.35);border-radius:9px;background:rgba(34,197,94,.08);color:#8ee5bd">👤 E mori përsipër: <b>'+esc(worker.full_name||"Punëtor")+'</b></div>':(order.status==="claimed"||order.status==="in_progress"?'<span class="small muted">Përgjegjësi nuk u ngarkua.</span>':""));
@@ -971,6 +971,17 @@ function showInstallationForm(batchId=null){
 }
 function addInstallRow(){const root=$("installRows");if(!root)return;const f=document.createElement("fieldset");f.className="install-row";f.style.cssText="border:1px solid var(--line);padding:10px;margin:10px 0;border-radius:10px";f.innerHTML='<legend>Porosi e re</legend><div class="formgrid"><div class="field"><label>Emri *</label><input name="customer_name" required></div><div class="field"><label>ID e porosisë</label><input name="external_order_no"></div><div class="field"><label>Lloji i shërbimit</label><input name="service_type" value="Internet + TV"></div><div class="field"><label>Zona / fshati</label><input name="area"></div><div class="field"><label>Adresa</label><input name="address"></div><div class="field"><label>Telefoni</label><input name="phone"></div><div class="field"><label>LC</label><input name="lc"></div><div class="field"><label>Username</label><input name="username"></div><div class="field"><label>Modemi</label><input name="modem_code"></div><div class="field"><label>OTT username</label><input name="ott_username"></div><div class="field"><label>Kodi OTT</label><input name="ott_code"></div></div><button type="button" onclick="this.closest(\'fieldset\').remove()">Hiq klientin</button>';root.appendChild(f)}
 async function publishInstallations(id){if(!confirm("Publiko listën për të gjithë punëtorët?"))return;try{const r=await installationApi({action:"publish",batch_id:id});alert("U publikuan "+r.published+" instalime.");await refresh();go("installations")}catch(e){alert(e.message)}}
+async function deleteInstall(id){
+ if(!admin())return;
+ const order=(cache.installations||[]).find(x=>x.id===id);
+ if(!order){alert("Klienti nuk u gjet. Rifresko listën.");return}
+ if(!confirm("Të hiqet klienti "+(order.customer_name||"")+" nga lista?\\n\\nAi do të largohet menjëherë edhe nga llogaria e punëtorit. Historiku ruhet për auditim."))return;
+ try{
+  await installationApi({action:"delete_order",installation_id:id});
+  await refresh();go("installations");
+  alert("Klienti u hoq nga lista dhe nga llogaria e punëtorit.");
+ }catch(error){alert(error.message||"Klienti nuk u fshi. Të dhënat nuk u ndryshuan.");}
+}
 async function editInstall(id){
  if(!admin())return;
  const order=cache.installations.find(x=>x.id===id);if(!order){alert("Instalimi nuk u gjet. Rifresko listën.");return}
@@ -3349,7 +3360,7 @@ async function reviewReport(id,statusValue){
 }
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
- saveReportItemPrice, openProjectWork,editProjectPosition,deactivateProjectPosition,importLot4ToProject,
+ saveReportItemPrice, openProjectWork,editProjectPosition,deactivateProjectPosition,importLot4ToProject,deleteInstall,
  syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,editInstall,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,addInstallEntry,reopenInstall,releaseInstall,formPosition,formReport,filterPositions,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,togglePriorityTaskDetails,handlePriorityTaskAction,
 togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resolveWorkReportIntelligenceItem,showRecentReport,reviewRecentReport,resetWorkReports,setFinanceMonth
 });
