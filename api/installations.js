@@ -60,7 +60,7 @@ module.exports=async function handler(req,res){
    return send(res,200,{reset:true,details:data||{}});
   }
   if(action==="list"){
-   let q=db.from("evo_installations").select("*").order("created_at",{ascending:false});
+   let q=db.from("evo_installations").select("*").is("deleted_at",null).order("created_at",{ascending:false});
    if(!admin)q=q.or("status.eq.available,claimed_by.eq."+uid).not("published_at","is",null);
    const orders=[];let page=0,queryError=null;
    while(page<10){
@@ -135,6 +135,14 @@ module.exports=async function handler(req,res){
     }
    }
    return send(res,200,{published:published,sent,failed});
+  }
+  if(action==="delete_order"){
+   if(!admin)return send(res,403,{error:"Vetëm administratori mund ta fshijë klientin nga lista."});
+   const id=clean(b.installation_id,60);
+   if(!/^[0-9a-f-]{36}$/i.test(id))return send(res,400,{error:"Klienti nuk është i vlefshëm."});
+   const {data:deleted,error}=await db.rpc("evo_admin_delete_installation",{p_installation_id:id,p_admin_id:uid});
+   if(error)return send(res,409,{error:error.message||"Klienti nuk u fshi."});
+   return send(res,200,{deleted:true,installation_id:id,deleted_at:deleted?.deleted_at||null});
   }
   if(action==="update_order"){
    if(!admin)return send(res,403,{error:"Vetëm drejtori mund të ndryshojë instalimin."});
