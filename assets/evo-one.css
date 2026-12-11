@@ -689,27 +689,22 @@ body:before{
 
 /* Worker dashboard: compact moving work and conduct notice in the welcome header. */
 #app[data-role="worker"] .evo-worker-guidelines{
-  width:min(100%,900px);margin:13px 0 0;overflow:hidden;
-  border:1px solid rgba(255,55,78,.35);border-radius:10px;
-  background:rgba(8,10,15,.72);color:#e7e8ed;
+  width:min(100%,900px);margin:13px 0 0;padding:13px 16px;
+  border:1px solid rgba(255,55,78,.35);border-left:4px solid #ff354f;
+  border-radius:10px;background:rgba(8,10,15,.72);color:#e7e8ed;
 }
-#app[data-role="worker"] .evo-worker-guidelines-track{
-  display:flex;width:max-content;align-items:center;
-  animation:evo-worker-guidelines-scroll 58s linear infinite;
+#app[data-role="worker"] .evo-worker-guidelines h2{
+  margin:0 0 9px;color:#ff5368;font-size:14px;line-height:1.35;
+  font-weight:850;letter-spacing:.035em;
 }
-#app[data-role="worker"] .evo-worker-guidelines-track span{
-  display:block;flex:0 0 auto;padding:9px 28px;
-  font-size:12px;line-height:1.5;white-space:nowrap;
+#app[data-role="worker"] .evo-worker-guidelines p{
+  margin:5px 0;font-size:12px;line-height:1.6;white-space:normal;
 }
-#app[data-role="worker"] .evo-worker-guidelines-track b{color:#ff5368;font-weight:850}
-#app[data-role="worker"] .evo-worker-guidelines:hover .evo-worker-guidelines-track{animation-play-state:paused}
-@keyframes evo-worker-guidelines-scroll{
-  from{transform:translateX(0)}
-  to{transform:translateX(-50%)}
-}
+#app[data-role="worker"] .evo-worker-guidelines p b{color:#ff5368;font-weight:850}
 @media(max-width:600px){
-  #app[data-role="worker"] .evo-worker-guidelines{margin-top:10px;border-radius:8px}
-  #app[data-role="worker"] .evo-worker-guidelines-track span{font-size:11px;padding:8px 20px}
+  #app[data-role="worker"] .evo-worker-guidelines{margin-top:10px;padding:11px 12px;border-radius:8px}
+  #app[data-role="worker"] .evo-worker-guidelines h2{font-size:12px}
+  #app[data-role="worker"] .evo-worker-guidelines p{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){
   #app[data-role="worker"] .evo-worker-guidelines{overflow:visible}
