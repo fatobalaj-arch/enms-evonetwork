@@ -9,6 +9,10 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const app = read("assets/app.js");
 const index = read("index.html");
 const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
+assert.match(closeoutWorker, /String\(c\.item_code\|\|\"\"\)\.trim\(\)===exactItemCode/,
+  "legacy intervention closeout must resolve the exact contract item code, including decimal suffixes such as 31.3");
+assert.doesNotMatch(closeoutWorker, /Number\(c\.position_no\)===Number\(codePosition\)/,
+  "legacy intervention closeout must not collapse 31.1, 31.2 and 31.3 into the same position number");
 const intelligence = read("lib/evo-intelligence.cjs");
 const intelligenceTests = read("tests/evo-intelligence.test.cjs");
 const reportApi = read("api/reports.js");
