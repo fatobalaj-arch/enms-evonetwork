@@ -741,7 +741,7 @@ function renderInstallationCards(){
   const statusChip='<span class="evo-install-status '+statusClass+'">'+(statusLabel[statusClass]||"Status i panjohur")+'</span>';
   const action=isAdmin
    ?'<button type="button" onclick="editInstall(\''+order.id+'\')">✎ Ndrysho</button>'+((order.status==="claimed"||order.status==="in_progress")?'<button class="danger" type="button" onclick="releaseInstall(\''+order.id+'\')">Liro</button>':((order.status==="completed"||order.status==="not_possible")?'<button type="button" onclick="reopenInstall(\''+order.id+'\')">Rikthe në listë</button>':""))+'<button class="danger" type="button" onclick="deleteInstall(\''+order.id+'\')">Fshi klientin</button>'
-   :(order.status==="available"?'<button type="button" class="primary evo-install-claim" onclick="claimInstall(\''+order.id+'\')">✓ Merr përsipër</button>':own&&![ "completed","not_possible"].includes(order.status)?'<button type="button" class="primary" onclick="openInstallUpdate(\''+order.id+'\')">💬 Koment / Përditëso statusin</button><button type="button" onclick="addInstallEntry(\''+order.id+'\')">＋ Material</button>':"");
+   :(order.status==="available"?'<button type="button" class="primary evo-install-claim" onclick="claimInstall(\''+order.id+'\')">✓ Merr përsipër</button>':own&&![ "completed","not_possible"].includes(order.status)?'<button type="button" class="primary" onclick="openInstallUpdate(\''+order.id+'\')">Hap klientin</button>':"");
   const place=[order.area,order.address].filter(Boolean).map(esc).join(" · ");
   const phone=localCustomerPhone(order.phone);
   const phoneMarkup=phone?'<a href="tel:'+esc(phone.dial)+'" aria-label="Thirr klientin '+esc(phone.display)+'" style="color:inherit;text-decoration:underline;text-decoration-color:rgba(148,163,184,.45);text-underline-offset:3px;display:inline-block;min-height:28px;padding:3px 0;touch-action:manipulation">'+esc(phone.display)+'</a>':"Pa telefon";
@@ -1008,21 +1008,24 @@ async function editInstall(id){
 async function claimInstall(id){try{await installationApi({action:"claim",installation_id:id});await refresh();go("installations")}catch(e){alert(e.message);await refresh();go("installations")}}
 function openInstallUpdate(id){
  const existing=$("evoInstallUpdateModal");if(existing)existing.remove();
+ const order=(cache.installations||[]).find(item=>item.id===id);
+ if(!order)return alert("Klienti nuk u gjet. Rifresko listën.");
  const modal=document.createElement("div");modal.id="evoInstallUpdateModal";
  modal.style.cssText="position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.72)";
- modal.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="evoInstallUpdateTitle" style="width:min(480px,100%);max-height:90dvh;overflow:auto;background:var(--card,#102238);color:var(--text,#fff);border:1px solid rgba(148,163,184,.28);border-radius:18px;padding:20px;box-shadow:0 24px 80px rgba(0,0,0,.45)"><h2 id="evoInstallUpdateTitle" style="margin:0 0 8px;font-size:21px">Koment / Përditëso statusin</h2><p style="margin:0 0 14px;color:var(--muted,#aab8c8);line-height:1.5">Shkruaj koment ose arsyen, pastaj zgjidh si do ta dërgosh.</p><label for="evoInstallUpdateComment" style="display:block;font-weight:600;margin-bottom:7px">Koment / Arsyeja</label><textarea id="evoInstallUpdateComment" rows="4" placeholder="Shkruaj çfarë ndodhi te klienti…" style="box-sizing:border-box;width:100%;resize:vertical;min-height:110px;padding:12px;border-radius:12px;border:1px solid rgba(148,163,184,.35);background:var(--input,#080f1a);color:inherit;font:inherit;margin-bottom:14px"></textarea><div style="display:grid;grid-template-columns:1fr;gap:9px"><button type="button" data-install-update="in_progress" class="evo-action-blue" style="min-height:46px">▶ Në proces</button><button type="button" data-install-update="completed" class="primary" style="min-height:46px">✓ U kry</button><button type="button" data-install-update="not_possible" class="danger" style="min-height:46px">✕ Nuk kryhet</button><button type="button" id="evoInstallUpdateCancel" style="min-height:42px">Anulo</button></div></section>';
+ modal.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="evoInstallUpdateTitle" style="width:min(440px,100%);max-height:90dvh;overflow:auto;background:var(--card,#102238);color:var(--text,#fff);border:1px solid rgba(148,163,184,.28);border-radius:18px;padding:20px"><h2 id="evoInstallUpdateTitle">Klienti: '+esc(order.customer_name||"")+'</h2><label for="evoInstallUpdateStatus">Statusi</label><select id="evoInstallUpdateStatus" style="width:100%;min-height:46px;margin:8px 0 14px"><option value="completed" '+(order.status==="completed"?"selected":"")+'>E kryer</option><option value="in_progress" '+(order.status==="in_progress"?"selected":"")+'>Në proces</option><option value="not_possible" '+(order.status==="not_possible"?"selected":"")+'>S\u2019bëhet</option></select><label for="evoInstallUpdateComment">Komenti</label><textarea id="evoInstallUpdateComment" rows="3" maxlength="4000" placeholder="Shkruaj koment nëse ka…" style="box-sizing:border-box;width:100%;min-height:82px;margin:8px 0 14px;padding:12px">'+esc(order.comment||"")+'</textarea><div style="display:grid;gap:9px"><button type="button" id="evoInstallCloseClient" class="primary" style="min-height:46px">Mbyll klientin</button><button type="button" id="evoInstallUpdateCancel">Anulo</button></div></section>';
  document.body.appendChild(modal);
- const textarea=modal.querySelector("#evoInstallUpdateComment");
- modal.querySelector("#evoInstallUpdateCancel").addEventListener("click",()=>modal.remove());
- modal.addEventListener("click",event=>{if(event.target===modal)modal.remove()});
- modal.querySelectorAll("[data-install-update]").forEach(button=>button.addEventListener("click",async()=>{
-  const status=button.dataset.installUpdate,comment=textarea.value.trim();
-  if(status==="not_possible"&&!comment){textarea.focus();textarea.style.borderColor="#ef4444";textarea.placeholder="Shkruaj arsyen pse instalimi nuk kryhet…";return}
-  modal.querySelectorAll("button").forEach(item=>item.disabled=true);button.textContent="Duke dërguar…";
-  try{await installationApi({action:"update_status",installation_id:id,status,comment});modal.remove();await refresh();go("installations")}
-  catch(error){modal.querySelectorAll("button").forEach(item=>item.disabled=false);button.textContent=status==="in_progress"?"▶ Në proces":status==="completed"?"✓ U kry":"✕ Nuk kryhet";alert(error.message||"Komenti/statusi nuk u ruajt.")}
- }));
- textarea.focus();
+ const statusField=modal.querySelector("#evoInstallUpdateStatus"),textarea=modal.querySelector("#evoInstallUpdateComment"),closeButton=modal.querySelector("#evoInstallCloseClient");
+ const close=()=>modal.remove();
+ modal.querySelector("#evoInstallUpdateCancel").addEventListener("click",close);
+ modal.addEventListener("click",event=>{if(event.target===modal)close()});
+ closeButton.addEventListener("click",async()=>{
+  const status=statusField.value,comment=textarea.value.trim();
+  if(status==="not_possible"&&!comment){textarea.focus();alert("Shkruaj arsyen pse nuk bëhet.");return}
+  closeButton.disabled=true;closeButton.textContent="Duke ruajtur…";
+  try{await installationApi({action:"update_status",installation_id:id,status,comment});close();await refresh();go("installations")}
+  catch(error){closeButton.disabled=false;closeButton.textContent="Mbyll klientin";alert(error.message||"Ndryshimi nuk u ruajt.")}
+ });
+ statusField.focus();
 }
 async function addInstallEntry(id){const description=prompt("Materiali / puna / shpenzimi (p.sh. Drop 150m, pigtail, splicing):");if(description===null)return;const quantity=prompt("Sasia:","1");if(quantity===null)return;const unit=prompt("Njësia:","m");if(unit===null)return;const type=prompt("Lloji: material, work ose expense","material");if(type===null)return;const amount=type==="expense"?prompt("Shuma në euro:","0"):null;try{await installationApi({action:"add_entry",installation_id:id,description,quantity,unit,entry_type:type,amount});await refresh();go("installations")}catch(e){alert(e.message)}}
 async function reopenInstall(id){if(!confirm("Riktheje instalimin në listën e lirë?"))return;try{await installationApi({action:"reopen",installation_id:id});await refresh();go("installations")}catch(e){alert(e.message)}}
