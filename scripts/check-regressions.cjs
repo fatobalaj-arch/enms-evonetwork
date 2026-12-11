@@ -7,6 +7,16 @@ const assert = require("node:assert/strict");
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const app = read("assets/app.js");
+assert.match(app, /const sourceSheets=\(workbook\.SheetNames\|\|\[\]\)\.filter\(/,
+  "Libri Ndërtimor import must enumerate every populated Excel sheet");
+assert.match(app, /for\(const sheetName of sourceSheets\)/,
+  "Libri Ndërtimor import must parse every populated sheet, not only the first");
+assert.match(app, /sourceSheet:sheetName,sourceRow:i\+1/,
+  "each imported Libri Ndërtimor line must retain its source sheet and row");
+assert.match(app, /x\.sourceSheet\|\|\"\"/,
+  "Libri Ndërtimor preview must display source sheet traceability");
+assert.match(app, /përsëritet në projekt[\s\S]*?kontrollo nëse është pozicion i njëjtë apo rresht i dyfishuar/,
+  "duplicate position codes across sheets must be flagged for review");
 const index = read("index.html");
 const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
 assert.match(closeoutWorker, /String\(c\.item_code\|\|\"\"\)\.trim\(\)===exactItemCode/,
