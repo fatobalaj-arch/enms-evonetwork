@@ -953,7 +953,12 @@ async function importInstallationFile(input){
 }
 function showInstallationForm(batchId=null){
  if(!admin())return;installationDraftRows=0;const existingBatch=batchId?cache.installationBatches.find(x=>x.id===batchId):null;if(batchId&&!existingBatch){alert("Lista ekzistuese nuk u gjet. Rifresko faqen.");return}
- $("installationForm").innerHTML='<div class="card"><h3>'+(existingBatch?"Shto instalime në listën ekzistuese":"Listë e re / instalime shtesë")+'</h3><form id="if" class="formgrid"><input type="hidden" name="batch_id" value="'+(existingBatch?existingBatch.id:"")+'"><div class="field"><label>Projekti i instalimeve</label><select name="project_id" required><option value="">Zgjidh projektin</option>'+((cache.projects||[]).filter(p=>p.status==="active").map(p=>'<option value="'+p.id+'" '+(existingBatch&&existingBatch.project_id===p.id?'selected':'')+'>'+esc(p.name)+'</option>').join(""))+'</select></div><div class="field"><label>Emri i listës</label><input name="title" value="Instalimet Telekom" readonly required></div><div class="field"><label>Burimi</label><input name="source" value="Telekomi"></div><div class="field"><label>Data</label><input name="received_on" type="date" value="'+(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")})()+'"></div><div class="field full"><label>Ngarko fotografi, PDF ose Excel</label><input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,.xlsx,.xls,.csv,image/*,application/pdf" onchange="importInstallationFile(this)"><div class="small muted" id="installImportStatus">Leximi nga fotografia kërkon kontroll manual. Asgjë nuk ruhet pa shtypur Ruaj listën.</div></div><div class="field full hidden"><label>Teksti origjinal i lexuar nga foto/PDF</label><textarea id="installOcrText" rows="6" readonly></textarea></div><div class="field full"><div id="installRows"></div><button type="button" onclick="addInstallRow()">+ Shto klient</button></div><div class="field"><button class="primary">Ruaj listën</button></div></form></div>';
+ $("installationForm").innerHTML='<div class="card"><h3>'+(existingBatch?"Shto instalime në listën ekzistuese":"Listë e re / instalime shtesë")+'</h3><form id="if" class="formgrid"><input type="hidden" name="batch_id" value="'+(existingBatch?existingBatch.id:"")+'"><div class="field"><label>Projekti i instalimeve</label><select name="project_id" required><option value="">Zgjidh projektin</option>'+((cache.projects||[]).filter(p=>p.status==="active").map(p=>'<option value="'+p.id+'" '+(existingBatch&&existingBatch.project_id===p.id?'selected':'')+'>'+esc(p.name)+'</option>').join(""))+'</select></div><div class="field"><label>Emri i listës</label><input name="title" value="Instalimet Telekom" readonly required></div><div class="field"><label>Burimi</label><input name="source" value="Telekomi"></div><div class="field"><label>Data</label><input name="received_on" type="date" value="'+(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")})()+'"></div><div class="field full"><label>Ngarko fotografi, PDF ose Excel</label><input type="file" id="installationImportFile" accept=".jpg,.jpeg,.png,.webp,.pdf,.xlsx,.xls,.csv,image/*,application/pdf"><div class="small muted" id="installImportStatus">Leximi nga fotografia kërkon kontroll manual. Asgjë nuk ruhet pa shtypur Ruaj listën.</div></div><div class="field full hidden"><label>Teksti origjinal i lexuar nga foto/PDF</label><textarea id="installOcrText" rows="6" readonly></textarea></div><div class="field full"><div id="installRows"></div><button type="button" onclick="addInstallRow()">+ Shto klient</button></div><div class="field"><button class="primary">Ruaj listën</button></div></form></div>';
+ const importInput=$("installationImportFile");
+ if(importInput){
+  importInput.addEventListener("click",()=>{importInput.value="";});
+  importInput.addEventListener("change",()=>{if(importInput.files&&importInput.files.length)void importInstallationFile(importInput);});
+ }
  // Do not create a required blank customer row before any verified import.
  const installationDraftKey="evo_installation_draft_v2:"+(existingBatch?existingBatch.id:"new");
  const readInstallationDraft=()=>{try{return JSON.parse(localStorage.getItem(installationDraftKey)||"null")}catch(_){return null}};
@@ -2149,32 +2154,44 @@ async function evoBuildLibriWord(templateFile,items){
  const nodes=Array.from(body.childNodes).filter(n=>n.nodeType===1&&n.localName!=="sectPr");
  const sectionProps=Array.from(body.childNodes).find(n=>n.nodeType===1&&n.localName==="sectPr");
  const title=nodes.find(n=>n.localName==="p"&&Array.from(n.getElementsByTagNameNS(ns,"t")).some(t=>/Libri Ndërtimor/i.test(t.textContent||"")));
- const table=nodes.find(n=>n.localName==="tbl");
- if(!title||!table)throw Error("Modeli Word duhet të përmbajë titullin 'Libri Ndërtimor' dhe tabelën origjinale.");
- const rows=Array.from(table.getElementsByTagNameNS(ns,"tr"));
+ const tableTemplates=nodes.filter(n=>n.localName==="tbl");
+ if(!title||!tableTemplates.length)throw Error("Modeli Word duhet të përmbajë titullin 'Libri Ndërtimor' dhe tabelën origjinale.");
  const cellsOf=row=>Array.from(row.getElementsByTagNameNS(ns,"tc"));
- const cellText=cell=>Array.from(cell.getElementsByTagNameNS(ns,"t")).map(t=>t.textContent||"").join("").replace(/\\s+/g," ").trim();
- if(rows.length!==7)throw Error("Tabela origjinale duhet të ketë 7 rreshta; u gjetën "+rows.length+".");
- const r2=cellsOf(rows[2]),r3=cellsOf(rows[3]),r5=cellsOf(rows[5]);
- if(r2.length!==3||r3.length!==2||r5.length!==3||
-    !/Pozicioni me ofertë/i.test(cellText(r2[2]))||
-    !/Njësia matëse/i.test(cellText(r3[0]))||
-    !/Masa/i.test(cellText(r3[1]))||
-    !/^A\\s*=/.test(cellText(cellsOf(rows[4])[0]))||
-    !/^MASA$/i.test(cellText(cellsOf(rows[4])[2])))
-  throw Error("Struktura e tabelës nuk përputhet me formularin origjinal (përshkrimi, pozicioni, njësia, A/A+B/MASA).");
+ const cellText=cell=>Array.from(cell.getElementsByTagNameNS(ns,"t")).map(t=>t.textContent||"").join("").replace(/\s+/g," ").trim();
+ const templateInfo=tableTemplates.map(table=>{
+  const rows=Array.from(table.getElementsByTagNameNS(ns,"tr"));
+  if(rows.length!==7)throw Error("Tabela origjinale duhet të ketë 7 rreshta; u gjetën "+rows.length+".");
+  const r2=cellsOf(rows[2]),r3=cellsOf(rows[3]),r4=cellsOf(rows[4]),r5=cellsOf(rows[5]);
+  const positionCell=r2[r2.length-1],unitCell=r3[0],measureCell=r3[r3.length-1],massHeaderCell=r4[r4.length-1];
+  if(r2.length<3||r3.length<2||r4.length<2||r5.length<3||
+     !/Pozicioni me ofertë/i.test(cellText(positionCell))||
+     !/Njësia matëse/i.test(cellText(unitCell))||
+     !/Masa/i.test(cellText(measureCell))||
+     !/^A\s*=/.test(cellText(r4[0]))||
+     !/^MASA$/i.test(cellText(massHeaderCell)))
+   throw Error("Struktura e tabelës nuk përputhet me formularin origjinal (përshkrimi, pozicioni, njësia, A/A+B/MASA).");
+  const positionMatch=cellText(positionCell).match(/nr\.?\s*([0-9]+(?:[.,][0-9]+)?)/i);
+  return {table,code:positionMatch?positionMatch[1].replace(",","."):null};
+ });
+ const tableForItem=item=>{
+  const code=String(item.code||"").replace(",",".");
+  const exact=templateInfo.find(t=>t.code===code);
+  if(exact)return exact.table;
+  const family=code.split(".")[0];
+  return (templateInfo.find(t=>t.code&&t.code.split(".")[0]===family)||templateInfo[0]).table;
+ };
  const makeBreak=()=>{const p=doc.createElementNS(ns,"w:p"),r=doc.createElementNS(ns,"w:r"),br=doc.createElementNS(ns,"w:br");br.setAttributeNS(ns,"w:type","page");r.appendChild(br);p.appendChild(r);return p};
  while(body.firstChild)body.removeChild(body.firstChild);
  for(let i=0;i<items.length;i++){
   if(i)body.appendChild(makeBreak());
-  const pageTitle=title.cloneNode(true),pageTable=table.cloneNode(true);
+  const pageTitle=title.cloneNode(true),pageTable=tableForItem(items[i]).cloneNode(true);
   const pageRows=Array.from(pageTable.getElementsByTagNameNS(ns,"tr"));
   const p2=cellsOf(pageRows[2]),p3=cellsOf(pageRows[3]),p5=cellsOf(pageRows[5]),item=items[i];
   evoSetWordCellText(p2[0],item.description,ns);
-  evoSetWordCellText(p2[2],"Pozicioni me ofertë:\\nNr. "+item.code,ns);
+  evoSetWordCellText(p2[p2.length-1],"Pozicioni me ofertë:\nNr. "+item.code,ns);
   evoSetWordCellText(p3[0],"Njësia matëse  "+item.unit,ns);
   evoSetWordCellText(p5[0],item.description,ns);
-  evoSetWordCellText(p5[2],String(item.quantity)+" "+item.unit,ns);
+  evoSetWordCellText(p5[p5.length-1],String(item.quantity)+" "+item.unit,ns);
   body.appendChild(pageTitle);body.appendChild(pageTable);
  }
  if(sectionProps)body.appendChild(sectionProps);
