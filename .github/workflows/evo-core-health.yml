@@ -1,16 +1,18 @@
 name: EVO CORE autonomous health audit
 
 on:
-  push:
-    branches: [main, "feat/**", "fix/**"]
-  pull_request:
-    branches: [main]
+  # The comprehensive quality gate runs this audit on pushes and pull requests.
+  # Keep this workflow only for the scheduled health check and manual runs.
   schedule:
     - cron: "17 5 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: evo-core-scheduled
+  cancel-in-progress: true
 
 jobs:
   core-audit:
@@ -22,7 +24,7 @@ jobs:
         with:
           node-version: 22
       - name: Run dependency-free EVO CORE audit
-        run: node scripts/evo-core-audit.cjs
+        run: npm run audit:core
       - name: Upload health report
         if: always()
         uses: actions/upload-artifact@v4

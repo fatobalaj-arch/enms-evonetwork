@@ -101,6 +101,10 @@ console.log("PASS installation billing regression guards (one installation, sepa
 
 
 
+const gponApi = read("api/gpon/reports.js");
+assert.ok(gponApi.includes('if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(reportDate)'),
+  "GPON report dates must validate actual YYYY-MM-DD digits, not a literal backslash-d sequence");
+
 const dashboardRender = section(app, "async function render(){", "let gponExpansionRecords");
 assert.match(dashboardRender, /else if\(page==="priorities"\)\{\s*renderPriorityTasks\(\);/,
   "the interventions page must render the shared three-stage intervention register");
@@ -181,6 +185,10 @@ assert.doesNotMatch(legacyEventsSecurity, /grant\s+select\s+on\s+table\s+public\
 console.log("PASS legacy intervention-event security guards (authenticated read removed, service-role-only access preserved).");
 
 const priorityApi = read("api/priority-tasks.js");
+assert.match(priorityApi, /updates=p\.role==="admin"\?\(allUpdates\|\|\[\]\):\(allUpdates\|\|\[\]\)\.filter\(update=>[\s\S]*?task\.claimed_by===update\.worker_id\)/,
+  "workers may see only their own intervention updates and the current claimant's update, never prior workers' history");
+assert.match(priorityApi, /p\.role==="admin"\?tasks\.map\(x=>x\.created_by\):\[\]/,
+  "worker responses must not expose profile records for intervention creators");
 assert.match(priorityApi, /auth\.getUser\(token\)/,
   "priority task API must validate the Supabase JWT before service-role access");
 assert.match(priorityApi, /p\.is_active===false/,

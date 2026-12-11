@@ -98,7 +98,7 @@ module.exports=async function(req,res){
    if(!Array.isArray(body.items)||!body.items.length||body.items.length>100)return res.status(400).json({error:"Raporti duhet të ketë 1–100 pozicione."});
    const reportDate=String(body.report_date||"");
    const parsedDate=new Date(reportDate+"T00:00:00Z");
-   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(reportDate)||!Number.isFinite(parsedDate.getTime())||parsedDate.toISOString().slice(0,10)!==reportDate)return res.status(400).json({error:"Data nuk është valide."});
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(reportDate)||!Number.isFinite(parsedDate.getTime())||parsedDate.toISOString().slice(0,10)!==reportDate)return res.status(400).json({error:"Data nuk është valide."});
    if(!isAdmin&&profile.role!=="worker")return res.status(403).json({error:"Nuk keni leje."});
    const positionIds=[...new Set(body.items.map(x=>String(x.position_id||"")).filter(id=>UUID.test(id)))];
    let catalogById=new Map();

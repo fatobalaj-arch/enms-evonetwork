@@ -31,7 +31,12 @@ module.exports=async function handler(req,res){
     const [ownResult,claimedResult]=await Promise.all([ownQuery,claimedQuery]);if(ownResult.error)throw ownResult.error;if(claimedResult.error)throw claimedResult.error;
     allUpdates=[...new Map([...(ownResult.data||[]),...(claimedResult.data||[])].map(x=>[x.id,x])).values()];
    }
-   const tasks=allTasks||[],updates=allUpdates||[],idsPeople=[...new Set([...tasks.map(x=>x.created_by),...tasks.map(x=>x.claimed_by).filter(Boolean),...updates.map(x=>x.worker_id)])];
+   const tasks=allTasks||[];
+   const updates=p.role==="admin"?(allUpdates||[]):(allUpdates||[]).filter(update=>
+    update.worker_id===auth.user.id ||
+    tasks.some(task=>task.id===update.task_id && task.claimed_by===update.worker_id)
+   );
+   const idsPeople=[...new Set([...tasks.map(x=>x.claimed_by).filter(Boolean),...(p.role==="admin"?tasks.map(x=>x.created_by):[]),...updates.map(x=>x.worker_id)])];
    const {data:people,error:pe2}=idsPeople.length?await db.from("profiles").select("id,full_name,role,is_active").in("id",idsPeople):{data:[],error:null};if(pe2)throw pe2;
    return send(res,200,{tasks,updates,workers:people||[]});
   }
