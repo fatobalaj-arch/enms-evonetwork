@@ -518,4 +518,19 @@ assert.match(app, /status:"completed"[\s\S]*?Të gjitha raportet dhe historiku u
   "operational project closure must remain available without the retired export");
 assert.match(index, /data-page="buildingbook"/,
   "the new admin module must be present in the navigation");
+
+const libriParser = section(app, "function evoReadKolaudimRows", "function evoSetWordCellText");
+assert.match(libriParser, /const key=category\+"::"\+String\(item\.code\)/,
+  "the same position code must be allowed in different categories and checked within its own category");
+const libriWord = section(app, "async function evoBuildLibriWord", "let evoLibriPreview=null;");
+assert.match(libriWord, /tableTemplates=nodes\.filter\(n=>n\.localName==="tbl"\)/,
+  "the official Word generator must preserve and select from every template table");
+assert.match(libriWord, /const exact=templateInfo\.find\(t=>t\.code===code\)/,
+  "the official Word generator must select the matching original position template when available");
+assert.match(libriWord, /p2\[p2\.length-1\][\s\S]*?p5\[p5\.length-1\]/,
+  "Word position and realized quantity must be written to the final merged cells of the original form");
+assert.match(libriWord, /replace\(\/\\s\+\/g," "\)/,
+  "Word template cell validation must normalize actual whitespace");
+console.log("PASS official Word template and category-scoped duplicate guards.");
+
 console.log("PASS Libri Ndërtimor migration guards.\n");
