@@ -101,6 +101,10 @@ console.log("PASS installation billing regression guards (one installation, sepa
 
 
 
+const gponApi = read("api/gpon/reports.js");
+assert.ok(gponApi.includes('if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(reportDate)'),
+  "GPON report dates must validate actual YYYY-MM-DD digits, not a literal backslash-d sequence");
+
 const dashboardRender = section(app, "async function render(){", "let gponExpansionRecords");
 assert.match(dashboardRender, /else if\(page==="priorities"\)\{\s*renderPriorityTasks\(\);/,
   "the interventions page must render the shared three-stage intervention register");
