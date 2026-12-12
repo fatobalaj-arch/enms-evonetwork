@@ -217,4 +217,4 @@ console.log("PASS worker price privacy guards (GPON API, direct columns, project
 
 assert.match(app, /alert\("Intervenimi u mbyll me sukses\."\)/, "worker intervention close confirmation must not display financial totals");
 assert.match(app, /select\(admin\(\)\?"id,material_id,movement_type,quantity,unit,unit_price,worker_id,note,created_at":"id,material_id,movement_type,quantity,unit,worker_id,note,created_at"\)/, "worker project material movement query must omit unit prices");
-assert.match(read("api/priority-tasks.js"), /p\.role==="admin"\?\{ok:true,closed:true,finance_report_created:true,calculated_total:completion\.calculated_total/, "only admin intervention close responses may include calculated totals");
+assert.doesNotMatch(read("api/priority-tasks.js").match(/return send\(res,200,\{ok:true,closed:true,[^;]+/s)?.[0]||"", /calculated_total|finance_report_created/, "intervention close responses must never return financial totals to workers");
