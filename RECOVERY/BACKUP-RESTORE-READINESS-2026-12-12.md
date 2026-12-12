@@ -168,3 +168,16 @@ A previous artifact is also listed from 2026-11-13 and is non-expired. This conf
 The monthly archive API selects only the verified `work_reports_archive` columns: `id`, `period_label`, `report_count`, `item_count`, `archived_by`, `archived_at`, and `archive_data`. It checks the active admin profile and EVO owner boundary before reading with the service role. The UI is rendered only in the admin branch of the reports page. Archived intelligence lines are included in the detail view without displaying prices or totals.
 
 The live archive table currently has zero rows, so the UI has no historical month to display yet. No archive rows were inserted or modified.
+
+### Backup archive integrity inspection – 2026-12-12
+
+The non-expired 2026-12-01 artifact was downloaded for **file-integrity inspection only** (no restore or application test was performed).
+
+- The outer ZIP archive passed its ZIP integrity check.
+- The SHA-256 recorded in `backup-archive.sha256` matched the actual inner `.tar.gz` archive.
+- All eight entries listed in the inner `SHA256SUMS` file passed `sha256sum -c`.
+- The archive contains `schema.sql`, `data.sql`, `roles.sql`, `auth/users.json`, Storage bucket metadata, Storage object count, scope metadata, and creation timestamp.
+- The snapshot reports **8 Auth users** and **0 Storage objects**.
+- The scope file explicitly states that Auth password hashes are not exported and that a tested restore is still required.
+
+This confirms archive readability and checksum integrity for the downloaded artifact. It does **not** prove that SQL can be restored successfully, that the snapshot covers all production resources, or that EVO works after restoration. A separate-project restore rehearsal remains outstanding.
