@@ -342,7 +342,7 @@ function bindPriorityTaskToggles(root){
   if(comment.length<3){alert("Shkruaj punën e kryer (së paku 3 karaktere).");return}
   if(!items.length||items.some(x=>!x.position_id||!Number.isFinite(x.quantity)||x.quantity<=0||!x.unit)){alert("Plotëso së paku një pozicion, sasi dhe njësi.");return}
   if(button){button.disabled=true;button.textContent="Duke ruajtur raportin financiar..."}
-  try{const result=await priorityApi({action:"close",task_id:form.dataset.taskId,completion_comment:comment,items});alert("Intervenimi u mbyll. Vlera e llogaritur: "+Number(result.calculated_total||0).toFixed(2)+" €");await refresh();}
+  try{const result=await priorityApi({action:"close",task_id:form.dataset.taskId,completion_comment:comment,items});alert("Intervenimi u mbyll me sukses.");await refresh();}
   catch(error){if(button){button.disabled=false;button.textContent="Ruaj raportin dhe mbyll intervenimin"}alert(error.message||"Raporti financiar nuk u ruajt; intervenimi mbetet i hapur.");}
  });
  root.addEventListener("click",async event=>{
@@ -1796,7 +1796,7 @@ async function openProjectWork(projectId){
    db.from("evo_gpon_expansion_records").select("*").eq("project_id",projectId).order("work_date",{ascending:false}).limit(1000),
    db.from("evo_gpon_reports").select("id,report_date,location,submitter_name,description,status,submitted_at,review_note").eq("project_id",projectId).order("report_date",{ascending:false}).limit(500),
    db.from("evo_installation_batches").select("id,title,source,received_on,is_published,created_at").eq("project_id",projectId).order("created_at",{ascending:false}),
-   db.from("evo_material_movements").select("id,material_id,movement_type,quantity,unit,unit_price,worker_id,note,created_at").eq("project_id",projectId).order("created_at",{ascending:false}).limit(500),
+   db.from("evo_material_movements").select(admin()?"id,material_id,movement_type,quantity,unit,unit_price,worker_id,note,created_at":"id,material_id,movement_type,quantity,unit,worker_id,note,created_at").eq("project_id",projectId).order("created_at",{ascending:false}).limit(500),
    admin()?db.from("evo_billing_entries").select("id,item_code,description_snapshot,quantity,unit_snapshot,unit_price_snapshot,total_amount,billing_status,posted_at").eq("project_id",projectId).order("created_at",{ascending:false}).limit(500):Promise.resolve({data:[],error:null})
   ]);
   for(const result of [gponRes,gponReportRes,batchRes,materialRes,billingRes])if(result.error)throw result.error;
