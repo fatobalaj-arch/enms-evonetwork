@@ -2322,8 +2322,11 @@ async function renderProjectDailyReports(projectId,root){
   const subprojectById=new Map((subprojects||[]).map(x=>[x.id,x.name]));
  let items=[],positions=[];
  if(ids.length){
+  const itemQuery=admin()
+   ?db.from("evo_admin_work_report_items").select("report_id,position_id,quantity,unit,description,unit_price")
+   :db.from("work_report_items").select("report_id,position_id,quantity,unit,description");
   const [ir,pr]=await Promise.all([
-   db.from("evo_admin_work_report_items").select("report_id,position_id,quantity,unit,description,unit_price").in("report_id",ids),
+   itemQuery.in("report_id",ids),
    db.from("work_positions").select("id,name,unit")
   ]);
   if(ir.error)throw ir.error;if(pr.error)throw pr.error;
@@ -2346,7 +2349,7 @@ async function renderProjectDailyReports(projectId,root){
   return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(report.report_date)+'</b><span class="pill">'+esc(statusLabel[report.status]||report.status||"Pa status")+'</span></div><div class="small muted">'+esc(worker?.full_name||worker?.email||"Punëtor")+(report.project_subproject_id?' · Nënprojekti: '+esc(subprojectById.get(report.project_subproject_id)||"—"):"")+'</div>'+(report.description?'<p>'+esc(report.description)+'</p>':"")+(detail?'<ul>'+detail+'</ul>':'<p class="small muted">Pa pozicione të regjistruara.</p>')+(report.review_note?'<p class="small muted">Shënim i administratorit: '+esc(report.review_note)+'</p>':"")+'</article>';
  }).join("");
  root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Raportet ditore nga terreni</h3><p class="small muted">Shfaqen vetëm raportet e dërguara për këtë projekt.</p>'+(cards||'<p class="muted">Nuk ka ende raporte ditore për këtë projekt.</p>')+'</section>');
- root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Vlera e projektit – raportet e aprovuara</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div class="card" style="margin:0"><div class="small muted">Vlera e aprovuar</div><h2>'+euro(approvedValue)+'</h2></div><div class="card" style="margin:0"><div class="small muted">Raporte të aprovuara</div><h2>'+approvedReports.length+'</h2></div><div class="card" style="margin:0"><div class="small muted">Rreshta pa çmim</div><h2>'+unpricedItems.length+'</h2></div></div><p class="small muted">Llogaritja përfshin vetëm raportet e aprovuara dhe çmimin e ruajtur në momentin e dërgimit. Rreshtat pa çmim nuk përfshihen në vlerë dhe shfaqen veçmas për korrigjim.</p></section>');
+ if(admin())root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Vlera e projektit – raportet e aprovuara</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"><div class="card" style="margin:0"><div class="small muted">Vlera e aprovuar</div><h2>'+euro(approvedValue)+'</h2></div><div class="card" style="margin:0"><div class="small muted">Raporte të aprovuara</div><h2>'+approvedReports.length+'</h2></div><div class="card" style="margin:0"><div class="small muted">Rreshta pa çmim</div><h2>'+unpricedItems.length+'</h2></div></div><p class="small muted">Llogaritja përfshin vetëm raportet e aprovuara dhe çmimin e ruajtur në momentin e dërgimit. Rreshtat pa çmim nuk përfshihen në vlerë dhe shfaqen veçmas për korrigjim.</p></section>');
 }
 async function renderProjectInterventions(projectId,root){
  try{
