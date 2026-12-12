@@ -89,3 +89,24 @@ Do not export secrets into a general backup archive. Store and restore them thro
 - No backup workflow was manually triggered.
 - No secrets were read or changed.
 - No branch was merged and no Vercel deployment was made.
+
+## Live read-only reconciliation snapshot – 2026-12-12
+
+A read-only Supabase inspection was completed against project `nuuwdhqifawprtdcghkz` (Enms-evonetwork):
+
+- Supabase migration history returned **234 records**.
+- The `main` repository contains **99 migration SQL files**.
+- Only **35** repository filename version prefixes exactly match a migration-history version.
+- **199** applied history records do not have an exact version-prefix match against the current repository filenames. This is a mapping/reconciliation gap; it does **not** prove that 199 SQL files are missing. The applied history includes entries whose recorded names preserve older migration filenames but whose applied version IDs differ.
+- The two repository files sharing prefix `20261107000200` are represented in the live history under distinct applied versions:
+  - version `20261128174220`, name `20261107000200_evo_monthly_work_reset_archive`;
+  - version `20261128174222`, name `20261107000201_push_report_reminders`.
+  This confirms production history has distinct records for the two changes, but the repository still has a duplicate filename prefix. Do not rename either file or repair history until the full mapping and migration checksums are reviewed.
+- An exact read-only count on `public.work_reports_archive` returned **0 rows** (no first/last archive timestamp). This differs from the older 2026-11-13 manifest, which reported 2 rows; the live count is the current observation.
+- `work_reports_archive` has RLS enabled. The inspected policies include admin-only SELECT, INSERT and DELETE policy entries. The new API also performs server-side admin-role and EVO-owner checks before using the service role.
+
+The live migration list was read only. No migration repair, schema change, archive insert/delete, backup run, or restore was performed.
+
+### Reconciliation rule
+
+Do not create synthetic SQL files for the 199 non-exact history records and do not run `db push` to force alignment. Export the complete live migration history and repository migration file contents, then map each applied version to its exact SQL source (or document it as a dashboard/manual change). Verify checksums where source copies exist. Only after that review should a separately approved forward-only migration plan be prepared.
