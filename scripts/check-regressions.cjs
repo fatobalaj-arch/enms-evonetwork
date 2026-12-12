@@ -213,3 +213,8 @@ assert.match(gponApi, /map\(\(\{unit_price,approved_unit_price,contract_item_id,
   "worker GPON API responses must omit prices and contract links");
 
 console.log("PASS worker price privacy guards (GPON API, direct columns, project-work snapshots, daily totals, checked admin views).");
+
+
+assert.match(app, /alert\("Intervenimi u mbyll me sukses\."\)/, "worker intervention close confirmation must not display financial totals");
+assert.match(app, /select\(admin\(\)\?"id,material_id,movement_type,quantity,unit,unit_price,worker_id,note,created_at":"id,material_id,movement_type,quantity,unit,worker_id,note,created_at"\)/, "worker project material movement query must omit unit prices");
+assert.match(read("api/priority-tasks.js"), /p\.role==="admin"\?\{ok:true,closed:true,finance_report_created:true,calculated_total:completion\.calculated_total/, "only admin intervention close responses may include calculated totals");
