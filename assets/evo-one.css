@@ -820,3 +820,74 @@ body:before{
     grid-template-columns:minmax(0,1fr)!important;
   }
 }
+
+
+/* EVO worker dashboard — hard mobile viewport containment (final override). */
+#app[data-role="worker"] .evo-approved-dashboard,
+#app[data-role="worker"] .evo-approved-dashboard > *,
+#app[data-role="worker"] .evo-approved-heading,
+#app[data-role="worker"] .evo-approved-heading > div,
+#app[data-role="worker"] .evo-approved-stats,
+#app[data-role="worker"] .evo-approved-task-section,
+#app[data-role="worker"] .evo-approved-section-head,
+#app[data-role="worker"] .evo-approved-section-head > div,
+#app[data-role="worker"] .evo-approved-task-list,
+#app[data-role="worker"] .evo-approved-task {
+  box-sizing:border-box!important;
+  min-width:0!important;
+  max-width:100%!important;
+}
+@media(max-width:850px){
+  html,body{
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    overflow-x:hidden!important;
+  }
+  #app,
+  #app>.main,
+  #app>.main>.content,
+  #app .content,
+  #app #view{
+    box-sizing:border-box!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+  }
+  #app>.main,
+  #app .content,
+  #app #view{
+    overflow-x:hidden!important;
+  }
+  #app[data-role="worker"] .evo-approved-dashboard{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    width:100%!important;
+  }
+  #app[data-role="worker"] .evo-approved-heading,
+  #app[data-role="worker"] .evo-approved-task-section{
+    width:100%!important;
+    overflow:hidden!important;
+  }
+  #app[data-role="worker"] .evo-approved-heading h1,
+  #app[data-role="worker"] .evo-approved-heading p,
+  #app[data-role="worker"] .evo-approved-section-head h2,
+  #app[data-role="worker"] .evo-approved-section-head p,
+  #app[data-role="worker"] .evo-approved-task h3,
+  #app[data-role="worker"] .evo-approved-task p{
+    min-width:0!important;
+    max-width:100%!important;
+    white-space:normal!important;
+    overflow-wrap:anywhere!important;
+    word-break:normal!important;
+  }
+  #app[data-role="worker"] .evo-approved-stats{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    width:100%!important;
+  }
+}
+@media(max-width:420px){
+  #app[data-role="worker"] .evo-approved-stats{
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+}
