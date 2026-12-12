@@ -99,7 +99,7 @@ module.exports=async function handler(req,res){
      }
     }catch(e){console.error("[EVO intervention close notification]",e?.message||e)}
    }
-   return send(res,200,p.role==="admin"?{ok:true,closed:true,finance_report_created:true,calculated_total:completion.calculated_total,report_id:completion.report_id,duplicate_prevented:!!completion.duplicate_prevented,notified,already_closed:!!completion.duplicate_prevented}:{ok:true,closed:true,report_id:completion.report_id,duplicate_prevented:!!completion.duplicate_prevented,already_closed:!!completion.duplicate_prevented});
+   return send(res,200,{ok:true,closed:true,report_id:completion.report_id,duplicate_prevented:!!completion.duplicate_prevented,already_closed:!!completion.duplicate_prevented});
   }
   if(action==="claim"){
    if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtorët mund ta marrin përsipër detyrën."});
