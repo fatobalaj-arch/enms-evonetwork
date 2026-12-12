@@ -52,3 +52,7 @@ Për commit-in `df6c55474d9440c2530f0f4f681351d93317df56`, të dy workflow-t (EV
 **Kufizim:** dega `main` është aktualisht `protected=false`; workflow-t ekzekutohen, por nuk janë ende status checks të detyrueshme që bllokojnë merge/publish. Duhet që pronari ta aktivizojë branch protection dhe t'i kërkojë kontrollet `EVO quality gate` dhe `ENMS quality gates`.
 
 Testimi real në telefon me llogari admin dhe worker mbetet i hapur. Nuk duhet të shënohet si E2E i përfunduar.
+
+## Backup/restore audit – 2026-12-12
+
+See [`RECOVERY/BACKUP-RESTORE-READINESS-2026-12-12.md`](../RECOVERY/BACKUP-RESTORE-READINESS-2026-12-12.md) for the current repository-side audit. It records the 99 migration files found on `main`, the duplicate migration version requiring reconciliation, and the backup/restore limitations. The 2026-11-13 database manifest is historical only; do not use it as current production state. No live migration or restore has been performed.
