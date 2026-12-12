@@ -569,3 +569,9 @@ assert.match(libriWord, /replace\(\/\\s\+\/g," "\)/,
 console.log("PASS official Word template and category-scoped duplicate guards.");
 
 console.log("PASS Libri Ndërtimor migration guards.\n");
+
+
+// Worker financial privacy: project material reads and intervention close responses.
+assert.match(app, /select\(admin\(\)\?"id,material_id,movement_type,quantity,unit,unit_price,worker_id,note,created_at":"id,material_id,movement_type,quantity,unit,worker_id,note,created_at"\)/, "project material movement queries must omit unit prices for workers");
+assert.match(app, /alert\(admin\(\)\?"Raporti u ruajt dhe intervenimi u mbyll\./, "worker intervention close confirmation must not show contract totals");
+assert.match(priorityApi, /if\(p\.role==="admin"\)\{closeResponse\.finance_report_created=true;closeResponse\.calculated_total=completion\.calculated_total;\}/, "only administrators may receive intervention financial totals from the close API");
