@@ -110,3 +110,61 @@ The live migration list was read only. No migration repair, schema change, archi
 ### Reconciliation rule
 
 Do not create synthetic SQL files for the 199 non-exact history records and do not run `db push` to force alignment. Export the complete live migration history and repository migration file contents, then map each applied version to its exact SQL source (or document it as a dashboard/manual change). Verify checksums where source copies exist. Only after that review should a separately approved forward-only migration plan be prepared.
+
+## Follow-up repository/history mapping and backup artifact check – 2026-12-12
+
+A second read-only comparison used normalized migration basenames (filename without the leading timestamp and `.sql`) rather than version prefixes alone:
+
+- **75 of 99** repository migration filenames have an exact normalized-name match in the live Supabase migration history.
+- **24 of 99** repository filenames do not have an exact normalized-name match in the live history.
+- **159 of 234** applied history records do not have an exact normalized-name match to a current repository filename.
+- No duplicate normalized migration names were found in the applied history response.
+- The repository still has two files sharing version prefix `20261107000200`. The live history records the related changes under distinct applied versions `20261128174220` and `20261128174222`, with the historical filenames preserved in the recorded names.
+
+The 24 repository filenames requiring manual source-to-history mapping are:
+
+```text
+20261107000100_admin_only_work_position_prices.sql
+20261109000200_remove_evo_ai_and_gps.sql
+202611130001_evo_material_management.sql
+20261114193000_grant_project_work_entries_authenticated.sql
+20261114203000_grant_project_position_prices_authenticated.sql
+20261114213000_gpon_indexes_and_project_rls_performance.sql
+20261114214000_remove_unused_project_position_price_column_and_tighten_gpon_events.sql
+20261114215000_seed_rahovica_gpon_position_catalog.sql
+20261114223000_normalize_rahovica_gpon_anchor_positions.sql
+20261118220000_evo_global_work_report_contract_link.sql
+20261118224000_worker_financial_column_privileges.sql
+20261120121504_intervention_archive_and_fdb_piece_tariff.sql
+20261120121558_reconcile_historical_fdb_intervention_position.sql
+20261120123800_normalize_projects_and_relink_rahovica_reports.sql
+20261120124000_combine_installation_positions_42_43_tariff_3950.sql
+20261120194500_remove_daily_team_vehicle_planning.sql
+20261122214500_grant_admin_closeout_report_reads.sql
+202611250001_evo_realtime_live_updates.sql
+20261202205000_strengthen_project_closeout_contract_guard.sql
+20261206194500_route_intervention_reports_to_selected_project.sql
+202612090001_evo_safe_permanent_project_delete.sql
+202612090002_fix_project_delete_guard_context.sql
+20261210214500_decouple_operational_project_closure_from_legacy_kolaudim.sql
+20261211113000_admin_delete_installation_and_hide_worker_prices.sql
+```
+
+These are **unmatched names, not confirmed unapplied migrations**. Some may correspond to renamed, squashed, or historically applied SQL. Each needs a reviewed mapping to its exact applied history record and source checksum before any migration action.
+
+### Current monthly backup artifact inventory
+
+The repository's GitHub Actions artifact inventory currently exposes a non-expired artifact:
+
+- Name: `evo-supabase-monthly-backup-46557728307`
+- Created: `2026-12-01 02:01:44 UTC`
+- Size: 300,153 bytes
+- Expires: `2027-03-01 02:00:14 UTC`
+
+A previous artifact is also listed from 2026-11-13 and is non-expired. This confirms that backup ZIP artifacts were uploaded and remain listed; it does **not** verify archive contents, checksum validity, completeness, or successful restore. No artifact was downloaded or restored during this follow-up.
+
+### Archive UI implementation note
+
+The monthly archive API selects only the verified `work_reports_archive` columns: `id`, `period_label`, `report_count`, `item_count`, `archived_by`, `archived_at`, and `archive_data`. It checks the active admin profile and EVO owner boundary before reading with the service role. The UI is rendered only in the admin branch of the reports page. Archived intelligence lines are included in the detail view without displaying prices or totals.
+
+The live archive table currently has zero rows, so the UI has no historical month to display yet. No archive rows were inserted or modified.
