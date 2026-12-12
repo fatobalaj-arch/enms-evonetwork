@@ -23,4 +23,14 @@ create policy evo_intervention_expense_report_items_admin_read
   for select to authenticated
   using (private.is_admin());
 
+-- Daily intelligence rows contain unit_price_snapshot and line_total.
+-- Workers submit these through the trusted API and do not need direct table reads.
+-- The former owner-or-admin policy exposed the financial columns to the worker.
+drop policy if exists evo_work_report_intelligence_items_read
+  on public.evo_work_report_intelligence_items;
+create policy evo_work_report_intelligence_items_admin_read
+  on public.evo_work_report_intelligence_items
+  for select to authenticated
+  using (private.is_admin());
+
 commit;
