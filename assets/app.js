@@ -2299,7 +2299,7 @@ async function render(){
  }else if(page==="reports"){
   v.innerHTML=shell("Raportet e punës",admin()?"Historiku i raporteve sipas datës, punëtorit ose projektit. Çmimet e reja llogariten nga kontrata bazë.":"Regjistro realizimet ditore. Pas dërgimit, raporti kalon te administratori.",admin()?'<div class="row"><button class="primary" onclick="formReport()">+ Raport i ri</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':'<button class="primary" onclick="formReport()">+ Raport i ri</button>')+
    '<div id="reportform"></div>'+(admin()?reportArchiveHtml():'<div class="card"><h3>Raportet e dërguara</h3><p class="muted">Raportet e konfirmuara dërgohen te administratori. Për historikun dhe miratimin, kontakto administratorin.</p></div>');
-  if(admin())renderReportArchive();else formReport();
+  if(admin()){renderReportArchive();loadMonthlyReportArchives()}else formReport();
  }else if(page==="buildingbook"){
   if(!admin()){go("dashboard");return}
   await renderBuildingBook();
@@ -2802,7 +2802,42 @@ let reportArchiveFrom="",reportArchiveTo="",reportArchiveWorker="",reportArchive
 function reportPosition(positionId){return cache.positions.find(p=>p.id===positionId)||cache.historyPositions.find(p=>p.id===positionId)||null;}
 function reportArchiveHtml(){
  const workers=cache.profiles.filter(p=>p.role==="worker").sort((a,b)=>String(a.full_name||a.email||"").localeCompare(String(b.full_name||b.email||""),"sq"));
- return '<section class="card report-archive-card"><div class="report-archive-title"><div><h3>Historiku i raporteve</h3><p class="muted small">Raportet ruhen sipas datës dhe punëtorit për evidencë. Nuk përdoren si burim çmimesh për punët e reja.</p></div><span class="pill green">'+cache.reports.length+' raporte</span></div><div class="report-archive-filters"><div class="field"><label for="reportArchiveFrom">Nga data</label><input id="reportArchiveFrom" type="date" value="'+esc(reportArchiveFrom)+'" onchange="reportArchiveFrom=this.value;renderReportArchive()"></div><div class="field"><label for="reportArchiveTo">Deri më</label><input id="reportArchiveTo" type="date" value="'+esc(reportArchiveTo)+'" onchange="reportArchiveTo=this.value;renderReportArchive()"></div><div class="field"><label for="reportArchiveWorker">Punëtori</label><select id="reportArchiveWorker" onchange="reportArchiveWorker=this.value;renderReportArchive()"><option value="">Të gjithë punëtorët</option>'+workers.map(w=>'<option value="'+esc(w.id)+'" '+(reportArchiveWorker===w.id?'selected':'')+'>'+esc(w.full_name||w.email||"Punëtor")+'</option>').join("")+'</select></div><div class="field"><label for="reportArchiveQuery">Kërko projekt / pozicion</label><input id="reportArchiveQuery" type="search" value="'+esc(reportArchiveQuery)+'" placeholder="p.sh. Rahovica, ADSS..." oninput="reportArchiveQuery=this.value;renderReportArchive()"></div></div><div class="report-archive-quick"><button type="button" onclick="setReportArchiveRange(7)">7 ditët e fundit</button><button type="button" onclick="setReportArchiveRange(30)">30 ditët e fundit</button><button type="button" onclick="clearReportArchiveFilters()">Pastro filtrat</button></div><div id="reportArchiveResults" aria-live="polite"></div></section>';
+ return '<section class="card report-archive-card"><div class="report-archive-title"><div><h3>Historiku i raporteve</h3><p class="muted small">Raportet ruhen sipas datës dhe punëtorit për evidencë. Nuk përdoren si burim çmimesh për punët e reja.</p></div><span class="pill green">'+cache.reports.length+' raporte</span></div><div class="report-archive-filters"><div class="field"><label for="reportArchiveFrom">Nga data</label><input id="reportArchiveFrom" type="date" value="'+esc(reportArchiveFrom)+'" onchange="reportArchiveFrom=this.value;renderReportArchive()"></div><div class="field"><label for="reportArchiveTo">Deri më</label><input id="reportArchiveTo" type="date" value="'+esc(reportArchiveTo)+'" onchange="reportArchiveTo=this.value;renderReportArchive()"></div><div class="field"><label for="reportArchiveWorker">Punëtori</label><select id="reportArchiveWorker" onchange="reportArchiveWorker=this.value;renderReportArchive()"><option value="">Të gjithë punëtorët</option>'+workers.map(w=>'<option value="'+esc(w.id)+'" '+(reportArchiveWorker===w.id?'selected':'')+'>'+esc(w.full_name||w.email||"Punëtor")+'</option>').join("")+'</select></div><div class="field"><label for="reportArchiveQuery">Kërko projekt / pozicion</label><input id="reportArchiveQuery" type="search" value="'+esc(reportArchiveQuery)+'" placeholder="p.sh. Rahovica, ADSS..." oninput="reportArchiveQuery=this.value;renderReportArchive()"></div></div><div class="report-archive-quick"><button type="button" onclick="setReportArchiveRange(7)">7 ditët e fundit</button><button type="button" onclick="setReportArchiveRange(30)">30 ditët e fundit</button><button type="button" onclick="clearReportArchiveFilters()">Pastro filtrat</button></div><div id="reportArchiveResults" aria-live="polite"></div></section>'+monthlyReportArchivesHtml();
+}
+function monthlyReportArchivesHtml(){
+ return '<section class="card report-archive-card"><div class="report-archive-title"><div><h3>Arkivi mujor i raporteve</h3><p class="muted small">Raportet e mbyllura ruhen këtu. Kjo pamje është vetëm për administratorin.</p></div><button type="button" onclick="loadMonthlyReportArchives()">Rifresko arkivin</button></div><div class="report-archive-filters"><div class="field"><label for="monthlyArchiveSearch">Kërko muajin</label><input id="monthlyArchiveSearch" type="search" maxlength="80" placeholder="p.sh. Dhjetor 2026" onkeydown="if(event.key===\'Enter\')loadMonthlyReportArchives()"></div><div class="field" style="align-self:end"><button type="button" onclick="loadMonthlyReportArchives()">Kërko</button></div></div><div id="monthlyReportArchivesResults" aria-live="polite"><p class="muted small">Duke ngarkuar arkivin…</p></div></section>';
+}
+async function loadMonthlyReportArchives(){
+ if(!admin()){alert("Arkivi mujor lejohet vetëm për administratorin.");return}
+ const root=document.getElementById("monthlyReportArchivesResults");if(!root)return;
+ const search=String(document.getElementById("monthlyArchiveSearch")?.value||"").trim();
+ root.innerHTML='<p class="muted small">Duke ngarkuar arkivin…</p>';
+ try{
+  if(!session?.access_token)throw new Error("Sesioni ka skaduar. Hyr përsëri.");
+  const response=await fetch("/api/report-archives?limit=50&search="+encodeURIComponent(search),{headers:{Authorization:"Bearer "+session.access_token},cache:"no-store"});
+  const result=await response.json();
+  if(!response.ok||!result?.ok)throw new Error(result?.error||"Arkivi nuk u ngarkua.");
+  const archives=Array.isArray(result.archives)?result.archives:[];
+  if(!archives.length){root.innerHTML='<p class="muted">Nuk ka arkiva mujore të regjistruara'+(search?' për “'+esc(search)+'”':"")+'.</p>';return}
+  root.innerHTML='<div class="report-archive-result-head"><b>'+archives.length+' arkiv(e) mujore</b><span class="small muted">Më të rejat në fillim</span></div><div class="report-list"><table class="report-table"><thead><tr><th>Periudha</th><th>Arkivuar më</th><th>Raporte</th><th>Pozicione</th><th>Detajet</th></tr></thead><tbody>'+archives.map((archive,index)=>{
+   const rows=Array.isArray(archive.archive_data)?archive.archive_data:[];
+   const details=rows.map(entry=>{
+    const report=entry?.report||{},items=Array.isArray(entry?.items)?entry.items:[];
+    const worker=cache.profiles.find(p=>p.id===report.worker_id);
+    const project=cache.projects.find(p=>p.id===report.project_id);
+    const positions=items.map(item=>{
+     const position=reportPosition(item.position_id);
+     const name=position?.name||item.description||"Pozicion";
+     return esc(name)+": "+esc(item.quantity??"")+" "+esc(item.unit||position?.unit||"");
+    }).join("; ");
+    return '<tr><td>'+esc(report.report_date||"—")+'</td><td>'+esc(worker?.full_name||worker?.email||"—")+'</td><td>'+esc(project?.name||"—")+'</td><td>'+esc(report.description||"—")+(positions?'<div class="small muted">'+positions+'</div>':"")+'</td></tr>';
+   }).join("");
+   const archivedAt=archive.archived_at?new Date(archive.archived_at).toLocaleString("sq-AL",{timeZone:"Europe/Belgrade"}):"—";
+   return '<tr><td>'+esc(archive.period_label||"—")+'</td><td>'+esc(archivedAt)+'</td><td>'+Number(archive.report_count||0)+'</td><td>'+Number(archive.item_count||0)+'</td><td><details><summary>Shiko ('+rows.length+')</summary><div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>Data</th><th>Punëtori</th><th>Projekti</th><th>Përshkrimi / pozicionet</th></tr></thead><tbody>'+(details||'<tr><td colspan="4" class="muted">Arkivi nuk përmban rreshta raportesh.</td></tr>')+'</tbody></table></div></details></td></tr>';
+  }).join("")+'</tbody></table></div>';
+ }catch(error){
+  root.innerHTML='<p class="small" style="color:var(--danger,#b91c1c)">'+esc(error?.message||"Gabim gjatë ngarkimit të arkivit.")+'</p>';
+ }
 }
 function reportArchiveToday(){
  return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -3373,7 +3408,7 @@ async function reviewReport(id,statusValue){
 Object.assign(window,{
  saveReportItemPrice, openProjectWork,editProjectPosition,deactivateProjectPosition,importLot4ToProject,deleteInstall,openInstallUpdate,
  syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,editInstall,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,addInstallEntry,reopenInstall,releaseInstall,formPosition,formReport,filterPositions,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,togglePriorityTaskDetails,handlePriorityTaskAction,
-togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resolveWorkReportIntelligenceItem,showRecentReport,reviewRecentReport,resetWorkReports,setFinanceMonth
+togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resolveWorkReportIntelligenceItem,showRecentReport,reviewRecentReport,resetWorkReports,loadMonthlyReportArchives,setFinanceMonth
 });
 async function syncWorkerPush(){
  if(!profile||!["worker","admin"].includes(profile.role))return;
