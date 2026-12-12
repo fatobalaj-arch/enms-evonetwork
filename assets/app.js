@@ -2830,7 +2830,13 @@ async function loadMonthlyReportArchives(){
      const name=position?.name||item.description||"Pozicion";
      return esc(name)+": "+esc(item.quantity??"")+" "+esc(item.unit||position?.unit||"");
     }).join("; ");
-    return '<tr><td>'+esc(report.report_date||"—")+'</td><td>'+esc(worker?.full_name||worker?.email||"—")+'</td><td>'+esc(project?.name||"—")+'</td><td>'+esc(report.description||"—")+(positions?'<div class="small muted">'+positions+'</div>':"")+'</td></tr>';
+    const intelligence=Array.isArray(entry?.intelligence_items)?entry.intelligence_items:[];
+    const intelligenceText=intelligence.map(item=>{
+     const label=item.item_name||item.source_text||"Rresht raporti";
+     return esc(label)+(item.quantity!=null?" — "+esc(item.quantity)+" "+esc(item.unit||""):"");
+    }).join("; ");
+    const details=[positions,intelligenceText].filter(Boolean).join("; ");
+    return '<tr><td>'+esc(report.report_date||"—")+'</td><td>'+esc(worker?.full_name||worker?.email||"—")+'</td><td>'+esc(project?.name||"—")+'</td><td>'+esc(report.description||"—")+(details?'<div class="small muted">'+details+'</div>':"")+'</td></tr>';
    }).join("");
    const archivedAt=archive.archived_at?new Date(archive.archived_at).toLocaleString("sq-AL",{timeZone:"Europe/Belgrade"}):"—";
    return '<tr><td>'+esc(archive.period_label||"—")+'</td><td>'+esc(archivedAt)+'</td><td>'+Number(archive.report_count||0)+'</td><td>'+Number(archive.item_count||0)+'</td><td><details><summary>Shiko ('+rows.length+')</summary><div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>Data</th><th>Punëtori</th><th>Projekti</th><th>Përshkrimi / pozicionet</th></tr></thead><tbody>'+(details||'<tr><td colspan="4" class="muted">Arkivi nuk përmban rreshta raportesh.</td></tr>')+'</tbody></table></div></details></td></tr>';
