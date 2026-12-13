@@ -152,7 +152,7 @@ async function go(p,fromPop=false){
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  $("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja"};
+ const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",materials:"Materialet / Depoja",guidelines:"Njoftime"};
  $("topTitle").textContent=names[p]||p;
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -2161,6 +2161,70 @@ function workerWelcomeHtml(){
  return '<section class="evo-worker-welcome" aria-label="Përshëndetja personale"><span class="evo-worker-welcome-label">PANELI PERSONAL</span><h2>Mirë se erdhe, '+esc(firstName)+'!</h2><p>Ky është paneli yt personal EVO.</p></section>';
 }
 
+let workerGuidelineAdminRows=[];
+async function loadWorkerGuidelines(){
+ const track=$("evoWorkerGuidelinesTrack");if(!track)return;
+ // Keep the two vertical credit-roll tracks intact when replacing database notices.
+ // The second copy is hidden from assistive technology and creates a seamless loop.
+ const renderRoll=(items,hidden=false)=>'<div class="evo-credits-roll"'+(hidden?' aria-hidden="true"':'')+'>'+items.map(x=>'<span><b>'+esc(x.title)+'</b>'+((x.body&&String(x.body).trim())?': '+esc(x.body):'')+'</span>').join("")+'</div>';
+ const renderItems=items=>{track.innerHTML=renderRoll(items)+renderRoll(items,true)};
+ try{
+  const {data,error}=await db.from("evo_worker_guidelines").select("id,title,body,is_active,display_order,starts_on,ends_on").eq("is_active",true).order("display_order",{ascending:true}).order("created_at",{ascending:false});
+  if(error)throw error;
+  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const eligible=(data||[]).filter(x=>(!x.starts_on||x.starts_on<=today)&&(!x.ends_on||x.ends_on>=today));
+  // Shfaq vetëm një herë të njëjtin mesazh, edhe kur është ruajtur me tituj të ndryshëm.
+  // Regjistrimet origjinale mbeten të paprekura në databazë dhe në panelin e administratorit.
+  const seenBodies=new Set();
+  const active=eligible.filter(x=>{const key=String(x.body||"").normalize("NFKC").replace(/\\s+/g," ").trim().toLocaleLowerCase("sq");if(!key)return true;if(seenBodies.has(key))return false;seenBodies.add(key);return true;});
+  renderItems(active.length?active:[{title:"Nuk ka njoftime aktive për momentin.",body:""}]);
+ }catch(error){
+  console.warn("[EVO worker guidelines]",error);
+  renderItems([{title:"Njoftimet nuk mundën të ngarkohen.",body:"Provo rifreskimin."}]);
+ }
+}
+async function renderWorkerGuidelinesAdmin(){
+ const v=$("view");if(!admin()){v.innerHTML=msg("Ky funksion lejohet vetëm për administratorin.","error");return}
+ v.innerHTML=shell("Njoftime","Publiko dhe menaxho njoftimet që shfaqen te punëtorët.",'<button type="button" id="guidelinesNewBtn" class="primary">＋ Njoftim i ri</button><button type="button" id="guidelinesRefreshBtn">↻ Rifresko</button>')+
+ '<section class="card"><h3 id="guidelineFormTitle">Shto njoftim në slider</h3><form id="guidelineForm" class="formgrid">'+
+ '<div class="field full"><label for="guidelineTitle">Titulli</label><input id="guidelineTitle" name="title" maxlength="160" required placeholder="P.sh. Lajmërim"></div>'+
+ '<div class="field full"><label for="guidelineBody">Mesazhi</label><textarea id="guidelineBody" name="body" rows="5" maxlength="12000" required placeholder="Shkruaj njoftimin për punëtorët..."></textarea></div>'+
+ '<div class="field"><label for="guidelineStarts">Shfaq nga data</label><input id="guidelineStarts" name="starts_on" type="date"></div>'+
+ '<div class="field"><label for="guidelineEnds">Shfaq deri më</label><input id="guidelineEnds" name="ends_on" type="date"></div>'+
+ '<div class="field full"><label style="display:flex;align-items:center;gap:8px"><input id="guidelineActive" name="is_active" type="checkbox" checked style="width:auto"> Aktiv në slider</label></div>'+
+ '<div class="field full"><div class="row"><button class="primary" type="submit" id="guidelineSaveBtn">Ruaj njoftimin</button><button type="button" id="guidelineCancelBtn">Pastro formularin</button></div><p class="small muted">Njoftimet aktive shfaqen automatikisht te njoftimet në panelin e punëtorëve. Data është opsionale.</p></div></form></section>'+
+ '<section class="card"><h3>Njoftimet në slider</h3><div id="guidelineList"><p class="muted">Duke ngarkuar...</p></div></section>';
+ const form=$("guidelineForm"),title=$("guidelineTitle"),body=$("guidelineBody"),starts=$("guidelineStarts"),ends=$("guidelineEnds"),active=$("guidelineActive"),save=$("guidelineSaveBtn");
+ const reset=()=>{form.reset();form.dataset.id="";active.checked=true;$("guidelineFormTitle").textContent="Shto njoftim në slider";save.textContent="Ruaj njoftimin"};
+ $("guidelinesNewBtn").onclick=()=>{reset();title.focus();window.scrollTo({top:0,behavior:"smooth"})};
+ $("guidelineCancelBtn").onclick=reset;
+ $("guidelinesRefreshBtn").onclick=()=>renderWorkerGuidelinesAdmin();
+ $("guidelineList").onclick=async event=>{
+  const edit=event.target.closest("[data-guideline-edit]"),toggle=event.target.closest("[data-guideline-toggle]"),remove=event.target.closest("[data-guideline-delete]");
+  if(edit){const row=workerGuidelineAdminRows.find(x=>x.id===edit.dataset.guidelineEdit);if(!row)return;form.dataset.id=row.id;title.value=row.title;body.value=row.body;starts.value=row.starts_on||"";ends.value=row.ends_on||"";active.checked=!!row.is_active;$("guidelineFormTitle").textContent="Ndrysho njoftimin";save.textContent="Ruaj ndryshimet";window.scrollTo({top:0,behavior:"smooth"});return}
+  if(remove){const row=workerGuidelineAdminRows.find(x=>x.id===remove.dataset.guidelineDelete);if(!row)return;if(!confirm("A dëshiron ta fshish përgjithmonë këtë njoftim?"))return;remove.disabled=true;try{const {error}=await db.from("evo_worker_guidelines").delete().eq("id",row.id);if(error)throw error;await renderWorkerGuidelinesAdmin()}catch(error){alert("Njoftimi nuk u fshi: "+(error.message||"Gabim"));remove.disabled=false}return}
+  if(toggle){const row=workerGuidelineAdminRows.find(x=>x.id===toggle.dataset.guidelineToggle);if(!row)return;toggle.disabled=true;try{const {error}=await db.from("evo_worker_guidelines").update({is_active:!row.is_active,updated_by:session.user.id,updated_at:new Date().toISOString()}).eq("id",row.id);if(error)throw error;await renderWorkerGuidelinesAdmin()}catch(error){alert("Statusi nuk u ndryshua: "+(error.message||"Gabim"));toggle.disabled=false}}
+ };
+ form.onsubmit=async event=>{
+  event.preventDefault();const button=save,fd=new FormData(form),t=String(fd.get("title")||"").trim(),b=String(fd.get("body")||"").trim(),start=String(fd.get("starts_on")||"")||null,end=String(fd.get("ends_on")||"")||null;
+  if(start&&end&&end<start){alert("Data e përfundimit nuk mund të jetë para datës së fillimit.");return}
+  if(t.length<2||!b){alert("Plotëso titullin dhe mesazhin.");return}
+  button.disabled=true;button.textContent="Duke ruajtur...";
+  try{
+   const values={title:t,body:b,is_active:active.checked,starts_on:start,ends_on:end,updated_by:session.user.id,updated_at:new Date().toISOString()};
+   const id=form.dataset.id;
+   const result=id?await db.from("evo_worker_guidelines").update(values).eq("id",id):await db.from("evo_worker_guidelines").insert({...values,created_by:session.user.id,display_order:workerGuidelineAdminRows.length});
+   if(result.error)throw result.error;
+   await renderWorkerGuidelinesAdmin();
+  }catch(error){alert("Njoftimi nuk u ruajt: "+(error.message||"Gabim"));button.disabled=false;button.textContent=form.dataset.id?"Ruaj ndryshimet":"Ruaj njoftimin"}
+ };
+ try{
+  const {data,error}=await db.from("evo_worker_guidelines").select("*").order("display_order",{ascending:true}).order("created_at",{ascending:false});
+  if(error)throw error;workerGuidelineAdminRows=data||[];
+  $("guidelineList").innerHTML=workerGuidelineAdminRows.length?workerGuidelineAdminRows.map(x=>'<article style="padding:14px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between;align-items:center"><b>'+esc(x.title)+'</b><span class="pill '+(x.is_active?'green':'muted')+'">'+(x.is_active?'Aktiv':'Joaktiv')+'</span></div><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(x.body)+'</p><p class="small muted">Nga: '+esc(x.starts_on||"Menjëherë")+' · Deri: '+esc(x.ends_on||"Pa afat")+'</p><div class="row"><button type="button" data-guideline-edit="'+esc(x.id)+'">✏️ Ndrysho</button><button type="button" data-guideline-toggle="'+esc(x.id)+'">'+(x.is_active?'Çaktivizo':'Aktivizo')+'</button><button type="button" data-guideline-delete="'+esc(x.id)+'" class="danger">Fshije</button></div></article>').join(""):'<p class="muted">Nuk ka njoftime të ruajtura.</p>';
+ }catch(error){$("guidelineList").innerHTML=msg("Njoftimet nuk u lexuan: "+(error.message||"Gabim"),"error")}
+}
+
 function workerPremiumDashboardHtml(){
  const myId=profile?.id;
  const tasks=Array.isArray(cache.priorityTasks)?cache.priorityTasks:[];
@@ -2206,6 +2270,7 @@ async function render(){
    v.innerHTML=directorPremiumSummaryHtml();
   }else{
    v.innerHTML=workerPremiumDashboardHtml();
+   await loadWorkerGuidelines();
   }
   // No background dashboard refresh: data changes only when the user requests a refresh
   // or performs an action that explicitly reloads the relevant section.
@@ -2216,6 +2281,8 @@ async function render(){
   renderInstallations();
  }else if(page==="materials"){
   renderMaterialManagement();
+ }else if(page==="guidelines"){
+  await renderWorkerGuidelinesAdmin();
   }else if(page==="gpon"){
   const rahovica=(cache.projects||[]).find(p=>p.id==="e047440d-f683-40c8-9922-662f6a185c93"||/^rahovica$/i.test(p.name||""));
   page="projects";
