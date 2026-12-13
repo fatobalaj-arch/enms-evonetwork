@@ -1554,7 +1554,7 @@ async function renderFinanceManagement(){
    payrollForm.elements.worker_id.onchange=syncPayrollForm;
    payrollForm.elements.payroll_month.onchange=async()=>{
     const selected=payrollForm.elements.payroll_month.value;
-    if(!/^\\d{4}-\\d{2}$/.test(selected))return;
+    if(!/^\d{4}-\d{2}$/.test(selected))return;
     window.__evoPayrollMonth=selected;
     const ensured=await db.rpc("evo_ensure_monthly_payroll",{p_month:selected+"-01"});
     if(ensured.error){alert("Pagat e muajit nuk u krijuan: "+ensured.error.message);return;}
