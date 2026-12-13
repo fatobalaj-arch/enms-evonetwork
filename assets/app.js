@@ -2353,7 +2353,9 @@ async function render(){
   renderMaterialManagement();
  }else if(page==="guidelines"){
   await renderWorkerGuidelinesAdmin();
-  }else if(page==="gpon"){
+ }else if(page==="annualleave"){
+  await renderAnnualLeave();
+ }else if(page==="gpon"){
   const rahovica=(cache.projects||[]).find(p=>p.id==="e047440d-f683-40c8-9922-662f6a185c93"||/^rahovica$/i.test(p.name||""));
   page="projects";
   try{const url=new URL(window.location.href);url.searchParams.set("page","projects");history.replaceState({evoPage:"projects"},"",url.pathname+url.search+url.hash)}catch(_){}
