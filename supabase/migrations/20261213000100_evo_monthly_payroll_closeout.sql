@@ -20,6 +20,40 @@ create index if not exists evo_worker_payroll_closeouts_month_idx
   on public.evo_worker_payroll_closeouts (payroll_month desc);
 
 alter table public.evo_worker_payroll_closeouts enable row level security;
+grant select on public.evo_worker_payroll_closeouts to authenticated;
+
+create or replace function public.evo_guard_finalized_payroll()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+declare
+  v_month date;
+begin
+  v_month := date_trunc('month',
+    case when TG_OP = 'DELETE' then OLD.payroll_month else NEW.payroll_month end
+  )::date;
+
+  if exists (
+    select 1 from public.evo_worker_payroll_closeouts
+    where payroll_month = v_month
+  ) then
+    raise exception 'Ky muaj i pagave është përfunduar dhe nuk mund të ndryshohet. Kërkohet korrigjim administrativ i audituar.';
+  end if;
+
+  if TG_OP = 'DELETE' then return OLD; end if;
+  return NEW;
+end;
+$;
+
+drop trigger if exists evo_guard_finalized_payroll on public.evo_worker_payroll;
+create trigger evo_guard_finalized_payroll
+before insert or update or delete on public.evo_worker_payroll
+for each row execute function public.evo_guard_finalized_payroll();
+
+revoke all on function public.evo_guard_finalized_payroll() from public, anon, authenticated;
+
 drop policy if exists evo_worker_payroll_closeouts_admin_read on public.evo_worker_payroll_closeouts;
 create policy evo_worker_payroll_closeouts_admin_read
   on public.evo_worker_payroll_closeouts
