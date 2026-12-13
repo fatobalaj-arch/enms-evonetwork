@@ -1,4 +1,4 @@
-const CACHE_NAME="evo-shell-v45";
+const CACHE_NAME="evo-shell-v46";
 const APP_SHELL=["/"];
 const SUPABASE_SDK_URL="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.js";
 const NAVIGATION_TIMEOUT_MS=8000;
@@ -74,9 +74,11 @@ self.addEventListener("fetch",event=>{
      return response;
     }finally{clearTimeout(timeout)}
    };
-   if(cached){event.waitUntil(refresh().catch(error=>console.warn("[EVO SW] Background shell refresh failed.",error)));return cached}
+   // Network-first for app navigation: never strand the installed app on an old cached shell.
+   // The previous HTML remains available only as an offline fallback.
    try{return await refresh()}
    catch(error){
+    if(cached)return cached;
     return new Response("<!doctype html><html lang='sq'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>EVO - Lidhja</title><body style='font:16px system-ui;background:#050608;color:#f5f5f7;padding:32px'><h2>EVO nuk arriti të lidhet</h2><p>Lidhja me serverin nuk u përfundua. Kontrollo internetin dhe provo përsëri.</p><button onclick='location.reload()'>Provo përsëri</button></body></html>",{status:200,headers:{"Content-Type":"text/html; charset=utf-8"}});
    }
   })());
