@@ -1,7 +1,7 @@
 "use strict";
 const fs = require("node:fs");
 const app = fs.readFileSync("assets/app.js", "utf8");
-const migration = fs.readFileSync("supabase/migrations/20261213000200_evo_monthly_payroll_closeout.sql", "utf8");
+const migration = fs.readFileSync("supabase/migrations/20261213120000_evo_monthly_payroll_closeout.sql", "utf8");
 const checks = [
  ["admin UI calls finalization RPC", app.includes('db.rpc("evo_finalize_monthly_payroll"')],
  ["UI confirms before finalizing", app.includes("A i ke shpërndarë të gjitha pagat")],
