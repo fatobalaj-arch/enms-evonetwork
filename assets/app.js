@@ -3534,6 +3534,16 @@ async function startSession(s){
  session=s;
  if(!s){clearEvoRealtime();profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
  try{
+  const termsHeaders={"Content-Type":"application/json","Cache-Control":"no-cache","Authorization":"Bearer "+s.access_token};
+  const termsStatusResponse=await fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers:termsHeaders,body:JSON.stringify({action:"work_terms_status"})});
+  const termsStatus=await termsStatusResponse.json().catch(()=>({}));
+  if(!termsStatusResponse.ok)throw new Error(termsStatus.error||"Nuk u verifikua pranimi i kushteve.");
+  if(!termsStatus.accepted){
+   if(!$("acceptWorkTerms").checked){await db.auth.signOut();authMessage("Duhet t’i lexosh dhe pranosh kushtet e punës përpara hyrjes.",true);return;}
+   const termsAcceptResponse=await fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers:termsHeaders,body:JSON.stringify({action:"accept_work_terms"})});
+   const termsAccept=await termsAcceptResponse.json().catch(()=>({}));
+   if(!termsAcceptResponse.ok||!termsAccept.accepted){await db.auth.signOut();throw new Error(termsAccept.error||"Pranimi i kushteve nuk u ruajt.");}
+  }
   // First read the signed-in user's own profile through the authenticated
   // Supabase client. The profiles_select RLS policy explicitly allows id=auth.uid().
   // This avoids making every login depend on a second Vercel serverless request.
