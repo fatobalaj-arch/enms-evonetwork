@@ -1530,7 +1530,7 @@ async function renderFinanceManagement(){
   if(payrollCloseout){
    root.insertAdjacentHTML("afterbegin",'<section class="card"><h3>Muaji u përfundua</h3><p class="small muted">Ky muaj është finalizuar më '+esc(new Date(payrollCloseout.closed_at).toLocaleString("sq-AL"))+'. Pagat ruhen në histori dhe nuk mund të ndryshohen.</p><p><b>Punëtorë:</b> '+esc(payrollCloseout.worker_count)+' · <b>Gjithsej:</b> '+eur(payrollCloseout.total_amount)+' · <b>Data e pagesës:</b> '+esc(payrollCloseout.paid_on)+'</p></section>');
    const closedForm=$("fw");if(closedForm&&closedForm.closest(".card"))closedForm.closest(".card").style.display="none";
-  }else if(monthRows.length){
+  }else if(monthRows.length&&monthRows.every(x=>Number(x.paid_amount)>=Number(x.total_amount))){
    root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Përfundimi i muajit</h3><p class="small muted">Përfundimi regjistron pagesën e plotë për të gjithë punëtorët e këtij muaji, ruan historinë dhe bllokon ndryshimet e mëvonshme.</p><button type="button" class="primary" id="finalizePayrollMonth">Përfundo pagat e muajit</button></section>');
    const finalizeButton=$("finalizePayrollMonth");
    if(finalizeButton)finalizeButton.onclick=async()=>{
@@ -1539,6 +1539,8 @@ async function renderFinanceManagement(){
     try{const result=await db.rpc("evo_finalize_monthly_payroll",{p_month:payrollMonth,p_paid_on:new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"}),p_notes:null});if(result.error)throw result.error;await renderFinanceManagement();}
     catch(error){alert("Muaji nuk u përfundua: "+error.message);finalizeButton.disabled=false;}
    };
+  }else if(monthRows.length){
+   root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Përfundimi i muajit</h3><p class="notice">Muaji nuk mund të përfundohet ende. Regjistro pagesat e plota për të gjithë punëtorët.</p></section>');
   }
 
   const payrollForm=$("fw");
