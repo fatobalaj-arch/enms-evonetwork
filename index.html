@@ -2355,6 +2355,35 @@ body{background-image:none!important}
 #auth #loginSubmit{min-height:54px;padding:13px 24px;font-size:17px}
 #auth .loginhint,#auth .auth-form-foot,#auth .auth-brand-panel{display:none!important}
 
+
+/* Compact worker dashboard primary action: keep all work modules in navigation. */
+#app[data-role="worker"] .evo-worker-report-action{
+ display:flex;justify-content:center;align-items:center;width:100%;
+ margin:22px auto 0;padding:0 8px;box-sizing:border-box
+}
+#app[data-role="worker"] .evo-worker-report-cta{
+ display:flex;align-items:center;justify-content:center;gap:12px;
+ width:min(100%,360px);min-height:62px;padding:14px 22px;
+ border:1px solid #ff4058;border-radius:15px;
+ background:linear-gradient(135deg,#ed1235,#a90724);
+ color:#fff;font-size:clamp(17px,2.5vw,20px);font-weight:850;
+ letter-spacing:.15px;line-height:1.2;box-shadow:0 7px 20px rgba(237,18,53,.18);
+ cursor:pointer
+}
+#app[data-role="worker"] .evo-worker-report-cta:focus-visible{
+ outline:3px solid rgba(255,255,255,.9);outline-offset:3px
+}
+#app[data-role="worker"] .evo-worker-report-icon{
+ display:inline-flex;align-items:center;justify-content:center;
+ min-width:25px;font-size:23px;line-height:1
+}
+@media(min-width:851px){
+ #app[data-role="worker"] .evo-worker-report-action{margin-top:28px}
+}
+@media(max-width:600px){
+ #app[data-role="worker"] .evo-worker-report-action{margin-top:18px;padding:0 4px}
+ #app[data-role="worker"] .evo-worker-report-cta{width:min(100%,340px);min-height:58px;padding:12px 18px}
+}
 </style>
 
 
@@ -2372,7 +2401,7 @@ body{background-image:none!important}
 
 
 
-<link rel="stylesheet" href="/assets/evo-one.css?v=12">
+<link rel="stylesheet" href="/assets/evo-one.css?v=13">
 </head><body>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
 <div id="auth" class="auth">
@@ -2451,7 +2480,7 @@ body{background-image:none!important}
 </div>
 <script src="/assets/evo-report-intelligence.js?v=3"></script>
 <script src="/assets/evo-core-panel.js?v=1"></script>
-<script src="/assets/app.js?v=106"></script>
+<script src="/assets/app.js?v=107"></script>
 
 
 
