@@ -40,4 +40,6 @@ test("work terms acceptance is stored once per version and verified server-side"
   assert.ok(app.includes('JSON.stringify({action:"work_terms_status"})'));
   assert.ok(app.includes('JSON.stringify({action:"accept_work_terms"})'));
   assert.ok(app.includes('if(!termsStatus.accepted)'));
+  assert.ok(app.includes('async function startSession(s)'));
+  assert.ok(app.includes('authMessage("Duhet t’i lexosh dhe pranosh kushtet e punës përpara hyrjes.",true)'));
 });
