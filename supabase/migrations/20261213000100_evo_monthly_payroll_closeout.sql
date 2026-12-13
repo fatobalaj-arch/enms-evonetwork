@@ -31,6 +31,16 @@ as $
 declare
   v_month date;
 begin
+  if TG_OP = 'UPDATE' and exists (
+    select 1 from public.evo_worker_payroll_closeouts
+    where payroll_month in (
+      date_trunc('month', OLD.payroll_month)::date,
+      date_trunc('month', NEW.payroll_month)::date
+    )
+  ) then
+    raise exception 'Ky muaj i pagave është përfunduar dhe nuk mund të ndryshohet. Kërkohet korrigjim administrativ i audituar.';
+  end if;
+
   v_month := date_trunc('month',
     case when TG_OP = 'DELETE' then OLD.payroll_month else NEW.payroll_month end
   )::date;
