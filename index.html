@@ -2401,20 +2401,103 @@ body{background-image:none!important}
 
 
 
-<link rel="stylesheet" href="/assets/evo-one.css?v=18">
+<link rel="stylesheet" href="/assets/evo-one.css?v=19">
 </head><body>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
-<div id="auth" class="auth">
- <div class="authbox">
-  <section class="auth-form-panel evo-login-simple" aria-label="Kyçu në EVO">
-   <div class="auth-form-heading">
-    <h1>Kyçu në EVO</h1>
+<div id="auth" class="auth evo-auth-shell">
+ <main class="authbox evo-auth-card">
+  <section class="evo-terms-section" aria-label="Kushtet e punës">
+   <header class="evo-terms-heading">
+    <div class="evo-login-brand">
+     <span class="evo-login-brand-mark" aria-hidden="true">✦</span>
+     <span class="evo-login-brand-name"><b><em>Evo</em>Network</b><small>EVONETWORK 05</small></span>
+     <span class="evo-login-eagle" aria-hidden="true"></span>
+    </div>
+    <h1>KUSHTET E PUNËS</h1>
+    <p>RREGULLORE E BRENDSHME E PUNËS</p>
+   </header>
+   <div class="evo-terms-viewport" tabindex="0" aria-label="Dokumenti A4 i kushteve të punës">
+    <article class="evo-terms-paper" role="document">
+     <section class="evo-term">
+      <h2><span>01</span> ORARI I PUNËS</h2>
+      <ul>
+       <li>Paraqitja në bazë në ora <strong>07:30</strong> për marrjen e pajisjeve dhe përgatitjen për teren.</li>
+       <li>Fillimi i punës në teren në ora <strong>08:00</strong>.</li>
+       <li>Pauza ditore: <strong>30 minuta</strong>.</li>
+       <li>Përfundimi i punës në teren në ora <strong>16:00</strong>.</li>
+      </ul>
+     </section>
+     <section class="evo-term">
+      <h2><span>02</span> DETYRAT DHE PËRGJEGJËSITË</h2>
+      <ul>
+       <li>Punëtori respekton caktimin dhe ekzekutimin e punëve sipas planit dhe udhëzimeve të administratorit ose menaxherit të ekipit.</li>
+       <li>Nuk lejohet ndryshimi i detyrave pa miratimin përkatës.</li>
+      </ul>
+     </section>
+     <section class="evo-term">
+      <h2><span>03</span> DISIPLINA DHE ANGAZHIMET</h2>
+      <ul>
+       <li>Nuk lejohet kryerja e punëve për persona ose subjekte të tjera pa dijeninë e administratorit.</li>
+       <li>Respektohen rregullat e kompanisë, bashkëpunimi dhe sjellja profesionale në ekip.</li>
+      </ul>
+     </section>
+     <section class="evo-term">
+      <h2><span>04</span> PAJISJET E PUNËS</h2>
+      <ul>
+       <li>Pajisjet dhe materialet e punës duhet të ruhen dhe mirëmbahen me kujdes.</li>
+       <li>Nuk lejohet dhënia ose huazimi i pajisjeve personave që nuk janë punëtorë të EVO-s pa autorizimin e administratorit.</li>
+      </ul>
+     </section>
+     <section class="evo-term">
+      <h2><span>05</span> AUTOMJETET</h2>
+      <ul>
+       <li>Çdo mëngjes kontrollohen niveli i vajit dhe i ujit/ftohësit, si dhe gjendja e përgjithshme e automjetit.</li>
+       <li>Çdo mungesë, rrjedhje ose defekt i raportohet menjëherë administratorit.</li>
+       <li>Automjeti nuk përdoret kur ka defekt që rrezikon sigurinë ose mund ta dëmtojë atë.</li>
+      </ul>
+     </section>
+     <section class="evo-term">
+      <h2><span>06</span> RAPORTIMI I PROBLEMEVE</h2>
+      <ul>
+       <li>Çdo problem, pengesë, defekt ose parregullsi gjatë ekzekutimit të punës duhet t'i njoftohet menjëherë administratorit.</li>
+       <li>Problemet nuk duhet të fshihen dhe nuk duhet të merren vendime jashtë autorizimit pa njoftim.</li>
+      </ul>
+     </section>
+     <section class="evo-term">
+      <h2><span>07</span> MUNGESAT</h2>
+      <ul>
+       <li>Mungesat duhet të njoftohen dhe të arsyetohen me dokumentim ose arsye të besueshme të pranuar nga administratori.</li>
+       <li>Për mungesë pa arsyetim të besueshëm parashihet masa prej <strong>50 € për ditë</strong>, vetëm në masën që lejohet nga legjislacioni i punës në fuqi.</li>
+      </ul>
+     </section>
+     <section class="evo-term">
+      <h2><span>08</span> DISPOZITAT PËRFUNDIMTARE</h2>
+      <ul>
+       <li>Çdo punëtor është i obliguar t'i lexojë dhe respektojë këto kushte.</li>
+       <li>Shkeljet trajtohen sipas rregullave të kompanisë dhe legjislacionit në fuqi.</li>
+      </ul>
+     </section>
+     <footer class="evo-terms-footer"><span>EVONETWORK 05</span><span>KUSHTET E PUNËS</span></footer>
+    </article>
    </div>
+  </section>
+  <section class="evo-login-section" aria-label="Hyrja në EVO">
    <div id="authmsg" role="status" aria-live="polite"></div>
    <form id="loginform" autocomplete="on">
-    <div class="field"><label for="email">Emri ose emaili</label><input id="email" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Shkruaj emrin ose emailin"></div>
-    <div class="field"><label for="password">Fjalëkalimi</label><input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Shkruaj fjalëkalimin"></div>
-    <button id="loginSubmit" class="primary login-submit" type="submit">Kyçu</button>
+    <label class="evo-terms-accept" for="acceptWorkTerms">
+     <input id="acceptWorkTerms" name="acceptWorkTerms" type="checkbox" required>
+     <span class="evo-custom-check" aria-hidden="true"></span>
+     <span>I kam lexuar dhe pranoj kushtet e punës.</span>
+    </label>
+    <div class="field">
+     <label for="email">Username</label>
+     <input id="email" name="username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Username">
+    </div>
+    <div class="field">
+     <label for="password">Password</label>
+     <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Password">
+    </div>
+    <button id="loginSubmit" class="primary login-submit" type="submit">HYR NË EVO <span aria-hidden="true">→</span></button>
    </form>
    <button id="showSignup" class="hidden" style="width:100%">Regjistro llogari</button>
    <form id="signupform" class="hidden">
@@ -2424,7 +2507,7 @@ body{background-image:none!important}
     <button type="button" id="backLogin" style="width:100%;margin-top:8px">Kthehu te hyrja</button>
    </form>
   </section>
- </div>
+ </main>
 </div>
 <div id="app" class="app hidden">
  <aside id="sidebar" class="side">
