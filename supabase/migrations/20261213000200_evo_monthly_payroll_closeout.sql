@@ -35,7 +35,8 @@ begin
   v_old_month := case when tg_op = 'INSERT' then null else old.payroll_month end;
   -- Serialize payroll writes with month finalization to prevent a concurrent insert/update race.
   perform pg_advisory_xact_lock(hashtextextended('evo_worker_payroll:' || lock_month::text, 0))
-    from (select distinct unnest(array[v_month, v_old_month]) as lock_month order by lock_month) locked_months;
+    from (select distinct unnest(array[v_month, v_old_month]) as lock_month order by lock_month) locked_months
+    where lock_month is not null;
   if exists (select 1 from public.evo_worker_payroll_closeouts c where c.payroll_month = v_month) then
     raise exception 'Ky muaj i pagave është përfunduar dhe ruhet vetëm në histori.';
   end if;
