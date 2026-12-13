@@ -1521,47 +1521,64 @@ async function renderFinanceManagement(){
   const payrollMonth=selectedPayrollMonth+"-01",monthRows=payroll.filter(x=>x.payroll_month===payrollMonth),owed=monthRows.reduce((s,x)=>s+Number(x.total_amount),0),paid=monthRows.reduce((s,x)=>s+Number(x.paid_amount),0);
   const salarySettingsResult=await db.from("evo_worker_salary_settings").select("*").order("effective_from",{ascending:true});
   if(salarySettingsResult.error){root.innerHTML=financeWarning+msg("Pagat fikse nuk u lexuan: "+esc(salarySettingsResult.error.message),"error");return;}
+  const closeoutResult=await db.from("evo_worker_payroll_closeouts").select("*").eq("payroll_month",payrollMonth).maybeSingle();
+  const payrollCloseout=closeoutResult.data||null;
   const salarySettings=salarySettingsResult.data||[];
   const settingFor=(workerId,monthStart)=>salarySettings.filter(x=>x.worker_id===workerId&&x.effective_from<=monthStart).sort((a,b)=>String(a.effective_from).localeCompare(String(b.effective_from))).pop()||null;
-  root.innerHTML=financeWarning+'<div class="grid">'+stat("Paga për muajin",eur(owed),"Bazë fikse + shtesa − zbritje")+stat("Të paguara",eur(paid),"Pagesat e regjistruara")+stat("Mbetur pa paguar",eur(owed-paid),"Për muajin e zgjedhur")+'</div><section class="card"><h3>Paga fikse mujore</h3><p class="small muted">Paga bazë ruhet si pagë fikse dhe bartet automatikisht në çdo muaj. Ndryshimi vlen nga muaji i zgjedhur e tutje; pagat e muajve të kaluar ruhen të pandryshuara. Shtesat, zbritjet dhe pagesat regjistrohen veçmas për secilin muaj.</p><form id="fw" class="formgrid"><div class="field"><label>Punëtori</label><select name="worker_id" required>'+workers+'</select></div><div class="field"><label>Muaji</label><input name="payroll_month" type="month" value="'+selectedPayrollMonth+'" required></div><div class="field"><label>Paga bazë fikse (€)</label><input name="base_amount" type="number" min="0" step=".01" placeholder="Pa pagë të caktuar" required></div><div class="field"><label>Shtesa (€)</label><input name="additions" type="number" min="0" step=".01" value="0" required></div><div class="field"><label>Zbritje (€)</label><input name="deductions" type="number" min="0" step=".01" value="0" required></div><div class="field"><label>Paguar (€)</label><input name="paid_amount" type="number" min="0" step=".01" value="0" required></div><div class="field"><label>Data e pagesës</label><input name="paid_on" type="date"></div><div class="field full"><label>Shënime</label><input name="notes" maxlength="1000"></div><button class="primary">Ruaj pagën / ndryshimin</button></form></section><section class="card"><h3>Pagat e muajit '+esc(selectedPayrollMonth)+'</h3><div class="tablewrap"><table><thead><tr><th>Punëtori</th><th>Bazë fikse</th><th>Shtesa</th><th>Zbritje</th><th>Gjithsej</th><th>Paguar</th><th>Mbetur</th></tr></thead><tbody>'+monthRows.map(x=>'<tr><td>'+esc(workerName(x.worker_id))+'</td><td>'+eur(x.base_amount)+'</td><td>'+eur(x.additions)+'</td><td>'+eur(x.deductions)+'</td><td>'+eur(x.total_amount)+'</td><td>'+eur(x.paid_amount)+'</td><td>'+eur(Number(x.total_amount)-Number(x.paid_amount))+'</td></tr>').join("")+'</tbody></table></div>'+(monthRows.length?"":'<p class="muted">Nuk ka paga të caktuara për këtë muaj. Punëtorët pa pagë fikse nuk gjenerohen automatikisht.</p>')+'</section>';
-  const payrollForm=$("fw");
-  const syncPayrollForm=()=>{
-   const workerId=payrollForm.elements.worker_id.value,selectedMonth=payrollForm.elements.payroll_month.value,monthStart=selectedMonth+"-01";
-   const row=payroll.find(x=>x.worker_id===workerId&&x.payroll_month===monthStart),setting=settingFor(workerId,monthStart);
-   payrollForm.elements.base_amount.value=row?row.base_amount:(setting?setting.base_amount:"");
-   payrollForm.elements.additions.value=row?row.additions:0;
-   payrollForm.elements.deductions.value=row?row.deductions:0;
-   payrollForm.elements.paid_amount.value=row?row.paid_amount:0;
-   payrollForm.elements.paid_on.value=row?.paid_on||"";
-   payrollForm.elements.notes.value=row?.notes||"";
-  };
-  payrollForm.elements.worker_id.onchange=syncPayrollForm;
-  payrollForm.elements.payroll_month.onchange=async()=>{
-   const selected=payrollForm.elements.payroll_month.value;
-   if(!/^\d{4}-\d{2}$/.test(selected))return;
-   window.__evoPayrollMonth=selected;
-   const ensured=await db.rpc("evo_ensure_monthly_payroll",{p_month:selected+"-01"});
-   if(ensured.error){alert("Pagat e muajit nuk u krijuan: "+ensured.error.message);return;}
-   await renderFinanceManagement();
-  };
-  syncPayrollForm();
-  payrollForm.onsubmit=async ev=>{
-   ev.preventDefault();const btn=ev.submitter;btn.disabled=true;
+  const closeoutPanel='<section class="card"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="margin:0 0 6px">Përfundimi i pagave · '+esc(selectedPayrollMonth)+'</h3><p class="small muted" style="margin:0">Pas shpërndarjes së pagave, përfundoje muajin. EVO regjistron pagesën e plotë, e heq muajin nga të papaguarat dhe ruan historikun.</p></div>'+(payrollCloseout?'<span class="pill green">Muaji u përfundua</span>':closeoutResult.error?'<span class="pill amber">Mbyllja kërkon migrimin e databazës</span>':monthRows.length?'<button type="button" class="primary" id="evoFinalizePayroll">Përfundo pagat e muajit</button>':'<span class="pill">Pa paga</span>')+'</div>'+(payrollCloseout?'<p class="small" style="margin:12px 0 0">Përfunduar më '+esc(new Date(payrollCloseout.finalized_at).toLocaleString("sq-AL"))+' · Punëtorë: '+esc(payrollCloseout.worker_count)+' · Gjithsej: <b>'+eur(payrollCloseout.total_amount)+'</b> · Data e pagesës: '+esc(payrollCloseout.payment_date||"—")+'</p>':closeoutResult.error?'<p class="small muted" style="margin-top:10px">'+esc(closeoutResult.error.message)+'</p>':"")+'</section>';
+  const payrollFormPanel=payrollCloseout?'<section class="card"><h3>Muaji është arkivuar</h3><p class="small muted">Ndryshimet e zakonshme janë bllokuar për këtë muaj. Historiku i pagave dhe pagesave mbetet i ruajtur.</p></section>':'<section class="card"><h3>Paga fikse mujore</h3><p class="small muted">Paga bazë ruhet si pagë fikse dhe bartet automatikisht në çdo muaj. Ndryshimi vlen nga muaji i zgjedhur e tutje; pagat e muajve të kaluar ruhen të pandryshuara. Shtesat, zbritjet dhe pagesat regjistrohen veçmas për secilin muaj.</p><form id="fw" class="formgrid"><div class="field"><label>Punëtori</label><select name="worker_id" required>'+workers+'</select></div><div class="field"><label>Muaji</label><input name="payroll_month" type="month" value="'+selectedPayrollMonth+'" required></div><div class="field"><label>Paga bazë fikse (€)</label><input name="base_amount" type="number" min="0" step=".01" placeholder="Pa pagë të caktuar" required></div><div class="field"><label>Shtesa (€)</label><input name="additions" type="number" min="0" step=".01" value="0" required></div><div class="field"><label>Zbritje (€)</label><input name="deductions" type="number" min="0" step=".01" value="0" required></div><div class="field"><label>Paguar (€)</label><input name="paid_amount" type="number" min="0" step=".01" value="0" required></div><div class="field"><label>Data e pagesës</label><input name="paid_on" type="date"></div><div class="field full"><label>Shënime</label><input name="notes" maxlength="1000"></div><button class="primary">Ruaj pagën / ndryshimin</button></form></section>';
+  root.innerHTML=financeWarning+'<div class="grid">'+stat("Paga për muajin",eur(owed),"Bazë fikse + shtesa − zbritje")+stat("Të paguara",eur(paid),"Pagesat e regjistruara")+stat("Mbetur pa paguar",eur(owed-paid),"Për muajin e zgjedhur")+'</div>'+closeoutPanel+payrollFormPanel+'<section class="card"><h3>Pagat e muajit '+esc(selectedPayrollMonth)+'</h3><div class="tablewrap"><table><thead><tr><th>Punëtori</th><th>Bazë fikse</th><th>Shtesa</th><th>Zbritje</th><th>Gjithsej</th><th>Paguar</th><th>Mbetur</th></tr></thead><tbody>'+monthRows.map(x=>'<tr><td>'+esc(workerName(x.worker_id))+'</td><td>'+eur(x.base_amount)+'</td><td>'+eur(x.additions)+'</td><td>'+eur(x.deductions)+'</td><td>'+eur(x.total_amount)+'</td><td>'+eur(x.paid_amount)+'</td><td>'+eur(Number(x.total_amount)-Number(x.paid_amount))+'</td></tr>').join("")+'</tbody></table></div>'+(monthRows.length?"":'<p class="muted">Nuk ka paga të caktuara për këtë muaj. Punëtorët pa pagë fikse nuk gjenerohen automatikisht.</p>')+'</section>';
+  const finalizePayrollButton=$("evoFinalizePayroll");
+  if(finalizePayrollButton)finalizePayrollButton.onclick=async()=>{
+   if(!confirm("A i ke shpërndarë pagat e muajit "+selectedPayrollMonth+"? Ky veprim i shënon të gjitha pagat e këtij muaji si të paguara, i heq nga shuma e papaguar dhe e arkivon muajin."))return;
+   finalizePayrollButton.disabled=true;
    try{
-    const fd=new FormData(ev.currentTarget),base=Number(fd.get("base_amount")),add=Number(fd.get("additions")),ded=Number(fd.get("deductions")),paidAmount=Number(fd.get("paid_amount")),total=base+add-ded;
-    if([base,add,ded,paidAmount].some(n=>!Number.isFinite(n)||n<0))throw Error("Vlerat duhet të jenë zero ose pozitive.");
-    if(ded>base+add)throw Error("Zbritjet nuk mund të tejkalojnë pagën bazë dhe shtesat.");
-    if(paidAmount>total)throw Error("Pagesa nuk mund të jetë më e madhe se paga totale.");
-    const {error}=await db.rpc("evo_save_monthly_payroll",{
-     p_worker_id:String(fd.get("worker_id")),p_month:String(fd.get("payroll_month"))+"-01",
-     p_base_amount:base,p_additions:add,p_deductions:ded,p_paid_amount:paidAmount,
-     p_paid_on:String(fd.get("paid_on")||"")||null,p_notes:String(fd.get("notes")||"").trim()||null
-    });
+    const {data,error}=await db.rpc("evo_finalize_monthly_payroll",{p_month:payrollMonth,p_paid_on:today,p_notes:"Përfundim mujor pas shpërndarjes së pagave."});
     if(error)throw error;
+    alert("Muaji u përfundua. U arkivuan "+Number(data?.worker_count||0)+" paga me vlerë "+eur(data?.total_amount||0)+".");
     await renderFinanceManagement();
-   }catch(x){alert("Paga nuk u ruajt: "+x.message)}
-   finally{btn.disabled=false}
+   }catch(error){alert("Përfundimi i pagave dështoi: "+(error.message||error));finalizePayrollButton.disabled=false;}
   };
+  const payrollForm=$("fw");
+  if(payrollForm){
+   const syncPayrollForm=()=>{
+    const workerId=payrollForm.elements.worker_id.value,selectedMonth=payrollForm.elements.payroll_month.value,monthStart=selectedMonth+"-01";
+    const row=payroll.find(x=>x.worker_id===workerId&&x.payroll_month===monthStart),setting=settingFor(workerId,monthStart);
+    payrollForm.elements.base_amount.value=row?row.base_amount:(setting?setting.base_amount:"");
+    payrollForm.elements.additions.value=row?row.additions:0;
+    payrollForm.elements.deductions.value=row?row.deductions:0;
+    payrollForm.elements.paid_amount.value=row?row.paid_amount:0;
+    payrollForm.elements.paid_on.value=row?.paid_on||"";
+    payrollForm.elements.notes.value=row?.notes||"";
+   };
+   payrollForm.elements.worker_id.onchange=syncPayrollForm;
+   payrollForm.elements.payroll_month.onchange=async()=>{
+    const selected=payrollForm.elements.payroll_month.value;
+    if(!/^\\d{4}-\\d{2}$/.test(selected))return;
+    window.__evoPayrollMonth=selected;
+    const ensured=await db.rpc("evo_ensure_monthly_payroll",{p_month:selected+"-01"});
+    if(ensured.error){alert("Pagat e muajit nuk u krijuan: "+ensured.error.message);return;}
+    await renderFinanceManagement();
+   };
+   syncPayrollForm();
+   payrollForm.onsubmit=async ev=>{
+    ev.preventDefault();const btn=ev.submitter;btn.disabled=true;
+    try{
+     const fd=new FormData(ev.currentTarget),base=Number(fd.get("base_amount")),add=Number(fd.get("additions")),ded=Number(fd.get("deductions")),paidAmount=Number(fd.get("paid_amount")),total=base+add-ded;
+     if([base,add,ded,paidAmount].some(n=>!Number.isFinite(n)||n<0))throw Error("Vlerat duhet të jenë zero ose pozitive.");
+     if(ded>base+add)throw Error("Zbritjet nuk mund të tejkalojnë pagën bazë dhe shtesat.");
+     if(paidAmount>total)throw Error("Pagesa nuk mund të jetë më e madhe se paga totale.");
+     const {error}=await db.rpc("evo_save_monthly_payroll",{
+      p_worker_id:String(fd.get("worker_id")),p_month:String(fd.get("payroll_month"))+"-01",
+      p_base_amount:base,p_additions:add,p_deductions:ded,p_paid_amount:paidAmount,
+      p_paid_on:String(fd.get("paid_on")||"")||null,p_notes:String(fd.get("notes")||"").trim()||null
+     });
+     if(error)throw error;
+     await renderFinanceManagement();
+    }catch(x){alert("Paga nuk u ruajt: "+x.message)}
+    finally{btn.disabled=false}
+   };
+  }
 
  }
 }
