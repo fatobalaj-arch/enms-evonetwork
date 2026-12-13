@@ -2235,7 +2235,7 @@ function evoLeaveCountDays(start,end,holidays){
 function evoLeaveQuota(cfg,year){
  if(!cfg)return 0;
  const employment=new Date(cfg.employment_start_date+"T12:00:00"),service=new Date((cfg.service_start_date||cfg.employment_start_date)+"T12:00:00");
- const serviceYears=Math.max(0,year-new Date(service).getFullYear()-((new Date(year+"-12-31T12:00:00")<new Date(service.getMonth()+1+"-"+service.getDate()+"T12:00:00"))?1:0));
+ const serviceYears=Math.max(0,year-service.getFullYear());
  let base=cfg.annual_days_override==null?(cfg.hazardous_work?30:20):Number(cfg.annual_days_override);
  let quota=base+Math.floor(serviceYears/5)+Number(cfg.additional_days||0);
  if(employment.getFullYear()===year){const months=12-employment.getMonth();quota=Math.min(quota,months*1.5)}
