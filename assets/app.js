@@ -2093,7 +2093,11 @@ async function loadWorkerGuidelines(){
   const {data,error}=await db.from("evo_worker_guidelines").select("id,title,body,is_active,display_order,starts_on,ends_on").eq("is_active",true).order("display_order",{ascending:true}).order("created_at",{ascending:false});
   if(error)throw error;
   const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-  const active=(data||[]).filter(x=>(!x.starts_on||x.starts_on<=today)&&(!x.ends_on||x.ends_on>=today));
+  const eligible=(data||[]).filter(x=>(!x.starts_on||x.starts_on<=today)&&(!x.ends_on||x.ends_on>=today));
+  // Shfaq vetëm një herë të njëjtin mesazh, edhe kur është ruajtur me tituj të ndryshëm.
+  // Regjistrimet origjinale mbeten të paprekura në databazë dhe në panelin e administratorit.
+  const seenBodies=new Set();
+  const active=eligible.filter(x=>{const key=String(x.body||"").normalize("NFKC").replace(/\\s+/g," ").trim().toLocaleLowerCase("sq");if(!key)return true;if(seenBodies.has(key))return false;seenBodies.add(key);return true;});
   renderItems(active.length?active:[{title:"Nuk ka njoftime aktive për momentin.",body:""}]);
  }catch(error){
   console.warn("[EVO worker guidelines]",error);
