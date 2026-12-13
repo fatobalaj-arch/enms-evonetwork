@@ -1,9 +1,7 @@
-const CACHE_NAME="evo-shell-v42";
+const CACHE_NAME="evo-shell-v43";
 const APP_SHELL=["/"];
 const SUPABASE_SDK_URL="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.js";
 const NAVIGATION_TIMEOUT_MS=8000;
-// Cache only the latest versioned URL for each same-origin asset path.
-// This prevents old ?v= JavaScript/CSS bundles from accumulating in PWA storage.
 async function cacheFreshAsset(cache,request,response){
  await cache.put(request,response.clone());
  const currentUrl=new URL(request.url);
@@ -11,15 +9,20 @@ async function cacheFreshAsset(cache,request,response){
  if(currentUrl.origin!==self.location.origin||!currentVersion)return;
  const keys=await cache.keys();
  await Promise.all(keys.filter(key=>{
-  const oldUrl=new URL(key.url);
-  const oldVersion=oldUrl.searchParams.get("v");
+  const oldUrl=new URL(key.url),oldVersion=oldUrl.searchParams.get("v");
   return oldUrl.origin===currentUrl.origin&&oldUrl.pathname===currentUrl.pathname&&oldVersion&&oldVersion!==currentVersion;
  }).map(key=>cache.delete(key)));
 }
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE_NAME);
-  try{await cache.addAll(APP_SHELL)}catch(error){console.warn("[EVO SW] App shell cache skipped",error)}
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),5000);
+  try{
+   const response=await fetch("/",{cache:"no-store",signal:controller.signal});
+   if(response&&response.ok)await cache.put("/",response);
+  }catch(error){console.warn("[EVO SW] Shell pre-cache skipped; install continues.",error)}
+  finally{clearTimeout(timeout)}
   await self.skipWaiting();
  })());
 });
@@ -37,53 +40,44 @@ self.addEventListener("fetch",event=>{
  const url=new URL(request.url);
  if(request.url===SUPABASE_SDK_URL){
   event.respondWith((async()=>{
-   const cache=await caches.open(CACHE_NAME);
-   const cached=await cache.match(request);
+   const cache=await caches.open(CACHE_NAME),cached=await cache.match(request);
    if(cached)return cached;
    try{
     const response=await fetch(request,{signal:AbortSignal.timeout(NAVIGATION_TIMEOUT_MS)});
     if(response&&(response.ok||response.type==="opaque"))await cacheFreshAsset(cache,request,response);
     return response;
-   }catch(error){
-    // Let the page's independent UNPKG fallback load the same pinned SDK.
-    return Response.error();
-   }
+   }catch(error){return Response.error()}
   })());
   return;
  }
  if(url.origin!==self.location.origin)return;
  if(url.pathname.startsWith("/api/"))return;
- // Always request current same-origin application assets first. The cache is
- // only a fallback for offline use, so installed PWAs cannot stay on stale JS.
  if(url.pathname.startsWith("/assets/")||/\.(?:js|css|json|svg|png|webp|ico|woff2?)$/i.test(url.pathname)){
   event.respondWith((async()=>{
    try{
     const response=await fetch(request,{cache:"no-store"});
-    if(response&&response.ok){
-     const cache=await caches.open(CACHE_NAME);
-     await cacheFreshAsset(cache,request,response);
-    }
+    if(response&&response.ok){const cache=await caches.open(CACHE_NAME);await cacheFreshAsset(cache,request,response)}
     return response;
-   }catch(error){
-    const cached=await caches.match(request);
-    return cached||Response.error();
-   }
+   }catch(error){const cached=await caches.match(request);return cached||Response.error()}
   })());
   return;
  }
  if(request.mode==="navigate"){
   event.respondWith((async()=>{
-   try{
-    const response=await fetch(request,{signal:AbortSignal.timeout(NAVIGATION_TIMEOUT_MS)});
-    if(response&&response.ok){
-     const cache=await caches.open(CACHE_NAME);
-     await cache.put("/",response.clone());
-    }
-    return response;
-   }catch(error){
-    const cached=await caches.match("/");
-    if(cached)return cached;
-    return new Response("<!doctype html><html lang='sq'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>EVO - Lidhja</title><body style='font:16px system-ui;background:#020b20;color:#eaf7ff;padding:32px'><h2>EVO nuk arriti të lidhet</h2><p>Lidhja me serverin zgjati më shumë se 8 sekonda. Kontrollo internetin dhe provo përsëri.</p><button onclick='location.reload()'>Provo përsëri</button></body></html>",{status:200,headers:{"Content-Type":"text/html; charset=utf-8"}});
+   const cache=await caches.open(CACHE_NAME);
+   const cached=await cache.match("/");
+   const refresh=async()=>{
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),NAVIGATION_TIMEOUT_MS);
+    try{
+     const response=await fetch(request,{cache:"no-store",signal:controller.signal});
+     if(response&&response.ok)await cache.put("/",response.clone());
+     return response;
+    }finally{clearTimeout(timeout)}
+   };
+   if(cached){event.waitUntil(refresh().catch(error=>console.warn("[EVO SW] Background shell refresh failed.",error)));return cached}
+   try{return await refresh()}
+   catch(error){
+    return new Response("<!doctype html><html lang='sq'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>EVO - Lidhja</title><body style='font:16px system-ui;background:#050608;color:#f5f5f7;padding:32px'><h2>EVO nuk arriti të lidhet</h2><p>Lidhja me serverin nuk u përfundua. Kontrollo internetin dhe provo përsëri.</p><button onclick='location.reload()'>Provo përsëri</button></body></html>",{status:200,headers:{"Content-Type":"text/html; charset=utf-8"}});
    }
   })());
   return;
@@ -93,10 +87,7 @@ self.addEventListener("fetch",event=>{
   if(cached)return cached;
   try{
    const response=await fetch(request);
-   if(response&&response.ok){
-    const cache=await caches.open(CACHE_NAME);
-    await cacheFreshAsset(cache,request,response);
-   }
+   if(response&&response.ok){const cache=await caches.open(CACHE_NAME);await cacheFreshAsset(cache,request,response)}
    return response;
   }catch(error){return cached||Response.error()}
  })());
