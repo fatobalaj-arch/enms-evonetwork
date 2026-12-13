@@ -1069,3 +1069,54 @@ body:before{
   animation-play-state:running!important;
  }
 }
+
+
+/* FINAL OVERRIDE — vertical worker credits must beat the older reduced-motion
+   selector (#app[data-role=worker] .evo-worker-guidelines-track). */
+#app[data-role="worker"] #evoWorkerGuidelinesTrack{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ width:100%!important;max-width:100%!important;min-width:0!important;
+ height:auto!important;transform:translateY(0);
+ animation:evo-worker-credits-scroll-v3 44s linear infinite!important;
+ animation-play-state:running!important;will-change:transform!important;
+}
+#app[data-role="worker"] #evoWorkerGuidelinesTrack .evo-credits-roll{
+ display:flex!important;flex:0 0 auto!important;flex-direction:column!important;
+ align-items:center!important;justify-content:space-evenly!important;
+ width:100%!important;min-width:0!important;height:350px!important;min-height:350px!important;
+ gap:12px!important;padding:14px 8px!important;box-sizing:border-box!important;
+}
+#app[data-role="worker"] #evoWorkerGuidelinesTrack .evo-credits-roll span{
+ display:block!important;position:static!important;flex:0 0 auto!important;
+ width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;
+ white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;
+ text-align:center!important;color:#f5f6fa!important;
+ font-size:clamp(15px,2.1vw,19px)!important;font-weight:650!important;line-height:1.45!important;
+}
+#app[data-role="worker"] #evoWorkerGuidelinesTrack .evo-credits-roll span b{
+ color:#ff5269!important;font-weight:900!important;
+}
+#app[data-role="worker"] .evo-worker-guidelines-window{
+ display:block!important;width:100%!important;height:350px!important;
+ min-height:350px!important;max-height:350px!important;overflow:hidden!important;
+ white-space:normal!important;position:relative!important;
+ mask-image:linear-gradient(to bottom,transparent 0%,#000 9%,#000 91%,transparent 100%)!important;
+}
+@keyframes evo-worker-credits-scroll-v3{
+ from{transform:translateY(0)}
+ to{transform:translateY(-50%)}
+}
+@media(max-width:600px){
+ #app[data-role="worker"] .evo-worker-guidelines-window{height:350px!important;min-height:350px!important;max-height:350px!important}
+ #app[data-role="worker"] #evoWorkerGuidelinesTrack .evo-credits-roll{height:350px!important;min-height:350px!important;gap:10px!important;padding:12px 5px!important}
+ #app[data-role="worker"] #evoWorkerGuidelinesTrack .evo-credits-roll span{font-size:15px!important;line-height:1.4!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #app[data-role="worker"] .evo-worker-guidelines-window{height:350px!important;min-height:350px!important;max-height:350px!important;overflow:hidden!important;mask-image:linear-gradient(to bottom,transparent 0%,#000 9%,#000 91%,transparent 100%)!important}
+ #app[data-role="worker"] #evoWorkerGuidelinesTrack{
+  display:flex!important;flex-direction:column!important;
+  animation:evo-worker-credits-scroll-v3 44s linear infinite!important;
+  animation-play-state:running!important;transform:translateY(0);
+ }
+ #app[data-role="worker"] #evoWorkerGuidelinesTrack .evo-credits-roll{height:350px!important;min-height:350px!important}
+}
