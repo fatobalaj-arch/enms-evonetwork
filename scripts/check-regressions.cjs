@@ -569,3 +569,17 @@ assert.match(libriWord, /replace\(\/\\s\+\/g," "\)/,
 console.log("PASS official Word template and category-scoped duplicate guards.");
 
 console.log("PASS Libri Ndërtimor migration guards.\n");
+
+
+
+// Worker financial privacy regression guards.
+assert.match(app, /admin\(\)\?db\.from\("evo_material_movements"\)[\s\S]*?Promise\.resolve\(\{data:\[\],error:null\}\)/,
+  "project material movements and unit prices must be admin-only");
+assert.match(app, /alert\(admin\(\)\?"Raporti u ruajt dhe intervenimi u mbyll\./,
+  "worker completion confirmation must not show contract totals");
+assert.match(priorityApi, /if\(p\.role==="admin"\)\{closeResponse\.finance_report_created=true;closeResponse\.calculated_total=completion\.calculated_total;\}/,
+  "only admins may receive intervention financial totals from the close API");
+assert.match(dailyReports, /work_report_items\)\.select\("report_id,position_id,quantity,unit,description"\)/,
+  "worker project reports must use a price-free projection");
+assert.match(dailyReports, /if\(admin\(\)\)root\.insertAdjacentHTML\("beforeend"/,
+  "approved project value summary must be admin-only");
