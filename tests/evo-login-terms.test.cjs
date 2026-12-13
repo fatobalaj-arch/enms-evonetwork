@@ -1,0 +1,29 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+
+const html = fs.readFileSync("index.html", "utf8");
+const css = fs.readFileSync("assets/evo-one.css", "utf8");
+
+test("login displays the complete work-terms document before authentication", () => {
+  assert.ok(html.includes('class="evo-terms-paper"'));
+  assert.ok(html.includes("KUSHTET E PUNËS"));
+  for (const section of ["ORARI I PUNËS","DETYRAT DHE PËRGJEGJËSITË","DISIPLINA DHE ANGAZHIMET","PAJISJET E PUNËS","AUTOMJETET","RAPORTIMI I PROBLEMEVE","MUNGESAT","DISPOZITAT PËRFUNDIMTARE"]) {
+    assert.ok(html.includes(section), "missing terms section: " + section);
+  }
+});
+
+test("login requires explicit acceptance before submitting username and password", () => {
+  assert.match(html, /id="acceptWorkTerms"[^>]*type="checkbox"[^>]*required/);
+  assert.ok(html.indexOf('id="acceptWorkTerms"') < html.indexOf('id="loginSubmit"'));
+  assert.ok(html.includes('id="email" name="username"'));
+  assert.ok(html.includes('id="password" name="password"'));
+  assert.ok(html.includes('id="loginSubmit" class="primary login-submit"'));
+});
+
+test("login uses a dark red-and-black responsive style without the flag watermark", () => {
+  assert.ok(css.includes("#auth.evo-auth-shell"));
+  assert.ok(css.includes("body:has(#auth.evo-auth-shell:not(.hidden)) #evo-flag-watermark{display:none!important}"));
+  assert.ok(css.includes("@media(max-width:700px)"));
+  assert.ok(css.includes(".evo-terms-viewport"));
+});
