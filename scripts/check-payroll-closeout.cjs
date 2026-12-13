@@ -6,6 +6,7 @@ const checks = [
  ["admin UI reads closeout state", app.includes('db.from("evo_worker_payroll_closeouts")')],
  ["admin UI calls finalization RPC", app.includes('db.rpc("evo_finalize_monthly_payroll"')],
  ["UI confirms before finalizing", app.includes("A i ke shpërndarë të gjitha pagat")],
+ ["UI blocks closeout until all salaries are fully paid", app.includes("monthRows.every(x=>Number(x.paid_amount)>=Number(x.total_amount))")],
  ["closed month is shown as immutable history", app.includes("Muaji u përfundua")],
  ["closed month form is hidden", app.includes('closedForm.closest(".card").style.display="none"')],
  ["payroll form handlers are guarded", /const payrollForm=\$\("fw"\);\s*if\(payrollForm\)\s*\{/.test(app)],
