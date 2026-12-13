@@ -2252,6 +2252,7 @@ function workerPremiumDashboardHtml(){
  }).join("");
  return '<div class="evo-approved-dashboard">'+
   '<div class="evo-approved-heading"><div><h1>Mirë se erdhe, '+esc(String(profile?.full_name||"Punëtor").trim().split(/\\s+/)[0]||"Punëtor")+'!</h1><p><b>EVO</b> / Paneli kryesor</p></div><button class="evo-approved-notify" type="button" onclick="enablePushNotifications()">🔔 <span>Aktivizo njoftimet</span></button></div>'+
+  '<section class="card" style="margin:0 0 16px;padding:14px 16px"><h2 style="margin:0 0 8px;font-size:17px">NJOFTIME</h2><div id="evoWorkerGuidelinesTrack" role="region" aria-label="Njoftimet e EVO" style="max-height:100px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere"><span class="muted">Duke ngarkuar njoftimet...</span></div></section>'+
   '<section class="evo-approved-stats" aria-label="Përmbledhje ditore">'+
    '<button class="evo-approved-stat red" type="button" onclick="go(\'priorities\')"><span class="evo-approved-stat-icon">☑</span><span class="evo-approved-stat-value">'+assigned.length+'</span><span class="evo-approved-stat-label">Detyrat e mia</span></button>'+
    '<button class="evo-approved-stat blue" type="button" onclick="go(\'priorities\')"><span class="evo-approved-stat-icon">⚒</span><span class="evo-approved-stat-value">'+(assigned.length+available.length)+'</span><span class="evo-approved-stat-label">Intervenimet</span></button>'+
