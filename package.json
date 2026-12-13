@@ -10,12 +10,13 @@
     "test:regressions": "node scripts/check-regressions.cjs",
     "test:libri-ndertimor": "node scripts/check-regressions.cjs",
     "test:libri-multisheet": "node tests/evo-libri-multisheet.test.cjs",
-    "test": "npm run test:core && npm run test:intelligence && npm run test:regressions && npm run test:libri-multisheet && npm run test:payroll-closeout",
+    "test": "npm run test:core && npm run test:intelligence && npm run test:regressions && npm run test:libri-multisheet && npm run test:payroll-closeout && npm run test:login-terms",
     "check:syntax": "find api assets lib scripts tests vendor -type f \\( -name '*.js' -o -name '*.cjs' \\) -print0 | xargs -0 -r -n1 node --check && node --check public-sw.js",
     "test:core": "node tests/evo-core.test.cjs",
     "audit:core": "node scripts/evo-core-audit.cjs",
     "security:guard": "node scripts/evo-private-control-guard.cjs",
-    "test:payroll-closeout": "node scripts/check-payroll-closeout.cjs"
+    "test:payroll-closeout": "node scripts/check-payroll-closeout.cjs",
+    "test:login-terms": "node tests/evo-login-terms.test.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",

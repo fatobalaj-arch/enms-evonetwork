@@ -1120,3 +1120,81 @@ body:before{
  }
  #app[data-role="worker"] #evoWorkerGuidelinesTrack .evo-credits-roll{height:350px!important;min-height:350px!important}
 }
+
+
+/* EVO LOGIN — approved dark red/black work-terms document and simple sign-in. */
+#auth.evo-auth-shell{
+ min-height:100svh!important;display:flex!important;align-items:flex-start!important;justify-content:center!important;
+ padding:clamp(12px,2.4vw,30px)!important;
+ background:radial-gradient(ellipse at 50% -15%,rgba(220,16,43,.20),transparent 48%),linear-gradient(145deg,#08090d 0%,#111217 52%,#050609 100%)!important;
+ color:#f7f7f8!important;
+}
+body:has(#auth.evo-auth-shell:not(.hidden)) #evo-flag-watermark{display:none!important}
+#auth .evo-auth-card{
+ width:min(1080px,100%)!important;min-height:0!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+ gap:0!important;overflow:hidden!important;padding:clamp(14px,2.2vw,24px)!important;
+ border:1px solid rgba(239,35,60,.78)!important;border-radius:24px!important;
+ background:linear-gradient(155deg,rgba(16,17,22,.98),rgba(6,7,10,.99))!important;
+ box-shadow:0 24px 90px rgba(0,0,0,.68),0 0 38px rgba(230,15,42,.12),inset 0 1px rgba(255,255,255,.05)!important;
+}
+#auth .evo-terms-heading{text-align:center;padding:4px 8px 18px;border-bottom:1px solid rgba(239,35,60,.5)}
+#auth .evo-login-brand{display:flex;align-items:center;justify-content:center;gap:13px;margin:0 auto 15px}
+#auth .evo-login-brand-mark{display:grid;place-items:center;width:42px;height:42px;border:1px solid rgba(239,35,60,.7);border-radius:13px;background:linear-gradient(145deg,#3a0b13,#13080b);color:#ff334d;font-size:25px;box-shadow:0 0 22px rgba(239,35,60,.18)}
+#auth .evo-login-brand-name{display:flex;flex-direction:column;align-items:flex-start;line-height:1}
+#auth .evo-login-brand-name b{font-size:clamp(25px,4vw,39px);font-weight:900;letter-spacing:-1.7px;color:#fff}
+#auth .evo-login-brand-name em{font-style:normal;color:#f12642}
+#auth .evo-login-brand-name small{margin-top:7px;color:#b8b8c0;font-size:10px;font-weight:800;letter-spacing:3px}
+#auth .evo-login-eagle{width:48px;height:48px;flex:0 0 48px;background:url("https://upload.wikimedia.org/wikipedia/commons/b/b7/Albanian_Eagle.svg") center/contain no-repeat;filter:brightness(0) saturate(100%) invert(17%) sepia(91%) saturate(6177%) hue-rotate(342deg) brightness(96%) contrast(104%)}
+#auth .evo-terms-heading h1{margin:0;padding:10px 12px;border-radius:10px;background:linear-gradient(90deg,transparent,rgba(203,12,38,.88) 18%,rgba(145,7,28,.78) 82%,transparent);color:#fff;font-size:clamp(23px,4vw,34px);font-weight:900;letter-spacing:.04em}
+#auth .evo-terms-heading p{margin:10px 0 0;color:#f0e9eb;font-size:clamp(11px,1.6vw,15px);font-weight:800;letter-spacing:.08em}
+#auth .evo-terms-viewport{max-height:min(61vh,790px);min-height:360px;overflow:auto;overscroll-behavior:contain;margin:16px 0 0;padding:0 5px 0 0;scrollbar-width:thin;scrollbar-color:#d71932 #17181d}
+#auth .evo-terms-paper{
+ min-height:760px;padding:clamp(14px,2.2vw,24px);border:1px solid rgba(151,157,169,.25);border-radius:15px;
+ background:linear-gradient(145deg,rgba(25,27,34,.98),rgba(13,14,19,.99));box-shadow:inset 0 1px rgba(255,255,255,.035)
+}
+#auth .evo-term{margin:0 0 13px;padding:0 0 10px;border-bottom:1px solid rgba(255,255,255,.07)}
+#auth .evo-term:last-of-type{border-bottom:0}
+#auth .evo-term h2{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding:6px 10px;border-radius:7px;background:linear-gradient(90deg,rgba(207,15,42,.95),rgba(111,12,29,.54) 54%,rgba(255,255,255,.045));color:#fff;font-size:clamp(12px,1.5vw,15px);font-weight:850;letter-spacing:.025em}
+#auth .evo-term h2 span{display:inline-grid;place-items:center;min-width:27px;height:25px;border-radius:6px;background:#f01938;color:#fff;font-size:12px;box-shadow:0 3px 10px rgba(225,15,43,.25)}
+#auth .evo-term ul{margin:0;padding:0 0 0 21px;color:#e4e5e9;font-size:clamp(11px,1.25vw,13px);line-height:1.5}
+#auth .evo-term li{padding-left:2px;margin:2px 0}
+#auth .evo-term strong{color:#fff;font-weight:850}
+#auth .evo-terms-footer{display:flex;justify-content:space-between;gap:12px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(239,35,60,.42);color:#aeb0b8;font-size:10px;font-weight:800;letter-spacing:.12em}
+#auth .evo-login-section{margin-top:16px;padding:clamp(14px,2.2vw,22px);border:1px solid rgba(239,35,60,.65);border-radius:17px;background:linear-gradient(145deg,rgba(18,19,25,.98),rgba(8,9,13,.99));box-shadow:0 12px 30px rgba(0,0,0,.32)}
+#auth #authmsg:empty{display:none}
+#auth .evo-login-section #loginform{display:grid!important;gap:12px!important;margin:0!important}
+#auth .evo-terms-accept{display:flex!important;align-items:center;justify-content:center;gap:12px;margin:0 0 4px!important;color:#f7f7f8!important;font-size:clamp(13px,1.8vw,17px)!important;font-weight:800!important;cursor:pointer}
+#auth .evo-terms-accept input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#auth .evo-custom-check{display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;border:2px solid #9da0aa;border-radius:6px;background:#111218;transition:.15s}
+#auth .evo-terms-accept input:checked+.evo-custom-check{border-color:#ff263f;background:#e71936;box-shadow:0 0 15px rgba(239,35,60,.28)}
+#auth .evo-terms-accept input:checked+.evo-custom-check:after{content:"✓";color:white;font-size:18px;font-weight:900;line-height:1}
+#auth .evo-terms-accept input:focus-visible+.evo-custom-check{outline:3px solid rgba(255,255,255,.8);outline-offset:3px}
+#auth .evo-login-section .field{display:grid;gap:6px;margin:0!important}
+#auth .evo-login-section .field label{color:#c9cbd2!important;font-size:12px!important;font-weight:750!important}
+#auth .evo-login-section .field input{width:100%!important;min-height:53px!important;padding:12px 15px!important;border:1px solid rgba(180,187,200,.42)!important;border-radius:12px!important;background:linear-gradient(145deg,#101217,#08090d)!important;color:#fff!important;font-size:16px!important;box-shadow:inset 0 1px rgba(255,255,255,.04)!important}
+#auth .evo-login-section .field input::placeholder{color:#969aa4!important}
+#auth .evo-login-section .field input:focus{outline:2px solid rgba(239,35,60,.45)!important;border-color:#f02642!important}
+#auth #loginSubmit{display:flex!important;align-items:center;justify-content:center;gap:13px;width:100%!important;min-height:57px!important;margin:3px 0 0!important;padding:13px 20px!important;border:1px solid #ff314b!important;border-radius:12px!important;background:linear-gradient(100deg,#f21c39,#a90827)!important;color:#fff!important;font-size:18px!important;font-weight:900!important;letter-spacing:.04em!important;box-shadow:0 8px 24px rgba(221,13,42,.25)!important}
+#auth #loginSubmit:disabled{opacity:.72!important}
+#auth .evo-login-section #showSignup{margin-top:10px}
+@media(max-width:700px){
+ #auth.evo-auth-shell{padding:8px!important}
+ #auth .evo-auth-card{padding:10px!important;border-radius:17px!important}
+ #auth .evo-terms-heading{padding:3px 2px 12px}
+ #auth .evo-login-brand{gap:9px;margin-bottom:12px}
+ #auth .evo-login-brand-mark{width:34px;height:34px;border-radius:10px;font-size:21px}
+ #auth .evo-login-brand-name b{font-size:clamp(22px,7vw,30px);letter-spacing:-1px}
+ #auth .evo-login-brand-name small{font-size:8px;letter-spacing:2px}
+ #auth .evo-login-eagle{width:35px;height:35px;flex-basis:35px}
+ #auth .evo-terms-heading h1{font-size:22px;padding:9px 6px}
+ #auth .evo-terms-heading p{font-size:10px;letter-spacing:.035em}
+ #auth .evo-terms-viewport{max-height:55vh;min-height:310px;margin-top:12px}
+ #auth .evo-terms-paper{min-height:760px;padding:12px}
+ #auth .evo-term{margin-bottom:11px;padding-bottom:8px}
+ #auth .evo-term h2{font-size:12px;padding:6px 7px;gap:7px}
+ #auth .evo-term h2 span{min-width:24px;height:23px;font-size:11px}
+ #auth .evo-term ul{font-size:11px;line-height:1.45;padding-left:19px}
+ #auth .evo-login-section{margin-top:12px;padding:13px;border-radius:14px}
+ #auth .evo-terms-accept{justify-content:flex-start;font-size:13px!important;line-height:1.35}
+ #auth #loginSubmit{min-height:54px;font-size:16px}
+}
