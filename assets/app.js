@@ -2229,7 +2229,7 @@ async function renderWorkerGuidelinesAdmin(){
 function evoLeaveCountDays(start,end,holidays){
  let n=0;const blocked=new Set((holidays||[]).map(x=>x.holiday_date));
  for(let d=new Date(start+"T12:00:00");d<=new Date(end+"T12:00:00");d.setDate(d.getDate()+1)){
-  const day=d.getDay(),key=d.toISOString().slice(0,10);if(day!==0&&day!==6&&!blocked.has(key))n++;
+  const day=d.getDay(),key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");if(day!==0&&day!==6&&!blocked.has(key))n++;
  }return n;
 }
 function evoLeaveQuota(cfg,year){
@@ -2273,7 +2273,7 @@ async function renderAnnualLeave(){
    }).join("")||'<p class="muted">Nuk ka kërkesa.</p>';
    $("leaveRequests").onclick=async e=>{
     const a=e.target.closest("[data-leave-approve]"),r=e.target.closest("[data-leave-reject]"),btn=a||r;if(!btn)return;
-    const id=btn.dataset.leaveApprove||btn.dataset.leaveReject,status=a?"approved":"rejected",number=$("[data-decision-number='"+id+"']")?.value.trim()||null,note=$("[data-decision-note='"+id+"']")?.value.trim()||null;
+    const id=btn.dataset.leaveApprove||btn.dataset.leaveReject,status=a?"approved":"rejected",number=document.querySelector("[data-decision-number='"+id+"']")?.value.trim()||null,note=document.querySelector("[data-decision-note='"+id+"']")?.value.trim()||null;
     if(a&&!number){alert("Shëno numrin e vendimit para aprovimit.");return}
     btn.disabled=true;const result=await db.from("evo_annual_leave_requests").update({status,decision_number:number,decision_note:note,decided_by:session.user.id,decided_at:new Date().toISOString()}).eq("id",id);
     if(result.error){alert("Vendimi nuk u ruajt: "+result.error.message);btn.disabled=false}else renderAnnualLeave();
