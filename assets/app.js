@@ -2064,15 +2064,24 @@ function workerWelcomeHtml(){
 let workerGuidelineAdminRows=[];
 async function loadWorkerGuidelines(){
  const track=$("evoWorkerGuidelinesTrack");if(!track)return;
+ // Never leave hard-coded or stale text visible when the admin has disabled
+ // every notice or when the live database request fails.
+ track.innerHTML="";
  try{
   const {data,error}=await db.from("evo_worker_guidelines").select("id,title,body,is_active,display_order,starts_on,ends_on").eq("is_active",true).order("display_order",{ascending:true}).order("created_at",{ascending:false});
   if(error)throw error;
   const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   const active=(data||[]).filter(x=>(!x.starts_on||x.starts_on<=today)&&(!x.ends_on||x.ends_on>=today));
-  if(!active.length)return;
+  if(!active.length){
+   track.innerHTML='<span>Nuk ka njoftime aktive për momentin.</span>';
+   return;
+  }
   const item=x=>'<span><b>'+esc(x.title)+':</b> '+esc(x.body)+'</span>';
   track.innerHTML=active.map(item).join("")+active.map(x=>'<span aria-hidden="true"><b>'+esc(x.title)+':</b> '+esc(x.body)+'</span>').join("");
- }catch(error){console.warn("[EVO worker guidelines]",error)}
+ }catch(error){
+  console.warn("[EVO worker guidelines]",error);
+  track.innerHTML='<span>Njoftimet nuk mundën të ngarkohen. Provo rifreskimin.</span>';
+ }
 }
 async function renderWorkerGuidelinesAdmin(){
  const v=$("view");if(!admin()){v.innerHTML=msg("Ky funksion lejohet vetëm për administratorin.","error");return}
