@@ -2314,7 +2314,6 @@ async function render(){
   }else{
    v.innerHTML=workerPremiumDashboardHtml();
    await loadWorkerGuidelines();
-   loadWorkerGuidelines();
   }
   // No background dashboard refresh: data changes only when the user requests a refresh
   // or performs an action that explicitly reloads the relevant section.
