@@ -14,7 +14,9 @@ test("login displays the complete work-terms document before authentication", ()
 });
 
 test("login requires explicit acceptance before submitting username and password", () => {
-  assert.match(html, /id="acceptWorkTerms"[^>]*type="checkbox"[^>]*required/);
+  assert.match(html, /id="acceptWorkTerms"[^>]*type="checkbox"/);
+  assert.doesNotMatch(html, /id="acceptWorkTerms"[^>]*required/);
+  assert.ok(html.includes("I kam lexuar dhe pranoj kushtet."));
   assert.ok(html.indexOf('id="acceptWorkTerms"') < html.indexOf('id="loginSubmit"'));
   assert.ok(html.includes('id="email" name="username"'));
   assert.ok(html.includes('id="password" name="password"'));
@@ -26,4 +28,16 @@ test("login uses a dark red-and-black responsive style without the flag watermar
   assert.ok(css.includes("body:has(#auth.evo-auth-shell:not(.hidden)) #evo-flag-watermark{display:none!important}"));
   assert.ok(css.includes("@media(max-width:700px)"));
   assert.ok(css.includes(".evo-terms-viewport"));
+});
+
+test("work terms acceptance is stored once per version and verified server-side", () => {
+  const api = fs.readFileSync("api/workers/manage.js", "utf8");
+  const app = fs.readFileSync("assets/app.js", "utf8");
+  assert.ok(api.includes('body.action==="work_terms_status"'));
+  assert.ok(api.includes('body.action==="accept_work_terms"'));
+  assert.ok(api.includes('evo_work_terms_acceptances'));
+  assert.ok(api.includes('termsVersion="2026-12-13-v1"'));
+  assert.ok(app.includes('JSON.stringify({action:"work_terms_status"})'));
+  assert.ok(app.includes('JSON.stringify({action:"accept_work_terms"})'));
+  assert.ok(app.includes('if(!termsStatus.accepted)'));
 });
