@@ -1048,3 +1048,24 @@ body:before{
  .evo-worker-guidelines-window{height:auto!important;max-height:none!important;overflow:visible!important;mask-image:none!important}
  #evoWorkerGuidelinesTrack .evo-credits-roll[aria-hidden="true"]{display:none!important}
 }
+
+
+/* User explicitly requires the worker conditions to keep moving. This final rule
+   overrides the earlier reduced-motion stop rule for this ticker only. */
+#evoWorkerGuidelinesTrack{
+ animation-name:evo-worker-credits-scroll-v2!important;
+ animation-duration:28s!important;
+ animation-timing-function:linear!important;
+ animation-iteration-count:infinite!important;
+ animation-delay:0s!important;
+ animation-play-state:running!important;
+}
+@media(prefers-reduced-motion:reduce){
+ #evoWorkerGuidelinesTrack{
+  animation-name:evo-worker-credits-scroll-v2!important;
+  animation-duration:28s!important;
+  animation-timing-function:linear!important;
+  animation-iteration-count:infinite!important;
+  animation-play-state:running!important;
+ }
+}
