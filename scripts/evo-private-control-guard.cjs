@@ -56,7 +56,8 @@ const ownerProtectedRoutes = [
   "api/priority-tasks.js",
   "api/intervention-expenses.js",
   "api/gpon/reports.js",
-  "api/director-notices.js"
+  "api/director-notices.js",
+  "api/report-archives.js"
 ];
 for (const relative of ownerProtectedRoutes) {
   const file = path.join(root, relative);
