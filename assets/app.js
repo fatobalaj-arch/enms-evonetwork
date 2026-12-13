@@ -214,7 +214,7 @@ async function go(p,fromPop=false){
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  $("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",core:"EVO CORE",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",buildingbook:"Kolaudimi dhe Libri Ndërtimor",materials:"Materialet / Depoja",guidelines:"Kushtet e punës"};
+ const names={dashboard:"Paneli kryesor",core:"EVO CORE",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",buildingbook:"Kolaudimi dhe Libri Ndërtimor",materials:"Materialet / Depoja",guidelines:"Kushtet e punës",annualleave:admin()?"Pushimet vjetore":"Pushimet e mia"};
  $("topTitle").textContent=names[p]||p;
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -2145,6 +2145,74 @@ async function renderWorkerGuidelinesAdmin(){
  }catch(error){$("guidelineList").innerHTML=msg("Njoftimet nuk u lexuan: "+(error.message||"Gabim"),"error")}
 }
 
+function evoLeaveCountDays(start,end,holidays){
+ let n=0;const blocked=new Set((holidays||[]).map(x=>x.holiday_date));
+ for(let d=new Date(start+"T12:00:00");d<=new Date(end+"T12:00:00");d.setDate(d.getDate()+1)){
+  const day=d.getDay(),key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");if(day!==0&&day!==6&&!blocked.has(key))n++;
+ }return n;
+}
+function evoLeaveQuota(cfg,year){
+ if(!cfg)return 0;
+ const employment=new Date(cfg.employment_start_date+"T12:00:00"),service=new Date((cfg.service_start_date||cfg.employment_start_date)+"T12:00:00");
+ const serviceYears=Math.max(0,year-service.getFullYear());
+ let base=cfg.annual_days_override==null?(cfg.hazardous_work?30:20):Number(cfg.annual_days_override);
+ let quota=base+Math.floor(serviceYears/5)+Number(cfg.additional_days||0);
+ if(employment.getFullYear()===year){const months=12-employment.getMonth();quota=Math.min(quota,months*1.5)}
+ return Math.round(quota*100)/100;
+}
+async function renderAnnualLeave(){
+ const v=$("view"),year=new Date().getFullYear();
+ if(admin()){
+  v.innerHTML=shell("Pushimet vjetore","Menaxho kuotat, kërkesat dhe vendimet e pushimit.",'<button id="leaveReload" type="button">↻ Rifresko</button>')+
+   '<section class="card"><h3>Kuota e punëtorëve</h3><div id="leaveWorkers">Duke ngarkuar...</div></section>'+
+   '<section class="card"><h3>Kërkesat për pushim</h3><div id="leaveRequests">Duke ngarkuar...</div></section>'+
+   '<section class="card"><h3>Festat e ndryshueshme</h3><p class="small muted">Shto datat e Bajramit për vitin përkatës. Festat nuk zbriten nga ditët e pushimit.</p><form id="leaveHolidayForm" class="formgrid"><div class="field"><label>Data</label><input type="date" name="holiday_date" required></div><div class="field"><label>Emri</label><input name="title" required maxlength="100" placeholder="Bajrami i Fitrit / Kurban Bajrami"></div><div class="field"><button class="primary" type="submit">Shto festën</button></div></form><div id="leaveHolidayList"></div></section>';
+  $("leaveReload").onclick=()=>renderAnnualLeave();
+  try{
+   const [workers,settings,requests,holidays]=await Promise.all([
+    db.from("profiles").select("id,full_name,role,is_active").eq("role","worker").order("full_name"),
+    db.from("evo_annual_leave_settings").select("*"),
+    db.from("evo_annual_leave_requests").select("*").order("created_at",{ascending:false}),
+    db.from("evo_annual_leave_holidays").select("*").order("holiday_date")
+   ]);
+   for(const r of [workers,settings,requests,holidays])if(r.error)throw r.error;
+   const cfgBy=Object.fromEntries((settings.data||[]).map(x=>[x.worker_id,x]));
+   $("leaveWorkers").innerHTML=(workers.data||[]).map(w=>{
+    const c=cfgBy[w.id]||{},q=evoLeaveQuota(c,year),used=(requests.data||[]).filter(x=>x.worker_id===w.id&&x.calendar_year===year&&x.status==="approved").reduce((a,x)=>a+Number(x.requested_days),0),pending=(requests.data||[]).filter(x=>x.worker_id===w.id&&x.calendar_year===year&&x.status==="pending").reduce((a,x)=>a+Number(x.requested_days),0);
+    return '<form class="leave-setting-row" data-leave-worker="'+esc(w.id)+'" style="padding:12px 0;border-top:1px solid var(--line)"><b>'+esc(w.full_name||"Punëtor")+'</b><div class="formgrid"><div class="field"><label>Fillimi në EVO</label><input type="date" name="employment_start_date" value="'+esc(c.employment_start_date||"")+'" required></div><div class="field"><label>Fillimi i stazhit (opsional)</label><input type="date" name="service_start_date" value="'+esc(c.service_start_date||"")+'"></div><div class="field"><label>Ditë shtesë ligjore</label><input type="number" name="additional_days" min="0" max="30" value="'+Number(c.additional_days||0)+'"></div><div class="field"><label>Kuota vjetore e kontratës (opsionale)</label><input type="number" step=".5" min="0" max="60" name="annual_days_override" value="'+(c.annual_days_override??"")+'" placeholder="Automatike sipas ligjit"></div><div class="field"><label><input type="checkbox" name="hazardous_work" '+(c.hazardous_work?"checked":"")+'> Punë me ekspozim të dëmshëm (30 ditë)</label></div><div class="field"><button class="primary" type="submit">Ruaj kuotën</button></div></div><p class="small muted">Kuota '+q+' ditë · Aprovuar '+used+' · Në pritje '+pending+' · Mbetur '+Math.max(0,q-used-pending)+'</p></form>';
+   }).join("")||'<p class="muted">Nuk ka punëtorë aktivë.</p>';
+   $("leaveWorkers").querySelectorAll("form").forEach(form=>form.onsubmit=async e=>{
+    e.preventDefault();const fd=new FormData(form),id=form.dataset.leaveWorker;
+    const data={worker_id:id,employment_start_date:fd.get("employment_start_date"),service_start_date:fd.get("service_start_date")||null,additional_days:Number(fd.get("additional_days")||0),annual_days_override:fd.get("annual_days_override")===""?null:Number(fd.get("annual_days_override")),hazardous_work:form.querySelector('[name="hazardous_work"]').checked,updated_by:session.user.id,updated_at:new Date().toISOString()};
+    const result=await db.from("evo_annual_leave_settings").upsert(data,{onConflict:"worker_id"});if(result.error)alert("Kuota nuk u ruajt: "+result.error.message);else renderAnnualLeave();
+   });
+   $("leaveRequests").innerHTML=(requests.data||[]).map(r=>{
+    const w=(workers.data||[]).find(x=>x.id===r.worker_id),st=r.status==="pending"?"Në pritje":r.status==="approved"?"Aprovuar":"Refuzuar";
+    return '<article style="padding:12px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b>'+esc(w?.full_name||"Punëtor")+'</b><span class="pill">'+st+'</span></div><p>'+esc(r.start_date)+' – '+esc(r.end_date)+' · <b>'+Number(r.requested_days)+' ditë pune</b></p><p class="small muted">'+esc(r.reason||"Pa shënim")+'</p>'+(r.status==="pending"?'<div class="row"><input data-decision-number="'+esc(r.id)+'" placeholder="Nr. vendimit" style="max-width:150px"><input data-decision-note="'+esc(r.id)+'" placeholder="Shënim (opsional)"><button type="button" data-leave-approve="'+esc(r.id)+'" class="primary">Aprovo</button><button type="button" data-leave-reject="'+esc(r.id)+'" class="danger">Refuzo</button></div>':'<p class="small muted">Vendimi: '+esc(r.decision_number||"—")+' · '+esc(r.decision_note||"")+'</p>')+'</article>';
+   }).join("")||'<p class="muted">Nuk ka kërkesa.</p>';
+   $("leaveRequests").onclick=async e=>{
+    const a=e.target.closest("[data-leave-approve]"),r=e.target.closest("[data-leave-reject]"),btn=a||r;if(!btn)return;
+    const id=btn.dataset.leaveApprove||btn.dataset.leaveReject,status=a?"approved":"rejected",number=document.querySelector("[data-decision-number='"+id+"']")?.value.trim()||null,note=document.querySelector("[data-decision-note='"+id+"']")?.value.trim()||null;
+    if(a&&!number){alert("Shëno numrin e vendimit para aprovimit.");return}
+    btn.disabled=true;const result=await db.from("evo_annual_leave_requests").update({status,decision_number:number,decision_note:note,decided_by:session.user.id,decided_at:new Date().toISOString()}).eq("id",id);
+    if(result.error){alert("Vendimi nuk u ruajt: "+result.error.message);btn.disabled=false}else renderAnnualLeave();
+   };
+   $("leaveHolidayList").innerHTML=(holidays.data||[]).map(h=>'<div class="row" style="justify-content:space-between;padding:5px 0"><span>'+esc(h.holiday_date)+' · '+esc(h.title)+'</span><button type="button" data-leave-holiday-delete="'+esc(h.holiday_date)+'">Fshije</button></div>').join("");
+   $("leaveHolidayList").onclick=async e=>{const b=e.target.closest("[data-leave-holiday-delete]");if(!b)return;if(!confirm("Fshi këtë festë?"))return;const z=await db.from("evo_annual_leave_holidays").delete().eq("holiday_date",b.dataset.leaveHolidayDelete);if(z.error)alert(z.error.message);else renderAnnualLeave()};
+   $("leaveHolidayForm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),z=await db.from("evo_annual_leave_holidays").upsert({holiday_date:fd.get("holiday_date"),title:fd.get("title"),is_variable:true,created_by:session.user.id});if(z.error)alert(z.error.message);else renderAnnualLeave()};
+  }catch(error){$("leaveWorkers").innerHTML=msg("Moduli i pushimeve nuk u ngarkua: "+error.message,"error")}
+  return;
+ }
+ v.innerHTML=shell("Pushimet e mia","Kërko pushim vjetor dhe përcill kuotën tënde.")+'<div id="myLeaveSummary">Duke ngarkuar...</div><section class="card"><h3>Kërkesë e re për pushim</h3><form id="myLeaveForm" class="formgrid"><div class="field"><label>Prej datës</label><input type="date" name="start_date" min="'+new Date().toISOString().slice(0,10)+'" required></div><div class="field"><label>Deri më</label><input type="date" name="end_date" required></div><div class="field full"><label>Arsyeja / shënimi (opsional)</label><textarea name="reason" rows="3" maxlength="1000"></textarea></div><div class="field full"><button type="submit" class="primary">Dërgo kërkesën</button><p class="small muted">Ditët llogariten automatikisht pa fundjavat dhe festat e regjistruara. Kërkesat në pritje rezervojnë kuotën, por nuk e zbresin si pushim të aprovuar.</p></div></form></section><section class="card"><h3>Kërkesat e mia</h3><div id="myLeaveRequests"></div></section>';
+ try{
+  const [cfg,requests,holidays]=await Promise.all([db.from("evo_annual_leave_settings").select("*").eq("worker_id",profile.id).maybeSingle(),db.from("evo_annual_leave_requests").select("*").eq("worker_id",profile.id).order("created_at",{ascending:false}),db.from("evo_annual_leave_holidays").select("holiday_date,title")]);
+  if(cfg.error||requests.error||holidays.error)throw cfg.error||requests.error||holidays.error;
+  const quota=evoLeaveQuota(cfg.data,year),approved=(requests.data||[]).filter(x=>x.calendar_year===year&&x.status==="approved").reduce((a,x)=>a+Number(x.requested_days),0),pending=(requests.data||[]).filter(x=>x.calendar_year===year&&x.status==="pending").reduce((a,x)=>a+Number(x.requested_days),0);
+  $("myLeaveSummary").innerHTML='<section class="card"><div class="evo-approved-stats"><div><b>'+quota+'</b><span>Kuota vjetore</span></div><div><b>'+approved+'</b><span>Të aprovuara</span></div><div><b>'+pending+'</b><span>Në pritje</span></div><div><b>'+Math.max(0,quota-approved-pending)+'</b><span>Të lira</span></div></div></section>';
+  $("myLeaveRequests").innerHTML=(requests.data||[]).map(r=>'<article style="padding:10px 0;border-top:1px solid var(--line)"><b>'+esc(r.start_date)+' – '+esc(r.end_date)+'</b> · '+Number(r.requested_days)+' ditë · '+(r.status==="pending"?"Në pritje":r.status==="approved"?"Aprovuar":"Refuzuar")+(r.decision_number?' · Vendimi '+esc(r.decision_number):'')+(r.decision_note?'<p class="small muted">'+esc(r.decision_note)+'</p>':'')+'</article>').join("")||'<p class="muted">Nuk ke kërkesa ende.</p>';
+  $("myLeaveForm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),start=String(fd.get("start_date")),end=String(fd.get("end_date"));if(end<start){alert("Data e përfundimit duhet të jetë pas fillimit.");return}const days=evoLeaveCountDays(start,end,holidays.data||[]);if(!days){alert("Periudha nuk ka ditë pune.");return}const button=e.target.querySelector("button[type=submit]");button.disabled=true;const result=await db.from("evo_annual_leave_requests").insert({worker_id:profile.id,calendar_year:Number(start.slice(0,4)),start_date:start,end_date:end,reason:String(fd.get("reason")||"").trim()||null});if(result.error){alert(result.error.message);button.disabled=false}else{alert("Kërkesa u dërgua. Ditët do të zbriten vetëm pas aprovimit.");renderAnnualLeave()}};
+ }catch(error){$("myLeaveSummary").innerHTML=msg("Nuk mund të shfaqet kuota. Kontakto administratorin për plotësimin e datës së fillimit të punës. "+error.message,"error")}
+}
 function workerPremiumDashboardHtml(){
  const myId=profile?.id;
  const tasks=Array.isArray(cache.priorityTasks)?cache.priorityTasks:[];
@@ -2352,6 +2420,8 @@ async function render(){
   renderMaterialManagement();
  }else if(page==="guidelines"){
   await renderWorkerGuidelinesAdmin();
+ }else if(page==="annualleave"){
+  await renderAnnualLeave();
  }else if(page==="gpon"){
   const rahovica=(cache.projects||[]).find(p=>p.id==="e047440d-f683-40c8-9922-662f6a185c93"||/^rahovica$/i.test(p.name||""));
   page="projects";
