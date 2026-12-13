@@ -2402,6 +2402,12 @@ body{background-image:none!important}
 
 
 <link rel="stylesheet" href="/assets/evo-one.css?v=19">
+<style id="evo-auth-visibility-final">
+/* One screen at a time: auth while signed out, app after verified sign-in. */
+body:has(#auth:not(.hidden)) #app{display:none!important;visibility:hidden!important;pointer-events:none!important}
+body:has(#app:not(.hidden)) #auth{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#auth:not(.hidden){position:fixed!important;inset:0!important;z-index:99999!important;overflow:auto!important}
+</style>
 </head><body>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
 <div id="auth" class="auth evo-auth-shell">
