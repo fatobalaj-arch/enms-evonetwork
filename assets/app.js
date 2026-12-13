@@ -2064,23 +2064,19 @@ function workerWelcomeHtml(){
 let workerGuidelineAdminRows=[];
 async function loadWorkerGuidelines(){
  const track=$("evoWorkerGuidelinesTrack");if(!track)return;
- // Never leave hard-coded or stale text visible when the admin has disabled
- // every notice or when the live database request fails.
- track.innerHTML="";
+ // Keep the two vertical credit-roll tracks intact when replacing database notices.
+ // The second copy is hidden from assistive technology and creates a seamless loop.
+ const renderRoll=(items,hidden=false)=>'<div class="evo-credits-roll"'+(hidden?' aria-hidden="true"':'')+'>'+items.map(x=>'<span><b>'+esc(x.title)+'</b>'+((x.body&&String(x.body).trim())?': '+esc(x.body):'')+'</span>').join("")+'</div>';
+ const renderItems=items=>{track.innerHTML=renderRoll(items)+renderRoll(items,true)};
  try{
   const {data,error}=await db.from("evo_worker_guidelines").select("id,title,body,is_active,display_order,starts_on,ends_on").eq("is_active",true).order("display_order",{ascending:true}).order("created_at",{ascending:false});
   if(error)throw error;
   const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   const active=(data||[]).filter(x=>(!x.starts_on||x.starts_on<=today)&&(!x.ends_on||x.ends_on>=today));
-  if(!active.length){
-   track.innerHTML='<span>Nuk ka njoftime aktive për momentin.</span>';
-   return;
-  }
-  const item=x=>'<span><b>'+esc(x.title)+':</b> '+esc(x.body)+'</span>';
-  track.innerHTML=active.map(item).join("")+active.map(x=>'<span aria-hidden="true"><b>'+esc(x.title)+':</b> '+esc(x.body)+'</span>').join("");
+  renderItems(active.length?active:[{title:"Nuk ka njoftime aktive për momentin.",body:""}]);
  }catch(error){
   console.warn("[EVO worker guidelines]",error);
-  track.innerHTML='<span>Njoftimet nuk mundën të ngarkohen. Provo rifreskimin.</span>';
+  renderItems([{title:"Njoftimet nuk mundën të ngarkohen.",body:"Provo rifreskimin."}]);
  }
 }
 async function renderWorkerGuidelinesAdmin(){
