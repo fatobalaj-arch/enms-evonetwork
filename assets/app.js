@@ -1,3 +1,25 @@
+// Global startup recovery: surface uncaught boot errors instead of leaving a black screen.
+(()=>{
+ const showStartupFailure=(error,code)=>{
+  const auth=document.getElementById("auth"),app=document.getElementById("app"),box=document.getElementById("authmsg");
+  if(!auth||!app||!app.classList.contains("hidden"))return;
+  auth.classList.remove("hidden");
+  if(box&&!box.textContent.trim()){
+   const detail=String(error?.message||error||"Gabim i panjohur").slice(0,240);
+   const safe=detail.replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+   box.innerHTML='<div class="notice error">EVO nuk u inicializua plotësisht. Rifresko faqen ose provo përsëri. Kodi: '+code+'</div><div class="small muted" role="status">Detaje: '+safe+'</div>';
+  }
+ };
+ window.addEventListener("error",event=>showStartupFailure(event.error||event.message,"EVO-RUNTIME"));
+ window.addEventListener("unhandledrejection",event=>showStartupFailure(event.reason,"EVO-PROMISE"));
+ window.setTimeout(()=>{
+  const auth=document.getElementById("auth"),app=document.getElementById("app"),box=document.getElementById("authmsg");
+  if(auth&&app&&app.classList.contains("hidden")&&auth.classList.contains("hidden")){
+   auth.classList.remove("hidden");
+   if(box&&!box.textContent.trim())box.innerHTML='<div class="notice error">EVO nuk u inicializua brenda afatit. Rifresko faqen dhe provo përsëri. Kodi: EVO-BOOT-TIMEOUT</div>';
+  }
+ },9000);
+})();
 
 document.addEventListener("click",e=>{const button=e.target.closest("#loginSubmit");if(!button)return;e.preventDefault();if(typeof window.evoLoginNow==="function")window.evoLoginNow();},true);
 window.evoLoginNow=()=>{
