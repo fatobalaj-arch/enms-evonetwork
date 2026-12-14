@@ -1240,7 +1240,7 @@ async function loadDefaultContractSettings(){
   db.from("evo_contracts").select("id,client_name,title,contract_code,status").eq("category","Punët ndërtimore dhe profesionale").order("created_at",{ascending:false})
  ]);
  const readError=settingsResult.error||contractsResult.error;
- if(readError){if(root)root.innerHTML=msg("Cilësimet e kontratës nuk u lexuan: "+readError.message,"error");throw readError}
+ if(readError){if(root){root.innerHTML=msg("Cilësimet e kontratës nuk u lexuan: "+readError.message,"error");return null}throw readError}
  const defaultContractId=settingsResult.data?.default_contract_id||null;
  if(root){
   const contracts=contractsResult.data||[];
