@@ -1863,14 +1863,38 @@ async function renderGponPage(){
 
 async function openProjectFromDashboard(projectId){
  if(!admin()){alert("Vetëm administratori mund të menaxhojë projektet.");return}
+ const id=String(projectId||"").trim();
+ if(!id){alert("Nuk u përcaktua identifikuesi i projektit.");return}
  try{
+  // Capture the project before navigation. Rendering another page must not
+  // make a dashboard-selected project disappear from the open operation.
+  let project=(cache.projects||[]).find(p=>String(p.id)===id)||null;
+  if(!project){
+   await refresh();
+   project=(cache.projects||[]).find(p=>String(p.id)===id)||null;
+  }
+  if(!project)throw new Error("Projekti nuk u gjet në të dhënat e ngarkuara. Rifresko listën e projekteve.");
   await go("projects");
-  const root=$("projectWorkPanel");
-  const project=(cache.projects||[]).find(p=>p.id===projectId);
-  if(!root||!project)throw new Error("Projekti ose paneli i menaxhimit nuk u gjet. Rifresko faqen dhe provo përsëri.");
-  await openProjectWork(projectId);
+  let root=$("projectWorkPanel");
+  // Recover the standard project workspace if the page renderer did not
+  // mount its panel, instead of showing a generic missing-panel alert.
+  if(!root){
+   const view=$("view");
+   if(!view)throw new Error("Pamja e projekteve nuk është inicializuar.");
+   view.innerHTML=shell("Projektet","Të gjitha projektet menaxhohen në të njëjtën listë. GPON, instalimet dhe intervenimet janë kategori pune brenda projektit.",'<button class="primary" onclick="formProject()">+ Projekt i ri</button>')+
+    '<div id="defaultContractSettings"></div><div id="projectform"></div><div id="projectSubprojectManagement"></div><div class="evo-project-list">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
+   root=$("projectWorkPanel");
+   await renderProjectSubprojectManagement();
+  }
+  if(!root)throw new Error("Paneli i projektit nuk mund të inicializohet.");
+  if(!(cache.projects||[]).some(p=>String(p.id)===id))cache.projects=[...(cache.projects||[]),project];
+  await openProjectWork(id);
+  root=$("projectWorkPanel")||root;
   root.scrollIntoView({behavior:"smooth",block:"start"});
- }catch(error){alert("Projekti nuk u hap: "+(error?.message||String(error)));}
+ }catch(error){
+  console.error("[EVO open project]",{projectId:id,error});
+  alert("Projekti nuk u hap: "+(error?.message||String(error)));
+ }
 }
 window.openProjectFromDashboard=openProjectFromDashboard;
 
