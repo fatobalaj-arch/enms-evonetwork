@@ -1233,10 +1233,36 @@ function setFinanceMonth(value){if(/^\d{4}-\d{2}$/.test(value)){selectedFinanceM
 let financeSection="overview";
 
 async function loadDefaultContractSettings(){
- if(!admin())throw new Error("Vetëm administratori mund të lexojë cilësimet e kontratës.");
- const {data,error}=await db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle();
- if(error)throw error;
- return data?.default_contract_id||null;
+ if(!admin())return null;
+ const root=$("defaultContractSettings");
+ const [settingsResult,contractsResult]=await Promise.all([
+  db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle(),
+  db.from("evo_contracts").select("id,client_name,title,contract_code,status").eq("category","Punët ndërtimore dhe profesionale").order("created_at",{ascending:false})
+ ]);
+ const readError=settingsResult.error||contractsResult.error;
+ if(readError){if(root)root.innerHTML=msg("Cilësimet e kontratës nuk u lexuan: "+readError.message,"error");throw readError}
+ const defaultContractId=settingsResult.data?.default_contract_id||null;
+ if(root){
+  const contracts=contractsResult.data||[];
+  const options=contracts.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===defaultContractId?'selected':'')+' '+(c.status!=="active"?'disabled':'')+'>'+esc((c.client_name||"Kontratë")+' · '+(c.title||"")+' ('+(c.contract_code||"")+')'+(c.status!=="active"?' · Joaktive':''))+'</option>').join("");
+  root.innerHTML='<section class="card"><h3>Kontrata parazgjedhje për projektet e reja</h3><p class="small muted">Projektet ekzistuese e ruajnë kontratën me të cilën janë krijuar. Kontrata e re zbatohet vetëm për projektet e reja.</p><div class="field"><label for="evoProjectDefaultContract">Kontrata parazgjedhje</label><select id="evoProjectDefaultContract">'+options+'</select></div><div class="field"><label for="evoProjectDefaultContractNote">Shënim (opsional)</label><input id="evoProjectDefaultContractNote" maxlength="500" placeholder="Arsyeja e ndryshimit"></div><button type="button" class="primary" id="evoProjectSaveDefaultContract" '+(!contracts.some(c=>c.id!==defaultContractId&&c.status==="active")?'disabled':'')+'>Ruaj kontratën parazgjedhje</button></section>';
+  const button=$("evoProjectSaveDefaultContract"),select=$("evoProjectDefaultContract");
+  if(button&&select)button.onclick=async()=>{
+   const nextId=select.value,note=$("evoProjectDefaultContractNote")?.value.trim()||null;
+   if(!nextId||nextId===defaultContractId){alert("Zgjidh një kontratë tjetër aktive.");return}
+   if(!confirm("Kontrata parazgjedhje do të përdoret vetëm për projektet e reja. Projektet ekzistuese nuk ndryshohen. Vazhdo?"))return;
+   button.disabled=true;
+   try{
+    const {data,error}=await db.rpc("evo_set_default_contract",{p_contract_id:nextId,p_note:note});
+    if(error)throw error;
+    if(data?.applies_to!=="new_projects_only")throw Error("Serveri nuk konfirmoi që ndryshimi vlen vetëm për projektet e reja.");
+    alert("Kontrata parazgjedhje u ruajt. Projektet ekzistuese nuk u ndryshuan.");
+    await loadDefaultContractSettings();
+   }catch(error){alert("Kontrata parazgjedhje nuk u ruajt: "+(error.message||error))}
+   finally{button.disabled=false}
+  };
+ }
+ return defaultContractId;
 }
 
 async function openEvoContractSettings(){
