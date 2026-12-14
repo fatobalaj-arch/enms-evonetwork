@@ -2444,22 +2444,59 @@ let evoLibriPreview=null;
 async function renderBuildingBook(){
  if(!admin()){$("view").innerHTML=msg("Vetëm administratori ka qasje në këtë modul.","error");return}
  const v=$("view");
- v.innerHTML=shell("Kolaudimi dhe Libri Ndërtimor","Ngarko Kolaudimin Excel dhe modelin zyrtar Word. EVO lexon vetëm sasitë e realizuara dhe përgatit një fletë për secilin pozicion.", "")+
- '<section class="card"><h3>1. Dokumentet burimore</h3><div class="formgrid"><div class="field"><label for="evoKolaudExcel">Kolaudimi Excel (.xlsx / .xls)</label><input id="evoKolaudExcel" type="file" accept=".xlsx,.xls"></div><div class="field"><label for="evoLibriTemplate">Modeli zyrtar Libri Ndërtimor (.docx)</label><input id="evoLibriTemplate" type="file" accept=".docx"></div></div><p class="muted small">Modeli Word ruhet siç është: tabela, rreshtat, kolonat, nënshkrimet dhe formatimi nuk rindërtohen nga e para.</p><div class="row"><button class="primary" id="evoLibriRead">Lexo dhe kontrollo pozicionet</button><span id="evoLibriStatus" class="muted small" role="status"></span></div></section><section id="evoLibriPreview"></section>';
+ const [booksResult,entriesResult]=await Promise.all([
+  db.from("evo_construction_books").select("id,project_id,title,status,created_at").order("created_at",{ascending:false}),
+  db.from("evo_construction_book_entries").select("id,book_id")
+ ]);
+ if(booksResult.error||entriesResult.error){v.innerHTML=shell("Kolaudimi dhe Libri Ndërtimor","Moduli nuk mund të lexojë librat e ruajtur.","")+msg((booksResult.error||entriesResult.error).message,"error");return}
+ const books=booksResult.data||[],entries=entriesResult.data||[],entryCounts=new Map();
+ for(const entry of entries)entryCounts.set(entry.book_id,(entryCounts.get(entry.book_id)||0)+1);
+ const projectName=id=>cache.projects.find(p=>p.id===id)?.name||"Projekt";
+ const bookOptions=books.map(book=>'<option value="'+esc(book.id)+'">'+esc(projectName(book.project_id)+' · '+book.title+' · '+(entryCounts.get(book.id)||0)+' pozicione')+'</option>').join("");
+ const bookRows=books.map(book=>'<tr><td>'+esc(projectName(book.project_id))+'</td><td>'+esc(book.title)+'</td><td>'+esc(book.status==="closed"?"Mbyllur":"Hapur")+'</td><td>'+Number(entryCounts.get(book.id)||0)+'</td></tr>').join("");
+ v.innerHTML=shell("Kolaudimi dhe Libri Ndërtimor","Ruaj pozicionet e kolaudimit në librin e projektit dhe gjenero dokumentin Word sipas modelit zyrtar.","")+
+  '<section class="card"><h3>1. Librat e ruajtur në EVO</h3><div class="tablewrap"><table><thead><tr><th>Projekti</th><th>Libri</th><th>Statusi</th><th>Pozicione</th></tr></thead><tbody>'+bookRows+'</tbody></table></div></section>'+
+  '<section class="card"><h3>2. Dokumentet burimore</h3><div class="field"><label for="evoConstructionBook">Projekti / Libri Ndërtimor</label><select id="evoConstructionBook">'+(bookOptions||'<option value="">Nuk ka libër të krijuar</option>')+'</select></div><div class="formgrid"><div class="field"><label for="evoKolaudExcel">Kolaudimi Excel (.xlsx / .xls)</label><input id="evoKolaudExcel" type="file" accept=".xlsx,.xls"></div><div class="field"><label for="evoLibriTemplate">Modeli zyrtar Libri Ndërtimor (.docx)</label><input id="evoLibriTemplate" type="file" accept=".docx"></div></div><p class="muted small">Modeli Word përdoret për eksport. Pozicionet e lexuara ruhen veçmas në librin e zgjedhur. Rreshtat ekzistues nuk mbishkruhen dhe nuk dublikohen.</p><div class="row"><button class="primary" id="evoLibriRead" '+(!books.length?'disabled':'')+'>Lexo dhe kontrollo pozicionet</button><span id="evoLibriStatus" class="muted small" role="status"></span></div></section><section id="evoLibriPreview"></section>';
  $("evoLibriRead").onclick=async()=>{
-  const status=$("evoLibriStatus"),btn=$("evoLibriRead"),excel=$("evoKolaudExcel").files?.[0],template=$("evoLibriTemplate").files?.[0];
+  const status=$("evoLibriStatus"),btn=$("evoLibriRead"),excel=$("evoKolaudExcel").files?.[0],template=$("evoLibriTemplate").files?.[0],bookId=$("evoConstructionBook").value;
   evoLibriPreview=null;
-  if(!excel||!template){status.textContent="Zgjidh të dy dokumentet.";return}
+  if(!bookId){status.textContent="Zgjidh librin e projektit.";return}
+  if(!excel||!template){status.textContent="Zgjidh Kolaudimin Excel dhe modelin zyrtar Word.";return}
   if(!/\.(xlsx|xls)$/i.test(excel.name)||excel.size>15*1024*1024||! /\.docx$/i.test(template.name)||template.size>10*1024*1024){status.textContent="Kontrollo formatin dhe madhësinë e dokumenteve.";return}
   btn.disabled=true;status.textContent="Duke lexuar dokumentet…";
   try{
    const XLSX=await ensureEvoXlsx(),wb=XLSX.read(await excel.arrayBuffer(),{type:"array"}),parsed=evoReadKolaudimRows(wb,XLSX);
    if(!parsed.items.length)throw Error("Nuk ka pozicione të realizuara për gjenerim.");
-   evoLibriPreview={items:parsed.items,issues:parsed.issues,template,source:excel.name,sheet:parsed.sheetName};
-   const rows=parsed.items.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.description)+'</td><td>'+esc(x.unit)+'</td><td>'+esc(String(x.quantity))+'</td><td>'+esc(String(x.sourceSheet||""))+' · rreshti '+esc(String(x.sourceRow))+'</td></tr>').join("");
-   $("evoLibriPreview").innerHTML='<section class="card"><h3>2. Kontrolli para gjenerimit</h3><p class="muted">Fletë të lexuara: '+parsed.sheetNames.length+' · Pozicione me sasi mbi zero: <b>'+parsed.items.length+'</b> · Pozicionet me sasi zero janë përjashtuar.</p>'+(parsed.issues.length?'<div class="notice error"><b>Kërkohet verifikim:</b><ul>'+parsed.issues.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></div>':'<div class="notice success">Nuk u gjetën paqartësi në leximin e kolonave të pozicioneve.</div>')+'<div class="tablewrap"><table><thead><tr><th>Pozicioni</th><th>Përshkrimi i plotë nga Excel</th><th>Njësia</th><th>Sasia e realizuar</th><th>Rreshti burimor</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="row" style="margin-top:14px"><button class="primary" id="evoLibriExport" '+(parsed.issues.length?'disabled':'')+'>Gjenero Librin Ndërtimor Word</button><span id="evoLibriExportStatus" class="muted small" role="status"></span></div></section>';
+   evoLibriPreview={items:parsed.items,issues:parsed.issues,template,source:excel.name,sheet:parsed.sheetName,bookId};
+   const previewRows=parsed.items.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.description)+'</td><td>'+esc(x.unit)+'</td><td>'+esc(String(x.quantity))+'</td><td>'+esc(String(x.sourceSheet||""))+' · rreshti '+esc(String(x.sourceRow))+'</td></tr>').join("");
+   $("evoLibriPreview").innerHTML='<section class="card"><h3>3. Kontrolli para ruajtjes dhe gjenerimit</h3><p class="muted">Fletë të lexuara: '+parsed.sheetNames.length+' · Pozicione me sasi mbi zero: <b>'+parsed.items.length+'</b> · Pozicionet me sasi zero janë përjashtuar.</p>'+(parsed.issues.length?'<div class="notice error"><b>Kërkohet verifikim:</b><ul>'+parsed.issues.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></div>':'<div class="notice success">Nuk u gjetën paqartësi në leximin e kolonave të pozicioneve.</div>')+'<div class="tablewrap"><table><thead><tr><th>Pozicioni</th><th>Përshkrimi i plotë nga Excel</th><th>Njësia</th><th>Sasia e realizuar</th><th>Rreshti burimor</th></tr></thead><tbody>'+previewRows+'</tbody></table></div><div class="row" style="margin-top:14px"><button class="primary" id="evoLibriSave" '+(parsed.issues.length?'disabled':'')+'>Ruaj pozicionet në EVO</button><button type="button" id="evoLibriExport" '+(parsed.issues.length?'disabled':'')+'>Gjenero Librin Ndërtimor Word</button><span id="evoLibriExportStatus" class="muted small" role="status"></span></div></section>';
    status.textContent="Leximi përfundoi.";
-   if(parsed.issues.length)status.textContent="Ka paqartësi. Rregullo Excel-in dhe ngarko përsëri para eksportit.";
+   const saveButton=$("evoLibriSave");
+   if(saveButton)saveButton.onclick=async()=>{
+    const out=$("evoLibriExportStatus");saveButton.disabled=true;out.textContent="Duke ruajtur pozicionet në librin e projektit…";
+    try{
+     const {data:existing,error:existingError}=await db.from("evo_construction_book_entries").select("position_number,technical_specification").eq("book_id",bookId);
+     if(existingError)throw existingError;
+     const key=(code,spec)=>String(code||"").trim().replace(",",".")+"::"+String(spec||"").trim().toLocaleLowerCase("sq-AL");
+     const seen=new Set((existing||[]).map(x=>key(x.position_number,x.technical_specification)));
+     const newEntries=parsed.items.filter(item=>{
+      const parts=String(item.description||"").split("\n"),spec=parts.length>1?parts[0].trim():null;
+      const entryKey=key(item.code,spec);if(seen.has(entryKey))return false;seen.add(entryKey);return true;
+     }).map(item=>{
+      const parts=String(item.description||"").split("\n"),spec=parts.length>1?parts[0].trim():null,description=parts.length>1?parts.slice(1).join("\n").trim():parts[0].trim();
+      return {book_id:bookId,entry_date:new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"}),position_number:item.code,position_description:description,technical_specification:spec,unit:item.unit,total_measurement:item.quantity,measurement_note:"Burimi: "+excel.name+" · Fleta: "+item.sourceSheet+" · Rreshti: "+item.sourceRow,created_by:session.user.id};
+     });
+     if(newEntries.length){
+      const {error}=await db.from("evo_construction_book_entries").insert(newEntries);
+      if(error)throw error;
+     }
+     const added=newEntries.length,skipped=parsed.items.length-added;
+     out.textContent=added?"U ruajtën "+added+" pozicione të reja. "+(skipped?"U anashkaluan "+skipped+" pozicione ekzistuese për të shmangur dublikimet.":""):"Asnjë pozicion i ri: të gjitha ekzistojnë në këtë libër.";
+     const countCell=Array.from(v.querySelectorAll("tbody tr")).find(row=>row.cells[0]?.textContent===projectName(books.find(b=>b.id===bookId)?.project_id));
+     if(countCell)countCell.cells[3].textContent=String((entryCounts.get(bookId)||0)+added);
+     entryCounts.set(bookId,(entryCounts.get(bookId)||0)+added);
+    }catch(error){out.textContent="Ruajtja dështoi: "+(error.message||error);saveButton.disabled=false}
+   };
    const exportButton=$("evoLibriExport");
    if(exportButton)exportButton.onclick=async()=>{
     const out=$("evoLibriExportStatus");exportButton.disabled=true;out.textContent="Duke krijuar dokumentin Word…";
