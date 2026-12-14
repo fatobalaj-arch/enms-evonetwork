@@ -1198,3 +1198,19 @@ body:has(#auth.evo-auth-shell:not(.hidden)) #evo-flag-watermark{display:none!imp
  #auth .evo-terms-accept{justify-content:flex-start;font-size:13px!important;line-height:1.35}
  #auth #loginSubmit{min-height:54px;font-size:16px}
 }
+
+
+/* Compact work-terms typography on phones; keep desktop and all other screens unchanged. */
+@media(max-width:700px){
+ #auth .evo-terms-heading h1{font-size:clamp(19px,5.2vw,24px)!important;line-height:1.15!important;padding:8px 5px!important}
+ #auth .evo-terms-heading p{font-size:10px!important;line-height:1.35!important}
+ #auth .evo-login-brand-name b{font-size:clamp(20px,5.8vw,25px)!important}
+ #auth .evo-terms-viewport{max-height:48vh!important;min-height:220px!important}
+ #auth .evo-terms-paper{min-height:0!important;padding:10px!important}
+ #auth .evo-term{margin-bottom:8px!important;padding-bottom:6px!important}
+ #auth .evo-term h2{font-size:clamp(12px,3.5vw,15px)!important;line-height:1.25!important;padding:6px 7px!important;gap:6px!important}
+ #auth .evo-term h2 span{min-width:22px!important;height:22px!important;font-size:10px!important}
+ #auth .evo-term ul{font-size:clamp(12px,3.4vw,14px)!important;line-height:1.42!important;padding-left:18px!important}
+ #auth .evo-term li{margin:2px 0!important}
+ #auth .evo-terms-footer{font-size:9px!important;margin-top:8px!important;padding-top:7px!important}
+}
