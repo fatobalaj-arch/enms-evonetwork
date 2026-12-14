@@ -1852,6 +1852,18 @@ async function openProjectFromDashboard(projectId){
 }
 window.openProjectFromDashboard=openProjectFromDashboard;
 
+function projectTable(){
+ const projects=[...(cache.projects||[])].filter(p=>p.status!=="archived").sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"sq"));
+ if(!projects.length)return empty("Nuk ka projekte të regjistruara.");
+ return '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px">'+projects.map(project=>
+  '<article class="card" style="margin:0;min-width:0">'+
+   '<div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><b>'+esc(project.name||"Projekt pa emër")+'</b>'+pill(project.status==="active"?"Aktiv":"Joaktiv")+'</div>'+
+   '<div class="small muted" style="margin:7px 0 12px">'+esc(project.location||"Lokacioni nuk është përcaktuar")+'</div>'+
+   '<button type="button" style="width:100%" onclick="openProjectWork(\''+esc(project.id)+'\')">Hap projektin</button>'+
+  '</article>'
+ ).join("")+'</div>';
+}
+
 function dashboardProjectsHtml(){
  if(!admin())return "";
  const projects=[...(cache.projects||[])].sort((a,b)=>{
