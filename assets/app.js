@@ -2452,8 +2452,8 @@ async function renderBuildingBook(){
  const books=booksResult.data||[],entries=entriesResult.data||[],entryCounts=new Map();
  for(const entry of entries)entryCounts.set(entry.book_id,(entryCounts.get(entry.book_id)||0)+1);
  const projectName=id=>cache.projects.find(p=>p.id===id)?.name||"Projekt";
- const bookOptions=books.map(book=>'<option value="'+esc(book.id)+'">'+esc(projectName(book.project_id)+' · '+book.title+' · '+(entryCounts.get(book.id)||0)+' pozicione')+'</option>').join("");
- const bookRows=books.map(book=>'<tr><td>'+esc(projectName(book.project_id))+'</td><td>'+esc(book.title)+'</td><td>'+esc(book.status==="closed"?"Mbyllur":"Hapur")+'</td><td>'+Number(entryCounts.get(book.id)||0)+'</td></tr>').join("");
+ const bookOptions=books.map(book=>'<option value="'+esc(book.id)+'" '+(book.status!=="open"?'disabled':'')+'>'+esc(projectName(book.project_id)+' · '+book.title+' · '+(entryCounts.get(book.id)||0)+' pozicione'+(book.status!=="open"?' · Mbyllur':''))+'</option>').join("");
+ const bookRows=books.map(book=>'<tr data-book-id="'+esc(book.id)+'"><td>'+esc(projectName(book.project_id))+'</td><td>'+esc(book.title)+'</td><td>'+esc(book.status==="closed"?"Mbyllur":"Hapur")+'</td><td>'+Number(entryCounts.get(book.id)||0)+'</td></tr>').join("");
  v.innerHTML=shell("Kolaudimi dhe Libri Ndërtimor","Ruaj pozicionet e kolaudimit në librin e projektit dhe gjenero dokumentin Word sipas modelit zyrtar.","")+
   '<section class="card"><h3>1. Librat e ruajtur në EVO</h3><div class="tablewrap"><table><thead><tr><th>Projekti</th><th>Libri</th><th>Statusi</th><th>Pozicione</th></tr></thead><tbody>'+bookRows+'</tbody></table></div></section>'+
   '<section class="card"><h3>2. Dokumentet burimore</h3><div class="field"><label for="evoConstructionBook">Projekti / Libri Ndërtimor</label><select id="evoConstructionBook">'+(bookOptions||'<option value="">Nuk ka libër të krijuar</option>')+'</select></div><div class="formgrid"><div class="field"><label for="evoKolaudExcel">Kolaudimi Excel (.xlsx / .xls)</label><input id="evoKolaudExcel" type="file" accept=".xlsx,.xls"></div><div class="field"><label for="evoLibriTemplate">Modeli zyrtar Libri Ndërtimor (.docx)</label><input id="evoLibriTemplate" type="file" accept=".docx"></div></div><p class="muted small">Modeli Word përdoret për eksport. Pozicionet e lexuara ruhen veçmas në librin e zgjedhur. Rreshtat ekzistues nuk mbishkruhen dhe nuk dublikohen.</p><div class="row"><button class="primary" id="evoLibriRead" '+(!books.length?'disabled':'')+'>Lexo dhe kontrollo pozicionet</button><span id="evoLibriStatus" class="muted small" role="status"></span></div></section><section id="evoLibriPreview"></section>';
@@ -2461,6 +2461,7 @@ async function renderBuildingBook(){
   const status=$("evoLibriStatus"),btn=$("evoLibriRead"),excel=$("evoKolaudExcel").files?.[0],template=$("evoLibriTemplate").files?.[0],bookId=$("evoConstructionBook").value;
   evoLibriPreview=null;
   if(!bookId){status.textContent="Zgjidh librin e projektit.";return}
+  if(books.find(book=>book.id===bookId)?.status!=="open"){status.textContent="Ky libër është i mbyllur dhe nuk pranon pozicione të reja.";return}
   if(!excel||!template){status.textContent="Zgjidh Kolaudimin Excel dhe modelin zyrtar Word.";return}
   if(!/\.(xlsx|xls)$/i.test(excel.name)||excel.size>15*1024*1024||! /\.docx$/i.test(template.name)||template.size>10*1024*1024){status.textContent="Kontrollo formatin dhe madhësinë e dokumenteve.";return}
   btn.disabled=true;status.textContent="Duke lexuar dokumentet…";
@@ -2492,7 +2493,7 @@ async function renderBuildingBook(){
      }
      const added=newEntries.length,skipped=parsed.items.length-added;
      out.textContent=added?"U ruajtën "+added+" pozicione të reja. "+(skipped?"U anashkaluan "+skipped+" pozicione ekzistuese për të shmangur dublikimet.":""):"Asnjë pozicion i ri: të gjitha ekzistojnë në këtë libër.";
-     const countCell=Array.from(v.querySelectorAll("tbody tr")).find(row=>row.cells[0]?.textContent===projectName(books.find(b=>b.id===bookId)?.project_id));
+     const countCell=v.querySelector('tr[data-book-id="'+bookId+'"]');
      if(countCell)countCell.cells[3].textContent=String((entryCounts.get(bookId)||0)+added);
      entryCounts.set(bookId,(entryCounts.get(bookId)||0)+added);
     }catch(error){out.textContent="Ruajtja dështoi: "+(error.message||error);saveButton.disabled=false}
