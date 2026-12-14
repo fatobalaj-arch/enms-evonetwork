@@ -1232,6 +1232,19 @@ function setFinanceMonth(value){if(/^\d{4}-\d{2}$/.test(value)){selectedFinanceM
 
 let financeSection="overview";
 
+async function loadDefaultContractSettings(){
+ if(!admin())throw new Error("Vetëm administratori mund të lexojë cilësimet e kontratës.");
+ const {data,error}=await db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle();
+ if(error)throw error;
+ return data?.default_contract_id||null;
+}
+
+async function openEvoContractSettings(){
+ if(!admin()){alert("Vetëm administratori ka qasje te kontratat.");return}
+ financeSection="contracts";
+ await go("finances");
+}
+
 async function ensureEvoXlsx(){
  if(window.XLSX)return window.XLSX;
  if(window.__evoXlsxPromise)return window.__evoXlsxPromise;
@@ -1291,9 +1304,9 @@ async function renderFinanceManagement(){
  const workers=cache.profiles.filter(p=>p.role==="worker"&&p.is_active!==false).map(p=>'<option value="'+esc(p.id)+'">'+esc(workerName(p.id))+'</option>').join("");
  const tabs=v.querySelectorAll("[data-fin-tab]");tabs.forEach(b=>b.classList.toggle("primary",b.dataset.finTab===financeSection));
  if(financeSection==="overview"){
-  const settingsResult=await db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle();
-  if(settingsResult.error){root.innerHTML=financeWarning+msg("Cilësimet e kontratës nuk u lexuan: "+settingsResult.error.message,"error");return}
-  const defaultContractId=settingsResult.data?.default_contract_id||null;
+  let defaultContractId=null;
+  try{defaultContractId=await loadDefaultContractSettings()}
+  catch(settingsError){root.innerHTML=financeWarning+msg("Cilësimet e kontratës nuk u lexuan: "+settingsError.message,"error");return}
   let contractResult=defaultContractId?await db.from("evo_contracts").select("*").eq("id",defaultContractId).maybeSingle():await db.from("evo_contracts").select("*").eq("status","active").order("created_at",{ascending:false}).limit(1).maybeSingle();
   if(contractResult.error){root.innerHTML=financeWarning+msg("Kontrata qendrore nuk u lexua: "+contractResult.error.message,"error");return}
   const contract=contractResult.data;
@@ -1404,21 +1417,23 @@ async function renderFinanceManagement(){
    '</div><section class="card"><h3>Instalimet e përfunduara</h3><p class="small muted">Numërohen veçmas nga realizimi i punëve ndërtimore, që të mos llogariten dy herë.</p><div class="tablewrap"><table><thead><tr><th>Projekti / lista</th><th>Instalime të përfunduara</th></tr></thead><tbody>'+installationProjectRows+'</tbody></table></div></section><section class="card"><h3>Gjendja sipas projekteve të kontratës</h3><p class="small muted">Vlera e planifikuar e pozicioneve aktive rillogaritet drejtpërdrejt nga katalogu dhe çmimet e projektit pas çdo shtimi, ndryshimi ose çaktivizimi. Kjo është vlerë planifikuese, jo faturim. Vlera e realizimit përfshin vetëm pozicionet e aprovuara që kanë çmim të ruajtur. Pozicionet pa çmim shfaqen veçmas dhe nuk vlerësohen me hamendje.</p><div class="tablewrap"><table><thead><tr><th>Projekti</th><th>Raporte</th><th>Pozicione</th><th>Pa çmim / lidhje</th><th>Vlera e planifikuar e pozicioneve aktive</th><th>Pozicione aktive pa çmim</th><th>Importe historike (PDF)</th><th>Instalimet (42.0 + 43.0)</th><th>Intervenimet</th><th>Vlera e njohur</th></tr></thead><tbody>'+projectRows+'</tbody></table></div></section>'+
    '<section class="card"><h3>Përmbledhja e llogaritjes</h3><p>Realizimi i punëve me çmime të ruajtura (përfshirë importet historike): <b>'+eur(workTotal)+'</b></p><p>Importet historike nga PDF: <b>'+eur(historicalImportTotal)+'</b></p><p>Faturimi i instalimeve të mbyllura: <b>'+eur(installationTotal)+'</b> (42.0 + 43.0, pa drop)</p><p>Financat e intervenimeve: <b>'+eur(interventionTotal)+'</b></p><p>Shpenzimet operative të regjistruara: <b>'+eur(expenseTotal)+'</b></p><p>Pagat e papaguara: <b>'+eur(payrollTotal-payrollPaid)+'</b></p><p class="small muted">Këto kategori mbahen të ndara për të mos numëruar dy herë të njëjtën punë. Realizimi i kontratës do të plotësohet kur pozicionet pa çmim të lidhen saktë me listën zyrtare të kontratës.</p></section>'+(implementedGponAccessories.length?'<section class="card"><h3>Materiale GPON të implementuara</h3><p class="small muted">Kapse FLAT, fundore dhe pajisjet ankoruese shfaqen me tarifën kontraktuale ku përfshihen: pozicioni 32.0 për kabllon ajrore. Tarifa është për metër kabllo, jo për copë pajisjeje; vlera nuk shtohet përsëri në total që të shmanget faturimi i dyfishtë.</p><div class="tablewrap"><table><thead><tr><th>Data</th><th>Lokacioni</th><th>Pozicioni</th><th>Sasia</th><th>Klasifikimi</th><th>Tarifa kontraktuale</th></tr></thead><tbody>'+implementedGponRows+'</tbody></table></div></section>':'')+(unpricedGponItems.length?'<section class="card"><h3>Pozicionet GPON pa çmim ose lidhje – kërkojnë verifikim</h3><p class="small muted">Këto rreshta janë të aprovuar, por nuk kanë një çmim dhe lidhje kontraktuale të konfirmuar. Nuk futen në realizimin e kontratës.</p><div class="tablewrap"><table><thead><tr><th>Data</th><th>Lokacioni</th><th>Pozicioni</th><th>Sasia</th><th>Gjendja</th></tr></thead><tbody>'+unpricedGponRows+'</tbody></table></div></section>':'')+'<p class="small muted">Çmimet e vjetra dhe rreshtat historikë pa lidhje nuk përdoren më si burim financiar. Për raportet e reja përdoret vetëm çmimi i kontratës bazë; evidenca historike ruhet e pandryshuar.</p>';
  }else if(financeSection==="contracts"){
-  const [contractsResult,settingsResult,itemsResult]=await Promise.all([
+  const [contractsResult,itemsResult]=await Promise.all([
    db.from("evo_contracts").select("*").eq("category","Punët ndërtimore dhe profesionale").order("created_at",{ascending:false}),
-   db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle(),
    db.from("evo_contract_items").select("*").order("item_code")
   ]);
-  const readError=[contractsResult,settingsResult,itemsResult].find(x=>x.error);
+  const readError=[contractsResult,itemsResult].find(x=>x.error);
   if(readError){root.innerHTML=financeWarning+msg("Kontratat nuk u lexuan: "+readError.error.message,"error");return}
-  const contracts=contractsResult.data||[],defaultContractId=settingsResult.data?.default_contract_id||null;
+  let defaultContractId=null;
+  try{defaultContractId=await loadDefaultContractSettings()}
+  catch(settingsError){root.innerHTML=financeWarning+msg("Cilësimet e kontratës nuk u lexuan: "+settingsError.message,"error");return}
+  const contracts=contractsResult.data||[];
   const contract=contracts.find(x=>x.id===defaultContractId)||contracts.find(x=>x.status==="active")||null;
   if(!contract){root.innerHTML=financeWarning+msg("Nuk ka kontratë aktive. Regjistro kontratën e parë për ta lidhur me projektet.","error");return}
   const contractItems=(itemsResult.data||[]).filter(x=>x.contract_id===contract.id);
   const linked=cache.projects.filter(p=>p.contract_id===contract.id&&p.status!=="archived");
   const estimated=contractItems.reduce((sum,x)=>sum+Number(x.estimated_quantity||0)*Number(x.unit_price||0),0);
   const contractOptions=contracts.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===defaultContractId?'selected':'')+' '+(c.status!=="active"?'disabled':'')+'>'+esc(c.client_name+' · '+c.title+' ('+c.contract_code+')'+(c.status!=="active"?' · Joaktive':''))+'</option>').join("");
-  root.innerHTML=financeWarning+'<section class="card"><h3>Regjistro kontratë të re nga Excel</h3><p class="small muted">Ngarko kontratën tënde. EVO lexon kodin, përshkrimin, njësinë, sasinë dhe çmimin. Kontrata e re ruhet veçmas derisa ta aktivizosh.</p><div class="grid"><div class="field"><label>Klienti</label><input id="evoImportClient" placeholder="IPKO / Telekom"></div><div class="field"><label>Kodi i kontratës</label><input id="evoImportCode" placeholder="p.sh. IPKO-2027"></div><div class="field"><label>Emri i kontratës</label><input id="evoImportTitle" placeholder="Punët ndërtimore dhe profesionale"></div><div class="field"><label>Skedari Excel</label><input id="evoImportFile" type="file" accept=".xlsx,.xls"></div></div><div id="evoImportStatus" class="small muted">Zgjidh skedarin dhe kontrolloje para ruajtjes.</div><button type="button" id="evoImportPreview">Kontrollo Excel-in</button><button type="button" id="evoImportSave" class="primary" disabled>Ruaje kontratën</button></section><section class="card"><h3>Kontrata qendrore e EVO-s</h3><p class="muted">Kontrata e zgjedhur këtu bëhet burimi automatik i çmimeve për çdo projekt aktiv dhe çdo projekt të ri. Ndërrimi i kontratës ruhet në historik.</p><div class="field"><label>Kontrata aktive për të gjitha projektet</label><select id="evoDefaultContract">'+contractOptions+'</select></div><div class="field"><label>Shënim për ndryshimin (opsional)</label><input id="evoContractChangeNote" maxlength="500" placeholder="p.sh. Kalim nga Telekomi në IPKO"></div><button type="button" class="primary" id="evoApplyDefaultContract">Vendos kontratën për të gjitha projektet aktive</button><p class="small muted">Projektet e mbyllura dhe raportet historike nuk ndryshohen nga ky veprim.</p></section>'+
+  root.innerHTML=financeWarning+'<section class="card"><h3>Regjistro kontratë të re nga Excel</h3><p class="small muted">Ngarko kontratën tënde. EVO lexon kodin, përshkrimin, njësinë, sasinë dhe çmimin. Kontrata e re ruhet veçmas derisa ta aktivizosh.</p><div class="grid"><div class="field"><label>Klienti</label><input id="evoImportClient" placeholder="IPKO / Telekom"></div><div class="field"><label>Kodi i kontratës</label><input id="evoImportCode" placeholder="p.sh. IPKO-2027"></div><div class="field"><label>Emri i kontratës</label><input id="evoImportTitle" placeholder="Punët ndërtimore dhe profesionale"></div><div class="field"><label>Skedari Excel</label><input id="evoImportFile" type="file" accept=".xlsx,.xls"></div></div><div id="evoImportStatus" class="small muted">Zgjidh skedarin dhe kontrolloje para ruajtjes.</div><button type="button" id="evoImportPreview">Kontrollo Excel-in</button><button type="button" id="evoImportSave" class="primary" disabled>Ruaje kontratën</button></section><section class="card"><h3>Kontrata qendrore e EVO-s</h3><p class="muted">Kontrata e zgjedhur këtu bëhet burimi automatik i çmimeve për çdo projekt aktiv dhe çdo projekt të ri. Ndërrimi i kontratës ruhet në historik.</p><div class="field"><label>Kontrata aktive për të gjitha projektet</label><select id="evoDefaultContract">'+contractOptions+'</select></div><div class="field"><label>Shënim për ndryshimin (opsional)</label><input id="evoContractChangeNote" maxlength="500" placeholder="p.sh. Kalim nga Telekomi në IPKO"></div><button type="button" class="primary" id="evoApplyDefaultContract">Vendos kontratën si parazgjedhje për projektet e reja</button><p class="small muted">Projektet ekzistuese e ruajnë kontratën me të cilën janë krijuar. Kontrata e re zbatohet vetëm për projektet e reja.</p></section>'+
    '<div class="grid">'+stat("Kontrata e parazgjedhur",esc(contract.client_name),"Burimi qendror i çmimeve")+stat("Linja kontraktuale",String(contractItems.length),"48 pozicione kryesore / "+contractItems.length+" nënpozicione")+stat("Projekte aktive të lidhura",String(linked.filter(p=>p.status==="active").length),"Nga "+cache.projects.filter(p=>p.status==="active").length+" projekte aktive")+'</div>'+
    '<section class="card"><h3>'+esc(contract.title)+'</h3><p class="muted">Kategoria: '+esc(contract.category)+' · '+(contract.vat_included?'Çmimet me TVSH':'Çmimet pa TVSH')+' · '+esc(contract.currency||"EUR")+'</p><h2>'+eur(contract.contract_total_gross)+'</h2><p class="small muted">Vlera e kontratës ruhet vetëm një herë. Sasia e vlerësuar është kufiri kontraktual, jo realizimi i projektit.</p></section>'+
    '<section class="card"><h3>Projektet e lidhura me kontratën</h3><div class="tablewrap"><table><thead><tr><th>Nr.</th><th>Projekti</th><th>Statusi</th><th>Hapur më</th><th>Mbyllur më</th></tr></thead><tbody>'+linked.map(p=>'<tr><td>'+esc(p.project_number??"—")+'</td><td>'+esc(p.name)+'</td><td>'+esc(p.status||"—")+'</td><td>'+esc(p.opened_at?new Date(p.opened_at).toLocaleDateString("sq-AL"):"—")+'</td><td>'+esc(p.closed_at?new Date(p.closed_at).toLocaleDateString("sq-AL"):"—")+'</td></tr>').join("")+'</tbody></table></div></section>'+
@@ -1430,7 +1445,7 @@ async function renderFinanceManagement(){
    if(!nextId||nextId===defaultContractId){alert("Zgjidh një kontratë tjetër aktive.");return}
    if(!confirm("Kontrata e re do të caktohet për të gjitha projektet aktive. Raportet historike dhe projektet e mbyllura nuk ndryshohen. Vazhdo?"))return;
    btn.disabled=true;
-   try{const {data,error}=await db.rpc("evo_set_default_contract",{p_contract_id:nextId,p_note:note||null});if(error)throw error;alert("Kontrata u ndryshua. Projekte të përditësuara: "+Number(data?.projects_updated||0));await renderFinanceManagement()}
+   try{const {data,error}=await db.rpc("evo_set_default_contract",{p_contract_id:nextId,p_note:note||null});if(error)throw error;alert(data?.applies_to==="new_projects_only"?"Kontrata parazgjedhje u ndryshua. Aplikohet për projektet e reja; projektet ekzistuese nuk u ndryshuan.":"Kontrata u ndryshua.");await renderFinanceManagement()}
    catch(e){alert("Kontrata nuk u ndryshua: "+(e.message||e))}
    finally{btn.disabled=false}
   };
