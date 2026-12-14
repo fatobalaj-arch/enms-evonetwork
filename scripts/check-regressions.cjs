@@ -570,6 +570,28 @@ console.log("PASS official Word template and category-scoped duplicate guards.")
 
 console.log("PASS Libri Ndërtimor migration guards.\n");
 
+// Dashboard project-open regression guards: a selected project must survive
+// navigation/cache refresh and the workspace must recover its mount point.
+const projectOpen = section(app, "async function openProjectFromDashboard(projectId){", "window.openProjectFromDashboard=openProjectFromDashboard;");
+assert.match(projectOpen, /let project=\(cache\.projects\|\|\[\]\)\.find\(p=>String\(p\.id\)===id\)/,
+  "dashboard project open must resolve the selected project by stable ID");
+assert.match(projectOpen, /if\(!project\)\{[\s\S]*?await refresh\(\)/,
+  "dashboard project open must refresh source data when the selected project is missing from cache");
+assert.match(projectOpen, /await go\("projects"\)/,
+  "dashboard project open must navigate through the canonical projects route");
+assert.match(projectOpen, /if\(!root\)\{[\s\S]*?id="projectWorkPanel"/,
+  "dashboard project open must recover a missing project workspace mount");
+assert.match(projectOpen, /await openProjectWork\(id\)/,
+  "dashboard project open must pass the preserved project ID into the workspace renderer");
+const projectWorkspace = section(app, "async function openProjectWork(projectId){", "async function reviewProjectTextReport");
+assert.match(projectWorkspace, /if\(!root\)/,
+  "project workspace renderer must report a missing mount instead of failing silently");
+assert.match(projectWorkspace, /if\(!project\)/,
+  "project workspace renderer must validate the selected project before loading related data");
+assert.match(projectWorkspace, /projectSubprojectsError/,
+  "project workspace renderer must surface subproject query failures inside its error boundary");
+console.log("PASS dashboard project-open recovery regression guards.\n");
+
 
 
 // Worker financial privacy regression guards.
