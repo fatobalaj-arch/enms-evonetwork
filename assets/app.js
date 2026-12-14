@@ -2697,13 +2697,14 @@ async function openGponExpansion(projectId){
 function kolaudNormalize(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");}
 
 async function openProjectWork(projectId){
- const root=$("projectWorkPanel"),project=cache.projects.find(p=>p.id===projectId);if(!root||!project)return;
- const {data:projectSubprojects,error:projectSubprojectsError}=await db.from("evo_project_subprojects").select("id,name,location_aliases").eq("project_id",projectId).eq("is_active",true).order("name");
- if(projectSubprojectsError)throw projectSubprojectsError;
- 
+ const root=$("projectWorkPanel"),project=(cache.projects||[]).find(p=>String(p.id)===String(projectId));
+ if(!root){alert("Paneli i projektit nuk është inicializuar. Hape përsëri faqen e projekteve.");return}
+ if(!project){alert("Projekti nuk gjendet në listën e ngarkuar. Rifresko listën e projekteve.");return}
  root.innerHTML='<div class="card"><p class="muted">Duke ngarkuar pozicionet…</p></div>';
  root.scrollIntoView({behavior:"smooth",block:"start"});
  try{
+  const {data:projectSubprojects,error:projectSubprojectsError}=await db.from("evo_project_subprojects").select("id,name,location_aliases").eq("project_id",projectId).eq("is_active",true).order("name");
+  if(projectSubprojectsError)throw projectSubprojectsError;
   const entriesTable=admin()?"project_work_entries":"evo_worker_project_work_entries";const [a,b,c]=await Promise.all([db.from("project_positions").select("*").eq("project_id",projectId).order("sort_order"),db.from(entriesTable).select("*").eq("project_id",projectId).order("work_date",{ascending:false}),admin()?db.from("lot4_ferizaj_catalog").select("id,code,name,category,unit,quantity,price_with_vat,sort_order").eq("category","Materiali").order("sort_order"):{data:[],error:null}]);if(a.error)throw a.error;if(b.error)throw b.error;if(c.error)throw c.error;
   const ps=a.data||[],es=b.data||[],materialCatalog=c.data||[],materialCatalogById=new Map(materialCatalog.map(x=>[x.id,x]));let contractItems=[];
   let officialWorkbookLines=[];
