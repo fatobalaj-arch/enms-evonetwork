@@ -9,7 +9,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const app = read("assets/app.js");
 assert.match(app, /function evoWorkerCanOpenPage\(target\)[\s\S]*?\["dashboard","priorities","installations","projects","positions","reports","annualleave","gpon"\]/,
   "worker navigation must use an explicit allowlist of operational pages");
-assert.match(app, /const evoAdminOnlyPages=new Set\(\["core","workers","finances","buildingbook","materials","guidelines"\]\)/,
+assert.match(app, /function evoWorkerCanOpenPage\\(target\\)[\\s\\S]*?return \\["dashboard","priorities","installations","projects","reports","annualleave","gpon"\\]/,\n  "workers must not be able to open the administrator-only position catalog");\nassert.match(app, /const evoAdminOnlyPages=new Set\(\["core","workers","finances","buildingbook","materials","guidelines"\]\)/,
   "administrative pages must be centrally classified as admin-only");
 assert.match(app, /async function go\(p,fromPop=false\)[\s\S]*?if\(!admin\(\)&&\(!evoWorkerCanOpenPage\(p\)\|\|evoAdminOnlyPages\.has\(p\)\)\)p="dashboard"/,
   "worker access must be redirected before URL/history/navigation state changes, including deep links and back navigation");
