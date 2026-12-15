@@ -1959,10 +1959,30 @@ function projectTable(){
    '<div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><b>'+esc(project.name||"Projekt pa emër")+'</b>'+pill(project.status==="active"?"Aktiv":"Joaktiv")+'</div>'+
    '<div class="small muted" style="margin:7px 0 12px">'+esc(project.location||"Lokacioni nuk është përcaktuar")+'</div>'+
    '<button type="button" style="width:100%" onclick="openProjectWork(\''+esc(project.id)+'\')">Hap projektin</button>'+
+   (admin()?'<button type="button" class="danger" style="width:100%;margin-top:8px" onclick="deleteProjectFromAdmin(\''+esc(project.id)+'\')">Fshi projektin përgjithmonë</button>':"")+
   '</article>'
  ).join("")+'</div>';
 }
-
+async function deleteProjectFromAdmin(projectId){
+ if(!admin()){alert("Vetëm administratori mund ta fshijë projektin.");return;}
+ const project=(cache.projects||[]).find(p=>String(p.id)===String(projectId));
+ if(!project){alert("Projekti nuk u gjet. Rifresko listën.");return;}
+ const name=String(project.name||"Projekt pa emër");
+ const typed=prompt("KUJDES: Ky veprim fshin përgjithmonë projektin dhe të dhënat e tij.\n\nPër të vazhduar, shkruaj saktësisht emrin e projektit:\n"+name);
+ if(typed!==name){if(typed!==null)alert("Emri nuk përputhet. Projekti nuk u fshi.");return;}
+ if(!confirm("Konfirmimi i fundit: të fshihet përgjithmonë projekti “"+name+"” bashkë me raportet, instalimet, intervenimet, financat dhe lëvizjet e materialeve që i përkasin? Ky veprim nuk mund të zhbëhet."))return;
+ try{
+  const {data,error}=await db.rpc("evo_delete_project",{p_project_id:projectId});
+  if(error)throw error;
+  if(data!==true)throw new Error("Serveri nuk konfirmoi fshirjen.");
+  alert("Projekti “"+name+"” u fshi përgjithmonë.");
+  await refresh();
+  await go("projects");
+ }catch(error){
+  console.error("[EVO project deletion]",{projectId,error});
+  alert("Projekti nuk u fshi.\nArsyeja: "+(error?.message||String(error)));
+ }
+}
 function dashboardProjectsHtml(){
  if(!admin())return "";
  const projects=[...(cache.projects||[])].sort((a,b)=>{
