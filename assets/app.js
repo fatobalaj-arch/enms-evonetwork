@@ -2267,15 +2267,12 @@ async function renderWorkerGuidelinesAdmin(){
  '<div class="field"><label for="guidelineEnds">Shfaq deri më</label><input id="guidelineEnds" name="ends_on" type="date"></div>'+
  '<div class="field full"><label style="display:flex;align-items:center;gap:8px"><input id="guidelineActive" name="is_active" type="checkbox" checked style="width:auto"> Aktiv në slider</label></div>'+
  '<div class="field full"><div class="row"><button class="primary" type="submit" id="guidelineSaveBtn">Ruaj njoftimin</button><button type="button" id="guidelineCancelBtn">Pastro formularin</button></div><p class="small muted">Njoftimet aktive shfaqen automatikisht te kushtet e punës në panelin e punëtorëve. Data është opsionale.</p></div></form></section>'+
- '<section class="card"><h3>Njoftimet në slider</h3><div id="guidelineList"><p class="muted">Duke ngarkuar...</p></div></section>'+
-';
+ '<section class="card"><h3>Njoftimet në slider</h3><div id="guidelineList"><p class="muted">Duke ngarkuar...</p></div></section>';
  const form=$("guidelineForm"),title=$("guidelineTitle"),body=$("guidelineBody"),starts=$("guidelineStarts"),ends=$("guidelineEnds"),active=$("guidelineActive"),save=$("guidelineSaveBtn");
  const reset=()=>{form.reset();form.dataset.id="";active.checked=true;$("guidelineFormTitle").textContent="Shto njoftim në slider";save.textContent="Ruaj njoftimin"};
  $("guidelinesNewBtn").onclick=()=>{reset();title.focus();window.scrollTo({top:0,behavior:"smooth"})};
  $("guidelineCancelBtn").onclick=reset;
  $("guidelinesRefreshBtn").onclick=()=>renderWorkerGuidelinesAdmin();
- $("workTermsEvidenceRefresh").onclick=()=>renderWorkTermsEvidence();
- $("workTermsEvidencePrint").onclick=printWorkTermsEvidence;
  $("guidelineList").onclick=async event=>{
   const edit=event.target.closest("[data-guideline-edit]"),toggle=event.target.closest("[data-guideline-toggle]");
   if(edit){const row=workerGuidelineAdminRows.find(x=>x.id===edit.dataset.guidelineEdit);if(!row)return;form.dataset.id=row.id;title.value=row.title;body.value=row.body;starts.value=row.starts_on||"";ends.value=row.ends_on||"";active.checked=!!row.is_active;$("guidelineFormTitle").textContent="Ndrysho njoftimin";save.textContent="Ruaj ndryshimet";window.scrollTo({top:0,behavior:"smooth"});return}
