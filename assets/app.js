@@ -235,14 +235,14 @@ if(evoGlobalSearchInput){
 function evoWorkerCanOpenPage(target){
  return ["dashboard","priorities","installations","projects","reports","annualleave","gpon"].includes(String(target||""));
 }
-const evoAdminOnlyPages=new Set(["core","workers","finances","buildingbook","materials","guidelines"]);
+const evoAdminOnlyPages=new Set(["core","workers","terms","finances","buildingbook","materials","guidelines"]);
 async function go(p,fromPop=false){
  // Enforce role-based navigation centrally, including deep links and browser history.
  if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  $("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",core:"EVO CORE",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",finances:"Raporti financiar",buildingbook:"Kolaudimi dhe Libri Ndërtimor",materials:"Materialet / Depoja",guidelines:"Kushtet e punës",annualleave:admin()?"Pushimet vjetore":"Pushimet e mia"};
+ const names={dashboard:"Paneli kryesor",core:"EVO CORE",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",terms:"Pranimi i kushteve",finances:"Raporti financiar",buildingbook:"Kolaudimi dhe Libri Ndërtimor",materials:"Materialet / Depoja",guidelines:"Kushtet e punës",annualleave:admin()?"Pushimet vjetore":"Pushimet e mia"};
  $("topTitle").textContent=names[p]||p;
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -2604,11 +2604,14 @@ async function render(){
   // Historical LOT 4 price catalog is no longer shown here; the active contract is the sole price source.
  }else if(page==="workers"){
   if(!admin()){v.innerHTML=msg("Nuk keni leje për këtë faqe.","error");return}
-  v.innerHTML=shell("Punëtorët","Menaxhimi administrativ i llogarive dhe evidenca e pranimit të kushteve të punës.",'<div class="row"><button type="button" id="workerRefreshBtn">↻ Rifresko listën</button><button type="button" class="primary" id="workerRegisterBtn">+ Regjistro punëtor</button></div>')+
-   '<div id="workerform"></div><div class="card worker-card">'+workerTable()+'</div>'+
-   '<section class="card worker-terms-evidence-card"><h3>Evidenca e pranimit të kushteve të punës</h3><p class="small muted">Vetëm administratori mund të kontrollojë pranimin, datën, orën dhe historikun e secilit punëtor.</p><div class="row"><button type="button" id="workTermsEvidenceRefresh">↻ Rifresko evidencën</button><button type="button" class="primary" id="workTermsEvidencePrint">Printo / Ruaj PDF A4</button></div><div id="workTermsEvidence"><p class="muted">Duke ngarkuar evidencën...</p></div></section>';
+  v.innerHTML=shell("Punëtorët","Menaxhimi administrativ i llogarive të punëtorëve.",'<div class="row"><button type="button" id="workerRefreshBtn">↻ Rifresko listën</button><button type="button" class="primary" id="workerRegisterBtn">+ Regjistro punëtor</button></div>')+
+   '<div id="workerform"></div><div class="card worker-card">'+workerTable()+'</div>';
   $("workerRegisterBtn").addEventListener("click",()=>formWorker());
   $("workerRefreshBtn").addEventListener("click",async()=>{await refresh();go("workers")});
+ }else if(page==="terms"){
+  if(!admin()){go("dashboard");return}
+  v.innerHTML=shell("Pranimi i kushteve","Evidenca administrative e pranimit të kushteve të punës nga punëtorët.",'<div class="row"><button type="button" id="workTermsEvidenceRefresh">↻ Rifresko evidencën</button><button type="button" class="primary" id="workTermsEvidencePrint">Printo / Ruaj PDF A4</button></div>')+
+   '<section class="card worker-terms-evidence-card"><p class="small muted">Vetëm administratori ka qasje. Mungesa e regjistrimit shënohet si pa dëshmi dhe nuk llogaritet si pranim.</p><div id="workTermsEvidence"><p class="muted">Duke ngarkuar evidencën...</p></div></section>';
   $("workTermsEvidenceRefresh").addEventListener("click",renderWorkTermsEvidence);
   $("workTermsEvidencePrint").addEventListener("click",printWorkTermsEvidence);
   await renderWorkTermsEvidence();
