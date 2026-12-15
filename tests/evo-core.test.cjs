@@ -14,13 +14,18 @@ try {
   fs.mkdirSync(path.join(root, "supabase", "functions", "evo-project-closeout-worker"), { recursive: true });
   fs.mkdirSync(path.join(root, "scripts"), { recursive: true });
   fs.mkdirSync(path.join(root, "tests"), { recursive: true });
+  fs.mkdirSync(path.join(root, ".github", "workflows"), { recursive: true });
   fs.writeFileSync(path.join(root, "index.html"), "<!doctype html>");
   fs.writeFileSync(path.join(root, "public-sw.js"), "void 0;");
   fs.writeFileSync(path.join(root, "assets/evo-one.css"), "/* test */");
   fs.writeFileSync(path.join(root, "lib/evo-owner-auth.cjs"), "module.exports = {};");
+  fs.writeFileSync(path.join(root, ".github/workflows/evo-quality-gate.yml"), "name: EVO quality gate\\n");
+  fs.writeFileSync(path.join(root, "scripts/evo-core-audit.cjs"), "void 0;\\n");
+  fs.writeFileSync(path.join(root, "tests/evo-stability.test.js"), "void 0;\\n");
   fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ scripts: {
     test: "node tests/evo-core.test.cjs", "test:core": "node tests/evo-core.test.cjs",
     "test:intelligence": "node x", "test:regressions": "node y",
+    "test:libri-ndertimor": "node scripts/check-regressions.cjs",
     "test:libri-multisheet": "node tests/evo-libri-multisheet.test.cjs",
     "test:payroll-closeout": "node scripts/check-payroll-closeout.cjs",
     "test:login-terms": "node tests/evo-login-terms.test.cjs",
