@@ -1887,7 +1887,7 @@ async function openProjectFromDashboard(projectId){
   if(!root){
    const view=$("view");
    if(!view)throw new Error("Pamja e projekteve nuk është inicializuar.");
-   view.innerHTML=shell("Projektet","Të gjitha projektet menaxhohen në të njëjtën listë. GPON, instalimet dhe intervenimet janë kategori pune brenda projektit.",'<button class="primary" onclick="formProject()">+ Projekt i ri</button>')+
+   view.innerHTML=shell("Projektet",admin()?"Të gjitha projektet menaxhohen në të njëjtën listë. GPON, instalimet dhe intervenimet janë kategori pune brenda projektit.":"",'<button class="primary" onclick="formProject()">+ Projekt i ri</button>')+
     '<div id="defaultContractSettings"></div><div id="projectform"></div><div id="projectSubprojectManagement"></div><div class="evo-project-list">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
    root=$("projectWorkPanel");
    await renderProjectSubprojectManagement();
@@ -2592,10 +2592,10 @@ async function render(){
   $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page==="projects"));
   $("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page==="projects"));
   $("topTitle").textContent="Projektet";
-  v.innerHTML=shell("Projektet","Rahovica është projekt i zakonshëm; evidenca GPON hapet brenda projektit.")+(admin()?'<div id="projectform"></div>':"")+'<div class="evo-project-list">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
+  v.innerHTML=shell("Projektet",admin()?"Rahovica është projekt i zakonshëm; evidenca GPON hapet brenda projektit.":"")+(admin()?'<div id="projectform"></div>':"")+'<div class="evo-project-list">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
   if(rahovica)await openProjectWork(rahovica.id);
  }else if(page==="projects"){
-  v.innerHTML=shell("Projektet","Të gjitha projektet menaxhohen në të njëjtën listë. GPON, instalimet dhe intervenimet janë kategori pune brenda projektit.",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
+  v.innerHTML=shell("Projektet",admin()?"Të gjitha projektet menaxhohen në të njëjtën listë. GPON, instalimet dhe intervenimet janë kategori pune brenda projektit.":"",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
    (admin()?'<div id="defaultContractSettings"></div><div id="projectform"></div><div id="projectSubprojectManagement"></div>':"")+'<div id="archivedProjectsCleanup">'+archivedProjectsCleanupHtml()+'</div><div class="evo-project-list">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
   if(admin()){loadDefaultContractSettings();await renderProjectSubprojectManagement();}
  }else if(page==="positions"){
