@@ -1898,6 +1898,59 @@ async function openProjectFromDashboard(projectId){
 }
 window.openProjectFromDashboard=openProjectFromDashboard;
 
+async function loadDefaultContractSettings(){
+ const root=$("defaultContractSettings");
+ if(!root||!admin())return;
+ root.innerHTML='<section class="card"><h3>Kontrata bazë e EVO-s</h3><p class="small muted">Po ngarkohen kontrata aktive dhe cilësimet qendrore…</p></section>';
+ try{
+  const [settingsResult,contractsResult]=await Promise.all([
+   db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle(),
+   db.from("evo_contracts").select("id,client_name,title,contract_code,status,category").eq("category","Punët ndërtimore dhe profesionale").eq("status","active").order("created_at",{ascending:false})
+  ]);
+  if(settingsResult.error)throw settingsResult.error;
+  if(contractsResult.error)throw contractsResult.error;
+  const contracts=contractsResult.data||[],selectedId=settingsResult.data?.default_contract_id||null;
+  if(!contracts.length){
+   root.innerHTML='<section class="card"><h3>Kontrata bazë e EVO-s</h3><p class="muted">Nuk ka kontratë aktive në kategorinë Punët ndërtimore dhe profesionale. Regjistro ose aktivizo një kontratë te Financat → Kontratat.</p><button type="button" id="evoOpenContractManagement">Hap menaxhimin e kontratave</button></section>';
+   $("evoOpenContractManagement").onclick=()=>window.openEvoContractSettings();
+   return;
+  }
+  const options=contracts.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===selectedId?'selected':'')+'>'+esc((c.client_name||"Klient")+' · '+(c.title||"Kontratë")+' ('+(c.contract_code||"—")+')')+'</option>').join("");
+  const selected=contracts.find(c=>c.id===selectedId)||null;
+  root.innerHTML='<section class="card"><h3>Kontrata bazë e EVO-s</h3><p class="small muted">Zgjedhja e kontratës bazë zbatohet për projektet aktive dhe projektet e reja. Projektet e arkivuara dhe raportet historike ruhen.</p>'+
+   '<div class="field"><label for="evoProjectDefaultContract">Kontrata aktive</label><select id="evoProjectDefaultContract">'+options+'</select></div>'+
+   '<div class="field"><label for="evoProjectContractNote">Shënim për ndryshimin (opsional)</label><input id="evoProjectContractNote" maxlength="500" placeholder="p.sh. Kalim në kontratën e re"></div>'+
+   '<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="primary" id="evoSaveProjectDefaultContract" '+(!selected?'disabled':'')+'>Ruaj kontratën bazë</button><button type="button" id="evoOpenContractManagement">Menaxho kontratat dhe çmimet</button></div>'+
+   '<p class="small muted" id="evoProjectContractStatus">'+(selected?'Kontrata aktuale: '+esc(selected.client_name||selected.title||""):'Nuk është caktuar kontratë bazë.')+'</p></section>';
+  $("evoOpenContractManagement").onclick=()=>window.openEvoContractSettings();
+  $("evoSaveProjectDefaultContract").onclick=async()=>{
+   const button=$("evoSaveProjectDefaultContract"),nextId=$("evoProjectDefaultContract")?.value,note=$("evoProjectContractNote")?.value.trim()||"";
+   if(!nextId){alert("Zgjidh një kontratë aktive.");return;}
+   if(nextId===selectedId){$("evoProjectContractStatus").textContent="Kjo kontratë është tashmë kontrata bazë.";return;}
+   if(!confirm("Kontrata e zgjedhur do të bëhet kontrata bazë dhe do të caktohet për të gjitha projektet aktive. Projektet e mbyllura dhe raportet historike nuk ndryshohen. Vazhdo?"))return;
+   button.disabled=true;
+   try{
+    const {data,error}=await db.rpc("evo_set_default_contract",{p_contract_id:nextId,p_note:note||null});
+    if(error)throw error;
+    $("evoProjectContractStatus").textContent="Kontrata u ruajt. Projekte aktive të përditësuara: "+Number(data?.projects_updated||0)+".";
+    await refresh();
+    await loadDefaultContractSettings();
+   }catch(error){
+    $("evoProjectContractStatus").textContent="Kontrata nuk u ndryshua: "+(error?.message||String(error));
+    button.disabled=false;
+   }
+  };
+ }catch(error){
+  console.error("[EVO default contract settings]",error);
+  root.innerHTML='<section class="card"><h3>Kontrata bazë e EVO-s</h3><div class="notice error">Cilësimet e kontratës nuk u ngarkuan: '+esc(error?.message||String(error))+'</div><button type="button" id="evoRetryDefaultContract">Provo përsëri</button></section>';
+  $("evoRetryDefaultContract").onclick=()=>loadDefaultContractSettings();
+ }
+}
+window.openEvoContractSettings=async function(){
+ await go("finances");
+ document.querySelector('[data-fin-tab="contracts"]')?.click();
+};
+
 function projectTable(){
  const projects=[...(cache.projects||[])].filter(p=>p.status!=="archived").sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"sq"));
  if(!projects.length)return empty("Nuk ka projekte të regjistruara.");
