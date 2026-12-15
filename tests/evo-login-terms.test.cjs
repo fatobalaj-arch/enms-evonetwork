@@ -54,6 +54,9 @@ test("printable acceptance evidence includes the exact accepted terms content", 
   }
   assert.ok(print.includes("PRANUAR"));
   assert.ok(print.includes("PA DËSHMI"));
+  assert.ok(print.includes("width:100%;max-width:100%"));
+  assert.ok(print.includes("main.paper{display:block;width:100%;max-width:210mm"));
+  assert.ok(print.includes("@media print{html,body{width:100%;max-width:none"));
 });
 
 test("work-terms acceptance evidence has a dedicated administrator-only navigation page", () => {
