@@ -232,7 +232,13 @@ if(evoGlobalSearchInput){
   if(!event.target.closest(".evo-global-search"))evoGlobalSearchResults?.classList.add("hidden");
  });
 }
+function evoWorkerCanOpenPage(target){
+ return ["dashboard","priorities","installations","projects","positions","reports","annualleave","gpon"].includes(String(target||""));
+}
+const evoAdminOnlyPages=new Set(["core","workers","finances","buildingbook","materials","guidelines"]);
 async function go(p,fromPop=false){
+ // Enforce role-based navigation centrally, including deep links and browser history.
+ if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  $("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
@@ -2550,7 +2556,9 @@ async function renderBuildingBook(){
 }
 
 async function render(){
- if(!profile)return;const v=$("view");
+ if(!profile)return;
+ if(!admin()&&evoAdminOnlyPages.has(page)){await go("dashboard");return;}
+ const v=$("view");
  if(page==="dashboard"){
   if(admin()){
    v.innerHTML=directorPremiumSummaryHtml();
@@ -3763,7 +3771,7 @@ async function enablePushNotifications(){
   alert("Njoftimet u aktivizuan. Rikujtimi ditor dërgohet në ora 18:00.");
  }catch(error){alert(error?.message||"Nuk u aktivizuan njoftimet.");if(button){button.disabled=false;button.textContent="🔔 Aktivizo njoftimet"}}
 }
-function evoLandingPage(){const requested=new URLSearchParams(window.location.search).get("page");const allowed=["dashboard","reports","priorities","installations","projects","positions","workers","finances","materials"];return allowed.includes(requested)?requested:"dashboard"}
+function evoLandingPage(){const requested=new URLSearchParams(window.location.search).get("page");const allowed=["dashboard","reports","priorities","installations","projects","positions","workers","finances","materials","core","buildingbook","guidelines","annualleave"];if(!allowed.includes(requested))return "dashboard";if(profile?.role==="worker"&&evoAdminOnlyPages.has(requested))return "dashboard";return requested}
 async function startSession(s){
  session=s;
  if(!s){clearEvoRealtime();profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
