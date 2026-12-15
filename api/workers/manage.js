@@ -102,7 +102,7 @@ module.exports = async function handler(req, res) {
     const {data:userData,error:userError}=await userClient.auth.getUser(token);
     if(userError||!userData.user) return res.status(401).json({error:"Sesioni nuk është i vlefshëm."});
     if(body.action==="verify_session") return res.status(200).json({user:userData.user});
-    if(body.action==="work_terms_status" || body.action==="accept_work_terms") {
+    if(body.action==="work_terms_status" || body.action==="accept_work_terms" || body.action==="work_terms_evidence") {
       if(req.method!=="POST") {res.setHeader("Allow","POST");return res.status(405).json({error:"Method not allowed"});}
       if(!secret) return res.status(503).json({error:"Mungon çelësi server-side i Supabase në Vercel."});
       const termsVersion="2026-12-13-v1";
@@ -110,6 +110,16 @@ module.exports = async function handler(req, res) {
       const {data:termsProfile,error:termsProfileError}=await termsAdmin.from("profiles").select("id,is_active,role").eq("id",userData.user.id).maybeSingle();
       if(termsProfileError||!termsProfile||termsProfile.is_active===false||!["admin","worker"].includes(termsProfile.role))
         return res.status(403).json({error:"Llogaria nuk është aktive ose profili nuk u verifikua."});
+      if(body.action==="work_terms_evidence") {
+        if(termsProfile.role!=="admin") return res.status(403).json({error:"Vetëm administratori mund ta shohë evidencën e pranimit."});
+        const [workersResult,acceptancesResult] = await Promise.all([
+          termsAdmin.from("profiles").select("id,full_name,email,role,is_active").eq("role","worker").order("full_name",{ascending:true}),
+          termsAdmin.from("evo_work_terms_acceptances").select("id,user_id,terms_version,accepted_at,accepted_ip,user_agent,created_at").order("accepted_at",{ascending:false}).limit(5000)
+        ]);
+        if(workersResult.error||acceptancesResult.error) return res.status(500).json({error:"Evidenca nuk u lexua: "+(workersResult.error?.message||acceptancesResult.error?.message||"Gabim databaze")});
+        const workers=workersResult.data||[], workerIds=new Set(workers.map(x=>x.id));
+        return res.status(200).json({workers,acceptances:(acceptancesResult.data||[]).filter(x=>workerIds.has(x.user_id)),current_terms_version:termsVersion});
+      }
       if(body.action==="work_terms_status") {
         const {data:acceptance,error:acceptanceError}=await termsAdmin.from("evo_work_terms_acceptances").select("accepted_at,terms_version").eq("user_id",userData.user.id).eq("terms_version",termsVersion).maybeSingle();
         if(acceptanceError) return res.status(500).json({error:"Nuk u verifikua pranimi i kushteve."});
