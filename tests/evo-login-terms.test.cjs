@@ -45,6 +45,17 @@ test("work terms acceptance is stored once per version and verified server-side"
 });
 
 
+test("printable acceptance evidence includes the exact accepted terms content", () => {
+  const app = fs.readFileSync("assets/app.js", "utf8");
+  const print = app.slice(app.indexOf("function printWorkTermsEvidence()"), app.indexOf("async function renderWorkerGuidelinesAdmin()"));
+  assert.ok(print.includes("Përmbajtja e dokumentit që është pranuar"));
+  for (const section of ["ORARI I PUNËS","DETYRAT DHE PËRGJEGJËSITË","DISIPLINA DHE ANGAZHIMET","PAJISJET E PUNËS","AUTOMJETET","RAPORTIMI I PROBLEMEVE","MUNGESAT","DISPOZITAT PËRFUNDIMTARE"]) {
+    assert.ok(print.includes(section), "missing accepted terms section: " + section);
+  }
+  assert.ok(print.includes("PRANUAR"));
+  assert.ok(print.includes("PA DËSHMI"));
+});
+
 test("work-terms acceptance evidence has a dedicated administrator-only navigation page", () => {
   const app = fs.readFileSync("assets/app.js", "utf8");
   const html = fs.readFileSync("index.html", "utf8");
