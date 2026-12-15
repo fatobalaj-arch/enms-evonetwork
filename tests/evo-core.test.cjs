@@ -44,7 +44,7 @@ try {
     'async function go(p,fromPop=false){if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard"}',
     'async function render(){if(!admin()&&evoAdminOnlyPages.has(page)){await go("dashboard");return;}}',
     'function evoLandingPage(){return profile?.role==="worker"&&evoAdminOnlyPages.has(requested)}'
-  ].join("\\n"));
+  ].join("\n"));
   const healthy = runCoreAudit({ root });
   assert.equal(healthy.summary.healthy, true);
   assert.equal(healthy.mode, "read_only_audit");
