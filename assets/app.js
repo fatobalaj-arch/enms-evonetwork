@@ -2235,6 +2235,22 @@ async function loadWorkerGuidelines(){
   renderItems([{title:"Njoftimet nuk mundën të ngarkohen.",body:"Provo rifreskimin."}]);
  }
 }
+async function renderWorkTermsEvidence(){
+ const root=$("workTermsEvidence");if(!root)return;
+ try{const r=await fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},body:JSON.stringify({action:"work_terms_evidence"})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Gabim");window.__evoWorkTermsEvidence=d;
+ const workers=d.workers||[],records=d.acceptances||[],version=d.current_terms_version,fmt=v=>v?new Date(v).toLocaleString("sq-AL",{dateStyle:"medium",timeStyle:"short"}):"—";
+ const rows=workers.map(x=>{const a=records.find(y=>y.user_id===x.id&&y.terms_version===version);return "<tr><td>"+esc(x.full_name||"Pa emër")+"</td><td>"+esc(x.email||"—")+"</td><td>"+(a?"Pranuar":"<b>Pa dëshmi</b>")+"</td><td>"+fmt(a?.accepted_at)+"</td><td>"+esc(a?.terms_version||version)+"</td><td>"+records.filter(y=>y.user_id===x.id).length+"</td></tr>"}).join("");
+ const hist=records.map(a=>{const x=workers.find(y=>y.id===a.user_id);return "<tr><td>"+esc(x?.full_name||"Pa profil")+"</td><td>"+esc(a.terms_version)+"</td><td>"+fmt(a.accepted_at)+"</td><td>"+esc(a.accepted_ip||"—")+"</td><td style=\"overflow-wrap:anywhere\">"+esc(a.user_agent||"—")+"</td></tr>"}).join("");
+ root.innerHTML="<p><b>"+workers.length+"</b> punëtorë · <b>"+workers.filter(x=>records.some(a=>a.user_id===x.id&&a.terms_version===version)).length+"</b> me dëshmi aktuale · <b>"+records.length+"</b> pranime historike</p><div class=\"table-wrap\"><table><thead><tr><th>Punëtori</th><th>Email</th><th>Gjendja</th><th>Data dhe ora</th><th>Versioni</th><th>Pranime</th></tr></thead><tbody>"+rows+"</tbody></table></div><h4>Historiku i plotë</h4><div class=\"table-wrap\"><table><thead><tr><th>Punëtori</th><th>Versioni</th><th>Data dhe ora</th><th>IP</th><th>Pajisja / shfletuesi</th></tr></thead><tbody>"+hist+"</tbody></table></div>";
+ }catch(e){root.innerHTML=msg("Evidenca nuk u ngarkua: "+(e.message||"Gabim"),"error")}
+}
+function printWorkTermsEvidence(){
+ const d=window.__evoWorkTermsEvidence;if(!d){alert("Së pari rifresko evidencën.");return}const w=window.open("","_blank");if(!w){alert("Lejo hapjen e dritares për printim.");return}
+ const safe=v=>String(v??"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c])),fmt=v=>v?new Date(v).toLocaleString("sq-AL",{dateStyle:"medium",timeStyle:"short"}):"—",workers=d.workers||[],records=d.acceptances||[],version=d.current_terms_version;
+ const rows=workers.map(x=>{const a=records.find(y=>y.user_id===x.id&&y.terms_version===version);return "<tr><td>"+safe(x.full_name)+"</td><td>"+safe(x.email)+"</td><td>"+(a?"Pranuar":"PA DËSHMI")+"</td><td>"+fmt(a?.accepted_at)+"</td><td>"+safe(a?.terms_version||version)+"</td></tr>"}).join("");
+ const hist=records.map(a=>{const x=workers.find(y=>y.id===a.user_id);return "<tr><td>"+safe(x?.full_name||"Pa profil")+"</td><td>"+safe(a.terms_version)+"</td><td>"+fmt(a.accepted_at)+"</td><td>"+safe(a.accepted_ip||"—")+"</td><td>"+safe(a.user_agent||"—")+"</td></tr>"}).join("");
+ w.document.write("<!doctype html><html><head><meta charset=\"utf-8\"><title>Evidenca EVO</title><style>@page{size:A4 landscape;margin:12mm}body{font:10px Arial;color:#111}h1{font-size:18px}h2{font-size:14px;margin-top:22px}table{width:100%;border-collapse:collapse;table-layout:fixed;margin:8px 0}th,td{border:1px solid #777;padding:5px;text-align:left;overflow-wrap:anywhere}th{background:#eee}</style></head><body><h1>Evidenca e pranimit të kushteve të punës — EVO</h1><p>Versioni aktual: "+safe(version)+" · Punëtorë: "+workers.length+" · Pranime historike: "+records.length+" · Gjeneruar: "+fmt(new Date().toISOString())+"</p><h2>Gjendja sipas punëtorit</h2><table><thead><tr><th>Punëtori</th><th>Email</th><th>Gjendja</th><th>Data dhe ora</th><th>Versioni</th></tr></thead><tbody>"+rows+"</tbody></table><h2>Historiku i plotë i pranimeve</h2><table><thead><tr><th>Punëtori</th><th>Versioni</th><th>Data dhe ora</th><th>IP</th><th>Pajisja / shfletuesi</th></tr></thead><tbody>"+hist+"</tbody></table><p>Mungesa e regjistrimit shënohet PA DËSHMI dhe nuk konsiderohet pranim.</p><script>window.onload=()=>window.print()<\\/script></body></html>");w.document.close();
+}
 async function renderWorkerGuidelinesAdmin(){
  const v=$("view");if(!admin()){v.innerHTML=msg("Ky funksion lejohet vetëm për administratorin.","error");return}
  v.innerHTML=shell("Kushtet e punës","Menaxho titullin dhe mesazhet që shfaqen në slider-in ekzistues të punëtorëve.",'<button type="button" id="guidelinesNewBtn" class="primary">＋ Njoftim i ri</button><button type="button" id="guidelinesRefreshBtn">↻ Rifresko</button>')+
@@ -2245,12 +2261,15 @@ async function renderWorkerGuidelinesAdmin(){
  '<div class="field"><label for="guidelineEnds">Shfaq deri më</label><input id="guidelineEnds" name="ends_on" type="date"></div>'+
  '<div class="field full"><label style="display:flex;align-items:center;gap:8px"><input id="guidelineActive" name="is_active" type="checkbox" checked style="width:auto"> Aktiv në slider</label></div>'+
  '<div class="field full"><div class="row"><button class="primary" type="submit" id="guidelineSaveBtn">Ruaj njoftimin</button><button type="button" id="guidelineCancelBtn">Pastro formularin</button></div><p class="small muted">Njoftimet aktive shfaqen automatikisht te kushtet e punës në panelin e punëtorëve. Data është opsionale.</p></div></form></section>'+
- '<section class="card"><h3>Njoftimet në slider</h3><div id="guidelineList"><p class="muted">Duke ngarkuar...</p></div></section>';
+ '<section class="card"><h3>Njoftimet në slider</h3><div id="guidelineList"><p class="muted">Duke ngarkuar...</p></div></section>'+
+ '<section class="card"><h3>Evidenca e pranimit të kushteve</h3><p class="small muted">Regjistrimet origjinale të pranimit sipas punëtorit dhe versionit.</p><div class="row"><button type="button" id="workTermsEvidenceRefresh">↻ Rifresko</button><button type="button" class="primary" id="workTermsEvidencePrint">Printo / Ruaj PDF A4</button></div><div id="workTermsEvidence"><p class="muted">Duke ngarkuar...</p></div></section>';
  const form=$("guidelineForm"),title=$("guidelineTitle"),body=$("guidelineBody"),starts=$("guidelineStarts"),ends=$("guidelineEnds"),active=$("guidelineActive"),save=$("guidelineSaveBtn");
  const reset=()=>{form.reset();form.dataset.id="";active.checked=true;$("guidelineFormTitle").textContent="Shto njoftim në slider";save.textContent="Ruaj njoftimin"};
  $("guidelinesNewBtn").onclick=()=>{reset();title.focus();window.scrollTo({top:0,behavior:"smooth"})};
  $("guidelineCancelBtn").onclick=reset;
  $("guidelinesRefreshBtn").onclick=()=>renderWorkerGuidelinesAdmin();
+ $("workTermsEvidenceRefresh").onclick=()=>renderWorkTermsEvidence();
+ $("workTermsEvidencePrint").onclick=printWorkTermsEvidence;
  $("guidelineList").onclick=async event=>{
   const edit=event.target.closest("[data-guideline-edit]"),toggle=event.target.closest("[data-guideline-toggle]");
   if(edit){const row=workerGuidelineAdminRows.find(x=>x.id===edit.dataset.guidelineEdit);if(!row)return;form.dataset.id=row.id;title.value=row.title;body.value=row.body;starts.value=row.starts_on||"";ends.value=row.ends_on||"";active.checked=!!row.is_active;$("guidelineFormTitle").textContent="Ndrysho njoftimin";save.textContent="Ruaj ndryshimet";window.scrollTo({top:0,behavior:"smooth"});return}
@@ -2274,6 +2293,7 @@ async function renderWorkerGuidelinesAdmin(){
   if(error)throw error;workerGuidelineAdminRows=data||[];
   $("guidelineList").innerHTML=workerGuidelineAdminRows.length?workerGuidelineAdminRows.map(x=>'<article style="padding:14px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between;align-items:center"><b>'+esc(x.title)+'</b><span class="pill '+(x.is_active?'green':'muted')+'">'+(x.is_active?'Aktiv':'Joaktiv')+'</span></div><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(x.body)+'</p><p class="small muted">Nga: '+esc(x.starts_on||"Menjëherë")+' · Deri: '+esc(x.ends_on||"Pa afat")+'</p><div class="row"><button type="button" data-guideline-edit="'+esc(x.id)+'">✏️ Ndrysho</button><button type="button" data-guideline-toggle="'+esc(x.id)+'">'+(x.is_active?'Çaktivizo':'Aktivizo')+'</button></div></article>').join(""):'<p class="muted">Nuk ka njoftime të ruajtura.</p>';
  }catch(error){$("guidelineList").innerHTML=msg("Njoftimet nuk u lexuan: "+(error.message||"Gabim"),"error")}
+ await renderWorkTermsEvidence();
 }
 
 function evoLeaveCountDays(start,end,holidays){
