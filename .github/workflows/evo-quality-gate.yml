@@ -3,16 +3,11 @@ name: EVO quality gate
 on:
   pull_request:
     branches: [main]
+  # Branch work is validated by pull_request; running push and PR checks
+  # for the same branch commit doubled Actions usage without adding coverage.
+  # Keep push validation only on main after changes are merged.
   push:
-    branches:
-      - main
-      - "feat/**"
-      - "fix/**"
-      - evo-closeout-workbench
-      - production-stable-*
-      - evo-global-contract-selector
-      - evo-librit-ndertimor-main-sync-v2
-      - feat/evo-2.0-*
+    branches: [main]
 
 permissions:
   contents: read
