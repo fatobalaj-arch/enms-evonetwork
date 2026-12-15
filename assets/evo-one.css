@@ -1237,3 +1237,58 @@ body:has(#auth.evo-auth-shell:not(.hidden)) #evo-flag-watermark{display:none!imp
  #app #view .worker-terms-evidence-card .row{flex-wrap:wrap!important}
  #app #view .worker-terms-evidence-card .row button{flex:1 1 150px!important}
 }
+
+
+/* EVO mobile audit pass: report archive cards must fit the viewport and remain readable. */
+#app #view .report-list{
+  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  overflow-x:auto!important;-webkit-overflow-scrolling:touch!important;
+}
+#app #view .report-list .report-table{
+  width:100%!important;max-width:100%!important;border-collapse:collapse!important;
+}
+#app #view .report-list .report-table td,
+#app #view .report-list .report-table th{
+  overflow-wrap:anywhere!important;word-break:normal!important;min-width:0!important;
+}
+#app #view .report-list .report-detail,
+#app #view .report-list .report-detail>div,
+#app #view .report-list .report-detail .small{
+  min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important;
+}
+@media(max-width:700px){
+  #app #view .report-list{overflow:visible!important}
+  #app #view .report-list .report-table,
+  #app #view .report-list .report-table tbody{display:block!important;width:100%!important;min-width:0!important}
+  #app #view .report-list .report-table thead{display:none!important}
+  #app #view .report-list .report-table tr.report-row{
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    margin:0 0 14px!important;padding:10px 12px!important;
+    border:1px solid rgba(53,169,239,.32)!important;border-radius:15px!important;
+    background:rgba(5,8,14,.96)!important;box-sizing:border-box!important;
+  }
+  #app #view .report-list .report-table tr.report-row>td{
+    display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+    padding:11px 4px!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.09)!important;
+    box-sizing:border-box!important;white-space:normal!important;overflow-wrap:anywhere!important;
+  }
+  #app #view .report-list .report-table tr.report-row>td:last-child{border-bottom:0!important}
+  #app #view .report-list .report-table tr.report-row>td:before{
+    content:attr(data-label);display:block!important;margin:0 0 7px!important;
+    color:#aeb9c8!important;font-size:11px!important;font-weight:850!important;
+    letter-spacing:.035em!important;text-transform:uppercase!important;
+  }
+  #app #view .report-list .report-table .report-detail details,
+  #app #view .report-list .report-table .report-detail details>div{max-width:100%!important;min-width:0!important}
+  #app #view .report-list .report-table .report-detail select,
+  #app #view .report-list .report-table .report-detail button{max-width:100%!important;min-width:0!important}
+  #evoMobileNav{
+    gap:2px!important;padding:5px!important;border-radius:15px!important;
+    bottom:calc(5px + env(safe-area-inset-bottom))!important;
+  }
+  #evoMobileNav button{min-height:48px!important;gap:2px!important;padding:4px 0!important;font-size:8px!important}
+  #evoMobileNav button span:first-child{font-size:18px!important}
+  #app>.main{padding-bottom:0!important}
+  #app .content{padding-bottom:calc(105px + env(safe-area-inset-bottom))!important}
+}
