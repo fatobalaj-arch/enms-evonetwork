@@ -43,3 +43,18 @@ test("work terms acceptance is stored once per version and verified server-side"
   assert.ok(app.includes('async function startSession(s)'));
   assert.ok(app.includes('authMessage("Duhet t’i lexosh dhe pranosh kushtet e punës përpara hyrjes.",true)'));
 });
+
+
+test("work-terms acceptance evidence is available only in the admin worker-management page", () => {
+  const app = fs.readFileSync("assets/app.js", "utf8");
+  const workerPage = app.slice(app.indexOf('}else if(page==="workers"){'), app.indexOf('}else if(page==="reports"){'));
+  const guidelinesPage = app.slice(app.indexOf("async function renderWorkerGuidelinesAdmin"), app.indexOf("function evoLeaveCountDays"));
+  assert.match(workerPage, /if\(!admin\(\)\).*return/);
+  assert.ok(workerPage.includes('id="workTermsEvidence"'));
+  assert.ok(workerPage.includes('workTermsEvidenceRefresh'));
+  assert.ok(workerPage.includes('workTermsEvidencePrint'));
+  assert.ok(workerPage.includes("await renderWorkTermsEvidence()"));
+  assert.ok(!guidelinesPage.includes('id="workTermsEvidence"'));
+  assert.ok(!guidelinesPage.includes("renderWorkTermsEvidence()"));
+  assert.ok(css.includes("Admin worker management: prevent action controls"));
+});
