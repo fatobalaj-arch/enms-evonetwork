@@ -1963,7 +1963,7 @@ function projectTable(){
   '</article>'
  ).join("")+'</div>';
 }
-async function deleteProjectFromAdmin(projectId){
+window.deleteProjectFromAdmin=async function(projectId){
  if(!admin()){alert("Vetëm administratori mund ta fshijë projektin.");return;}
  const project=(cache.projects||[]).find(p=>String(p.id)===String(projectId));
  if(!project){alert("Projekti nuk u gjet. Rifresko listën.");return;}
