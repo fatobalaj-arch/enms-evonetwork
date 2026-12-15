@@ -28,8 +28,8 @@ try {
     "audit:core": "node scripts/evo-core-audit.cjs"
   }}));
   const files = [
-    "assets/app.js", "assets/evo-report-intelligence.js", "lib/evo-intelligence.cjs",
-    "lib/evo-owner-auth.cjs", "api/reports.js", "api/workers/manage.js", "api/installations.js", "api/gpon/reports.js",
+    "assets/app.js", "assets/evo-core-panel.js", "assets/evo-report-intelligence.js", "lib/evo-intelligence.cjs",
+    "lib/evo-owner-auth.cjs", "api/evo-core.js", "api/reports.js", "api/workers/manage.js", "api/installations.js", "api/gpon/reports.js",
     "api/priority-tasks.js", "api/intervention-expenses.js",
     "supabase/functions/evo-project-closeout-worker/index.ts",
     "scripts/check-regressions.cjs", "scripts/evo-private-control-guard.cjs",
