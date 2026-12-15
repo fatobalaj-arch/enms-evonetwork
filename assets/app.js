@@ -1951,6 +1951,12 @@ window.openEvoContractSettings=async function(){
  document.querySelector('[data-fin-tab="contracts"]')?.click();
 };
 
+function archivedProjectsCleanupHtml(){
+ if(!admin())return "";
+ const archived=(cache.projects||[]).filter(p=>p.status==="archived").sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"sq"));
+ if(!archived.length)return "";
+ return '<section class="card" style="margin-bottom:14px"><h3>Arkivat e vjetra — pastrim</h3><p class="small muted">Këto projekte nuk paraqiten në listën aktive. Fshirja përdor procedurën e sigurt dhe prek vetëm projektin e zgjedhur. Projektet e tjera nuk ndryshohen.</p>'+archived.map(p=>'<article class="row" style="justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)"><div style="min-width:0"><b>'+esc(p.name||"Projekt i arkivuar")+'</b><div class="small muted">Arkivuar · jashtë listës aktive</div></div><button type="button" class="danger" onclick="deleteProjectFromAdmin(\''+esc(p.id)+'\')">Fshi arkivin përgjithmonë</button></article>').join("")+'</section>';
+}
 function projectTable(){
  const projects=[...(cache.projects||[])].filter(p=>p.status!=="archived").sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"sq"));
  if(!projects.length)return empty("Nuk ka projekte të regjistruara.");
@@ -1985,7 +1991,7 @@ window.deleteProjectFromAdmin=async function(projectId){
 }
 function dashboardProjectsHtml(){
  if(!admin())return "";
- const projects=[...(cache.projects||[])].sort((a,b)=>{
+ const projects=[...(cache.projects||[])].filter(p=>p.status!=="archived").sort((a,b)=>{
   const activeA=a.status==="active"?0:1,activeB=b.status==="active"?0:1;
   return activeA-activeB||String(a.name||"").localeCompare(String(b.name||""),"sq");
  });
@@ -2586,7 +2592,7 @@ async function render(){
   if(rahovica)await openProjectWork(rahovica.id);
  }else if(page==="projects"){
   v.innerHTML=shell("Projektet","Të gjitha projektet menaxhohen në të njëjtën listë. GPON, instalimet dhe intervenimet janë kategori pune brenda projektit.",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
-   (admin()?'<div id="defaultContractSettings"></div><div id="projectform"></div><div id="projectSubprojectManagement"></div>':"")+'<div class="evo-project-list">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
+   (admin()?'<div id="defaultContractSettings"></div><div id="projectform"></div><div id="projectSubprojectManagement"></div>':"")+'<div id="archivedProjectsCleanup">'+archivedProjectsCleanupHtml()+'</div><div class="evo-project-list">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
   if(admin()){loadDefaultContractSettings();await renderProjectSubprojectManagement();}
  }else if(page==="positions"){
   v.innerHTML=shell("Katalogu i pozicioneve","Katalog qendror me kode, njësi dhe çmime të menaxhuara në sistem.",admin()?'<button class="primary" onclick="formPosition()">+ Shto pozicion</button>':"")+
