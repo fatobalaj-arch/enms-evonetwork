@@ -45,16 +45,17 @@ test("work terms acceptance is stored once per version and verified server-side"
 });
 
 
-test("work-terms acceptance evidence is available only in the admin worker-management page", () => {
+test("work-terms acceptance evidence has a dedicated administrator-only navigation page", () => {
   const app = fs.readFileSync("assets/app.js", "utf8");
-  const workerPage = app.slice(app.indexOf('}else if(page==="workers"){'), app.indexOf('}else if(page==="reports"){'));
-  const guidelinesPage = app.slice(app.indexOf("async function renderWorkerGuidelinesAdmin"), app.indexOf("function evoLeaveCountDays"));
-  assert.match(workerPage, /if\(!admin\(\)\).*return/);
-  assert.ok(workerPage.includes('id="workTermsEvidence"'));
-  assert.ok(workerPage.includes('workTermsEvidenceRefresh'));
-  assert.ok(workerPage.includes('workTermsEvidencePrint'));
-  assert.ok(workerPage.includes("await renderWorkTermsEvidence()"));
-  assert.ok(!guidelinesPage.includes('id="workTermsEvidence"'));
-  assert.ok(!guidelinesPage.includes("renderWorkTermsEvidence()"));
+  const html = fs.readFileSync("index.html", "utf8");
+  const termsPage = app.slice(app.indexOf('}else if(page==="terms"){'), app.indexOf('}else if(page==="reports"){'));
+  assert.ok(html.includes('<button data-page="terms">'));
+  assert.match(app, /const evoAdminOnlyPages=new Set\(\[[^\]]*"terms"/);
+  assert.match(termsPage, /if\(!admin\(\)\).*return/);
+  assert.ok(termsPage.includes('id="workTermsEvidence"'));
+  assert.ok(termsPage.includes('workTermsEvidenceRefresh'));
+  assert.ok(termsPage.includes('workTermsEvidencePrint'));
+  assert.ok(termsPage.includes("await renderWorkTermsEvidence()"));
+  assert.ok(!app.slice(app.indexOf('}else if(page==="workers"){'), app.indexOf('}else if(page==="terms"){')).includes('id="workTermsEvidence"'));
   assert.ok(css.includes("Admin worker management: prevent action controls"));
 });
