@@ -7,6 +7,16 @@ const assert = require("node:assert/strict");
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const app = read("assets/app.js");
+assert.match(app, /function evoWorkerCanOpenPage\(target\)[\s\S]*?\["dashboard","priorities","installations","projects","positions","reports","annualleave","gpon"\]/,
+  "worker navigation must use an explicit allowlist of operational pages");
+assert.match(app, /const evoAdminOnlyPages=new Set\(\["core","workers","finances","buildingbook","materials","guidelines"\]\)/,
+  "administrative pages must be centrally classified as admin-only");
+assert.match(app, /async function go\(p,fromPop=false\)[\s\S]*?if\(!admin\(\)&&\(!evoWorkerCanOpenPage\(p\)\|\|evoAdminOnlyPages\.has\(p\)\)\)p="dashboard"/,
+  "worker access must be redirected before URL/history/navigation state changes, including deep links and back navigation");
+assert.match(app, /async function render\(\)[\s\S]*?if\(!admin\(\)&&evoAdminOnlyPages\.has\(page\)\)\{await go\("dashboard"\);return;\}/,
+  "render must independently reject direct attempts to open administrator-only pages");
+assert.match(app, /function evoLandingPage\(\)[\s\S]*?profile\?\.role==="worker"&&evoAdminOnlyPages\.has\(requested\)/,
+  "initial deep links to administrator pages must be normalized for worker sessions");
 assert.match(app, /const sourceSheets=\(workbook\.SheetNames\|\|\[\]\)\.filter\(/,
   "Libri Ndërtimor import must enumerate every populated Excel sheet");
 assert.match(app, /for\(const sheetName of sourceSheets\)/,
