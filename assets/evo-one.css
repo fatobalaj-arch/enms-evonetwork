@@ -1214,3 +1214,26 @@ body:has(#auth.evo-auth-shell:not(.hidden)) #evo-flag-watermark{display:none!imp
  #auth .evo-term li{margin:2px 0!important}
  #auth .evo-terms-footer{font-size:9px!important;margin-top:8px!important;padding-top:7px!important}
 }
+
+
+/* Admin worker management: prevent action controls from exceeding narrow viewports. */
+#app #view .worker-card,#app #view .worker-terms-evidence-card{min-width:0;max-width:100%;box-sizing:border-box}
+#app #view .worker-table{width:100%;max-width:100%;min-width:0;overflow-x:auto}
+#app #view .worker-table .actions{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+#app #view .worker-table .actions button{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#app #view .worker-terms-evidence-card .table-wrap{width:100%;max-width:100%;overflow-x:auto}
+#app #view .worker-terms-evidence-card table{min-width:680px}
+@media(max-width:850px){
+ #app #view .worker-card,#app #view .worker-terms-evidence-card{padding:12px!important}
+ #app #view .worker-table{overflow:visible!important}
+ #app #view .worker-table table{display:block!important;width:100%!important;min-width:0!important}
+ #app #view .worker-table thead{display:none!important}
+ #app #view .worker-table tbody{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;width:100%!important}
+ #app #view .worker-table tr{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:14px!important}
+ #app #view .worker-table td{display:block!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;overflow-wrap:anywhere!important}
+ #app #view .worker-table .actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%!important}
+ #app #view .worker-table .actions button{width:100%!important;min-width:0!important;padding:11px 7px!important;font-size:12px!important;line-height:1.25!important}
+ #app #view .worker-table .actions button.danger{grid-column:1/-1!important}
+ #app #view .worker-terms-evidence-card .row{flex-wrap:wrap!important}
+ #app #view .worker-terms-evidence-card .row button{flex:1 1 150px!important}
+}
