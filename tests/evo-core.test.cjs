@@ -29,12 +29,22 @@ try {
   }}));
   const files = [
     "assets/app.js", "assets/evo-report-intelligence.js", "lib/evo-intelligence.cjs",
-    "api/reports.js", "api/workers/manage.js", "api/installations.js", "api/gpon/reports.js",
+    "lib/evo-owner-auth.cjs", "api/reports.js", "api/workers/manage.js", "api/installations.js", "api/gpon/reports.js",
     "api/priority-tasks.js", "api/intervention-expenses.js",
     "supabase/functions/evo-project-closeout-worker/index.ts",
-    "scripts/check-regressions.cjs", "tests/evo-intelligence.test.cjs"
+    "scripts/check-regressions.cjs", "scripts/evo-private-control-guard.cjs",
+    "scripts/check-payroll-closeout.cjs", "tests/evo-core.test.cjs",
+    "tests/evo-intelligence.test.cjs", "tests/evo-login-terms.test.cjs",
+    "tests/evo-libri-multisheet.test.cjs"
   ];
   for (const file of files) fs.writeFileSync(path.join(root, file), "void 0;\n");
+  fs.writeFileSync(path.join(root, "assets/app.js"), [
+    'function evoWorkerCanOpenPage(target){return ["dashboard","priorities","installations","projects","reports","annualleave","gpon"]}',
+    'const evoAdminOnlyPages=new Set(["core","workers","terms","finances","buildingbook","materials","guidelines"]);',
+    'async function go(p,fromPop=false){if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard"}',
+    'async function render(){if(!admin()&&evoAdminOnlyPages.has(page)){await go("dashboard");return;}}',
+    'function evoLandingPage(){return profile?.role==="worker"&&evoAdminOnlyPages.has(requested)}'
+  ].join("\\n"));
   const healthy = runCoreAudit({ root });
   assert.equal(healthy.summary.healthy, true);
   assert.equal(healthy.mode, "read_only_audit");
