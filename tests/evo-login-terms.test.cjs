@@ -76,3 +76,13 @@ test("work-terms acceptance evidence has a dedicated administrator-only navigati
   assert.ok(!app.slice(app.indexOf('}else if(page==="workers"){'), app.indexOf('}else if(page==="terms"){')).includes('id="workTermsEvidence"'));
   assert.ok(css.includes("Admin worker management: prevent action controls"));
 });
+
+
+test("mobile report archive cards fit the viewport and keep all report fields readable", () => {
+  const css = fs.readFileSync("assets/evo-one.css", "utf8");
+  assert.ok(css.includes("#app #view .report-list"));
+  assert.ok(css.includes("tr.report-row"));
+  assert.ok(css.includes("content:attr(data-label)"));
+  assert.ok(css.includes("grid-template-columns:minmax(0,1fr)"));
+  assert.ok(css.includes("#evoMobileNav button{min-height:48px"));
+});
