@@ -2268,7 +2268,7 @@ async function renderWorkerGuidelinesAdmin(){
  '<div class="field full"><label style="display:flex;align-items:center;gap:8px"><input id="guidelineActive" name="is_active" type="checkbox" checked style="width:auto"> Aktiv në slider</label></div>'+
  '<div class="field full"><div class="row"><button class="primary" type="submit" id="guidelineSaveBtn">Ruaj njoftimin</button><button type="button" id="guidelineCancelBtn">Pastro formularin</button></div><p class="small muted">Njoftimet aktive shfaqen automatikisht te kushtet e punës në panelin e punëtorëve. Data është opsionale.</p></div></form></section>'+
  '<section class="card"><h3>Njoftimet në slider</h3><div id="guidelineList"><p class="muted">Duke ngarkuar...</p></div></section>'+
- '<section class="card"><h3>Evidenca e pranimit të kushteve</h3><p class="small muted">Regjistrimet origjinale të pranimit sipas punëtorit dhe versionit.</p><div class="row"><button type="button" id="workTermsEvidenceRefresh">↻ Rifresko</button><button type="button" class="primary" id="workTermsEvidencePrint">Printo / Ruaj PDF A4</button></div><div id="workTermsEvidence"><p class="muted">Duke ngarkuar...</p></div></section>';
+';
  const form=$("guidelineForm"),title=$("guidelineTitle"),body=$("guidelineBody"),starts=$("guidelineStarts"),ends=$("guidelineEnds"),active=$("guidelineActive"),save=$("guidelineSaveBtn");
  const reset=()=>{form.reset();form.dataset.id="";active.checked=true;$("guidelineFormTitle").textContent="Shto njoftim në slider";save.textContent="Ruaj njoftimin"};
  $("guidelinesNewBtn").onclick=()=>{reset();title.focus();window.scrollTo({top:0,behavior:"smooth"})};
@@ -2299,7 +2299,6 @@ async function renderWorkerGuidelinesAdmin(){
   if(error)throw error;workerGuidelineAdminRows=data||[];
   $("guidelineList").innerHTML=workerGuidelineAdminRows.length?workerGuidelineAdminRows.map(x=>'<article style="padding:14px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between;align-items:center"><b>'+esc(x.title)+'</b><span class="pill '+(x.is_active?'green':'muted')+'">'+(x.is_active?'Aktiv':'Joaktiv')+'</span></div><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(x.body)+'</p><p class="small muted">Nga: '+esc(x.starts_on||"Menjëherë")+' · Deri: '+esc(x.ends_on||"Pa afat")+'</p><div class="row"><button type="button" data-guideline-edit="'+esc(x.id)+'">✏️ Ndrysho</button><button type="button" data-guideline-toggle="'+esc(x.id)+'">'+(x.is_active?'Çaktivizo':'Aktivizo')+'</button></div></article>').join(""):'<p class="muted">Nuk ka njoftime të ruajtura.</p>';
  }catch(error){$("guidelineList").innerHTML=msg("Njoftimet nuk u lexuan: "+(error.message||"Gabim"),"error")}
- await renderWorkTermsEvidence();
 }
 
 function evoLeaveCountDays(start,end,holidays){
@@ -2600,10 +2599,14 @@ async function render(){
   // Historical LOT 4 price catalog is no longer shown here; the active contract is the sole price source.
  }else if(page==="workers"){
   if(!admin()){v.innerHTML=msg("Nuk keni leje për këtë faqe.","error");return}
-  v.innerHTML=shell("Punëtorët","Lista e plotë e punëtorëve aktivë dhe joaktivë. Mund t’i shtosh, ndryshosh ose çaktivizosh.",'<div class="row"><button type="button" id="workerRefreshBtn">↻ Rifresko listën</button><button type="button" class="primary" id="workerRegisterBtn">+ Regjistro punëtor</button></div>')+
-   '<div id="workerform"></div><div class="card worker-card">'+workerTable()+'</div>';
+  v.innerHTML=shell("Punëtorët","Menaxhimi administrativ i llogarive dhe evidenca e pranimit të kushteve të punës.",'<div class="row"><button type="button" id="workerRefreshBtn">↻ Rifresko listën</button><button type="button" class="primary" id="workerRegisterBtn">+ Regjistro punëtor</button></div>')+
+   '<div id="workerform"></div><div class="card worker-card">'+workerTable()+'</div>'+
+   '<section class="card worker-terms-evidence-card"><h3>Evidenca e pranimit të kushteve të punës</h3><p class="small muted">Vetëm administratori mund të kontrollojë pranimin, datën, orën dhe historikun e secilit punëtor.</p><div class="row"><button type="button" id="workTermsEvidenceRefresh">↻ Rifresko evidencën</button><button type="button" class="primary" id="workTermsEvidencePrint">Printo / Ruaj PDF A4</button></div><div id="workTermsEvidence"><p class="muted">Duke ngarkuar evidencën...</p></div></section>';
   $("workerRegisterBtn").addEventListener("click",()=>formWorker());
   $("workerRefreshBtn").addEventListener("click",async()=>{await refresh();go("workers")});
+  $("workTermsEvidenceRefresh").addEventListener("click",renderWorkTermsEvidence);
+  $("workTermsEvidencePrint").addEventListener("click",printWorkTermsEvidence);
+  await renderWorkTermsEvidence();
  }else if(page==="reports"){
   v.innerHTML=shell("Raportet e punës",admin()?"Historiku i raporteve sipas datës, punëtorit ose projektit. Çmimet e reja llogariten nga kontrata bazë.":"Regjistro realizimet ditore. Pas dërgimit, raporti kalon te administratori.",admin()?'<div class="row"><button class="primary" onclick="formReport()">+ Raport i ri</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':'<button class="primary" onclick="formReport()">+ Raport i ri</button>')+
    '<div id="reportform"></div>'+(admin()?reportArchiveHtml():'<div class="card"><h3>Raportet e dërguara</h3><p class="muted">Raportet e konfirmuara dërgohen te administratori. Për historikun dhe miratimin, kontakto administratorin.</p></div>');
