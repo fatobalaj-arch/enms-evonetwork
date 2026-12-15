@@ -19,8 +19,8 @@ try {
   fs.writeFileSync(path.join(root, "public-sw.js"), "void 0;");
   fs.writeFileSync(path.join(root, "assets/evo-one.css"), "/* test */");
   fs.writeFileSync(path.join(root, "lib/evo-owner-auth.cjs"), "module.exports = {};");
-  fs.writeFileSync(path.join(root, ".github/workflows/evo-quality-gate.yml"), "name: EVO quality gate\\n");
-  fs.writeFileSync(path.join(root, "scripts/evo-core-audit.cjs"), "void 0;\\n");
+  fs.writeFileSync(path.join(root, ".github/workflows/evo-quality-gate.yml"), "name: EVO quality gate");
+  fs.writeFileSync(path.join(root, "scripts/evo-core-audit.cjs"), "void 0;");
   fs.writeFileSync(path.join(root, "tests/evo-stability.test.js"), "void 0;\\n");
   fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ scripts: {
     test: "node tests/evo-core.test.cjs", "test:core": "node tests/evo-core.test.cjs",
