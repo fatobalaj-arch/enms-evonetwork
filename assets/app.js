@@ -885,7 +885,7 @@ function installParseLabeledOcr(text){
 function installParseTelekomOcr(words,width){
  const valid=(words||[]).filter(w=>w&&w.text&&String(w.text).trim()&&Number(w.confidence??100)>=25&&w.bbox);
  if(!valid.length||!Number(width))return [];
- const normalized=valid.map(w=>({text:String(w.text).trim().replace(/\\s+/g," "),x:(Number(w.bbox.x0)+Number(w.bbox.x1))/2,y:(Number(w.bbox.y0)+Number(w.bbox.y1))/2,h:Math.max(1,Number(w.bbox.y1)-Number(w.bbox.y0))})).sort((a,b)=>a.y-b.y||a.x-b.x);
+ const normalized=valid.map(w=>({text:String(w.text).trim().replace(/\s+/g," "),x:(Number(w.bbox.x0)+Number(w.bbox.x1))/2,y:(Number(w.bbox.y0)+Number(w.bbox.y1))/2,h:Math.max(1,Number(w.bbox.y1)-Number(w.bbox.y0))})).sort((a,b)=>a.y-b.y||a.x-b.x);
  const heights=normalized.map(w=>w.h).sort((a,b)=>a-b),medianH=heights[Math.floor(heights.length/2)]||16;
  const tolerance=Math.max(4,Math.min(10,medianH*.42)),lines=[];
  for(const word of normalized){
@@ -901,11 +901,11 @@ function installParseTelekomOcr(words,width){
    const p=w.x/width;let idx=cuts.findIndex(c=>p<c);if(idx<0)idx=8;
    cells[idx].push(w.text);
   }
-  return cells.map(c=>c.join(" ").replace(/\\s+/g," ").trim());
+  return cells.map(c=>c.join(" ").replace(/\s+/g," ").trim());
  });
  const records=[];let current=null;
  for(const cells of lineRows){
-  const serial=String(cells[0]||"").replace(/\\D/g,"");
+  const serial=String(cells[0]||"").replace(/\D/g,"");
   const name=String(cells[1]||"").trim();
   if(serial){
    if(name){
@@ -928,15 +928,15 @@ function installParseTelekomOcr(words,width){
  }
  const orders=[];
  for(const r of records){
-  const customer=String(r.name||"").replace(/\\s+/g," ").trim();
+  const customer=String(r.name||"").replace(/\s+/g," ").trim();
   if(customer.length<3)continue;
-  const phone=String(r.phone||"").replace(/[^\\d+]/g,"");
-  const credentials=String(r.credentials||"").replace(/\\s+/g," ").trim();
-  const intMatch=credentials.match(/\\bINT[-\\s]?([A-Z0-9]+)/i);
-  const ottMatch=credentials.match(/\\bOTT[-\\s]?([A-Z0-9]+)/i);
+  const phone=String(r.phone||"").replace(/[^\d+]/g,"");
+  const credentials=String(r.credentials||"").replace(/\s+/g," ").trim();
+  const intMatch=credentials.match(/\bINT[-\s]?([A-Z0-9]+)/i);
+  const ottMatch=credentials.match(/\bOTT[-\s]?([A-Z0-9]+)/i);
   const email=(credentials.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+/i)||[])[0]||"";
   const issues=[];
-  if(phone.replace(/\\D/g,"").length<8)issues.push("Telefoni duhet kontrolluar.");
+  if(phone.replace(/\D/g,"").length<8)issues.push("Telefoni duhet kontrolluar.");
   if(!intMatch&&!ottMatch)issues.push("Mungon kodi INT/OTT; kontrollo manualisht.");
   orders.push({
    customer_name:customer,
