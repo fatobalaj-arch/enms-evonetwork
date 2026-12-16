@@ -894,7 +894,8 @@ function installParseTelekomOcr(words,width){
   if(!line){line={y:word.y,words:[]};lines.push(line)}
   line.words.push(word);const ys=line.words.map(w=>w.y).sort((a,b)=>a-b);line.y=ys[Math.floor(ys.length/2)];
  }
- const cuts=[.105,.204,.348,.453,.644,.714,.797,.955];
+ const leftEdge=Math.min(...normalized.map(w=>w.x))/width;
+ const cuts=leftEdge>.13?[.22,.31,.445,.54,.72,.786,.862,.985]:[.105,.204,.336,.431,.61,.674,.75,.955];
  const lineRows=lines.sort((a,b)=>a.y-b.y).map(line=>{
   const cells=Array.from({length:9},()=>[]);
   for(const w of line.words.sort((a,b)=>a.x-b.x)){
