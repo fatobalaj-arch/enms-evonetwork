@@ -1964,7 +1964,7 @@ async function loadDefaultContractSettings(){
   }
   const options=contracts.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===selectedId?'selected':'')+'>'+esc((c.client_name||"Klient")+' · '+(c.title||"Kontratë")+' ('+(c.contract_code||"—")+')')+'</option>').join("");
   const selected=contracts.find(c=>c.id===selectedId)||null;
-  root.innerHTML='<section class="card"><h3>Kontrata bazë e EVO-s</h3><p class="small muted">Zgjedhja e kontratës bazë zbatohet për projektet aktive dhe projektet e reja. Projektet e arkivuara dhe raportet historike ruhen.</p>'+
+  root.innerHTML='<section class="card"><h3>Kontrata bazë e EVO-s</h3><p class="small muted">Zgjedhja e kontratës bazë zbatohet vetëm për projektet e reja. Projektet ekzistuese e ruajnë kontratën me të cilën janë krijuar. Raportet historike nuk ndryshohen.</p>'+
    '<div class="field"><label for="evoProjectDefaultContract">Kontrata aktive</label><select id="evoProjectDefaultContract">'+options+'</select></div>'+
    '<div class="field"><label for="evoProjectContractNote">Shënim për ndryshimin (opsional)</label><input id="evoProjectContractNote" maxlength="500" placeholder="p.sh. Kalim në kontratën e re"></div>'+
    '<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="primary" id="evoSaveProjectDefaultContract" '+(!selected?'disabled':'')+'>Ruaj kontratën bazë</button><button type="button" id="evoOpenContractManagement">Menaxho kontratat dhe çmimet</button></div>'+
@@ -1974,12 +1974,12 @@ async function loadDefaultContractSettings(){
    const button=$("evoSaveProjectDefaultContract"),nextId=$("evoProjectDefaultContract")?.value,note=$("evoProjectContractNote")?.value.trim()||"";
    if(!nextId){alert("Zgjidh një kontratë aktive.");return;}
    if(nextId===selectedId){$("evoProjectContractStatus").textContent="Kjo kontratë është tashmë kontrata bazë.";return;}
-   if(!confirm("Kontrata e zgjedhur do të bëhet kontrata bazë dhe do të caktohet për të gjitha projektet aktive. Projektet e mbyllura dhe raportet historike nuk ndryshohen. Vazhdo?"))return;
+   if(!confirm("Kontrata e zgjedhur do të bëhet kontrata bazë vetëm për projektet e reja. Projektet ekzistuese dhe raportet historike nuk ndryshohen. Vazhdo?"))return;
    button.disabled=true;
    try{
     const {data,error}=await db.rpc("evo_set_default_contract",{p_contract_id:nextId,p_note:note||null});
     if(error)throw error;
-    $("evoProjectContractStatus").textContent="Kontrata u ruajt. Projekte aktive të përditësuara: "+Number(data?.projects_updated||0)+".";
+    $("evoProjectContractStatus").textContent="Kontrata bazë u ruajt për projektet e reja. Projektet ekzistuese nuk u ndryshuan.";
     await refresh();
     await loadDefaultContractSettings();
    }catch(error){
