@@ -908,12 +908,12 @@ function installParseTelekomOcr(words,width){
  for(const row of lineRows){
   const cells=row.cells,lineY=row.y;
   const serial=String(cells[0]||"").replace(/\D/g,"");
-  const name=String(cells[1]||"").trim();
+  const name=String(cells[1]||"").trim();let nameAdded=false;
   if(serial){
    if(name){
     if(current&&current.name&&current.lastY!==undefined&&lineY-current.lastY<=26&&current.serial.length===1&&serial.length===1){
      current.serial+=serial;
-     current.name+=(current.name?" ":"")+name;
+     current.name+=(current.name?" ":"")+name;nameAdded=true;
     }else{
      current={serial,name,address:"",phone:"",service:"",initials:"",technician:"",credentials:"",lastY:lineY};
      records.push(current);
@@ -928,7 +928,7 @@ function installParseTelekomOcr(words,width){
    }
   }
   if(!current)continue;
-  if(name&&!(serial&&current.name===name))current.name+=(current.name?" ":"")+name;
+  if(name&&!nameAdded&&!(serial&&current.name===name))current.name+=(current.name?" ":"")+name;
   current.lastY=lineY;
   const fields=["address","phone","service","initials","technician","credentials"];
   for(let i=0;i<fields.length;i++)if(cells[i+2])current[fields[i]]+=(current[fields[i]]?" ":"")+cells[i+2];
