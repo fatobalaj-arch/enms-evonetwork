@@ -9,14 +9,15 @@
     "test:intelligence": "node tests/evo-intelligence.test.cjs",
     "test:regressions": "node scripts/check-regressions.cjs",
     "test:libri-multisheet": "node tests/evo-libri-multisheet.test.cjs",
-    "test": "npm run test:core && npm run test:intelligence && npm run test:regressions && npm run test:libri-multisheet && npm run test:payroll-closeout && npm run test:login-terms && npm run test:telekom-photo-ocr",
+    "test": "npm run test:core && npm run test:intelligence && npm run test:regressions && npm run test:libri-multisheet && npm run test:payroll-closeout && npm run test:login-terms && npm run test:telekom-photo-ocr && npm run test:index-hygiene",
     "check:syntax": "find api assets lib scripts tests vendor -type f \\( -name '*.js' -o -name '*.cjs' \\) -print0 | xargs -0 -r -n1 node --check && node --check public-sw.js",
     "test:core": "node tests/evo-core.test.cjs",
     "audit:core": "node scripts/evo-core-audit.cjs",
     "security:guard": "node scripts/evo-private-control-guard.cjs",
     "test:payroll-closeout": "node scripts/check-payroll-closeout.cjs",
     "test:login-terms": "node tests/evo-login-terms.test.cjs",
-    "test:telekom-photo-ocr": "node tests/evo-telekom-photo-ocr.test.cjs"
+    "test:telekom-photo-ocr": "node tests/evo-telekom-photo-ocr.test.cjs",
+    "test:index-hygiene": "node tests/evo-index-hygiene.test.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",
