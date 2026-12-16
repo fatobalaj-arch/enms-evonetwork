@@ -883,35 +883,84 @@ function installParseLabeledOcr(text){
  return [{customer_name:name,area,phone,modem_code:modem,ott_code:ott,ott_username:username,_ocr_line:"Verifiko të gjitha fushat e lexuara nga formulari para ruajtjes."}];
 }
 function installParseTelekomOcr(words,width){
- const valid=(words||[]).filter(w=>w.text&&w.text.trim()&&w.confidence>=35&&w.bbox);
- const normalized=valid.map(w=>({text:w.text.trim(),x:(w.bbox.x0+w.bbox.x1)/2,y:(w.bbox.y0+w.bbox.y1)/2,h:w.bbox.y1-w.bbox.y0})).sort((a,b)=>a.y-b.y);
- const heights=normalized.map(w=>w.h).filter(h=>h>0).sort((a,b)=>a-b);
- const medianH=heights.length?heights[Math.floor(heights.length/2)]:18;
- const tolerance=Math.max(4,Math.min(9,medianH*.34));
- const rows=[];
+ const valid=(words||[]).filter(w=>w&&w.text&&String(w.text).trim()&&Number(w.confidence??100)>=25&&w.bbox);
+ if(!valid.length||!Number(width))return [];
+ const normalized=valid.map(w=>({text:String(w.text).trim().replace(/\s+/g," "),x:(Number(w.bbox.x0)+Number(w.bbox.x1))/2,y:(Number(w.bbox.y0)+Number(w.bbox.y1))/2,h:Math.max(1,Number(w.bbox.y1)-Number(w.bbox.y0))})).sort((a,b)=>a.y-b.y||a.x-b.x);
+ const heights=normalized.map(w=>w.h).sort((a,b)=>a-b),medianH=heights[Math.floor(heights.length/2)]||16;
+ const tolerance=Math.max(4,Math.min(10,medianH*.42)),lines=[];
  for(const word of normalized){
-  let row=null,best=Infinity;
-  for(const candidate of rows){
-   const delta=Math.abs(candidate.y-word.y);
-   if(delta<=tolerance&&delta<best){row=candidate;best=delta}
+  let line=null,best=Infinity;
+  for(const candidate of lines){const delta=Math.abs(candidate.y-word.y);if(delta<=tolerance&&delta<best){line=candidate;best=delta}}
+  if(!line){line={y:word.y,words:[]};lines.push(line)}
+  line.words.push(word);const ys=line.words.map(w=>w.y).sort((a,b)=>a-b);line.y=ys[Math.floor(ys.length/2)];
+ }
+ const leftEdge=Math.min(...normalized.map(w=>w.x))/width;
+ const cuts=leftEdge>.13?[.22,.31,.445,.54,.72,.786,.862,.985]:[.105,.204,.336,.431,.61,.674,.75,.955];
+ const lineRows=lines.sort((a,b)=>a.y-b.y).map(line=>{
+  const cells=Array.from({length:9},()=>[]);
+  for(const w of line.words.sort((a,b)=>a.x-b.x)){
+   const p=w.x/width;let idx=cuts.findIndex(c=>p<c);if(idx<0)idx=8;
+   cells[idx].push(w.text);
   }
-  if(!row){row={y:word.y,words:[]};rows.push(row)}
-  row.words.push(word);
-  const ys=row.words.map(w=>w.y).sort((a,b)=>a-b);
-  row.y=ys[Math.floor(ys.length/2)];
+  return {cells:cells.map(c=>c.join(" ").replace(/\s+/g," ").trim()),y:line.y};
+ });
+ const records=[];let current=null;
+ for(const row of lineRows){
+  const cells=row.cells,lineY=row.y;
+  const serial=String(cells[0]||"").replace(/\D/g,"");
+  const name=String(cells[1]||"").trim();let nameAdded=false;
+  if(serial){
+   if(name){
+    // Join only tightly wrapped serial/name fragments; distinct customer rows
+    // are separated by a larger vertical gap and must start a new record.
+    if(current&&current.name&&lineY-current.serialY<=18&&current.serial.length===1&&serial.length===1){
+     current.serial+=serial;
+     current.name+=(current.name?" ":"")+name;
+     current.serialY=lineY;
+     current.lastY=lineY;
+     nameAdded=true;
+    }else{
+     current={serial,name,address:"",phone:"",service:"",initials:"",technician:"",credentials:"",lastY:lineY,serialY:lineY};
+     records.push(current);
+    }
+   }else if(current&&current.name.length===0){
+    current.serial+=serial;current.lastY=lineY;
+    continue;
+   }else{
+    current={serial,name:"",address:"",phone:"",service:"",initials:"",technician:"",credentials:"",lastY:lineY};
+    records.push(current);
+    continue;
+   }
+  }
+  if(!current)continue;
+  if(name&&!nameAdded&&!(serial&&current.name===name))current.name+=(current.name?" ":"")+name;
+  current.lastY=lineY;
+  const fields=["address","phone","service","initials","technician","credentials"];
+  for(let i=0;i<fields.length;i++)if(cells[i+2])current[fields[i]]+=(current[fields[i]]?" ":"")+cells[i+2];
  }
  const orders=[];
- for(const row of rows.sort((a,b)=>a.y-b.y)){
-  const cells=["","","",""];
-  for(const w of row.words.sort((a,b)=>a.x-b.x)){
-   const p=w.x/width,idx=p<.268?0:p<.325?1:p<.735?2:3;
-   cells[idx]+=(cells[idx]?" ":"")+w.text;
-  }
-  const parsed=installTelekomRow("",[cells[0],cells[1]].filter(Boolean).join(" "),cells[2],cells[3]);
-  if(parsed&&parsed.customer_name.length>2&&parsed.phone.length>=8){
-   parsed.customer_name=parsed.customer_name.replace(/^[-–\s]+|[-–\s]+$/g,"").trim();
-   orders.push(parsed);
-  }
+ for(const r of records){
+  const customer=String(r.name||"").replace(/\s+/g," ").trim();
+  if(customer.length<3)continue;
+  const phone=String(r.phone||"").replace(/[^\d+]/g,"");
+  const credentials=String(r.credentials||"").replace(/\s+/g," ").trim();
+  const intMatch=credentials.match(/\bINT[-\s]?([A-Z0-9]+)/i);
+  const ottMatch=credentials.match(/\bOTT[-\s]?([A-Z0-9]+)/i);
+  const email=(credentials.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+/i)||[])[0]||"";
+  const issues=[];
+  if(phone.replace(/\D/g,"").length<8)issues.push("Telefoni duhet kontrolluar.");
+  if(!intMatch&&!ottMatch)issues.push("Mungon kodi INT/OTT; kontrollo manualisht.");
+  orders.push({
+   customer_name:customer,
+   address:String(r.address||"").trim(),
+   area:String(r.technician||"").trim(),
+   phone,
+   ott_username:email,
+   modem_code:intMatch?("INT-"+intMatch[1]):"",
+   ott_code:ottMatch?ottMatch[1]:"",
+   service_type:String(r.service||"").trim(),
+   _ocr_line:issues.join(" ")
+  });
  }
  return orders;
 }
@@ -1923,7 +1972,7 @@ async function loadDefaultContractSettings(){
   }
   const options=contracts.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===selectedId?'selected':'')+'>'+esc((c.client_name||"Klient")+' · '+(c.title||"Kontratë")+' ('+(c.contract_code||"—")+')')+'</option>').join("");
   const selected=contracts.find(c=>c.id===selectedId)||null;
-  root.innerHTML='<section class="card"><h3>Kontrata bazë e EVO-s</h3><p class="small muted">Zgjedhja e kontratës bazë zbatohet për projektet aktive dhe projektet e reja. Projektet e arkivuara dhe raportet historike ruhen.</p>'+
+  root.innerHTML='<section class="card"><h3>Kontrata bazë e EVO-s</h3><p class="small muted">Zgjedhja e kontratës bazë zbatohet vetëm për projektet e reja. Projektet ekzistuese e ruajnë kontratën me të cilën janë krijuar. Raportet historike nuk ndryshohen.</p>'+
    '<div class="field"><label for="evoProjectDefaultContract">Kontrata aktive</label><select id="evoProjectDefaultContract">'+options+'</select></div>'+
    '<div class="field"><label for="evoProjectContractNote">Shënim për ndryshimin (opsional)</label><input id="evoProjectContractNote" maxlength="500" placeholder="p.sh. Kalim në kontratën e re"></div>'+
    '<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="primary" id="evoSaveProjectDefaultContract" '+(!selected?'disabled':'')+'>Ruaj kontratën bazë</button><button type="button" id="evoOpenContractManagement">Menaxho kontratat dhe çmimet</button></div>'+
@@ -1933,12 +1982,12 @@ async function loadDefaultContractSettings(){
    const button=$("evoSaveProjectDefaultContract"),nextId=$("evoProjectDefaultContract")?.value,note=$("evoProjectContractNote")?.value.trim()||"";
    if(!nextId){alert("Zgjidh një kontratë aktive.");return;}
    if(nextId===selectedId){$("evoProjectContractStatus").textContent="Kjo kontratë është tashmë kontrata bazë.";return;}
-   if(!confirm("Kontrata e zgjedhur do të bëhet kontrata bazë dhe do të caktohet për të gjitha projektet aktive. Projektet e mbyllura dhe raportet historike nuk ndryshohen. Vazhdo?"))return;
+   if(!confirm("Kontrata e zgjedhur do të bëhet kontrata bazë vetëm për projektet e reja. Projektet ekzistuese dhe raportet historike nuk ndryshohen. Vazhdo?"))return;
    button.disabled=true;
    try{
     const {data,error}=await db.rpc("evo_set_default_contract",{p_contract_id:nextId,p_note:note||null});
     if(error)throw error;
-    $("evoProjectContractStatus").textContent="Kontrata u ruajt. Projekte aktive të përditësuara: "+Number(data?.projects_updated||0)+".";
+    $("evoProjectContractStatus").textContent="Kontrata bazë u ruajt për projektet e reja. Projektet ekzistuese nuk u ndryshuan.";
     await refresh();
     await loadDefaultContractSettings();
    }catch(error){

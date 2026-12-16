@@ -74,7 +74,7 @@ test("flags the same position repeated across sheets instead of silently double-
 
   assert.equal(result.items.length, 2);
   assert.equal(result.issues.length, 1);
-  assert.match(result.issues[0], /Fleta 'Fleta 002', rreshti 1/);
+  assert.match(result.issues[0], /fletën 'Fleta 002', rreshti 1/);
   assert.match(result.issues[0], /përsëritet në projekt/);
 });
 
