@@ -122,8 +122,10 @@
       const customer=String(columnCount>=9?cells[1]:cells[0]).replace(/\\s+/g," ").trim();
       if(customer.length<3)continue;
       const phone=String(columnCount>=9?cells[3]:cells[2]).replace(/[^\\d+]/g,"");
-      const packageText=String(columnCount>=9?cells[4]:cells[2]).trim();
+      const packageText=String(columnCount>=9?cells[4]:"").trim();
       const credentials=String(columnCount>=9?cells[7]:cells[6]).replace(/\\s+/g," ").trim();
+      const legacyLc=String(columnCount>=9?"":cells[4]||"").trim();
+      const legacyOtt=String(columnCount>=9?"":cells[5]||"").trim();
       const intMatch=credentials.match(/\\bINT[-\\s]?([A-Z0-9]+)/i);
       const ottMatch=credentials.match(/\\bOTT[-\\s]?([A-Z0-9]+)/i);
       const username=credentials
@@ -132,7 +134,7 @@
         .replace(/\\s+/g," ").trim();
       const issues=[];
       if(phone.replace(/\\D/g,"").length<8&&!intMatch&&!ottMatch)issues.push("Mungon telefoni ose kodi identifikues; kontrollo manualisht.");
-      if(!credentials)issues.push("Mungon username/kodi i instalimit; kontrollo manualisht.");
+      if(columnCount>=9&&!credentials)issues.push("Mungon username/kodi i instalimit; kontrollo manualisht.");
       orders.push({
         row_number:String(columnCount>=9?cells[0]:"").trim(),
         customer_name:customer,
@@ -140,10 +142,13 @@
         phone,
         service_type:packageText,
         initials:String(columnCount>=9?cells[5]:"").trim(),
-        zone:String(columnCount>=9?cells[6]:cells[3]||"").trim(),
+        zone:String(columnCount>=9?cells[6]:"").trim(),
+        area:String(columnCount>=9?cells[6]:cells[3]||"").trim(),
+        lc:legacyLc,
         username,
         installation_code:intMatch?("INT-"+intMatch[1]):"",
-        ott_code:ottMatch?("OTT-"+ottMatch[1]):"",
+        ott_code:ottMatch?("OTT-"+ottMatch[1]):legacyOtt,
+        comment:String(columnCount>=9?"":cells[7]||"").trim(),
         _ocr_line:issues.join(" ")
       });
     }
