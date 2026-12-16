@@ -33,4 +33,22 @@ assert.equal(rows[1].address,"FGoranc");
 assert.equal(rows[1].phone,"049944680");
 assert.equal(rows[1].modem_code,"INT-14CCE");
 assert.equal(rows[1].ott_code,"949934");
-console.log("PASS: Telekom photo OCR groups wrapped table rows and preserves customer identifiers.");
+
+const second=[];
+function secondWord(text,x,y){second.push({text,confidence:94,bbox:{x0:x-22,x1:x+22,y0:y-6,y1:y+6}})}
+// Second supplied photo has a different page crop and table position.
+secondWord("1",215,20);secondWord("3",215,34);secondWord("Xhemil",280,20);secondWord("Qajani",280,34);
+secondWord("Lagje e re",395,20);secondWord("Nr.257",395,34);
+secondWord("044",520,20);secondWord("608065",520,34);
+secondWord("Promo",665,20);secondWord("int.100+valapremium.tel",665,34);
+secondWord("H.Elezit",865,20);secondWord("Xqajani0fer@ptk",970,20);
+secondWord("INT-DA22B",970,34);secondWord("OTT-335027",970,48);
+const secondRows=parser(second,1056);
+assert.equal(secondRows.length,1);
+assert.equal(secondRows[0].customer_name,"Xhemil Qajani");
+assert.equal(secondRows[0].address,"Lagje e re Nr.257");
+assert.equal(secondRows[0].phone,"044608065");
+assert.equal(secondRows[0].modem_code,"INT-DA22B");
+assert.equal(secondRows[0].ott_code,"335027");
+
+console.log("PASS: Telekom photo OCR groups wrapped rows across both supplied page layouts.");
