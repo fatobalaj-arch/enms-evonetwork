@@ -142,7 +142,7 @@
       if(has(/\b(dokumentacion|skeme e trases|projektim teknik|gjendjes faktike)\b/))return "46.0";
       if(has(/\b(kabllo|kabll|flet|flat|adss|fiber|indoor)\w*\b/)){
         // 32.0 = aerial on poles; 29.x = pulled through ducts; 31.x = indoor gallery laying.
-        const aerial=has(/\b(ajror|ajrore|shtyll|shtylla|shtylle)\w*\b/);
+        const aerial=has(/\b(ajror|ajrore|shtyll|shtylla|shtylle|ankor|ankoruese)\w*\b/);
         const duct=has(/\b(gyp|gypa|gypave|kanalizim|duct|tub)\b/);
         const pulled=has(/\b(futje|futja|futur|terheq|terheqja|terheqje|terhequr)\w*\b/);
         const gallery=has(/\b(indoor|galeri|galerite|galerive|tavan|tavane|trar|metalike|brenda)\w*\b/);
