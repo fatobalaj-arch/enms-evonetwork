@@ -57,7 +57,7 @@ addMulti("1",8,25,60);addMulti("0",8,25,72);addMulti("Muhamet",40,100,60);addMul
 addMulti("FGoranc",110,205,60);addMulti("049944680",210,300,60);addMulti("Promo",310,405,60);
 addMulti("int.100+valapremium.tel",310,405,72);addMulti("initial",415,485,60);addMulti("H.Elezit",495,565,60);
 addMulti("Mberisha6fer@ptk",575,720,60);addMulti("INT-14CCE",575,720,72);addMulti("OTT-949934",575,720,84);
-const multiRows=parseWords(multi,740,[0,30,108,208,308,410,490,570,730]);
+const multiRows=parseWords(multi,740,[0,30,108,208,308,410,490,570,730,740]);
 assert.equal(multiRows.length,2,"wrapped table rows should produce two customers");
 assert.equal(multiRows[0].customer_name,"Nermin Osmani");
 assert.equal(multiRows[0].address,"Rr Veli Ballazhi nr69");
