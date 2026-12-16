@@ -148,7 +148,9 @@
         const gallery=has(/\b(indoor|galeri|galerite|galerive|tavan|tavane|trar|metalike|brenda)\w*\b/);
         if(aerial)return "32.0";
         if(duct&&pulled)return range?"29."+range:null;
-        if(duct&&has(/\b(fryrje|fryr|presion|blow)\b/))return range?"30."+range:null;
+        // "Fryrje" is itself the named cable-installation method in the contract;
+        // do not require the report to repeat the already implied duct context.
+        if(has(/\b(fryrje|fryr|presion|blow)\b/))return range?"30."+range:null;
         if(gallery&&!duct)return range?"31."+range:null;
         // ADSS without a stated installation method must be reviewed, never guessed as aerial.
         if(has(/\b(adss)\b/))return null;
