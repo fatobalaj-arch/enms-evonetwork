@@ -12,7 +12,6 @@ on:
       - production-stable-*
       - evo-global-contract-selector
       - evo-librit-ndertimor-main-sync-v2
-      - feat/evo-2.0-*
 
 permissions:
   contents: read
