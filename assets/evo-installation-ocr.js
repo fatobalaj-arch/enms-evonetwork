@@ -53,7 +53,7 @@
     const valid=(words||[]).filter(w=>w&&w.text&&String(w.text).trim()&&Number(w.confidence??100)>=25&&w.bbox);
     if(!valid.length||!Number(width))return [];
     const normalized=valid.map(w=>({
-      text:String(w.text).trim(),
+      text:String(w.text).trim().replace(/\\s+/g," "),
       x:(Number(w.bbox.x0)+Number(w.bbox.x1))/2,
       y:(Number(w.bbox.y0)+Number(w.bbox.y1))/2,
       h:Math.max(1,Number(w.bbox.y1)-Number(w.bbox.y0)),
@@ -61,85 +61,88 @@
     })).sort((a,b)=>a.y-b.y||a.x-b.x);
     const heights=normalized.map(w=>w.h).sort((a,b)=>a-b);
     const medianH=heights[Math.floor(heights.length/2)]||16;
-    const tolerance=Math.max(5,Math.min(12,medianH*.48));
-    const rows=[];
+    const tolerance=Math.max(4,Math.min(11,medianH*.5));
+    const lines=[];
     for(const word of normalized){
-      let row=null,best=Infinity;
-      for(const candidate of rows){
+      let line=null,best=Infinity;
+      for(const candidate of lines){
         const delta=Math.abs(candidate.y-word.y);
-        if(delta<=tolerance&&delta<best){row=candidate;best=delta}
+        if(delta<=tolerance&&delta<best){line=candidate;best=delta}
       }
-      if(!row){row={y:word.y,words:[]};rows.push(row)}
-      row.words.push(word);
-      const ys=row.words.map(w=>w.y).sort((a,b)=>a-b);
-      row.y=ys[Math.floor(ys.length/2)];
+      if(!line){line={y:word.y,words:[]};lines.push(line)}
+      line.words.push(word);
+      const ys=line.words.map(w=>w.y).sort((a,b)=>a-b);
+      line.y=ys[Math.floor(ys.length/2)];
     }
-
-    let edges=Array.isArray(boundaries)&&boundaries.length>=9?boundaries:null;
-    if(!edges){
-      const bins=[0,0,0,0,0,0,0,0];
-      const cuts=[.126,.268,.354,.416,.487,.547,.727];
-      for(const word of normalized){
-        const p=word.x/width;
-        let i=cuts.findIndex(c=>p<c);if(i<0)i=7;
-        bins[i]++;
+    const edges=Array.isArray(boundaries)&&boundaries.length>=9?boundaries:null;
+    const cuts=[.04,.145,.30,.41,.615,.69,.77];
+    function cellIndex(x){
+      if(edges){
+        let i=edges.findIndex((edge,n)=>n>0&&x<edge)-1;
+        return Math.max(0,Math.min(7,i<0?7:i));
       }
-      if(bins.filter(x=>x>=2).length>=6)edges=[0,...cuts.map(x=>x*width),width];
+      const p=x/width;
+      return cuts.findIndex(c=>p<c)<0?7:cuts.findIndex(c=>p<c);
     }
-    const multiColumn=!!edges;
-    const orders=[];
-    for(const row of rows.sort((a,b)=>a.y-b.y)){
-      const cells=Array.from({length:multiColumn?8:4},()=>[]);
-      for(const word of row.words.sort((a,b)=>a.x-b.x)){
-        let index;
-        if(multiColumn){
-          index=edges.findIndex((edge,i)=>i>0&&word.x<edge)-1;
-          if(index<0)index=7;
-        }else{
-          const p=word.x/width;
-          index=p<.268?0:p<.325?1:p<.735?2:3;
+    const lineRows=lines.sort((a,b)=>a.y-b.y).map(line=>{
+      const cells=Array.from({length:8},()=>[]);
+      for(const word of line.words.sort((a,b)=>a.x-b.x))cells[cellIndex(word.x)].push(word);
+      return cells.map(cell=>cell.map(w=>w.text).join(" ").replace(/\\s+/g," ").trim());
+    });
+    // A numbered first column marks the start of a customer record. Wrapped text
+    // in every other cell is accumulated until the next numbered customer.
+    const records=[];
+    let current=null;
+    for(const cells of lineRows){
+      const serial=String(cells[0]||"").replace(/[^0-9]/g,"");
+      const hasName=String(cells[1]||"").trim().length>1;
+      const starts=!!serial&&hasName;
+      if(starts){
+        current=Array.from({length:8},(_,i)=>cells[i]||"");
+        records.push(current);
+      }else if(current){
+        for(let i=1;i<8;i++){
+          if(cells[i])current[i]=(current[i]?(current[i]+" "):"")+cells[i];
         }
-        cells[index].push(word.text);
+        // Some OCR engines split serials 10, 11, ... over two baselines.
+        if(serial&& !hasName && serial.length===1 && /^\\d$/.test(current[0]||"")){
+          current[0]+=serial;
+        }
+      }else if(hasName){
+        // Preserve an unnumbered row for manual review rather than dropping it.
+        current=Array.from({length:8},(_,i)=>cells[i]||"");
+        records.push(current);
       }
-      const values=cells.map(parts=>parts.join(" ").replace(/\s+/g," ").trim());
-      let parsed;
-      if(multiColumn){
-        const digits=values[2].replace(/\D/g,"");
-        const lc=values[4],ott=values[5],username=values[6],comment=values[7];
-        parsed={
-          customer_name:values[0],
-          address:values[1],
-          phone:digits,
-          area:values[3],
-          lc,
-          ott_code:ott,
-          username,
-          comment,
-          service_type:"Internet + TV"
-        };
-      }else{
-        const raw=values[2];
-        parsed={
-          customer_name:values[0]+" "+values[1],
-          address:"",
-          phone:raw.replace(/\D/g,""),
-          area:"",
-          username:values[3],
-          service_type:"Internet + TV"
-        };
-      }
-      parsed.customer_name=String(parsed.customer_name||"").replace(/^[-–\s]+|[-–\s]+$/g,"").replace(/\s+/g," ").trim();
-      const phoneDigits=String(parsed.phone||"").replace(/\D/g,"");
-      const hasStableId=String(parsed.lc||"").replace(/\W/g,"").length>=3||String(parsed.ott_code||"").replace(/\W/g,"").length>=4;
-      const averageConfidence=row.words.reduce((sum,word)=>sum+word.confidence,0)/Math.max(1,row.words.length);
-      if(parsed.customer_name.length>=3){
-        parsed.phone=phoneDigits;
-        const issues=[];
-        if(phoneDigits.length<8&&!hasStableId)issues.push("Mungon telefoni ose identifikuesi LC/OTT; plotësoje manualisht.");
-        if(averageConfidence<75)issues.push("Besueshmëri e ulët OCR ("+Math.round(averageConfidence)+"%).");
-        parsed._ocr_line=issues.join(" ");
-        orders.push(parsed);
-      }
+    }
+    const orders=[];
+    for(const cells of records){
+      const customer=String(cells[1]||"").replace(/\\s+/g," ").trim();
+      if(customer.length<3)continue;
+      const phone=String(cells[3]||"").replace(/[^\\d+]/g,"");
+      const packageText=String(cells[4]||"").trim();
+      const credentials=String(cells[7]||"").replace(/\\s+/g," ").trim();
+      const intMatch=credentials.match(/\\bINT[-\\s]?([A-Z0-9]+)/i);
+      const ottMatch=credentials.match(/\\bOTT[-\\s]?([A-Z0-9]+)/i);
+      const username=credentials
+        .replace(/\\bINT[-\\s]?[A-Z0-9]+/ig," ")
+        .replace(/\\bOTT[-\\s]?[A-Z0-9]+/ig," ")
+        .replace(/\\s+/g," ").trim();
+      const issues=[];
+      if(phone.replace(/\\D/g,"").length<8&&!intMatch&&!ottMatch)issues.push("Mungon telefoni ose kodi identifikues; kontrollo manualisht.");
+      if(!credentials)issues.push("Mungon username/kodi i instalimit; kontrollo manualisht.");
+      orders.push({
+        row_number:String(cells[0]||"").trim(),
+        customer_name:customer,
+        address:String(cells[2]||"").trim(),
+        phone,
+        service_type:packageText,
+        initials:String(cells[5]||"").trim(),
+        zone:String(cells[6]||"").trim(),
+        username,
+        installation_code:intMatch?("INT-"+intMatch[1]):"",
+        ott_code:ottMatch?("OTT-"+ottMatch[1]):"",
+        _ocr_line:issues.join(" ")
+      });
     }
     return orders;
   }
