@@ -1,4 +1,4 @@
-const CACHE_NAME="evo-shell-v51";
+const CACHE_NAME="evo-shell-v52";
 const APP_SHELL=["/"];
 const SUPABASE_SDK_URL="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.js";
 const NAVIGATION_TIMEOUT_MS=8000;
@@ -54,11 +54,20 @@ self.addEventListener("fetch",event=>{
  if(url.pathname.startsWith("/api/"))return;
  if(url.pathname.startsWith("/assets/")||/\.(?:js|css|json|svg|png|webp|ico|woff2?)$/i.test(url.pathname)){
   event.respondWith((async()=>{
+   const cache=await caches.open(CACHE_NAME);
+   const versioned=url.searchParams.has("v");
+   if(versioned){
+    const cached=await cache.match(request);
+    if(cached)return cached;
+   }
    try{
     const response=await fetch(request,{cache:"no-store"});
-    if(response&&response.ok){const cache=await caches.open(CACHE_NAME);await cacheFreshAsset(cache,request,response)}
+    if(response&&response.ok)await cacheFreshAsset(cache,request,response);
     return response;
-   }catch(error){const cached=await caches.match(request);return cached||Response.error()}
+   }catch(error){
+    const cached=await cache.match(request);
+    return cached||Response.error();
+   }
   })());
   return;
  }
