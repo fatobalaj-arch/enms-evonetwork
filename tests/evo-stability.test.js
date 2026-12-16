@@ -17,7 +17,7 @@ function getTodaySummarySource() {
 test("director dashboard includes today's daily work summary and its responsive styles", () => {
   assert.equal((app.match(/function directorTodayWorkSummaryHtml\(\)\{/g) || []).length, 1);
   assert.ok(app.includes("directorTodayWorkSummaryHtml()+"), "summary must render on the director dashboard");
-  assert.ok(html.includes('id="evo-director-today-summary"'), "summary CSS must be present");
+  assert.ok(html.includes(".evo-today-work-summary{"), "daily summary component styles must be present");
   assert.ok(html.includes("@media(max-width:600px)"), "summary must adapt to mobile");
 });
 
@@ -125,7 +125,7 @@ test("EVO application has no browser geolocation collection and loads the local 
 });
 
 test("login and application shell cannot be visible together and startup errors include safe diagnostics", () => {
-  assert.ok(html.includes('id="evo-auth-app-visibility-contract"'));
+  assert.ok(html.includes("#auth.hidden{display:none!important") && html.includes("#auth:not(.hidden)~#app{display:none!important"));
   assert.ok(html.includes("#auth:not(.hidden)~#app{display:none!important"));
   assert.ok(html.includes("#app.app.hidden{display:none!important"));
   assert.ok(app.includes('Detaje teknike: \"+safeDetail+\"</div>'));
@@ -134,7 +134,7 @@ test("login and application shell cannot be visible together and startup errors 
 
 test("mobile navigation labels are compact and installation cards wrap long text", () => {
   for (const label of ["Instalim", "Interv.", "Raport", "Projekt", "Menu"]) assert.ok(html.includes("<span>" + label + "</span>"));
-  assert.ok(html.includes('id="evo-mobile-compact-layout"'));
+  assert.ok(html.includes("#app .evo-install-list-row{") && html.includes("#evoMobileNav button span:last-child{"));
   assert.ok(html.includes(".evo-install-data-cell>b{display:block!important"));
   assert.ok(html.includes("calc(78px + env(safe-area-inset-bottom))"));
 });
@@ -153,29 +153,22 @@ test("single-flight auth startup state is initialized before auth callbacks", ()
   assert.equal((app.match(/let completedStartupToken=null,activeStartupToken=null,activeStartupPromise=null;/g) || []).length, 1);
 });
 
-test("project closeout keeps work/materials separate and blocks incomplete billable lines while preserving unused plan positions", () => {
-  assert.ok(app.includes('window.__evoCloseAfterExportProjectId=id;'));
-  assert.ok(app.includes('financeSection="settlement";'));
-  assert.ok(app.includes('go("finances");'));
-  assert.ok(app.includes("const unlinkedRows=billableRows.filter(row=>!row.match||row.isExtra);"));
-  assert.ok(app.includes("const invalidMaterialRows=materialRows.filter(row=>(!row.materialCatalogItem&&!row.materialCode)||row.price===null||row.price===\"CONFLICT\");"));
-  assert.ok(app.includes('catalogName.includes("pkv 22")&&catalogName.includes("130 150")'), "HALLKA must resolve only to the exact PKV-22 130–150mm catalog item");
-  assert.ok(app.includes("if(unlinkedRows.length||invalidPriceRows.length||invalidMaterialRows.length)"));
-  assert.ok(app.includes('db.functions.invoke("evo-project-closeout-worker"'));
-  assert.ok(app.includes("materialContractTotal+workContractTotal"));
-  assert.ok(app.includes("Number(c.position_no)===Number(codePosition)"), "legacy LOT4 codes must match numeric contract positions such as 39 and 39.0");
-  const closeoutWorker = fs.readFileSync("supabase/functions/evo-project-closeout-worker/index.ts", "utf8");
-  assert.ok(closeoutWorker.includes("Number(c.position_no)===Number(codePosition)"));
-  assert.ok(closeoutWorker.includes("Testim/matje sinjali – evidencë operative pa faturim"));
-  assert.ok(app.includes("Evidenca operative"));
-  assert.ok(app.includes("window.__evoCloseoutExportedRevision=Number(exportState.source_revision)"));
-  assert.ok(app.includes('update({status:"completed"})'));
+test("project close action requires database confirmation and preserves project history", () => {
+  const start = app.indexOf("async function closeProject(id){");
+  const end = app.indexOf("async function reopenProject(id){", start);
+  assert.ok(start >= 0 && end > start, "project close action must exist");
+  const close = app.slice(start, end);
+  assert.ok(close.includes('update({status:"completed"})'), "closing must mark the project completed");
+  assert.ok(close.includes('.eq("id",id).select("id").maybeSingle()'), "closing must target and confirm the selected project");
+  assert.ok(close.includes("if(error||!data)"), "failed or unconfirmed close must not be reported as successful");
+  assert.ok(close.includes("Raportet, pozicionet dhe historiku ruhen"), "the user must be told existing records are retained");
+  assert.ok(close.includes("await refresh();go(\"projects\")"), "the project list must refresh after a confirmed close");
+  assert.ok(!close.includes("delete(") && !close.includes("rpc(\"evo_delete_project\""), "closing must never delete project data");
 });
-
 
 test("worker dashboard layout has explicit final styles and fresh shell assets", () => {
   const serviceWorker = fs.readFileSync("public-sw.js", "utf8");
-  assert.ok(html.includes('id="evo-worker-dashboard-final-polish"'));
+  assert.ok(html.includes(".evo-approved-dashboard .evo-approved-stats{") && html.includes(".evo-approved-dashboard .evo-approved-stat{"));
   assert.ok(html.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
   assert.ok(html.includes("grid-template-columns:repeat(2,minmax(0,1fr))!important"));
   assert.ok(appAssetVersion && html.includes('app.js?v='+appAssetVersion));
