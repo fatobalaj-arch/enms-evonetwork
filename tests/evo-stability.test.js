@@ -133,7 +133,7 @@ test("login and application shell cannot be visible together and startup errors 
 });
 
 test("mobile navigation labels are compact and installation cards wrap long text", () => {
-  for (const label of ["Instalim", "Interv.", "Raport", "Projekt", "Menu"]) assert.ok(html.includes("<span>" + label + "</span>"));
+  for (const label of ["Paneli", "Instalimet", "Raporti im", "Detyrat", "Llogaria"]) assert.ok(html.includes("<span>" + label + "</span>"));
   assert.ok(html.includes("#app .evo-install-list-row{") && html.includes("#evoMobileNav button span:last-child{"));
   assert.ok(html.includes(".evo-install-data-cell>b{display:block!important"));
   assert.ok(html.includes("calc(78px + env(safe-area-inset-bottom))"));
