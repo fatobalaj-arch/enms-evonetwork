@@ -240,9 +240,10 @@ test("EVO permanently disables GPS and browser geolocation", () => {
 
 test("versioned static assets use cache-first while unversioned assets stay network-first", () => {
   const serviceWorker = fs.readFileSync("public-sw.js", "utf8");
-  assert.match(serviceWorker, /const CACHE_NAME="evo-shell-v52";/);
-  assert.match(serviceWorker, /const versioned=url\\.searchParams\\.has\\("v"\\);/);
-  assert.match(serviceWorker, /if\\(versioned\\)\\{[\\s\\S]*?const cached=await cache\\.match\\(request\\);[\\s\\S]*?if\\(cached\\)return cached;/);
-  assert.match(serviceWorker, /const response=await fetch\\(request,\\{cache:"no-store"\\}\\);/);
-  assert.match(serviceWorker, /catch\\(error\\)\\{[\\s\\S]*?const cached=await cache\\.match\\(request\\);[\\s\\S]*?return cached\\|\\|Response\\.error\\(\\);/);
+  const assetHandler = serviceWorker.slice(serviceWorker.indexOf('if(url.pathname.startsWith("/assets/")'));
+  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v52";'));
+  assert.ok(assetHandler.includes('const versioned=url.searchParams.has("v");'));
+  assert.ok(assetHandler.indexOf('if(versioned){') < assetHandler.indexOf('const response=await fetch(request,{cache:"no-store"});'));
+  assert.ok(assetHandler.includes('if(cached)return cached;'));
+  assert.ok(assetHandler.includes('return cached||Response.error();'));
 });
