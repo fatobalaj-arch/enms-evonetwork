@@ -902,27 +902,34 @@ function installParseTelekomOcr(words,width){
    const p=w.x/width;let idx=cuts.findIndex(c=>p<c);if(idx<0)idx=8;
    cells[idx].push(w.text);
   }
-  return cells.map(c=>c.join(" ").replace(/\s+/g," ").trim());
+  return {cells:cells.map(c=>c.join(" ").replace(/\s+/g," ").trim()),y:line.y};
  });
  const records=[];let current=null;
- for(const cells of lineRows){
+ for(const row of lineRows){
+  const cells=row.cells,lineY=row.y;
   const serial=String(cells[0]||"").replace(/\D/g,"");
   const name=String(cells[1]||"").trim();
   if(serial){
    if(name){
-    current={serial,name,address:"",phone:"",service:"",initials:"",technician:"",credentials:""};
-    records.push(current);
+    if(current&&current.name&&current.lastY!==undefined&&lineY-current.lastY<=26&&current.serial.length===1&&serial.length===1){
+     current.serial+=serial;
+     current.name+=(current.name?" ":"")+name;
+    }else{
+     current={serial,name,address:"",phone:"",service:"",initials:"",technician:"",credentials:"",lastY:lineY};
+     records.push(current);
+    }
    }else if(current&&current.name.length===0){
-    current.serial+=serial;
+    current.serial+=serial;current.lastY=lineY;
     continue;
    }else{
-    current={serial,name:"",address:"",phone:"",service:"",initials:"",technician:"",credentials:""};
+    current={serial,name:"",address:"",phone:"",service:"",initials:"",technician:"",credentials:"",lastY:lineY};
     records.push(current);
     continue;
    }
   }
   if(!current)continue;
   if(name&&!(serial&&current.name===name))current.name+=(current.name?" ":"")+name;
+  current.lastY=lineY;
   const fields=["address","phone","service","initials","technician","credentials"];
   for(let i=0;i<fields.length;i++)if(cells[i+2])current[fields[i]]+=(current[fields[i]]?" ":"")+cells[i+2];
  }
