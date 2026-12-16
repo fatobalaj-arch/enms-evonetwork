@@ -523,17 +523,17 @@ assert.ok(app.includes('$("evoMobileNav")?.querySelectorAll("button[data-page]")
 
 const evoCss = read("assets/evo-one.css");
 const evoHtml = read("index.html");
-assert.match(evoHtml, /assets\\/evo-one\\.css\\?v=8/,
+assert.match(evoHtml, /assets\/evo-one\.css\?v=8/,
   "EVO ONE stylesheet cache version must match the current visual layer");
-assert.match(evoCss, /@media\\s*\\(max-width:1000px\\)/,
+assert.match(evoCss, /@media\s*\(max-width:1000px\)/,
   "EVO ONE must retain the responsive mobile layout breakpoint");
 assert.match(evoCss, /prefers-reduced-motion:reduce/,
   "EVO ONE must respect reduced-motion accessibility settings");
 assert.match(evoCss, /:focus-visible/,
   "EVO ONE interactive controls must expose keyboard focus");
-assert.match(evoCss, /evo-greeting-person\\{width:100%[\\s\\S]*?overflow-wrap:anywhere/,
+assert.match(evoCss, /evo-greeting-person\{width:100%[\s\S]*?overflow-wrap:anywhere/,
   "long mobile dashboard headings must wrap inside the greeting card");
-assert.match(evoCss, /padding-bottom:calc\\(180px \\+ env\\(safe-area-inset-bottom\\)\\)/,
+assert.match(evoCss, /padding-bottom:calc\(180px \+ env\(safe-area-inset-bottom\)\)/,
   "mobile content must reserve space below the fixed navigation dock");
 let cssDepth = 0;
 for (const token of evoCss) {
