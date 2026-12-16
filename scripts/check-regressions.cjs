@@ -11,7 +11,6 @@ assert.match(app, /function evoWorkerCanOpenPage\(target\)[\s\S]*?return \["dash
   "workers must be restricted to personal work areas while retaining annual leave requests");
 assert.match(app, /const evoAdminOnlyPages=new Set\(\["core","workers","terms","finances","buildingbook","materials","guidelines"\]\)/,
   "administrative pages must be centrally classified as admin-only");
-  "administrative pages must be centrally classified as admin-only");
 assert.match(app, /async function go\(p,fromPop=false\)[\s\S]*?if\(!admin\(\)&&\(!evoWorkerCanOpenPage\(p\)\|\|evoAdminOnlyPages\.has\(p\)\)\)p="dashboard"/,
   "worker access must be redirected before URL/history/navigation state changes, including deep links and back navigation");
 assert.match(app, /async function render\(\)[\s\S]*?if\(!admin\(\)&&evoAdminOnlyPages\.has\(page\)\)\{await go\("dashboard"\);return;\}/,
