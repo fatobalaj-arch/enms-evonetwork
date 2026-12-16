@@ -75,17 +75,18 @@
       line.y=ys[Math.floor(ys.length/2)];
     }
     const edges=Array.isArray(boundaries)&&boundaries.length>=9?boundaries:null;
+    const columnCount=edges?edges.length-1:8;
     const cuts=[.04,.145,.30,.41,.615,.69,.77];
     function cellIndex(x){
       if(edges){
         let i=edges.findIndex((edge,n)=>n>0&&x<edge)-1;
-        return Math.max(0,Math.min(7,i<0?7:i));
+        return Math.max(0,Math.min(columnCount-1,i<0?columnCount-1:i));
       }
       const p=x/width;
       return cuts.findIndex(c=>p<c)<0?7:cuts.findIndex(c=>p<c);
     }
     const lineRows=lines.sort((a,b)=>a.y-b.y).map(line=>{
-      const cells=Array.from({length:8},()=>[]);
+      const cells=Array.from({length:columnCount},()=>[]);
       for(const word of line.words.sort((a,b)=>a.x-b.x))cells[cellIndex(word.x)].push(word);
       return cells.map(cell=>cell.map(w=>w.text).join(" ").replace(/\\s+/g," ").trim());
     });
@@ -93,7 +94,9 @@
     // in every other cell is accumulated until the next numbered customer.
     const records=[];
     let current=null;
-    for(const cells of lineRows){
+    if(columnCount<9){
+      for(const cells of lineRows)records.push(Array.from({length:9},(_,i)=>cells[i]||""));
+    }else for(const cells of lineRows){
       const serial=String(cells[0]||"").replace(/[^0-9]/g,"");
       const hasName=String(cells[1]||"").trim().length>1;
       const starts=!!serial&&hasName;
@@ -116,11 +119,11 @@
     }
     const orders=[];
     for(const cells of records){
-      const customer=String(cells[1]||"").replace(/\\s+/g," ").trim();
+      const customer=String(columnCount>=9?cells[1]:cells[0]).replace(/\\s+/g," ").trim();
       if(customer.length<3)continue;
-      const phone=String(cells[3]||"").replace(/[^\\d+]/g,"");
-      const packageText=String(cells[4]||"").trim();
-      const credentials=String(cells[7]||"").replace(/\\s+/g," ").trim();
+      const phone=String(columnCount>=9?cells[3]:cells[2]).replace(/[^\\d+]/g,"");
+      const packageText=String(columnCount>=9?cells[4]:cells[2]).trim();
+      const credentials=String(columnCount>=9?cells[7]:cells[6]).replace(/\\s+/g," ").trim();
       const intMatch=credentials.match(/\\bINT[-\\s]?([A-Z0-9]+)/i);
       const ottMatch=credentials.match(/\\bOTT[-\\s]?([A-Z0-9]+)/i);
       const username=credentials
@@ -131,13 +134,13 @@
       if(phone.replace(/\\D/g,"").length<8&&!intMatch&&!ottMatch)issues.push("Mungon telefoni ose kodi identifikues; kontrollo manualisht.");
       if(!credentials)issues.push("Mungon username/kodi i instalimit; kontrollo manualisht.");
       orders.push({
-        row_number:String(cells[0]||"").trim(),
+        row_number:String(columnCount>=9?cells[0]:"").trim(),
         customer_name:customer,
-        address:String(cells[2]||"").trim(),
+        address:String(columnCount>=9?cells[2]:cells[1]||"").trim(),
         phone,
         service_type:packageText,
-        initials:String(cells[5]||"").trim(),
-        zone:String(cells[6]||"").trim(),
+        initials:String(columnCount>=9?cells[5]:"").trim(),
+        zone:String(columnCount>=9?cells[6]:cells[3]||"").trim(),
         username,
         installation_code:intMatch?("INT-"+intMatch[1]):"",
         ott_code:ottMatch?("OTT-"+ottMatch[1]):"",
