@@ -233,7 +233,7 @@ if(evoGlobalSearchInput){
  });
 }
 function evoWorkerCanOpenPage(target){
- return ["dashboard","priorities","installations","projects","reports","annualleave","gpon"].includes(String(target||""));
+ return ["dashboard","priorities","installations","reports"].includes(String(target||""));
 }
 const evoAdminOnlyPages=new Set(["core","workers","terms","finances","buildingbook","materials","guidelines"]);
 async function go(p,fromPop=false){
