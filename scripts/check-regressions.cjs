@@ -5,7 +5,7 @@ const path = require("node:path");
 const assert = require("node:assert/strict");
 
 const root = process.cwd();
-const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+assert.match(app, /function evoWorkerCanOpenPage\(target\)[\s\S]*?return \["dashboard","priorities","installations","reports","annualleave"\]/,
 const app = read("assets/app.js");
 assert.match(app, /function evoWorkerCanOpenPage\\(target\\)[\\s\\S]*?return \\["dashboard","priorities","installations","reports","annualleave"\\]/,
   "workers must be restricted to personal work areas while retaining annual leave requests");
