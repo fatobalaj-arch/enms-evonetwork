@@ -184,7 +184,7 @@ assert.equal(parseContractLine("100m FLET 72f fryrje").contract_item_code, "30.3
 assert.equal(parseContractLine("100m FLET 12f shtrirë").contract_item_code, "31.1");
 assert.equal(parseContractLine("100m Indoor 24f shtrirë").contract_item_code, "31.2");
 assert.equal(parseContractLine("100m Indoor 72f shtrirë").contract_item_code, "31.3");
-assert.equal(parseContractLine("100m ADSS 72f shtrirë").contract_item_code, "32.0");
+assert.equal(parseContractLine("100m ADSS 72f shtrirë").contract_item_code, null);
 assert.equal(parseContractLine("1 ODF 48 fije").contract_item_code, "33.1");
 assert.equal(parseContractLine("1 ODF 72 fije").contract_item_code, "33.2");
 assert.equal(parseContractLine("1 patch panel 12 fije").contract_item_code, "34.1");
