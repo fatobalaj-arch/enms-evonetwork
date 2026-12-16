@@ -2408,6 +2408,24 @@ body:has(#auth:not(.hidden)) #app{display:none!important;visibility:hidden!impor
 body:has(#app:not(.hidden)) #auth{display:none!important;visibility:hidden!important;pointer-events:none!important}
 #auth:not(.hidden){position:fixed!important;inset:0!important;z-index:99999!important;overflow:auto!important}
 </style>
+
+<style id="evo-worker-minimal-panel">
+/* Worker-only minimal navigation. Authorization remains enforced in app.js and server policies. */
+#app[data-role="worker"] #nav button[data-page="projects"],
+#app[data-role="worker"] #nav button[data-page="annualleave"],
+#app[data-role="worker"] #evoGlobalSearch,
+#app[data-role="worker"] .evo-global-search{display:none!important}
+#app[data-role="worker"] #evoMobileNav{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+#app[data-role="worker"] #evoMobileNav button[data-page="projects"],
+#app[data-role="worker"] #evoMobileNav button[data-page="annualleave"]{display:none!important}
+#app[data-role="worker"] .side-brand{margin-bottom:8px}
+#app[data-role="worker"] .navlabel{display:none}
+#app[data-role="worker"] #nav button[data-page="dashboard"],
+#app[data-role="worker"] #nav button[data-page="installations"],
+#app[data-role="worker"] #nav button[data-page="reports"],
+#app[data-role="worker"] #nav button[data-page="priorities"]{display:flex}
+@media(min-width:900px){#app[data-role="worker"] .evo-global-header{grid-template-columns:minmax(0,1fr)} }
+</style>
 </head><body>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
 <div id="auth" class="auth evo-auth-shell">
@@ -2567,7 +2585,7 @@ body:has(#app:not(.hidden)) #auth{display:none!important;visibility:hidden!impor
   </header>
   <section class="content" id="view"></section>
  </main>
- <nav id="evoMobileNav" aria-label="Navigimi kryesor"><button data-page="dashboard" class="active"><span>⌂</span><span>Paneli</span></button><button data-page="installations"><span>⌁</span><span>Instalim</span></button><button data-page="priorities"><span>⚒</span><span>Interv.</span></button><button data-page="reports"><span>▤</span><span>Raport</span></button><button data-page="projects"><span>▣</span><span>Projekt</span></button><button type="button" id="evoMoreNav"><span>▦</span><span>Menu</span></button></nav>
+ <nav id="evoMobileNav" aria-label="Navigimi kryesor"><button data-page="dashboard" class="active"><span>⌂</span><span>Paneli</span></button><button data-page="installations"><span>⌁</span><span>Instalimet</span></button><button data-page="reports"><span>▤</span><span>Raporti im</span></button><button data-page="priorities"><span>⚒</span><span>Detyrat</span></button><button type="button" id="evoMoreNav"><span>☰</span><span>Llogaria</span></button></nav>
 </div>
 <script src="/assets/evo-report-intelligence.js?v=3"></script>
 <script src="/assets/evo-core-panel.js?v=1"></script>
