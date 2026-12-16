@@ -911,13 +911,10 @@ function installParseTelekomOcr(words,width){
   const name=String(cells[1]||"").trim();let nameAdded=false;
   if(serial){
    if(name){
-    if(current&&current.name&&current.lastY!==undefined&&lineY-current.lastY<=26&&current.serial.length===1&&serial.length===1){
-     current.serial+=serial;
-     current.name+=(current.name?" ":"")+name;nameAdded=true;
-    }else{
-     current={serial,name,address:"",phone:"",service:"",initials:"",technician:"",credentials:"",lastY:lineY};
-     records.push(current);
-    }
+    // A numbered row with a name always starts a new customer.
+    // Wrapped multi-digit serials are joined only while the current record has no name.
+    current={serial,name,address:"",phone:"",service:"",initials:"",technician:"",credentials:"",lastY:lineY};
+    records.push(current);
    }else if(current&&current.name.length===0){
     current.serial+=serial;current.lastY=lineY;
     continue;
