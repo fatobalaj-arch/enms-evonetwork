@@ -912,18 +912,17 @@ function installParseTelekomOcr(words,width){
    if(name){
     current={serial,name,address:"",phone:"",service:"",initials:"",technician:"",credentials:""};
     records.push(current);
-   }else if(current&&current.serial&&current.name.length===0){
-    current.serial+=serial;
    }else if(current&&current.name.length===0){
     current.serial+=serial;
+    continue;
    }else{
     current={serial,name:"",address:"",phone:"",service:"",initials:"",technician:"",credentials:""};
     records.push(current);
+    continue;
    }
-   continue;
   }
   if(!current)continue;
-  if(name)current.name+=(current.name?" ":"")+name;
+  if(name&&!(serial&&current.name===name))current.name+=(current.name?" ":"")+name;
   const fields=["address","phone","service","initials","technician","credentials"];
   for(let i=0;i<fields.length;i++)if(cells[i+2])current[fields[i]]+=(current[fields[i]]?" ":"")+cells[i+2];
  }
