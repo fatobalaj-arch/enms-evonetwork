@@ -51,4 +51,20 @@ assert.equal(secondRows[0].phone,"044608065");
 assert.equal(secondRows[0].modem_code,"INT-DA22B");
 assert.equal(secondRows[0].ott_code,"335027");
 
+// Adjacent single-digit customer rows must never be merged into the prior customer.
+const adjacent=[];
+function adjacentWord(text,x,y){adjacent.push({text,confidence:94,bbox:{x0:x-22,x1:x+22,y0:y-6,y1:y+6}})}
+adjacentWord("1",85,30);adjacentWord("Nermin Osmani",155,30);
+adjacentWord("Rr Veli Ballazhi",275,30);adjacentWord("044200032",400,30);
+adjacentWord("Promo",550,30);adjacentWord("nosmani1fer@ptk",875,30);
+adjacentWord("INT-DACD4",875,44);adjacentWord("OTT-385408",875,58);
+adjacentWord("2",85,72);adjacentWord("Arben Krasniqi",155,72);
+adjacentWord("Rr Dardania",275,72);adjacentWord("049123456",400,72);
+adjacentWord("Promo",550,72);adjacentWord("akrasniqi@ptk",875,72);
+adjacentWord("INT-AB123",875,86);adjacentWord("OTT-123456",875,100);
+const adjacentRows=parser(adjacent,1000);
+assert.equal(adjacentRows.length,2,"adjacent numbered customers must remain separate");
+assert.equal(adjacentRows[0].customer_name,"Nermin Osmani");
+assert.equal(adjacentRows[1].customer_name,"Arben Krasniqi");
+
 console.log("PASS: Telekom photo OCR groups wrapped rows across both supplied page layouts.");
