@@ -9,7 +9,7 @@ const appAssetVersion = html.split("/assets/app.js?v=")[1]?.split('"')[0];
 
 function getTodaySummarySource() {
   const start = app.indexOf("function directorTodayWorkSummaryHtml(){");
-  const end = app.indexOf("function directorPremiumSummaryHtml(){", start);
+  const end = app.indexOf("function directorTodayInstallationActivityHtml(){", start);
   assert.ok(start >= 0 && end > start, "daily work summary function must exist");
   return app.slice(start, end).trim();
 }
@@ -241,7 +241,7 @@ test("EVO permanently disables GPS and browser geolocation", () => {
 test("versioned static assets use cache-first while unversioned assets stay network-first", () => {
   const serviceWorker = fs.readFileSync("public-sw.js", "utf8");
   const assetHandler = serviceWorker.slice(serviceWorker.indexOf('if(url.pathname.startsWith("/assets/")'));
-  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v52";'));
+  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v55";'));
   assert.ok(assetHandler.includes('const versioned=url.searchParams.has("v");'));
   assert.ok(assetHandler.indexOf('if(versioned){') < assetHandler.indexOf('const response=await fetch(request,{cache:"no-store"});'));
   assert.ok(assetHandler.includes('if(cached)return cached;'));
