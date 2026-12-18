@@ -131,7 +131,17 @@
       event.stopPropagation();
       const page = goButton.getAttribute("data-evo-admin-go");
       const navButton = document.querySelector('#nav button[data-page="' + page + '"]');
-      if (navButton) navButton.click();
+      if (navButton) {
+        navButton.click();
+      } else {
+        const view = document.getElementById("view");
+        if (view) {
+          const notice = document.createElement("div");
+          notice.className = "notice";
+          notice.textContent = "Ky modul ende nuk është i lidhur si faqe e veçantë në menynë aktuale. Nuk u krye asnjë ndryshim.";
+          view.prepend(notice);
+        }
+      }
       return;
     }
     const preview = event.target.closest("#evoCorePreviewCommand");
