@@ -259,3 +259,18 @@ test("login uses the shared auth route with a client deadline longer than bounde
   const sw = fs.readFileSync("public-sw.js", "utf8");
   assert.ok(sw.includes('const CACHE_NAME="evo-shell-v55"'), "mobile shell cache must be invalidated with the login fix");
 });
+
+
+test("EVO administration hub preserves the existing worker page allowlist and admin-only navigation", () => {
+  const corePanel = fs.readFileSync("assets/evo-core-panel.js", "utf8");
+  assert.ok(app.includes('function evoWorkerCanOpenPage(target){'));
+  assert.ok(app.includes('return ["dashboard","priorities","installations","reports","annualleave"].includes(String(target||""));'));
+  assert.ok(app.includes('const evoAdminOnlyPages=new Set(["core","workers","terms","finances","buildingbook","materials","guidelines"]);'));
+  assert.ok(app.includes('if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";'));
+  assert.ok(corePanel.includes("function adminHubHtml()"));
+  assert.ok(corePanel.includes('document.querySelector(\'#nav button[data-page="\' + page + \'"]\')'));
+  assert.ok(!corePanel.includes("evoWorkerCanOpenPage") && !corePanel.includes("evoAdminOnlyPages"), "the admin hub must not modify worker authorization rules");
+  for (const page of ["workers","projects","installations","priorities","finances","materials","guidelines","buildingbook"]) {
+    assert.ok(corePanel.includes('["' + page + '"'), "admin hub must retain its existing destination: " + page);
+  }
+});
