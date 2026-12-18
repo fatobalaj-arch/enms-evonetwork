@@ -249,10 +249,13 @@ test("versioned static assets use cache-first while unversioned assets stay netw
 });
 
 
-test("login uses the existing worker-management authentication path and refreshes its mobile assets", () => {
-  assert.ok(app.includes('fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Cache-Control":"no-cache"},cache:"no-store",signal:loginController.signal,body:JSON.stringify({action:"login",identity,password})})'), "login must use the existing authenticated worker-management handler");
-  assert.ok(app.includes("setTimeout(()=>loginController.abort(),18000)"), "browser login deadline must remain bounded");
-  assert.ok(html.includes("/assets/app.js?v=121"), "the changed login code must bypass stale versioned caches");
+test("login uses the shared auth route with a client deadline longer than bounded server-side Supabase stages", () => {
+  const api = fs.readFileSync("api/workers/manage.js", "utf8");
+  assert.ok(app.includes('fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Cache-Control":"no-cache"},cache:"no-store",signal:loginController.signal,body:JSON.stringify({action:"login",identity,password})})'), "login must use the shared worker-management handler");
+  assert.ok(app.includes("setTimeout(()=>loginController.abort(),25000)"), "client must not abort before bounded server-side authentication completes");
+  assert.ok(api.includes("fetch:supabaseFetch(8000)"), "username profile lookup must have a bounded deadline");
+  assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
+  assert.ok(html.includes("/assets/app.js?v=122"), "changed login code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
-  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v54"'), "the shell cache must be invalidated with the login fix");
+  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v55"'), "mobile shell cache must be invalidated with the login fix");
 });
