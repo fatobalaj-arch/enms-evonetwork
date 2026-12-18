@@ -84,7 +84,7 @@ begin
   where c.singleton = true;
 
   insert into public.evo_admin_config_history(revision, config_json, changed_by, change_group)
-  values (next_revision, p_values, p_changed_by, p_change_group);
+  values (next_revision, p_config_json, p_changed_by, p_change_group);
 
   return query
   select c.revision, c.config_json
