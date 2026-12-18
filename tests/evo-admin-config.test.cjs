@@ -14,7 +14,7 @@ assert.equal(validateConfigChange({ group: "projects", values: { visibility: "pu
 assert.equal(validateConfigChange({ group: "contracts", values: { active_contract_id: "not-a-uuid" } }).valid, false);
 assert.equal(validateConfigChange({ group: "modules", values: { enabled: true, password: "x" } }).valid, false);
 assert.equal(validateConfigChange({ group: "modules", values: { enabled: true, display_name: " " } }).valid, false);
-assert.equal(validateConfigChange({ group: "notifications", values: { schedule: { nested: { "__proto__": "blocked" } } } }).valid, false);
+assert.equal(validateConfigChange(JSON.parse('{"group":"notifications","values":{"schedule":{"nested":{"__proto__":"blocked"}}}}')).valid, false);
 
 const store = createMemoryConfigAdapter({ modules: { enabled: false } });
 assert.equal(store.read().revision, 0);
