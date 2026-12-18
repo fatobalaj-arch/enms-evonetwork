@@ -100,6 +100,58 @@ module.exports = async function handler(req, res) {
       message: contractMessage
     });
 
+
+    // Read-only integrity checks: never alter worker access, project visibility,
+    // contract assignments, catalogue entries, or financial records.
+    const { data: activeProjects, error: activeProjectsError } = await admin
+      .from("projects").select("id,name,contract_id").eq("status", "active").order("name", { ascending: true });
+    if (activeProjectsError) {
+      checks.push({ id: "projectContracts", label: "Lidhja e projekteve me kontratat", status: "fail", count: null,
+        message: "Projektet aktive nuk mund të kontrollohen." });
+    } else {
+      const projects = activeProjects || [];
+      const linkedIds = [...new Set(projects.map(project => project.contract_id).filter(Boolean))];
+      let contractsById = new Map();
+      let contractReadError = null;
+      if (linkedIds.length) {
+        const { data: linkedContracts, error } = await admin.from("evo_contracts")
+          .select("id,status").in("id", linkedIds);
+        contractReadError = error;
+        contractsById = new Map((linkedContracts || []).map(contract => [contract.id, contract]));
+      }
+      const missing = projects.filter(project => !project.contract_id);
+      const invalid = projects.filter(project => project.contract_id &&
+        (!contractsById.has(project.contract_id) || contractsById.get(project.contract_id).status !== "active"));
+      checks.push({
+        id: "projectContracts", label: "Lidhja e projekteve me kontratat",
+        status: contractReadError || invalid.length ? "fail" : missing.length ? "warning" : "pass",
+        count: missing.length + invalid.length,
+        message: contractReadError ? "Lidhjet e kontratave nuk u verifikuan." :
+          invalid.length ? invalid.length + " projekt(e) kanë kontratë që mungon ose nuk është aktive." :
+          missing.length ? missing.length + " projekt(e) aktive nuk kanë kontratë të caktuar. Asnjë lidhje nuk u ndryshua." :
+          "Të gjitha projektet aktive kanë kontratë aktive."
+      });
+    }
+
+    const { data: activePositions, error: positionsAuditError } = await admin
+      .from("work_positions").select("id,name,unit,source_catalog_id").eq("is_active", true);
+    if (positionsAuditError) {
+      checks.push({ id: "catalogIntegrity", label: "Katalogu i pozicioneve", status: "fail", count: null,
+        message: "Pozicionet aktive nuk mund të kontrollohen." });
+    } else {
+      const positions = activePositions || [];
+      const missingUnit = positions.filter(position => !String(position.unit || "").trim());
+      const withoutSource = positions.filter(position => !position.source_catalog_id);
+      checks.push({
+        id: "catalogIntegrity", label: "Katalogu i pozicioneve",
+        status: missingUnit.length ? "fail" : withoutSource.length ? "warning" : "pass",
+        count: missingUnit.length + withoutSource.length,
+        message: missingUnit.length ? missingUnit.length + " pozicion(e) aktive nuk kanë njësi të përcaktuar." :
+          withoutSource.length ? withoutSource.length + " pozicion(e) aktive nuk kanë lidhje me katalogun burimor; kërkojnë kontroll para faturimit." :
+          "Pozicionet aktive kanë njësi dhe lidhje me katalogun burimor."
+      });
+    }
+
     const failed = checks.filter(check => check.status === "fail").length;
     const warnings = checks.filter(check => check.status === "warning").length;
     return res.status(200).json({
