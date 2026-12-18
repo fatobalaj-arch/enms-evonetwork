@@ -71,3 +71,9 @@ The current release includes an administrator-only read-only runtime health pane
 - Evidence identifies the specific missing field(s) per report line.
 - Current production data snapshot: 16 report lines inspected; 4 missing contract-item links; 0 missing unit prices. No production rows were modified.
 - The diagnostic remains read-only and does not match, price, approve, or alter any report.
+
+
+## Command preview correctness — 2026-12-18
+- Before asking for confirmation, the command panel now reads the persisted configuration and displays the actual current label, not only the default label.
+- The preview displays the current revision, then the existing API enforces revision conflict protection on save.
+- The command remains limited to allowlisted director navigation labels; no worker access, operational records, contracts, prices, reports, payroll, or RLS are changed.
