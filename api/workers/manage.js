@@ -3,10 +3,13 @@ const { randomUUID } = require("crypto");
 const { requireEvoOwner } = require("../../lib/evo-owner-auth.cjs");
 
 function supabaseFetch(timeoutMs) {
-  return (input, init = {}) => fetch(input, {
-    ...init,
-    signal: init.signal || AbortSignal.timeout(timeoutMs)
-  });
+  return (input, init = {}) => {
+    const timeoutSignal = AbortSignal.timeout(timeoutMs);
+    const signal = init.signal
+      ? AbortSignal.any([init.signal, timeoutSignal])
+      : timeoutSignal;
+    return fetch(input, { ...init, signal });
+  };
 }
 
 function applyMobileCors(res) {
@@ -37,12 +40,12 @@ module.exports = async function handler(req, res) {
   }
   try {
     if(req.method==="POST" && body.action==="login") {
-      if(!secret) return res.status(503).json({error:"Shërbimi i hyrjes nuk është konfiguruar."});
       const identity=String(body.identity||"").trim().replace(/\s+/g," ");
       const password=String(body.password||"");
       if(!identity||!password) return res.status(400).json({error:"Plotëso emrin/emailin dhe fjalëkalimin."});
       let email=identity.toLowerCase();
       if(!identity.includes("@")) {
+        if(!secret) return res.status(503).json({error:"Shërbimi i hyrjes me emër nuk është konfiguruar."});
         const adminClient=createClient(url,secret,{global:{fetch:supabaseFetch(18000)},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
         let lookupResult;
         try {
