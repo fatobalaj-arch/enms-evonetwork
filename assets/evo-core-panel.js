@@ -66,7 +66,7 @@
         const evidence = findings.length
           ? '<details style="margin-top:9px"><summary class="small" style="cursor:pointer">Shfaq evidencën (' + findings.length + ')</summary><ul class="small" style="margin:8px 0 0;padding-left:20px">' +
             findings.map(finding => '<li style="margin:5px 0"><b>' + esc(finding.name) + '</b> — ' + esc(finding.issue) + '<div class="muted">ID: ' + esc(finding.id) + '</div></li>').join("") +
-            '</ul><p class="small muted">Evidenca është vetëm për lexim. Korrigjimi kërkon kontroll dhe miratim të veçantë.</p></details>'
+            '</ul>' + (item.findingsTruncated ? '<p class="small muted">Shfaqen 50 rastet e para; numri total është ' + esc(item.count) + '.</p>' : '') + '<p class="small muted">Evidenca është vetëm për lexim. Korrigjimi kërkon kontroll dhe miratim të veçantë.</p></details>'
           : "";
         return '<article class="card" style="margin:0;padding:13px"><div class="row" style="justify-content:space-between;gap:8px"><b>' + esc(item.label) + '</b><span class="pill ' + statusClass(item.status) + '">' + statusLabel(item.status) + '</span></div><div class="small muted" style="margin-top:7px">' + esc(item.message) + '</div>' + (item.count !== null && item.count !== undefined ? '<div class="stat" style="font-size:22px">' + esc(item.count) + '</div>' : '') + evidence + '</article>';
       }).join("");
