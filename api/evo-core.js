@@ -158,6 +158,28 @@ module.exports = async function handler(req, res) {
       });
     }
 
+    const { data: unmatchedReportLines, count: unmatchedReportLineCount, error: reportLinesAuditError } = await admin
+      .from("work_report_items")
+      .select("id,report_id,position_id,contract_item_id,unit_price", { count: "exact" })
+      .is("contract_item_id", null)
+      .limit(50);
+    checks.push({
+      id: "reportContractMatching",
+      label: "Përputhja e raporteve me kontratën",
+      status: reportLinesAuditError ? "fail" : Number(unmatchedReportLineCount || 0) > 0 ? "warning" : "pass",
+      count: reportLinesAuditError ? null : Number(unmatchedReportLineCount || 0),
+      message: reportLinesAuditError ? "Rreshtat e raporteve nuk mund të kontrollohen." :
+        Number(unmatchedReportLineCount || 0) > 0
+          ? Number(unmatchedReportLineCount) + " rreshta raportesh nuk kanë lidhje me pozicionin e kontratës. Kërkojnë shqyrtim para aprovimit financiar."
+          : "Të gjithë rreshtat e raporteve kanë lidhje me pozicionin e kontratës.",
+      findings: (unmatchedReportLines || []).map(line => ({
+        id: line.id,
+        name: "Raporti " + line.report_id,
+        issue: line.position_id ? "Mungon lidhja me pozicionin e kontratës" : "Mungon pozicioni dhe lidhja me kontratën"
+      })),
+      findingsTruncated: Number(unmatchedReportLineCount || 0) > 50
+    });
+
     const failed = checks.filter(check => check.status === "fail").length;
     const warnings = checks.filter(check => check.status === "warning").length;
     return res.status(200).json({
