@@ -9,7 +9,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const app = read("assets/app.js");
 assert.match(app, /function evoWorkerCanOpenPage\(target\)[\s\S]*?return \["dashboard","priorities","installations","reports","annualleave"\]/,
   "workers must be restricted to personal work areas while retaining annual leave requests");
-assert.match(app, /const evoAdminOnlyPages=new Set\(\["core","workers","terms","finances","buildingbook","materials","guidelines"\]\)/,
+assert.match(app, /const evoAdminOnlyPages=new Set\(\["core","workers","terms","finances","buildingbook","materials","guidelines","adminconfig"\]\)/,
   "administrative pages must be centrally classified as admin-only");
 assert.match(app, /async function go\(p,fromPop=false\)[\s\S]*?if\(!admin\(\)&&\(!evoWorkerCanOpenPage\(p\)\|\|evoAdminOnlyPages\.has\(p\)\)\)p="dashboard"/,
   "worker access must be redirected before URL/history/navigation state changes, including deep links and back navigation");
