@@ -32,7 +32,7 @@
     const cards = links.map(([page, title, description, icon]) =>
       '<button type="button" class="card" data-evo-admin-go="' + esc(page) + '" style="text-align:left;cursor:pointer;min-height:108px"><div style="font-size:22px">' + icon + '</div><b>' + esc(title) + '</b><div class="small muted" style="margin-top:5px">' + esc(description) + '</div></button>'
     ).join("");
-    return '<section class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 style="margin:0 0 6px">Qendra e Administrimit EVO</h2><p class="muted" style="margin:0">Hyrje e përbashkët në modulet ekzistuese të drejtorit.</p></div><span class="pill green">Qasje administratori</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:16px">' + cards + '</div><p class="small muted" style="margin:12px 0 0">Këto lidhje hapin modulet ekzistuese. Konfigurimi pa programim, versionimi dhe rikthimi do të aktivizohen vetëm pasi të ndërtohen kontrollet e sigurta në server.</p></section>';
+    return '<section class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 style="margin:0 0 6px">Qendra e Administrimit EVO</h2><p class="muted" style="margin:0">Hyrje e përbashkët në modulet ekzistuese të drejtorit.</p></div><span class="pill green">Qasje administratori</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:16px">' + cards + '</div><section style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border,#334155)"><h3 style="margin:0 0 8px">Komanda e drejtorit</h3><p class="small muted">Provo komandë të sigurt për emrin e një moduli. EVO CORE e shfaq ndryshimin para ruajtjes.</p><div class="row" style="gap:8px;flex-wrap:wrap"><input id="evoCoreCommand" type="text" maxlength="160" placeholder="p.sh. Ndrysho emrin e Projekteve në Projektet aktive" style="flex:1;min-width:240px"><button type="button" id="evoCorePreviewCommand">Kontrollo komandën</button></div><div id="evoCoreCommandPreview" class="small" style="margin-top:10px" aria-live="polite"></div></section><p class="small muted" style="margin:12px 0 0">Komandat e aktivizuara aktualisht ndryshojnë vetëm etiketat e menusë së drejtorit. Nuk ndryshojnë qasjen e punëtorëve, të dhënat, kontratat apo çmimet.</p></section>';
   }
 
   async function refreshPanel() {
@@ -78,6 +78,51 @@
     }
   }
 
+  const COMMAND_PAGES = {
+    "evo core": "core", "konfigurimi evo": "adminconfig", "katalogu i pozicioneve": "positions",
+    "punetoret": "workers", "punëtorët": "workers", "punetoreve": "workers",
+    "pranimi i kushteve": "terms", "kushtet e punes": "guidelines", "kushtet e punës": "guidelines",
+    "raportet financiare": "finances", "financat": "finances", "kolaudimi": "buildingbook",
+    "materialet": "materials"
+  };
+  const DEFAULT_LABELS = {
+    core: "EVO CORE", adminconfig: "Konfigurimi EVO", positions: "Katalogu i pozicioneve",
+    workers: "Punëtorët", terms: "Pranimi i kushteve", guidelines: "Kushtet e punës",
+    finances: "Raportet financiare", buildingbook: "Kolaudimi dhe Libri Ndërtimor", materials: "Materialet / Depoja"
+  };
+  let pendingCommand = null;
+
+  function parseSafeCommand(raw) {
+    const match = String(raw || "").trim().match(/^ndrysho\s+emrin\s+e\s+(.+?)\s+n[ëe]\s+(.{1,60})$/i);
+    if (!match) return null;
+    const key = match[1].trim().toLocaleLowerCase("sq");
+    const page = COMMAND_PAGES[key];
+    const label = match[2].trim();
+    if (!page || !label || label.length > 60) return null;
+    return { page, label, current: DEFAULT_LABELS[page] };
+  }
+
+  async function applySafeCommand(command) {
+    const provider = window.evoCoreGetSession;
+    if (typeof provider !== "function") throw new Error("Sesioni nuk u inicializua.");
+    const session = await provider();
+    if (!session?.access_token) throw new Error("Sesioni ka skaduar. Hyr përsëri.");
+    const headers = { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token };
+    const read = await fetch("/api/admin-config", { method: "GET", cache: "no-store", headers });
+    const current = await read.json().catch(() => ({}));
+    if (!read.ok) throw new Error(current.error || "Konfigurimi nuk u lexua.");
+    const values = current.values || {};
+    const labels = { ...(values.modules?.admin_page_labels || {}), [command.page]: command.label };
+    const save = await fetch("/api/admin-config", {
+      method: "POST", cache: "no-store", headers,
+      body: JSON.stringify({ expected_revision: Number(current.revision || 0), group: "modules", values: { admin_page_labels: labels } })
+    });
+    const result = await save.json().catch(() => ({}));
+    if (!save.ok) throw new Error(result.error || "Ndryshimi nuk u ruajt.");
+    if (typeof window.loadEvoAdminLabels === "function") await window.loadEvoAdminLabels();
+    return result;
+  }
+
   // The app router owns navigation/history; this module owns only its panel actions.
   document.addEventListener("click", event => {
     const goButton = event.target.closest("[data-evo-admin-go]");
@@ -87,6 +132,34 @@
       const page = goButton.getAttribute("data-evo-admin-go");
       const navButton = document.querySelector('#nav button[data-page="' + page + '"]');
       if (navButton) navButton.click();
+      return;
+    }
+    const preview = event.target.closest("#evoCorePreviewCommand");
+    if (preview) {
+      event.preventDefault();
+      const area = document.getElementById("evoCoreCommandPreview");
+      const command = parseSafeCommand(document.getElementById("evoCoreCommand")?.value);
+      pendingCommand = command;
+      if (!command) {
+        area.textContent = "Komanda nuk njihet. Formati i lejuar: Ndrysho emrin e [modulit] në [emri i ri].";
+        return;
+      }
+      area.innerHTML = '<div class="notice">Parapamje: <b>' + esc(command.current) + '</b> → <b>' + esc(command.label) + '</b><div class="small muted">Ndryshohet vetëm etiketa e menusë së drejtorit.</div><button type="button" id="evoCoreApplyCommand" class="primary" style="margin-top:8px">Konfirmo dhe ruaj</button></div>';
+      return;
+    }
+    const apply = event.target.closest("#evoCoreApplyCommand");
+    if (apply) {
+      event.preventDefault();
+      if (!pendingCommand || !confirm("A dëshiron ta ruash këtë ndryshim në konfigurimin e EVO CORE?")) return;
+      apply.disabled = true;
+      applySafeCommand(pendingCommand).then(result => {
+        const area = document.getElementById("evoCoreCommandPreview");
+        if (area) area.textContent = "Ndryshimi u ruajt. Versioni i ri: " + result.revision + ".";
+        pendingCommand = null;
+      }).catch(error => {
+        const area = document.getElementById("evoCoreCommandPreview");
+        if (area) area.textContent = error.message || "Ruajtja dështoi.";
+      }).finally(() => { apply.disabled = false; });
       return;
     }
     const refresh = event.target.closest("#evoCoreRefresh, #evoCoreRetry");
