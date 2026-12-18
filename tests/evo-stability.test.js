@@ -288,3 +288,15 @@ test("EVO CORE stays read-only, admin-only and owner-bound", () => {
   assert.ok(!/\.from\([^)]*\)\.(insert|upsert|update|delete)\s*\(/.test(coreApi), "CORE audit must not mutate database records");
   assert.ok(app.includes('if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";'));
 });
+
+
+test("EVO CORE exposes read-only project and position registries", () => {
+  const coreApi = require("fs").readFileSync(require("path").join(__dirname, "../api/evo-core.js"), "utf8");
+  const panel = require("fs").readFileSync(require("path").join(__dirname, "../assets/evo-core-panel.js"), "utf8");
+  assert.ok(coreApi.includes('requestedView === "projects"'));
+  assert.ok(coreApi.includes('requestedView === "positions"'));
+  assert.ok(coreApi.includes('readOnly: true'));
+  assert.ok(panel.includes("evoCoreLoadProjects"));
+  assert.ok(panel.includes("evoCoreLoadPositions"));
+  assert.ok(panel.includes("Vetëm lexim"));
+});
