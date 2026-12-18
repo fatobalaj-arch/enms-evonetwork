@@ -47,3 +47,12 @@ The current release includes an administrator-only read-only runtime health pane
 - The director can expand the evidence directly in EVO CORE instead of seeing only an aggregate count.
 - Evidence is read-only; the panel does not offer automatic repairs for missing contract links, units, or source-catalog mappings.
 - This increment does not change worker restrictions, project visibility, contract values, reports, payroll, or RLS.
+
+
+## EVO CORE director command increment — 2026-12-18
+- Added a deterministic, allowlisted natural-language command for changing supported director navigation labels.
+- The command must match the explicit form "Ndrysho emrin e [modulit] në [emri i ri]".
+- EVO CORE displays a preview and requires a separate director confirmation before calling the existing owner-protected configuration API.
+- The write uses the current revision and preserves server-side validation, immutable history, and rollback.
+- Unsupported commands are rejected; no model-generated SQL or arbitrary actions are executed.
+- This increment changes only director navigation labels. It does not modify worker accounts, roles, permissions, worker navigation, project visibility, RLS, business data, contracts, prices, reports, or payroll.
