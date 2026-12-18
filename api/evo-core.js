@@ -161,7 +161,7 @@ module.exports = async function handler(req, res) {
     const { data: unmatchedReportLines, count: unmatchedReportLineCount, error: reportLinesAuditError } = await admin
       .from("work_report_items")
       .select("id,report_id,position_id,contract_item_id,unit_price", { count: "exact" })
-      .is("contract_item_id", null)
+      .or("contract_item_id.is.null,unit_price.is.null")
       .limit(50);
     checks.push({
       id: "reportContractMatching",
@@ -170,12 +170,16 @@ module.exports = async function handler(req, res) {
       count: reportLinesAuditError ? null : Number(unmatchedReportLineCount || 0),
       message: reportLinesAuditError ? "Rreshtat e raporteve nuk mund të kontrollohen." :
         Number(unmatchedReportLineCount || 0) > 0
-          ? Number(unmatchedReportLineCount) + " rreshta raportesh nuk kanë lidhje me pozicionin e kontratës. Kërkojnë shqyrtim para aprovimit financiar."
+          ? Number(unmatchedReportLineCount) + " rreshta raportesh kanë mungesë të lidhjes kontraktuale ose të çmimit për njësi. Kërkojnë shqyrtim para aprovimit financiar."
           : "Të gjithë rreshtat e raporteve kanë lidhje me pozicionin e kontratës.",
       findings: (unmatchedReportLines || []).map(line => ({
         id: line.id,
         name: "Raporti " + line.report_id,
-        issue: line.position_id ? "Mungon lidhja me pozicionin e kontratës" : "Mungon pozicioni dhe lidhja me kontratën"
+        issue: [
+          !line.position_id ? "Mungon pozicioni i punës" : "",
+          !line.contract_item_id ? "Mungon lidhja me pozicionin e kontratës" : "",
+          line.unit_price === null || line.unit_price === undefined ? "Mungon çmimi për njësi" : ""
+        ].filter(Boolean).join("; ")
       })),
       findingsTruncated: Number(unmatchedReportLineCount || 0) > 50
     });
