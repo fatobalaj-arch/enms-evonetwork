@@ -2195,7 +2195,8 @@ function directorTodayInstallationActivityHtml(){
   if(event.new_status==="completed")group.completed.add(event.installation_id);
   if(event.new_status==="not_possible")group.notPossible.add(event.installation_id);
   if(["claimed","in_progress"].includes(String(order?.status||event.new_status||"")))group.inProgress.add(event.installation_id);
-  const previous=group.latestByInstallation.get(event.installation_id);\n  if(!previous||String(event.created_at)>String(previous.event.created_at))group.latestByInstallation.set(event.installation_id,{event,order});
+  const previous=group.latestByInstallation.get(event.installation_id);
+  if(!previous||String(event.created_at)>String(previous.event.created_at))group.latestByInstallation.set(event.installation_id,{event,order});
   groups.set(workerId,group);
   if(event.event_type==="claimed"||event.new_status==="claimed")countIds.claimed.add(event.installation_id);
   if(event.new_status==="completed")countIds.completed.add(event.installation_id);
