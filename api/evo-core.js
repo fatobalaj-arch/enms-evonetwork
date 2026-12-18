@@ -129,7 +129,9 @@ module.exports = async function handler(req, res) {
         message: contractReadError ? "Lidhjet e kontratave nuk u verifikuan." :
           invalid.length ? invalid.length + " projekt(e) kanë kontratë që mungon ose nuk është aktive." :
           missing.length ? missing.length + " projekt(e) aktive nuk kanë kontratë të caktuar. Asnjë lidhje nuk u ndryshua." :
-          "Të gjitha projektet aktive kanë kontratë aktive."
+          "Të gjitha projektet aktive kanë kontratë aktive.",
+        findings: [...missing.map(project => ({ id: project.id, name: project.name || "Projekt pa emër", issue: "Mungon kontrata" })),
+          ...invalid.map(project => ({ id: project.id, name: project.name || "Projekt pa emër", issue: "Kontrata mungon ose nuk është aktive" }))]
       });
     }
 
@@ -148,7 +150,11 @@ module.exports = async function handler(req, res) {
         count: missingUnit.length + withoutSource.length,
         message: missingUnit.length ? missingUnit.length + " pozicion(e) aktive nuk kanë njësi të përcaktuar." :
           withoutSource.length ? withoutSource.length + " pozicion(e) aktive nuk kanë lidhje me katalogun burimor; kërkojnë kontroll para faturimit." :
-          "Pozicionet aktive kanë njësi dhe lidhje me katalogun burimor."
+          "Pozicionet aktive kanë njësi dhe lidhje me katalogun burimor.",
+        findings: positions.filter(position => !String(position.unit || "").trim() || !position.source_catalog_id)
+          .map(position => ({ id: position.id, name: position.name || "Pozicion pa emër",
+            issue: !String(position.unit || "").trim() && !position.source_catalog_id ? "Mungon njësia dhe lidhja burimore" :
+              !String(position.unit || "").trim() ? "Mungon njësia" : "Mungon lidhja me katalogun burimor" }))
       });
     }
 
