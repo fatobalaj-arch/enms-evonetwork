@@ -238,6 +238,7 @@ function evoWorkerCanOpenPage(target){
 }
 const evoAdminOnlyPages=new Set(["core","workers","terms","finances","buildingbook","materials","guidelines","adminconfig"]);
 async function go(p,fromPop=false){
+ if(admin()&&!window.__evoAdminLabelsLoaded&&typeof window.loadEvoAdminLabels==="function"){try{await window.loadEvoAdminLabels()}catch(error){console.warn("[EVO admin labels] Konfigurimi nuk u ngarkua.",error)}}
  // Enforce role-based navigation centrally, including deep links and browser history.
  if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
