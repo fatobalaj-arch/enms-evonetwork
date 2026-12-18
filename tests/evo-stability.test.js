@@ -249,11 +249,10 @@ test("versioned static assets use cache-first while unversioned assets stay netw
 });
 
 
-test("login uses the isolated bounded login endpoint and refreshes its versioned app asset", () => {
-  assert.ok(app.includes('fetch("/api/auth/login"'), "login must use the isolated auth function");
-  assert.ok(app.includes("setTimeout(()=>loginController.abort(),18000)"), "browser login deadline must remain below the Vercel function ceiling");
-  assert.ok(!app.includes('fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Cache-Control":"no-cache"},cache:"no-store",signal:loginController.signal,body:JSON.stringify({action:"login",identity,password})})'), "login must not route through the large worker-management function");
-  assert.ok(html.includes("/assets/app.js?v=120"), "the changed login code must bypass stale versioned caches");
+test("login uses the existing worker-management authentication path and refreshes its mobile assets", () => {
+  assert.ok(app.includes('fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Cache-Control":"no-cache"},cache:"no-store",signal:loginController.signal,body:JSON.stringify({action:"login",identity,password})})'), "login must use the existing authenticated worker-management handler");
+  assert.ok(app.includes("setTimeout(()=>loginController.abort(),18000)"), "browser login deadline must remain bounded");
+  assert.ok(html.includes("/assets/app.js?v=121"), "the changed login code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
-  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v53"'), "the shell cache must be invalidated with the login fix");
+  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v54"'), "the shell cache must be invalidated with the login fix");
 });
