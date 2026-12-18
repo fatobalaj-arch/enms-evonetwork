@@ -84,3 +84,11 @@ The current release includes an administrator-only read-only runtime health pane
 - Existing destinations continue to use the application's own navigation buttons.
 - Added a regression assertion for this behavior.
 - This is a UX correctness improvement only; it does not change worker access, page allowlists, roles, permissions, project visibility, RLS, or business data.
+
+
+## Read-only operational registries — 2026-12-18
+- Added authenticated, owner-only GET views for projects and work positions in `api/evo-core.js`.
+- Project view includes linked contract status to support review; position view includes unit and source-catalog integrity flags.
+- EVO CORE panel renders these registries using escaped text and explicit read-only labels.
+- Limits: 200 projects and 500 positions per request; the panel does not expose contract prices.
+- No writes, worker permissions, worker page allowlists, project visibility rules, RLS, contracts, prices, reports, or payroll are changed by these views.
