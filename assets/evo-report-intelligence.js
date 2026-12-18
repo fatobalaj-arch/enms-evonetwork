@@ -57,7 +57,7 @@
 
   function diameter(value){
     const raw=String(value??"").toLocaleLowerCase("sq-AL");
-    const match=raw.match(/(?:ø|diametri?\s*)(\d{1,3})\s*(?:mm)?\b|\b(\d{1,3})\s*mm\b/i)
+    const match=raw.match(/(?:ø|diametri?\s*|fi\s*)(\d{1,3})\s*(?:mm)?\b|\b(\d{1,3})\s*mm\b/i)
       || raw.match(/\b(?:pehd|gyp|tub)\s*(?:ø\s*)?(\d{1,3})\b/i);
     return match?Number(match[1]||match[2]||match[3]):null;
   }
