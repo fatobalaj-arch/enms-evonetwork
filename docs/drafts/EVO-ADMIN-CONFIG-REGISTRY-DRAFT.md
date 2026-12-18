@@ -5,6 +5,7 @@
 ## Design guarantees
 - Configuration is metadata only; it cannot update operational tables.
 - Browser clients receive no direct write policy.
+- The RPC uses SECURITY INVOKER; service_role receives only the table privileges it needs and is the sole execution grantee.
 - Server writes require a verified Supabase user, active admin profile, and EVO owner check in the API.
 - Revision compare-and-swap and audit insertion happen in one PostgreSQL transaction.
 - History is append-only for the API role; clients cannot edit or delete it.
@@ -46,7 +47,7 @@ create or replace function public.evo_admin_config_apply(
   p_change_group text
 ) returns table(revision bigint, config_json jsonb)
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 declare
@@ -100,7 +101,7 @@ grant execute on function public.evo_admin_config_apply(bigint, jsonb, uuid, tex
 ## Required pre-deployment checks
 1. Confirm `service_role` exists as the intended server-only role in this Supabase project.
 2. Verify the service key is never bundled into browser assets.
-3. Confirm function ownership and execution grants after migration.
+3. Confirm SECURITY INVOKER, function ownership, and execution grants after migration.
 4. Test concurrent writes: exactly one writer may succeed for a given expected revision.
 5. Test rollback using a new forward revision; never delete or rewrite history rows.
 6. Test that anon/authenticated cannot read or write either table or execute the RPC.
