@@ -1,4 +1,5 @@
 (()=>{"use strict";
+const adminPageIds=new Set(["core","workers","terms","finances","buildingbook","materials","guidelines","adminconfig"]);
 const groups=[
  {id:"modules",label:"Modulet",fields:["admin_page_labels"]},
  {id:"projects",label:"Projektet",fields:["display_name","visibility"]},
@@ -22,9 +23,9 @@ window.renderEvoAdminConfig=async root=>{
  let revision=0,values={};
  const applyLabels=()=>{
   const labels=values.modules?.admin_page_labels||{};
-  window.evoAdminPageLabels=Object.fromEntries(Object.entries(labels).filter(([key,value])=>groups[0].fields.includes("admin_page_labels")&&typeof value==="string"));
+  window.evoAdminPageLabels=Object.fromEntries(Object.entries(labels).filter(([key,value])=>adminPageIds.has(key)&&typeof value==="string"));
   Object.entries(window.evoAdminPageLabels).forEach(([page,label])=>{
-   const button=document.querySelector('#nav button[data-page="'+page+'"]');
+   const button=[...document.querySelectorAll("#nav button[data-page]")].find(item=>item.dataset.page===page);
    const span=button?.querySelector("span");if(span)span.textContent=label;
   });
  };
@@ -53,7 +54,7 @@ window.renderEvoAdminConfig=async root=>{
   const button=event.target.closest("[data-evo-rollback]");if(!button)return;
   const target=Number(button.dataset.evoRollback);if(!Number.isSafeInteger(target)||!confirm("A dëshiron ta rikthesh konfigurimin në versionin #"+target+"?"))return;
   button.disabled=true;
-  try{const saved=await request("POST",{action:"rollback",target_revision:target,expected_revision:revision});revision=Number(saved.revision);values=saved.values||{};$("evoConfigRevision").value=String(revision);fillGroup();status("Konfigurimi u rikthye si version i ri #"+revision+".");await history();}
+  try{const saved=await request("POST",{action:"rollback",target_revision:target,expected_revision:revision});revision=Number(saved.revision);values=saved.values||{};applyLabels();$("evoConfigRevision").value=String(revision);fillGroup();status("Konfigurimi u rikthye si version i ri #"+revision+".");await history();}
   catch(error){status(error.message,true);}finally{button.disabled=false;}
  });
  await load();
