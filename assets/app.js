@@ -790,6 +790,13 @@ function renderInstallationCards(){
  const inProgress=allOrders.filter(x=>x.status==="claimed"||x.status==="in_progress");
  const completed=allOrders.filter(x=>x.status==="completed");
  const notPossible=allOrders.filter(x=>x.status==="not_possible");
+ if(query){
+  const results=orders.slice();
+  root.innerHTML=results.length
+   ?'<section class="evo-install-group is-search-results" open><summary style="display:flex;align-items:center;gap:10px;padding:15px 17px;font-weight:800"><span aria-hidden="true">⌕</span><span>Rezultatet e kërkimit</span><span class="evo-group-count">'+results.length+'</span></summary><div class="evo-install-group-body">'+results.map((item,index)=>{const markup=card(item);return markup.replace('class="evo-install-row-number"></span>','class="evo-install-row-number">'+(index+1)+'</span>')}).join("")+'</div></section>'
+   :empty("Nuk u gjet klient me këtë kërkim.");
+  return;
+ }
  const html=group("progress","Të marra / në proces","▶","is-progress",inProgress)
   +group("available","Të lira për marrje","◉","is-available",available)
   +group("completed","Të kryera","✓","is-completed",completed)
