@@ -56,3 +56,11 @@ The current release includes an administrator-only read-only runtime health pane
 - The write uses the current revision and preserves server-side validation, immutable history, and rollback.
 - Unsupported commands are rejected; no model-generated SQL or arbitrary actions are executed.
 - This increment changes only director navigation labels. It does not modify worker accounts, roles, permissions, worker navigation, project visibility, RLS, business data, contracts, prices, reports, or payroll.
+
+
+## Report-to-contract integrity check — 2026-12-18
+- EVO CORE now checks report lines for a missing `contract_item_id`.
+- The check is read-only and reports the total count plus up to 50 concrete line/report identifiers for review.
+- A missing contract link is a warning requiring financial review; the audit does not assign a contract item or alter prices, quantities, approvals, or totals.
+- If more than 50 lines need review, the panel explicitly indicates that the evidence list is truncated.
+- Worker access, roles, limits, project visibility, and RLS remain unchanged.
