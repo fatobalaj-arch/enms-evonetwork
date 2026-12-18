@@ -171,7 +171,7 @@ module.exports=async function handler(req,res){
   if(action==="claim"){
    if(admin||profile.role!=="worker")return send(res,403,{error:"Vetëm punëtori mund të marrë instalimin."});
    const id=clean(b.installation_id,60);if(!/^[0-9a-f-]{36}$/i.test(id))return send(res,400,{error:"Instalimi nuk është i vlefshëm."});
-   const {data,error}=await db.rpc("evo_claim_installation",{p_installation_id:id,p_worker_id:uid});if(error)return send(res,409,{error:error.message||"Porosia u mor nga një punëtor tjetër."});
+   const {data,error}=await user.rpc("evo_claim_installation",{p_installation_id:id,p_worker_id:uid});if(error)return send(res,409,{error:error.message||"Porosia u mor nga një punëtor tjetër."});
    return send(res,200,{order:data});
   }
   if(action==="update_status"){
