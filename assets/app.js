@@ -285,7 +285,7 @@ function setupEvoRealtime(){
  if(!owner||!profile||!navigator.onLine)return;
  if(window.__evoRealtimeUser===owner&&window.__evoRealtimeChannel)return;
  clearEvoRealtime();
- const tables=["projects","work_positions","work_reports","work_report_items","evo_work_report_intelligence_items","evo_worker_guidelines","profiles","evo_priority_tasks","evo_priority_task_updates","evo_installations","evo_installation_batches","evo_gpon_reports","evo_gpon_report_items","evo_gpon_expansion_records","evo_contracts","evo_contract_items","evo_contract_settings","evo_project_finance","evo_intervention_finance","evo_intervention_finance_items","evo_intervention_expense_reports","evo_intervention_expense_report_items"];
+ const tables=["projects","work_positions","work_reports","work_report_items","evo_work_report_intelligence_items","evo_worker_guidelines","profiles","evo_priority_tasks","evo_priority_task_updates","evo_installations","evo_installation_events","evo_installation_batches","evo_gpon_reports","evo_gpon_report_items","evo_gpon_expansion_records","evo_contracts","evo_contract_items","evo_contract_settings","evo_project_finance","evo_intervention_finance","evo_intervention_finance_items","evo_intervention_expense_reports","evo_intervention_expense_report_items"];
  const scheduleRefresh=()=>{
   if(!navigator.onLine)return;
   if(window.__evoRealtimeTimer)clearTimeout(window.__evoRealtimeTimer);
@@ -383,7 +383,7 @@ async function refresh(){
    cache.profiles=profile?[profile]:[];cache.prices=[];
   }
   try{const pd=await priorityApi({action:"list"});cache.priorityTasks=pd.tasks||[];cache.priorityUpdates=pd.updates||[];cache.priorityWorkers=pd.workers||[];cache.priorityError=null}catch(pe){cache.priorityError=pe.message||"Intervenimet nuk u lexuan.";console.error("[EVO priority refresh]",pe)}
-  try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationError=null}catch(x){cache.installationError=x.message||"Gabim";console.error("[EVO installations]",x)}
+  try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationEvents=x.events||[];cache.installationError=null}catch(x){cache.installationError=x.message||"Gabim";console.error("[EVO installations]",x)}
   if(!(page==="dashboard"&&$("directorNoticeCreate")))render();
  }catch(e){
   // Keep the application usable, but never hide a failed workers API request.
@@ -2165,6 +2165,51 @@ function directorTodayWorkSummaryHtml(){
  (rejected?'<p class="small muted">Raporte të refuzuara: '+rejected+'</p>':"")+'</section>';
 }
 
+function directorTodayInstallationActivityHtml(){
+ const today=reportArchiveToday();
+ const events=(Array.isArray(cache.installationEvents)?cache.installationEvents:[]).filter(event=>{
+  if(!event?.created_at)return false;
+  const eventDay=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(event.created_at));
+  return eventDay===today&&["claimed","status_changed"].includes(String(event.event_type||""));
+ });
+ const orders=new Map((cache.installations||[]).map(order=>[order.id,order]));
+ const workers=new Map((cache.installationWorkers||[]).map(worker=>[worker.id,worker]));
+ const groups=new Map();
+ const touchedIds=new Set();
+ const countIds={claimed:new Set(),completed:new Set(),inProgress:new Set(),notPossible:new Set()};
+ for(const event of events){
+  if(!event.installation_id)continue;
+  touchedIds.add(event.installation_id);
+  const order=orders.get(event.installation_id);
+  const workerId=event.actor_id||"unknown";
+  const group=groups.get(workerId)||{worker:workers.get(workerId)?.full_name||"Punëtor pa emër",ids:new Set(),claimed:new Set(),completed:new Set(),inProgress:new Set(),notPossible:new Set(),latest:[]};
+  group.ids.add(event.installation_id);
+  if(event.event_type==="claimed"||event.new_status==="claimed")group.claimed.add(event.installation_id);
+  if(event.new_status==="completed")group.completed.add(event.installation_id);
+  if(event.new_status==="not_possible")group.notPossible.add(event.installation_id);
+  if(["claimed","in_progress"].includes(String(order?.status||event.new_status||"")))group.inProgress.add(event.installation_id);
+  group.latest.push({event,order});
+  groups.set(workerId,group);
+  if(event.event_type==="claimed"||event.new_status==="claimed")countIds.claimed.add(event.installation_id);
+  if(event.new_status==="completed")countIds.completed.add(event.installation_id);
+  if(event.new_status==="not_possible")countIds.notPossible.add(event.installation_id);
+  if(["claimed","in_progress"].includes(String(order?.status||event.new_status||"")))countIds.inProgress.add(event.installation_id);
+ }
+ const fmt=n=>Number(n||0).toLocaleString("sq-AL");
+ const rows=[...groups.values()].sort((a,b)=>a.worker.localeCompare(b.worker,"sq")).map(group=>{
+  const latest=[...group.latest].sort((a,b)=>String(b.event.created_at).localeCompare(String(a.event.created_at))).slice(0,5);
+  const recent=latest.map(({event,order})=>{
+   const label=order?.customer_name||"Instalim";
+   const location=order?.area||order?.address||"";
+   const status=order?.status==="completed"?"E kryer":order?.status==="not_possible"?"S'bëhet":order?.status==="in_progress"?"Në proces":order?.status==="claimed"?"E marrë përsipër":"E lirë";
+   const time=new Intl.DateTimeFormat("sq-AL",{timeZone:"Europe/Belgrade",hour:"2-digit",minute:"2-digit"}).format(new Date(event.created_at));
+   return '<li><b>'+esc(label)+'</b>'+(location?' · '+esc(location):"")+' <span class="muted">· '+esc(status)+' · '+time+'</span></li>';
+  }).join("");
+  return '<article class="evo-today-worker-card"><header><b>'+esc(group.worker)+'</b><span>'+fmt(group.ids.size)+' instalime të prekura</span></header><div class="evo-today-project">Marrë: <b>'+fmt(group.claimed.size)+'</b> · Përfunduar: <b>'+fmt(group.completed.size)+'</b> · Në proces: <b>'+fmt(group.inProgress.size)+'</b> · S’bëhet: <b>'+fmt(group.notPossible.size)+'</b></div>'+(recent?'<ul class="evo-today-install-list">'+recent+'</ul>':"")+'</article>';
+ }).join("");
+ return '<section class="card evo-today-work-summary" aria-labelledby="evoTodayInstallTitle"><div class="evo-today-work-head"><div><h2 id="evoTodayInstallTitle">Instalimet e prekura sot nga punëtorët</h2><p class="muted small">Veprimet e regjistruara në EVO · '+esc(today)+'</p></div><button type="button" onclick="refresh()" aria-label="Rifresko instalimet e prekura sot">↻ Rifresko</button></div><div class="evo-today-work-stats"><div><small>Të prekura</small><b>'+fmt(touchedIds.size)+'</b></div><div><small>Të marra sot</small><b>'+fmt(countIds.claimed.size)+'</b></div><div><small>Të përfunduara sot</small><b>'+fmt(countIds.completed.size)+'</b></div><div><small>Në proces</small><b>'+fmt(countIds.inProgress.size)+'</b></div><div><small>S’bëhet</small><b>'+fmt(countIds.notPossible.size)+'</b></div></div>'+(rows?'<div class="evo-today-work-columns"><section><h3>Aktiviteti sipas punëtorit</h3>'+rows+'</section></div>':'<div class="evo-today-work-empty">Nuk ka instalime të prekura nga punëtorët sot ('+esc(today)+').</div>')+'</section>';
+}
+
 function directorPremiumSummaryHtml(){
  const tasks=Array.isArray(cache.priorityTasks)?cache.priorityTasks:[];
  const installations=Array.isArray(cache.installations)?cache.installations:[];
@@ -2258,6 +2303,7 @@ function directorPremiumSummaryHtml(){
    '</section>'+
   '</div>'+
   directorTodayWorkSummaryHtml()+
+  directorTodayInstallationActivityHtml()+
   dashboardProjectsHtml()+
   '<section class="evo-dashboard-panel evo-weekly-activity"><div class="evo-panel-heading"><div><h2>Aktiviteti i raporteve · 7 ditët e fundit</h2><p>Raportet e punës të regjistruara sipas ditës</p></div><span class="evo-weekly-total">'+weeklyTotal+' raporte</span></div><div class="evo-weekly-chart">'+weeklyBars+'</div></section>'+
   monthlySummaryHtml+
