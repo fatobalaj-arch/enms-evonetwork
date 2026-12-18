@@ -65,3 +65,16 @@ Do not apply, replay, squash, reset, or renumber historical migrations against p
 - No worker RLS policies or grants were changed.
 - EVO CORE remains GET-only, active-admin-only, and EVO-owner-bound.
 - No production DDL or data writes were performed during this reconciliation.
+
+## Supabase advisor findings — 2026-12-18
+A fresh read-only advisor scan returned:
+- One SECURITY warning: `public.evo_claim_installation(uuid, uuid)` is executable by `authenticated` while SECURITY DEFINER. The live definition was inspected: it pins an empty search_path, requires `auth.uid() = p_worker_id`, requires an active worker profile, claims only an available published installation, and writes an event. This is an intentional worker-facing atomic claim path; changing it to SECURITY INVOKER without a tested privilege design could break worker claiming. It was not changed.
+- One Auth warning: leaked-password protection is disabled. No Auth setting was changed during this audit.
+- 79 unused-index informational findings were reported. No indexes were dropped; usage may be incomplete for infrequent workflows and removal requires query-plan and constraint review.
+
+The advisor findings are tracked as review items, not automatic remediation instructions. Worker login and installation-claim behavior remain unchanged.
+
+## Latest application quality gate
+Commit `a71e3f173c5bc496c97547babc26082764c46fa1` completed the EVO quality gate successfully. All job steps passed, including JSON configuration validation, JavaScript syntax, EVO CORE audit, application/intelligence/regression tests, stability tests, owner/secret guards, closeout Edge Function validation, whitespace check, and CORE report upload.
+
+The configuration registry remains a reviewed SQL draft only. Its RPC uses SECURITY INVOKER and is granted to `service_role` only. It has not been applied or tested against an isolated database, so production persistence and the no-code admin UI are not yet complete.
