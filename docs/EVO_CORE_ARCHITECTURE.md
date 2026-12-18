@@ -64,3 +64,10 @@ The current release includes an administrator-only read-only runtime health pane
 - A missing contract link is a warning requiring financial review; the audit does not assign a contract item or alter prices, quantities, approvals, or totals.
 - If more than 50 lines need review, the panel explicitly indicates that the evidence list is truncated.
 - Worker access, roles, limits, project visibility, and RLS remain unchanged.
+
+
+## Financial report-line audit refinement — 2026-12-18
+- The report-line audit now detects either a missing contract-item link or a missing unit-price snapshot.
+- Evidence identifies the specific missing field(s) per report line.
+- Current production data snapshot: 16 report lines inspected; 4 missing contract-item links; 0 missing unit prices. No production rows were modified.
+- The diagnostic remains read-only and does not match, price, approve, or alter any report.
