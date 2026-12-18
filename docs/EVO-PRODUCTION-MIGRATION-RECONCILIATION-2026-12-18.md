@@ -17,7 +17,7 @@ A direct comparison of live version/name pairs against repository filename prefi
 - Live entries with neither an exact version nor a same-name repository file: 196
 - Repository files with neither a live version nor a same-name live entry: 32
 
-These are history-manifest differences, not proof that 196 SQL effects are missing or that 32 repository SQL files were never applied. Some live changes may have been applied manually, imported under renamed migration labels, or recorded under a different timestamp. The 196 unmatched live entries still require body/effect-level reconciliation before a canonical baseline can be declared.
+A row-by-row manifest is stored at `docs/EVO-MIGRATION-MANIFEST-RECONCILIATION-2026-12-18.csv` (269 live rows plus 32 repository-only rows). These are history-manifest differences, not proof that 196 SQL effects are missing or that 32 repository SQL files were never applied. Some live changes may have been applied manually, imported under renamed migration labels, or recorded under a different timestamp. The 196 unmatched live entries still require body/effect-level reconciliation before a canonical baseline can be declared.
 
 ## Corrected installation-claim migration mapping
 Live history:
