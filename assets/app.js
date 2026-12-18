@@ -682,7 +682,7 @@ function renderInstallations(){
  const refreshButton=$("refreshInstallationsBtn");
  if(refreshButton)refreshButton.addEventListener("click",async()=>{
   refreshButton.disabled=true;refreshButton.textContent="Duke rifreskuar…";
-  try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationError=null;renderInstallations()}
+  try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationEvents=x.events||[];cache.installationError=null;renderInstallations()}
   catch(error){cache.installationError=error.message||"Nuk u rifreskuan instalimet.";renderInstallations()}
   finally{const button=$("refreshInstallationsBtn");if(button){button.disabled=false;button.textContent="↻ Rifresko instalimet"}}
  });
