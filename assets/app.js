@@ -2189,13 +2189,13 @@ function directorTodayInstallationActivityHtml(){
   touchedIds.add(event.installation_id);
   const order=orders.get(event.installation_id);
   const workerId=event.actor_id||"unknown";
-  const group=groups.get(workerId)||{worker:workers.get(workerId)?.full_name||"Punëtor pa emër",ids:new Set(),claimed:new Set(),completed:new Set(),inProgress:new Set(),notPossible:new Set(),latest:[]};
+  const group=groups.get(workerId)||{worker:workers.get(workerId)?.full_name||"Punëtor pa emër",ids:new Set(),claimed:new Set(),completed:new Set(),inProgress:new Set(),notPossible:new Set(),latestByInstallation:new Map()};
   group.ids.add(event.installation_id);
   if(event.event_type==="claimed"||event.new_status==="claimed")group.claimed.add(event.installation_id);
   if(event.new_status==="completed")group.completed.add(event.installation_id);
   if(event.new_status==="not_possible")group.notPossible.add(event.installation_id);
   if(["claimed","in_progress"].includes(String(order?.status||event.new_status||"")))group.inProgress.add(event.installation_id);
-  group.latest.push({event,order});
+  const previous=group.latestByInstallation.get(event.installation_id);\n  if(!previous||String(event.created_at)>String(previous.event.created_at))group.latestByInstallation.set(event.installation_id,{event,order});
   groups.set(workerId,group);
   if(event.event_type==="claimed"||event.new_status==="claimed")countIds.claimed.add(event.installation_id);
   if(event.new_status==="completed")countIds.completed.add(event.installation_id);
@@ -2204,7 +2204,7 @@ function directorTodayInstallationActivityHtml(){
  }
  const fmt=n=>Number(n||0).toLocaleString("sq-AL");
  const rows=[...groups.values()].sort((a,b)=>a.worker.localeCompare(b.worker,"sq")).map(group=>{
-  const latest=[...group.latest].sort((a,b)=>String(b.event.created_at).localeCompare(String(a.event.created_at))).slice(0,5);
+  const latest=[...group.latestByInstallation.values()].sort((a,b)=>String(b.event.created_at).localeCompare(String(a.event.created_at))).slice(0,5);
   const recent=latest.map(({event,order})=>{
    const label=order?.customer_name||"Instalim";
    const location=order?.area||order?.address||"";
