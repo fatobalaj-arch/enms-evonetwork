@@ -77,3 +77,10 @@ The current release includes an administrator-only read-only runtime health pane
 - Before asking for confirmation, the command panel now reads the persisted configuration and displays the actual current label, not only the default label.
 - The preview displays the current revision, then the existing API enforces revision conflict protection on save.
 - The command remains limited to allowlisted director navigation labels; no worker access, operational records, contracts, prices, reports, payroll, or RLS are changed.
+
+
+## Module navigation feedback — 2026-12-18
+- Admin hub cards now explicitly report when a destination does not yet exist in the current director navigation, rather than silently doing nothing.
+- Existing destinations continue to use the application's own navigation buttons.
+- Added a regression assertion for this behavior.
+- This is a UX correctness improvement only; it does not change worker access, page allowlists, roles, permissions, project visibility, RLS, or business data.
