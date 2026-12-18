@@ -158,6 +158,7 @@ const applyEvoTheme=()=>{document.documentElement.dataset.evoTheme="midnight";do
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const admin=()=>profile?.role==="admin";
+window.evoAdminPageLabels=window.evoAdminPageLabels||{};
 const msg=(s,type="success")=>'<div class="notice '+(type==="error"?"error":"success")+'">'+esc(s)+'</div>';
 function authMessage(s,err=false){$("authmsg").innerHTML=s?msg(s,err?"error":"success"):""}
 $("showSignup").onclick=()=>{$("loginform").classList.add("hidden");$("showSignup").classList.add("hidden");$("signupform").classList.remove("hidden")};
@@ -243,7 +244,7 @@ async function go(p,fromPop=false){
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  $("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  const names={dashboard:"Paneli kryesor",core:"EVO CORE",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",terms:"Pranimi i kushteve",finances:"Raporti financiar",buildingbook:"Kolaudimi dhe Libri Ndërtimor",materials:"Materialet / Depoja",guidelines:"Kushtet e punës",adminconfig:"Konfigurimi EVO",annualleave:admin()?"Pushimet vjetore":"Pushimet e mia"};
- $("topTitle").textContent=names[p]||p;
+ $("topTitle").textContent=admin()?(window.evoAdminPageLabels?.[p]||names[p]||p):(names[p]||p);
  try{await render()}catch(error){
   console.error("[EVO render]",error);
   const view=$("view");
