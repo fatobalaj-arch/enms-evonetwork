@@ -139,12 +139,24 @@
       event.preventDefault();
       const area = document.getElementById("evoCoreCommandPreview");
       const command = parseSafeCommand(document.getElementById("evoCoreCommand")?.value);
-      pendingCommand = command;
+      pendingCommand = null;
       if (!command) {
         area.textContent = "Komanda nuk njihet. Formati i lejuar: Ndrysho emrin e [modulit] në [emri i ri].";
         return;
       }
-      area.innerHTML = '<div class="notice">Parapamje: <b>' + esc(command.current) + '</b> → <b>' + esc(command.label) + '</b><div class="small muted">Ndryshohet vetëm etiketa e menusë së drejtorit.</div><button type="button" id="evoCoreApplyCommand" class="primary" style="margin-top:8px">Konfirmo dhe ruaj</button></div>';
+      area.textContent = "Duke lexuar konfigurimin aktual për parapamje…";
+      (async () => {
+        const provider = window.evoCoreGetSession;
+        if (typeof provider !== "function") throw new Error("Sesioni nuk u inicializua.");
+        const session = await provider();
+        if (!session?.access_token) throw new Error("Sesioni ka skaduar. Hyr përsëri.");
+        const response = await fetch("/api/admin-config", { method: "GET", cache: "no-store", headers: { Authorization: "Bearer " + session.access_token } });
+        const current = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(current.error || "Konfigurimi nuk u lexua.");
+        command.current = current.values?.modules?.admin_page_labels?.[command.page] || command.current;
+        pendingCommand = command;
+        area.innerHTML = '<div class="notice">Parapamje: <b>' + esc(command.current) + '</b> → <b>' + esc(command.label) + '</b><div class="small muted">Versioni aktual: ' + esc(current.revision || 0) + '. Ndryshohet vetëm etiketa e menusë së drejtorit.</div><button type="button" id="evoCoreApplyCommand" class="primary" style="margin-top:8px">Konfirmo dhe ruaj</button></div>';
+      })().catch(error => { area.textContent = error.message || "Parapamja dështoi."; });
       return;
     }
     const apply = event.target.closest("#evoCoreApplyCommand");
