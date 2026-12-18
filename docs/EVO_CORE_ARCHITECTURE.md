@@ -32,3 +32,11 @@ EVO CORE is the system-owned monitoring and decision layer. It must operate with
 
 ## Honest status
 The current release includes an administrator-only read-only runtime health panel for core operational tables and the default contract. It is still a monitoring foundation, not a claim that every workflow is already monitored or that EVO can rewrite and improve its own code. User-facing application tests remain pending. Those integrations must be implemented and verified incrementally before describing the system as fully autonomous.
+
+## EVO CORE administration increment — 2026-12-18
+- The owner-only configuration endpoint exposes only navigation labels until each operational adapter is implemented and tested end to end.
+- Navigation labels are loaded for the active admin session and retain revision history and rollback.
+- The runtime audit also checks active-project contract links and active work-position catalogue integrity (unit and source-catalog linkage).
+- These diagnostics are read-only. They do not update project status, project visibility, contract assignments, position rows, rates, reports, payroll, or financial records.
+- Worker account limits, worker roles, worker page allowlist, worker login, project visibility rules, and RLS policies are explicitly out of scope and must remain unchanged.
+- The current feature branch is not approved for Production until the exact head SHA passes CI and its Vercel Preview is smoke-tested.
