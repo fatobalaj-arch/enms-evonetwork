@@ -247,3 +247,13 @@ test("versioned static assets use cache-first while unversioned assets stay netw
   assert.ok(assetHandler.includes('if(cached)return cached;'));
   assert.ok(assetHandler.includes('return cached||Response.error();'));
 });
+
+
+test("login uses the isolated bounded login endpoint and refreshes its versioned app asset", () => {
+  assert.ok(app.includes('fetch("/api/auth/login"'), "login must use the isolated auth function");
+  assert.ok(app.includes("setTimeout(()=>loginController.abort(),18000)"), "browser login deadline must remain below the Vercel function ceiling");
+  assert.ok(!app.includes('body:JSON.stringify({action:"login",identity,password})})'), "login must not route through the large worker-management function");
+  assert.ok(html.includes("/assets/app.js?v=120"), "the changed login code must bypass stale versioned caches");
+  const sw = fs.readFileSync("public-sw.js", "utf8");
+  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v53"'), "the shell cache must be invalidated with the login fix");
+});
