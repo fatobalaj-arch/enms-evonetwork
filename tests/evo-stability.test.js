@@ -274,3 +274,16 @@ test("EVO administration hub preserves the existing worker page allowlist and ad
     assert.ok(corePanel.includes('["' + page + '"'), "admin hub must retain its existing destination: " + page);
   }
 });
+
+
+test("EVO CORE stays read-only, admin-only and owner-bound", () => {
+  const coreApi = fs.readFileSync("api/evo-core.js", "utf8");
+  assert.ok(coreApi.includes('if (req.method !== "GET")'));
+  assert.ok(coreApi.includes('profile.role !== "admin"'));
+  assert.ok(coreApi.includes('profile.is_active === false'));
+  assert.ok(coreApi.includes("requireEvoOwner(authData.user.id, res)"));
+  assert.ok(coreApi.includes('mode: "read_only_runtime_audit"'));
+  assert.ok(coreApi.includes("automaticChangesAllowed: false"));
+  assert.ok(!/\.from\([^)]*\)\.(insert|upsert|update|delete)\s*\(/.test(coreApi), "CORE audit must not mutate database records");
+  assert.ok(app.includes('if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";'));
+});
