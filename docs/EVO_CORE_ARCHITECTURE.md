@@ -40,3 +40,10 @@ The current release includes an administrator-only read-only runtime health pane
 - These diagnostics are read-only. They do not update project status, project visibility, contract assignments, position rows, rates, reports, payroll, or financial records.
 - Worker account limits, worker roles, worker page allowlist, worker login, project visibility rules, and RLS policies are explicitly out of scope and must remain unchanged.
 - The current feature branch is not approved for Production until the exact head SHA passes CI and its Vercel Preview is smoke-tested.
+
+
+## EVO CORE evidence panel increment — 2026-12-18
+- Integrity findings now include the affected project or position name, record ID, and exact issue category.
+- The director can expand the evidence directly in EVO CORE instead of seeing only an aggregate count.
+- Evidence is read-only; the panel does not offer automatic repairs for missing contract links, units, or source-catalog mappings.
+- This increment does not change worker restrictions, project visibility, contract values, reports, payroll, or RLS.
