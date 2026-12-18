@@ -269,6 +269,7 @@ test("EVO administration hub preserves the existing worker page allowlist and ad
   assert.ok(app.includes('if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";'));
   assert.ok(corePanel.includes("function adminHubHtml()"));
   assert.ok(corePanel.includes('document.querySelector(\'#nav button[data-page="\' + page + \'"]\')'));
+  assert.ok(corePanel.includes("Ky modul ende nuk është i lidhur"), "unavailable admin modules must not fail silently");
   assert.ok(!corePanel.includes("evoWorkerCanOpenPage") && !corePanel.includes("evoAdminOnlyPages"), "the admin hub must not modify worker authorization rules");
   for (const page of ["workers","projects","installations","priorities","finances","materials","guidelines","buildingbook"]) {
     assert.ok(corePanel.includes('["' + page + '"'), "admin hub must retain its existing destination: " + page);
