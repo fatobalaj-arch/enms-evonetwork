@@ -46,7 +46,7 @@ module.exports = async function handler(req, res) {
       let email=identity.toLowerCase();
       if(!identity.includes("@")) {
         if(!secret) return res.status(503).json({error:"Shërbimi i hyrjes me emër nuk është konfiguruar."});
-        const adminClient=createClient(url,secret,{global:{fetch:supabaseFetch(18000)},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+        const adminClient=createClient(url,secret,{global:{fetch:supabaseFetch(8000)},auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
         let lookupResult;
         try {
           lookupResult=await adminClient.from("profiles")
@@ -81,7 +81,7 @@ module.exports = async function handler(req, res) {
         email=String(matches[0].email).trim().toLowerCase();
       }
       const loginClient=createClient(url,key,{
-        global:{fetch:supabaseFetch(12000)},
+        global:{fetch:supabaseFetch(10000)},
         auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}
       });
       const loginStartedAt=Date.now();
