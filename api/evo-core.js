@@ -56,6 +56,47 @@ module.exports = async function handler(req, res) {
     }
     if (!requireEvoOwner(authData.user.id, res)) return;
 
+    const requestedView = new URL(req.url || "/", "http://localhost").searchParams.get("view");
+    if (requestedView === "projects") {
+      const { data: projects, error } = await admin.from("projects")
+        .select("id,project_number,name,location,client_name,description,status,opened_at,closed_at,contract_id")
+        .order("created_at", { ascending: false }).limit(200);
+      if (error) throw error;
+      const contractIds = [...new Set((projects || []).map(project => project.contract_id).filter(Boolean))];
+      const { data: contracts, error: contractsError } = contractIds.length
+        ? await admin.from("evo_contracts").select("id,contract_code,title,client_name,status").in("id", contractIds)
+        : { data: [], error: null };
+      if (contractsError) throw contractsError;
+      const byId = new Map((contracts || []).map(contract => [contract.id, contract]));
+      return res.status(200).json({
+        view: "projects",
+        readOnly: true,
+        total: projects?.length || 0,
+        projects: (projects || []).map(project => ({
+          ...project,
+          contract: project.contract_id ? byId.get(project.contract_id) || null : null,
+          contractIssue: !project.contract_id ? "missing_contract" :
+            (!byId.has(project.contract_id) || byId.get(project.contract_id).status !== "active") ? "inactive_or_missing_contract" : null
+        }))
+      });
+    }
+    if (requestedView === "positions") {
+      const { data: positions, error } = await admin.from("work_positions")
+        .select("id,code,name,category,unit,description,is_active,source_catalog_id,qualification_position_id")
+        .order("name", { ascending: true }).limit(500);
+      if (error) throw error;
+      return res.status(200).json({
+        view: "positions",
+        readOnly: true,
+        total: positions?.length || 0,
+        positions: (positions || []).map(position => ({
+          ...position,
+          integrityIssue: !String(position.unit || "").trim() ? "missing_unit" :
+            !position.source_catalog_id ? "missing_source_catalog_link" : null
+        }))
+      });
+    }
+
     const checks = await Promise.all(TABLES.map(async ([label, table, key]) => {
       let query = admin.from(table).select("*", { count: "exact", head: true });
       if (table === "profiles") query = query.eq("role", "worker");
