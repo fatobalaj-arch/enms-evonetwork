@@ -16,7 +16,7 @@
 create table if not exists public.evo_admin_config (
   singleton boolean primary key default true check (singleton),
   revision bigint not null default 0 check (revision >= 0),
-  values jsonb not null default '{}'::jsonb check (jsonb_typeof(values) = 'object'),
+  config_json jsonb not null default '{}'::jsonb check (jsonb_typeof(config_json) = 'object'),
   updated_by uuid references auth.users(id),
   updated_at timestamptz not null default now()
 );
@@ -24,7 +24,7 @@ create table if not exists public.evo_admin_config (
 create table if not exists public.evo_admin_config_history (
   id bigint generated always as identity primary key,
   revision bigint not null unique check (revision >= 0),
-  values jsonb not null check (jsonb_typeof(values) = 'object'),
+  config_json jsonb not null check (jsonb_typeof(config_json) = 'object'),
   changed_by uuid not null references auth.users(id),
   changed_at timestamptz not null default now(),
   change_group text not null check (length(change_group) between 1 and 80)
@@ -41,10 +41,10 @@ grant usage, select on sequence public.evo_admin_config_history_id_seq to servic
 
 create or replace function public.evo_admin_config_apply(
   p_expected_revision bigint,
-  p_values jsonb,
+  p_config_json jsonb,
   p_changed_by uuid,
   p_change_group text
-) returns table(revision bigint, values jsonb)
+) returns table(revision bigint, config_json jsonb)
 language plpgsql
 security definer
 set search_path = ''
@@ -54,14 +54,14 @@ declare
   next_revision bigint;
 begin
   if p_expected_revision is null or p_expected_revision < 0
-     or jsonb_typeof(p_values) <> 'object'
+     or jsonb_typeof(p_config_json) is distinct from 'object'
      or p_changed_by is null
      or p_change_group is null
      or length(p_change_group) not between 1 and 80 then
     raise exception 'invalid_config_payload' using errcode = '22023';
   end if;
 
-  insert into public.evo_admin_config(singleton, revision, values)
+  insert into public.evo_admin_config(singleton, revision, config_json)
   values (true, 0, '{}'::jsonb)
   on conflict (singleton) do nothing;
 
@@ -78,16 +78,16 @@ begin
 
   update public.evo_admin_config as c
   set revision = next_revision,
-      values = p_values,
+      config_json = p_config_json,
       updated_by = p_changed_by,
       updated_at = now()
   where c.singleton = true;
 
-  insert into public.evo_admin_config_history(revision, values, changed_by, change_group)
+  insert into public.evo_admin_config_history(revision, config_json, changed_by, change_group)
   values (next_revision, p_values, p_changed_by, p_change_group);
 
   return query
-  select c.revision, c.values
+  select c.revision, c.config_json
   from public.evo_admin_config as c
   where c.singleton = true;
 end;
