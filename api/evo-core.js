@@ -57,6 +57,19 @@ module.exports = async function handler(req, res) {
     if (!requireEvoOwner(authData.user.id, res)) return;
 
     const requestedView = new URL(req.url || "/", "http://localhost").searchParams.get("view");
+    if (requestedView === "changes") {
+      const { data: changes, error } = await admin.from("evo_change_audit")
+        .select("id,table_name,record_id,operation,actor_id,changed_at,old_data,new_data")
+        .in("table_name", ["public.projects", "public.work_positions"])
+        .order("changed_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      return res.status(200).json({
+        view: "changes",
+        readOnly: true,
+        total: changes?.length || 0,
+        changes: changes || []
+      });
+    }
     if (requestedView === "projects") {
       const { data: projects, error } = await admin.from("projects")
         .select("id,project_number,name,location,client_name,description,status,opened_at,closed_at,contract_id")
