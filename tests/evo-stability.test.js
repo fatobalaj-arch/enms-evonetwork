@@ -255,7 +255,7 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(app.includes("setTimeout(()=>loginController.abort(),25000)"), "client must not abort before bounded server-side authentication completes");
   assert.ok(api.includes("fetch:supabaseFetch(8000)"), "username profile lookup must have a bounded deadline");
   assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
-  assert.ok(html.includes("/assets/app.js?v=123"), "changed login code must bypass stale versioned caches");
+  assert.ok(html.includes("/assets/app.js?v=124"), "changed login code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
   assert.ok(sw.includes('const CACHE_NAME="evo-shell-v56"'), "mobile shell cache must be invalidated with the login fix");
 });
