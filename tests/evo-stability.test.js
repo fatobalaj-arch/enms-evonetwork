@@ -277,6 +277,16 @@ test("EVO administration hub preserves the existing worker page allowlist and ad
 });
 
 
+test("EVO CORE command example matches an accepted allowlisted command", () => {
+  const panel = fs.readFileSync("assets/evo-core-panel.js", "utf8");
+  assert.ok(panel.includes('placeholder="p.sh. Ndrysho emrin e EVO CORE në Qendra EVO"'),
+    "the displayed example must use a supported module alias");
+  assert.ok(panel.includes('"evo core": "core"'),
+    "the displayed example's module name must be allowlisted");
+  assert.ok(panel.includes("function parseSafeCommand(raw)"),
+    "the command parser must remain deterministic and allowlisted");
+});
+
 test("EVO CORE stays read-only, admin-only and owner-bound", () => {
   const coreApi = fs.readFileSync("api/evo-core.js", "utf8");
   assert.ok(coreApi.includes('if (req.method !== "GET")'));
