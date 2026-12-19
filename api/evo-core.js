@@ -241,17 +241,31 @@ module.exports = async function handler(req, res) {
     // Read-only installation lifecycle audit. Soft-deleted rows are excluded so
     // historical records do not create false alarms. Claim and publication
     // invariants are checked without changing assignments or status history.
-    const { data: installationRows, error: installationAuditError } = await admin
-      .from("evo_installations")
-      .select("id,customer_name,status,claimed_by,published_at,batch_id")
-      .is("deleted_at", null)
-      .order("updated_at", { ascending: false })
-      .limit(1000);
+    // Page through the full active installation set. A single 1,000-row
+    // request can silently miss older records and under-report integrity issues.
+    const installationRows = [];
+    let installationAuditError = null;
+    const installationPageSize = 500;
+    for (let offset = 0; ; offset += installationPageSize) {
+      const { data: page, error } = await admin
+        .from("evo_installations")
+        .select("id,customer_name,status,claimed_by,published_at,batch_id")
+        .is("deleted_at", null)
+        .order("updated_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(offset, offset + installationPageSize - 1);
+      if (error) {
+        installationAuditError = error;
+        break;
+      }
+      installationRows.push(...(page || []));
+      if (!page || page.length < installationPageSize) break;
+    }
     if (installationAuditError) {
       checks.push({ id: "installationIntegrity", label: "Integriteti i instalimeve", status: "fail", count: null,
-        message: "Instalimet nuk mund të kontrollohen." });
+        message: "Instalimet nuk mund të kontrollohen plotësisht." });
     } else {
-      const installations = installationRows || [];
+      const installations = installationRows;
       const invalid = installations.filter(item =>
         (["claimed", "in_progress"].includes(item.status) && !item.claimed_by) ||
         (item.status === "available" && !!item.claimed_by) ||
@@ -264,8 +278,8 @@ module.exports = async function handler(req, res) {
         status: invalid.length ? "warning" : "pass",
         count: invalid.length,
         message: invalid.length
-          ? invalid.length + " instalim(e) aktiv(e) kanë mospërputhje në caktim, publikim ose listën burimore. Asnjë e dhënë nuk u ndryshua."
-          : "Caktimet, publikimi dhe lidhja me listën burimore janë në përputhje.",
+          ? invalid.length + " nga " + installations.length + " instalime aktive kanë mospërputhje në caktim, publikim ose listën burimore. Asnjë e dhënë nuk u ndryshua."
+          : installations.length + " instalime aktive u kontrolluan; caktimet, publikimi dhe lidhja me listën burimore janë në përputhje.",
         findings: invalid.slice(0, 50).map(item => ({
           id: item.id,
           name: item.customer_name || "Instalim pa emër",
