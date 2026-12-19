@@ -238,6 +238,48 @@ module.exports = async function handler(req, res) {
       findingsTruncated: Number(unmatchedReportLineCount || 0) > 50
     });
 
+    // Read-only installation lifecycle audit. Soft-deleted rows are excluded so
+    // historical records do not create false alarms. Claim and publication
+    // invariants are checked without changing assignments or status history.
+    const { data: installationRows, error: installationAuditError } = await admin
+      .from("evo_installations")
+      .select("id,customer_name,status,claimed_by,published_at,batch_id")
+      .is("deleted_at", null)
+      .order("updated_at", { ascending: false })
+      .limit(1000);
+    if (installationAuditError) {
+      checks.push({ id: "installationIntegrity", label: "Integriteti i instalimeve", status: "fail", count: null,
+        message: "Instalimet nuk mund të kontrollohen." });
+    } else {
+      const installations = installationRows || [];
+      const invalid = installations.filter(item =>
+        (["claimed", "in_progress"].includes(item.status) && !item.claimed_by) ||
+        (item.status === "available" && !!item.claimed_by) ||
+        (["claimed", "in_progress", "completed", "not_possible"].includes(item.status) && !item.published_at) ||
+        !item.batch_id
+      );
+      checks.push({
+        id: "installationIntegrity",
+        label: "Integriteti i instalimeve",
+        status: invalid.length ? "warning" : "pass",
+        count: invalid.length,
+        message: invalid.length
+          ? invalid.length + " instalim(e) aktiv(e) kanë mospërputhje në caktim, publikim ose listën burimore. Asnjë e dhënë nuk u ndryshua."
+          : "Caktimet, publikimi dhe lidhja me listën burimore janë në përputhje.",
+        findings: invalid.slice(0, 50).map(item => ({
+          id: item.id,
+          name: item.customer_name || "Instalim pa emër",
+          issue: [
+            ["claimed", "in_progress"].includes(item.status) && !item.claimed_by ? "Status i marrë/proces pa punëtor" : "",
+            item.status === "available" && !!item.claimed_by ? "Instalim i lirë me punëtor të caktuar" : "",
+            ["claimed", "in_progress", "completed", "not_possible"].includes(item.status) && !item.published_at ? "Mungon data e publikimit" : "",
+            !item.batch_id ? "Mungon lista burimore" : ""
+          ].filter(Boolean).join("; ")
+        })),
+        findingsTruncated: invalid.length > 50
+      });
+    }
+
     const failed = checks.filter(check => check.status === "fail").length;
     const warnings = checks.filter(check => check.status === "warning").length;
     return res.status(200).json({
