@@ -32,7 +32,7 @@
     const cards = links.map(([page, title, description, icon]) =>
       '<button type="button" class="card" data-evo-admin-go="' + esc(page) + '" style="text-align:left;cursor:pointer;min-height:108px"><div style="font-size:22px">' + icon + '</div><b>' + esc(title) + '</b><div class="small muted" style="margin-top:5px">' + esc(description) + '</div></button>'
     ).join("");
-    const registryButtons = '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px"><button type="button" id="evoCoreLoadProjects">Shfaq regjistrin e projekteve</button><button type="button" id="evoCoreLoadPositions">Shfaq katalogun e pozicioneve</button></div><div id="evoCoreRegistry" style="margin-top:12px"></div>';
+    const registryButtons = '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px"><button type="button" id="evoCoreLoadProjects">Shfaq regjistrin e projekteve</button><button type="button" id="evoCoreLoadPositions">Shfaq katalogun e pozicioneve</button><button type="button" id="evoCoreLoadChanges">Shfaq historikun e ndryshimeve</button></div><div id="evoCoreRegistry" style="margin-top:12px"></div>';
     return '<section class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 style="margin:0 0 6px">Qendra e Administrimit EVO</h2><p class="muted" style="margin:0">Hyrje e përbashkët në modulet ekzistuese të drejtorit.</p></div><span class="pill green">Qasje administratori</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:16px">' + cards + '</div><section style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border,#334155)"><h3 style="margin:0 0 8px">Komanda e drejtorit</h3><p class="small muted">Provo komandë të sigurt për emrin e një moduli. EVO CORE e shfaq ndryshimin para ruajtjes.</p><div class="row" style="gap:8px;flex-wrap:wrap"><input id="evoCoreCommand" type="text" maxlength="160" placeholder="p.sh. Ndrysho emrin e Projekteve në Projektet aktive" style="flex:1;min-width:240px"><button type="button" id="evoCorePreviewCommand">Kontrollo komandën</button></div><div id="evoCoreCommandPreview" class="small" style="margin-top:10px" aria-live="polite"></div></section><p class="small muted" style="margin:12px 0 0">Komandat e aktivizuara aktualisht ndryshojnë vetëm etiketat e menusë së drejtorit. Nuk ndryshojnë qasjen e punëtorëve, të dhënat, kontratat apo çmimet.</p>' + registryButtons + '</section>';
   }
 
@@ -126,10 +126,10 @@
 
   // The app router owns navigation/history; this module owns only its panel actions.
   document.addEventListener("click", event => {
-    const registryButton = event.target.closest("#evoCoreLoadProjects, #evoCoreLoadPositions");
+    const registryButton = event.target.closest("#evoCoreLoadProjects, #evoCoreLoadPositions, #evoCoreLoadChanges");
     if (registryButton) {
       event.preventDefault();
-      const kind = registryButton.id === "evoCoreLoadProjects" ? "projects" : "positions";
+      const kind = registryButton.id === "evoCoreLoadProjects" ? "projects" : registryButton.id === "evoCoreLoadPositions" ? "positions" : "changes";
       const area = document.getElementById("evoCoreRegistry");
       area.textContent = "Duke lexuar regjistrin…";
       registryButton.disabled = true;
@@ -141,7 +141,10 @@
         const response = await fetch("/api/evo-core?view=" + kind, { method: "GET", cache: "no-store", headers: { Authorization: "Bearer " + session.access_token } });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || "Regjistri nuk u lexua.");
-        if (kind === "projects") {
+        if (kind === "changes") {
+          const rows = (data.changes || []).map(item => '<tr><td>' + esc(item.changed_at || "—") + '</td><td>' + esc(item.table_name === "public.projects" ? "Projekt" : "Pozicion") + '</td><td>' + esc(item.operation || "—") + '</td><td><code>' + esc(item.record_id || "—") + '</code></td><td><details><summary>Para / pas</summary><pre class="small" style="white-space:pre-wrap;max-width:420px;overflow:auto">' + esc(JSON.stringify({para: item.old_data, pas: item.new_data}, null, 2)) + '</pre></details></td></tr>').join("");
+          area.innerHTML = '<h3>Historiku i ndryshimeve (' + esc(data.total) + ')</h3><div style="overflow:auto"><table class="table"><thead><tr><th>Data</th><th>Regjistri</th><th>Veprimi</th><th>ID</th><th>Evidenca</th></tr></thead><tbody>' + (rows || '<tr><td colspan="5">Nuk ka ndryshime të regjistruara.</td></tr>') + '</tbody></table></div><p class="small muted">Vetëm lexim. Shfaqen deri në 100 ndryshimet e fundit në projekte dhe pozicione. Historia origjinale nuk ndryshohet.</p>';
+        } else if (kind === "projects") {
           const rows = (data.projects || []).map(item => '<tr><td>' + esc(item.name) + '<div class="small muted">' + esc(item.location || "") + '</div></td><td>' + esc(item.client_name || "—") + '</td><td>' + esc(item.status || "—") + '</td><td>' + esc(item.contract?.title || (item.contractIssue ? "Kërkon kontroll" : "—")) + '</td></tr>').join("");
           area.innerHTML = '<h3>Projektet (' + esc(data.total) + ')</h3><div style="overflow:auto"><table class="table"><thead><tr><th>Projekti</th><th>Klienti</th><th>Statusi</th><th>Kontrata</th></tr></thead><tbody>' + (rows || '<tr><td colspan="4">Nuk ka projekte.</td></tr>') + '</tbody></table></div><p class="small muted">Vetëm lexim. Nuk ndryshohen statuset, kontratat apo dukshmëria për punëtorët.</p>';
         } else {
