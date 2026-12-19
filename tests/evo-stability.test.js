@@ -356,6 +356,6 @@ test("EVO CORE names the active intervention module once and marks the old inter
   assert.ok(panel.includes("Regjistri i intervenimeve dhe riparimeve"));
   assert.ok(!panel.includes("Detyrat prioritare"));
   assert.ok(coreApi.includes('["Intervenimet aktive", "evo_priority_tasks", "priorityTasks"]'));
-  assert.ok(coreApi.includes('["Regjistri historik i intervenimeve", "evo_interventions", "legacyInterventions"]'));
+  assert.ok(coreApi.includes('["Regjistri historik i intervenimeve", "evo_interventions", "interventions"]'));
   assert.ok(!coreApi.includes('["Detyrat prioritare"'));
 });
