@@ -24,9 +24,9 @@ const TABLES = [
   ["Kontratat", "evo_contracts", "contracts"],
   ["Pozicionet e kontratës", "evo_contract_items", "contractItems"],
   ["Financat e projekteve", "evo_project_finance", "projectFinance"],
-  ["Intervenimet", "evo_interventions", "interventions"],
+  ["Regjistri historik i intervenimeve", "evo_interventions", "legacyInterventions"],
   ["Instalimet", "evo_installations", "installations"],
-  ["Detyrat prioritare", "evo_priority_tasks", "priorityTasks"],
+  ["Intervenimet aktive", "evo_priority_tasks", "priorityTasks"],
   ["Pagat", "evo_worker_payroll", "payroll"]
 ];
 
