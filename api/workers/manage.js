@@ -115,6 +115,7 @@ module.exports = async function handler(req, res) {
         return res.status(403).json({error:"Llogaria nuk është aktive ose profili nuk u verifikua."});
       if(body.action==="work_terms_evidence") {
         if(termsProfile.role!=="admin") return res.status(403).json({error:"Vetëm administratori mund ta shohë evidencën e pranimit."});
+        if (!requireEvoOwner(userData.user.id, res)) return;
         const [workersResult,acceptancesResult] = await Promise.all([
           termsAdmin.from("profiles").select("id,full_name,email,role,is_active").eq("role","worker").order("full_name",{ascending:true}),
           termsAdmin.from("evo_work_terms_acceptances").select("id,user_id,terms_version,accepted_at,accepted_ip,user_agent,created_at").order("accepted_at",{ascending:false}).limit(5000)
