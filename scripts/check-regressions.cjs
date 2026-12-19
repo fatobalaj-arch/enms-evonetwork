@@ -640,3 +640,21 @@ assert.match(pushReminderApi, /push_reminder_deliveries[\s\S]*?deliveredIds/,
 assert.deepEqual(vercelCron.crons.filter(x => x.path === "/api/push/send-reminders").map(x => x.schedule), ["0 16 * * *", "0 17 * * *"],
   "UTC cron slots must cover 18:00 Europe/Belgrade in both winter and summer time");
 console.log("PASS push reminder schedule and delivery guards (local-time window, cron secret, daily and per-device idempotency).");
+
+const authApi = read("api/workers/manage.js");
+assert.match(authApi, /body\.action==="login"[\s\S]*?signInWithPassword/,
+  "the canonical login action must authenticate through Supabase password auth");
+assert.match(authApi, /body\.action==="verify_session"[\s\S]*?getUser\(token\)/,
+  "session verification must validate the supplied bearer token server-side");
+assert.match(authApi, /body\.action==="get_my_profile"[\s\S]*?profile\.is_active===false[\s\S]*?!\["admin","worker"\]\.includes\(profile\.role\)/,
+  "profile bootstrap must reject inactive and unsupported account roles");
+assert.match(authApi, /if\(body\.action==="list_workers"\)[\s\S]*?requireEvoOwner\(userData\.user\.id,res\)/,
+  "worker administration must remain behind the verified EVO owner gate");
+assert.match(app, /let authBootstrapped=false,queuedAuthEvent=false,queuedAuthSession=null/);
+assert.match(app, /if\(token===activeStartupToken&&activeStartupPromise\)return activeStartupPromise/,
+  "duplicate auth events for the same session must share one startup operation");
+assert.match(app, /if\(session\?\.access_token!==s\.access_token\)return/,
+  "stale profile responses must not overwrite a newer authenticated session");
+assert.match(app, /evoWorkerCanOpenPage\(p\)/,
+  "worker deep links and history navigation must be restricted by the central page allowlist");
+console.log("PASS login/session bootstrap and role authorization regression guards.");
