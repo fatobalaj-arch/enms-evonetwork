@@ -277,6 +277,19 @@ test("EVO administration hub preserves the existing worker page allowlist and ad
 });
 
 
+test("EVO CORE installation integrity audit paginates the full active registry", () => {
+  const api = fs.readFileSync("api/evo-core.js", "utf8");
+  assert.ok(api.includes("const installationPageSize = 500;"));
+  assert.ok(api.includes(".range(offset, offset + installationPageSize - 1)"),
+    "installation audit must inspect every page instead of stopping at the first 1,000 rows");
+  assert.ok(api.includes('.order("id", { ascending: true })'),
+    "pagination must use a stable tie-breaker");
+  assert.ok(api.includes("installations.length + \" instalime aktive u kontrolluan\""),
+    "audit output must disclose the full number of records inspected");
+  assert.ok(!api.includes('.limit(1000)'),
+    "the integrity audit must not silently truncate its record set");
+});
+
 test("EVO CORE command example matches an accepted allowlisted command", () => {
   const panel = fs.readFileSync("assets/evo-core-panel.js", "utf8");
   assert.ok(panel.includes('placeholder="p.sh. Ndrysho emrin e EVO CORE në Qendra EVO"'),
