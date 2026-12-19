@@ -2424,6 +2424,18 @@ body:has(#app:not(.hidden)) #auth{display:none!important;visibility:hidden!impor
 #app[data-role="worker"] #nav button[data-page="priorities"]{display:flex}
 @media(min-width:900px){#app[data-role="worker"] .evo-global-header{grid-template-columns:minmax(0,1fr)} }
 </style>
+<style id="evo-albanian-branding-final">
+/* Consistent Albanian red/black identity across all selectable themes. */
+#app button.primary,.evo-action-primary{background:linear-gradient(135deg,#b51227,#ed1c35)!important;border:1px solid #ff5367!important;color:#fff!important;box-shadow:0 5px 16px rgba(180,18,39,.2)!important}
+#app .pagehead h1,#app .pagehead h2,#app .evo-interventions-heading h2{color:#f04456!important;text-shadow:none!important}
+#app .evo-page-icon,#app .evo-status-icon{background:#e21c2b!important;color:#111!important;border-color:#ff5367!important;box-shadow:none!important}
+#app .evo-intervention-arrow,#app .evo-home-project-arrow{color:#e21c2b!important}
+#app .nav button.active{border-color:#e21c2b!important}
+#app .nav button.active span:first-child{color:#111!important;background:#e21c2b!important;border-radius:8px}
+#app .evo-worker-active-projects article{border-left-color:#e21c2b!important}
+#app .evo-worker-active-projects details summary{color:#f04456}
+#evoMobileNav button[data-page="priorities"] span:last-child{font-size:11px}
+</style>
 </head><body>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
 <div id="auth" class="auth evo-auth-shell">
@@ -2585,12 +2597,12 @@ body:has(#app:not(.hidden)) #auth{display:none!important;visibility:hidden!impor
   </header>
   <section class="content" id="view"></section>
  </main>
- <nav id="evoMobileNav" aria-label="Navigimi kryesor"><button data-page="dashboard" class="active"><span>⌂</span><span>Paneli</span></button><button data-page="installations"><span>⌁</span><span>Instalimet</span></button><button data-page="reports"><span>▤</span><span>Raporti im</span></button><button data-page="priorities"><span>⚒</span><span>Detyrat</span></button><button type="button" id="evoMoreNav"><span>☰</span><span>Llogaria</span></button></nav>
+ <nav id="evoMobileNav" aria-label="Navigimi kryesor"><button data-page="dashboard" class="active"><span>⌂</span><span>Paneli</span></button><button data-page="installations"><span>⌁</span><span>Instalimet</span></button><button data-page="reports"><span>▤</span><span>Raporti im</span></button><button data-page="priorities"><span>⚒</span><span>Intervenimet</span></button><button type="button" id="evoMoreNav"><span>☰</span><span>Llogaria</span></button></nav>
 </div>
 <script src="/assets/evo-report-intelligence.js?v=3"></script>
 <script src="/assets/evo-core-panel.js?v=9"></script>
 <script src="/assets/evo-admin-config.js?v=3"></script>
-<script src="/assets/app.js?v=125"></script>
+<script src="/assets/app.js?v=126"></script>
 
 
 
