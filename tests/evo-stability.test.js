@@ -359,3 +359,14 @@ test("EVO CORE names the active intervention module once and marks the old inter
   assert.ok(coreApi.includes('["Regjistri historik i intervenimeve", "evo_interventions", "interventions"]'));
   assert.ok(!coreApi.includes('["Detyrat prioritare"'));
 });
+
+test("worker dashboard exposes project details without prices and mobile navigation uses Intervenimet", () => {
+  assert.ok(app.includes("Shiko hollësitë e projektit"));
+  assert.ok(app.includes("project.description"));
+  assert.ok(html.includes('<span>Intervenimet</span>'));
+  assert.ok(!html.includes('<span>Detyrat</span>'));
+  assert.ok(html.includes('id="evo-albanian-branding-final"'));
+  assert.ok(html.includes("#b51227"));
+  assert.ok(sw.includes("evo-shell-v58"));
+  assert.ok(html.includes("app.js?v=126"));
+});
