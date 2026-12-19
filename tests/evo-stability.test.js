@@ -349,3 +349,13 @@ test("EVO uses one Intervenimet rubric, keeps Njoftimet separate, and offers thr
   assert.ok(app.includes('localStorage.getItem("evo-theme")'));
   assert.ok(app.includes('addEventListener("change",()=>applyEvoTheme(evoThemeSelect.value))'));
 });
+
+test("EVO CORE names the active intervention module once and marks the old intervention registry as historical", () => {
+  const coreApi = fs.readFileSync("api/evo-core.js", "utf8");
+  const panel = fs.readFileSync("assets/evo-core-panel.js", "utf8");
+  assert.ok(panel.includes("Regjistri i intervenimeve dhe riparimeve"));
+  assert.ok(!panel.includes("Detyrat prioritare"));
+  assert.ok(coreApi.includes('["Intervenimet aktive", "evo_priority_tasks", "priorityTasks"]'));
+  assert.ok(coreApi.includes('["Regjistri historik i intervenimeve", "evo_interventions", "legacyInterventions"]'));
+  assert.ok(!coreApi.includes('["Detyrat prioritare"'));
+});
