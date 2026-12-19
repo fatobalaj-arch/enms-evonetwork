@@ -34,7 +34,7 @@ module.exports = async function handler(req, res) {
   if (!db) return res.status(503).json({ error: "Konfigurimi server-side i Supabase nuk është i plotë." });
 
   try {
-    const { data: authData, error: authError } = await db.auth.auth.getUser(token);
+    const { data: authData, error: authError } = await db.auth.getUser(token);
     const user = authData?.user;
     if (authError || !user) return res.status(401).json({ error: "Sesioni nuk është i vlefshëm." });
 
