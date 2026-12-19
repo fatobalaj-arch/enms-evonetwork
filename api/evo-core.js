@@ -3,6 +3,18 @@
 const { createClient } = require("@supabase/supabase-js");
 const { requireEvoOwner } = require("../lib/evo-owner-auth.cjs");
 
+
+
+async function fetchAllRows(buildQuery, pageSize = 500) {
+  const rows = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await buildQuery().range(offset, offset + pageSize - 1);
+    if (error) return { data: null, error };
+    rows.push(...(data || []));
+    if (!data || data.length < pageSize) return { data: rows, error: null };
+  }
+}
+
 const TABLES = [
   ["Punëtorët", "profiles", "workers"],
   ["Projektet aktive", "projects", "activeProjects"],
@@ -71,9 +83,9 @@ module.exports = async function handler(req, res) {
       });
     }
     if (requestedView === "projects") {
-      const { data: projects, error } = await admin.from("projects")
+      const { data: projects, error } = await fetchAllRows(() => admin.from("projects")
         .select("id,project_number,name,location,client_name,description,status,opened_at,closed_at,contract_id")
-        .order("created_at", { ascending: false }).limit(200);
+        .order("created_at", { ascending: false }).order("id", { ascending: true }));
       if (error) throw error;
       const contractIds = [...new Set((projects || []).map(project => project.contract_id).filter(Boolean))];
       const { data: contracts, error: contractsError } = contractIds.length
@@ -94,9 +106,9 @@ module.exports = async function handler(req, res) {
       });
     }
     if (requestedView === "positions") {
-      const { data: positions, error } = await admin.from("work_positions")
+      const { data: positions, error } = await fetchAllRows(() => admin.from("work_positions")
         .select("id,code,name,category,unit,description,is_active,source_catalog_id,qualification_position_id")
-        .order("name", { ascending: true }).limit(500);
+        .order("name", { ascending: true }).order("id", { ascending: true }));
       if (error) throw error;
       return res.status(200).json({
         view: "positions",
@@ -157,8 +169,9 @@ module.exports = async function handler(req, res) {
 
     // Read-only integrity checks: never alter worker access, project visibility,
     // contract assignments, catalogue entries, or financial records.
-    const { data: activeProjects, error: activeProjectsError } = await admin
-      .from("projects").select("id,name,contract_id").eq("status", "active").order("name", { ascending: true });
+    const { data: activeProjects, error: activeProjectsError } = await fetchAllRows(() => admin
+      .from("projects").select("id,name,contract_id").eq("status", "active")
+      .order("name", { ascending: true }).order("id", { ascending: true }));
     if (activeProjectsError) {
       checks.push({ id: "projectContracts", label: "Lidhja e projekteve me kontratat", status: "fail", count: null,
         message: "Projektet aktive nuk mund të kontrollohen." });
@@ -189,8 +202,9 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    const { data: activePositions, error: positionsAuditError } = await admin
-      .from("work_positions").select("id,name,unit,source_catalog_id").eq("is_active", true);
+    const { data: activePositions, error: positionsAuditError } = await fetchAllRows(() => admin
+      .from("work_positions").select("id,name,unit,source_catalog_id").eq("is_active", true)
+      .order("name", { ascending: true }).order("id", { ascending: true }));
     if (positionsAuditError) {
       checks.push({ id: "catalogIntegrity", label: "Katalogu i pozicioneve", status: "fail", count: null,
         message: "Pozicionet aktive nuk mund të kontrollohen." });
