@@ -284,7 +284,7 @@ test("EVO CORE installation integrity audit paginates the full active registry",
     "installation audit must inspect every page instead of stopping at the first 1,000 rows");
   assert.ok(api.includes('.order("id", { ascending: true })'),
     "pagination must use a stable tie-breaker");
-  assert.ok(api.includes("installations.length + \" instalime aktive u kontrolluan\""),
+  assert.ok(api.includes('installations.length + " instalime aktive u kontrolluan;'),
     "audit output must disclose the full number of records inspected");
   assert.ok(!api.includes('.limit(1000)'),
     "the integrity audit must not silently truncate its record set");
