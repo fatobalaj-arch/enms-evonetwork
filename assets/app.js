@@ -2299,7 +2299,7 @@ function directorPremiumSummaryHtml(){
    '<div class="evo-status-card done"><span class="evo-status-icon">✓</span><span><small>Raporte të aprovuara</small><b>'+approvedReports+'</b></span></div>'+
   '</div>'+
   '<div class="evo-dashboard-actions">'+
-   '<button class="evo-action-primary" type="button" onclick="go(\'priorities\')"><span>＋</span>Detyrë / intervenim</button>'+
+   '<button class="evo-action-primary" type="button" onclick="go(\'priorities\')"><span>＋</span>Hap intervenim të ri</button>'+
    '<button type="button" onclick="go(\'installations\')"><span>⌁</span>Instalimet</button>'+
    '<button type="button" onclick="go(\'reports\')"><span>▤</span>Raportet</button>'+
    '<button type="button" onclick="openEvoContractSettings()"><span>▱</span>Kontratat &amp; çmimet</button>'+
@@ -2318,7 +2318,7 @@ function directorPremiumSummaryHtml(){
   dashboardProjectsHtml()+
   '<section class="evo-dashboard-panel evo-weekly-activity"><div class="evo-panel-heading"><div><h2>Aktiviteti i raporteve · 7 ditët e fundit</h2><p>Raportet e punës të regjistruara sipas ditës</p></div><span class="evo-weekly-total">'+weeklyTotal+' raporte</span></div><div class="evo-weekly-chart">'+weeklyBars+'</div></section>'+
   monthlySummaryHtml+
-  '<section class="evo-interventions-section"><div class="evo-interventions-heading"><h2>Intervenimet prioritare</h2><button type="button" onclick="go(\'priorities\')">Të gjitha statuset⌄</button></div>'+
+  '<section class="evo-interventions-section"><div class="evo-interventions-heading"><h2>Intervenimet</h2><button type="button" onclick="go(\'priorities\')">Të gjitha statuset⌄</button></div>'+
    (rows||'<div class="evo-empty-interventions">Nuk ka intervenime të regjistruara.</div>')+
   '</section>'+
  '</section>';
