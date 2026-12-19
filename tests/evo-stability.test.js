@@ -288,6 +288,14 @@ test("EVO CORE installation integrity audit paginates the full active registry",
     "audit output must disclose the full number of records inspected");
   assert.ok(!api.includes('.limit(1000)'),
     "the integrity audit must not silently truncate its record set");
+  assert.ok(api.includes("async function fetchAllRows(buildQuery, pageSize = 500)"),
+    "project and position registries must share a complete paginated reader");
+  assert.ok(api.includes("fetchAllRows(() => admin.from(\"projects\")"),
+    "the project registry must not silently stop at a fixed row limit");
+  assert.ok(api.includes("fetchAllRows(() => admin.from(\"work_positions\")"),
+    "the position registry must not silently stop at a fixed row limit");
+  assert.ok(api.includes('.order("id", { ascending: true })'),
+    "all paginated registry reads must have a stable unique tie-breaker");
 });
 
 test("EVO CORE command example matches an accepted allowlisted command", () => {
