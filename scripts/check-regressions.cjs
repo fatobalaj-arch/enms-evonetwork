@@ -615,3 +615,12 @@ assert.match(dailyReports, /db\.from\("work_report_items"\)\.select\("report_id,
   "worker project reports must use a price-free projection");
 assert.match(dailyReports, /if\(admin\(\)\)root\.insertAdjacentHTML\("beforeend"/,
   "approved project value summary must be admin-only");
+
+const pushSubscribeApi = read("api/push/subscribe.js");
+assert.match(pushSubscribeApi, /insert\\(subscriptionRow\\)/,
+  "push subscriptions must be created under the authenticated user's identity");
+assert.match(pushSubscribeApi, /\\.eq\\("endpoint",sub\\.endpoint\\)\\.eq\\("user_id",data\\.user\\.id\\)/,
+  "an existing push endpoint may only be updated by the account that owns it");
+assert.match(pushSubscribeApi, /if\\(!updated\\)return res\\.status\\(409\\)/,
+  "push endpoint ownership conflicts must be rejected instead of transferring subscriptions");
+console.log("PASS push subscription ownership guards (no cross-account endpoint takeover).");
