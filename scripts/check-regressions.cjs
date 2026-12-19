@@ -624,3 +624,19 @@ assert.match(pushSubscribeApi, /\.eq\("endpoint",sub\.endpoint\)\.eq\("user_id",
 assert.match(pushSubscribeApi, /if\(!updated\)return res\.status\(409\)/,
   "push endpoint ownership conflicts must be rejected instead of transferring subscriptions");
 console.log("PASS push subscription ownership guards (no cross-account endpoint takeover).");
+
+const pushReminderApi = read("api/push/send-reminders.js");
+const vercelCron = JSON.parse(read("vercel.json"));
+assert.match(pushReminderApi, /req\.headers\.authorization!=="Bearer "\+process\.env\.CRON_SECRET/,
+  "push reminder endpoint must reject requests without the exact cron secret");
+assert.match(pushReminderApi, /timeZone:"Europe\/Belgrade"/,
+  "daily worker reminders must use Kosovo local time");
+assert.match(pushReminderApi, /if\(!local\.startsWith\("18"\)&&!local\.startsWith\("19"\)\)/,
+  "push reminder delivery must run only in the 18:00 window and its retry hour");
+assert.match(pushReminderApi, /push_reminder_runs[\s\S]*?alreadySent:true/,
+  "successful daily reminder runs must be idempotent");
+assert.match(pushReminderApi, /push_reminder_deliveries[\s\S]*?deliveredIds/,
+  "individual push deliveries must be deduplicated before retry");
+assert.deepEqual(vercelCron.crons.filter(x => x.path === "/api/push/send-reminders").map(x => x.schedule), ["0 16 * * *", "0 17 * * *"],
+  "UTC cron slots must cover 18:00 Europe/Belgrade in both winter and summer time");
+console.log("PASS push reminder schedule and delivery guards (local-time window, cron secret, daily and per-device idempotency).");
