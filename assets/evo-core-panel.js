@@ -23,7 +23,7 @@
       ["workers", "Punëtorët", "Llogaritë dhe qasja e stafit", "👥"],
       ["projects", "Projektet", "Projektet aktive dhe konfigurimi i tyre", "📁"],
       ["installations", "Instalimet", "Listat, caktimet dhe statuset", "🧰"],
-      ["priorities", "Intervenimet", "Detyrat prioritare dhe ndërhyrjet", "🛠️"],
+      ["priorities", "Intervenimet", "Regjistri i intervenimeve dhe riparimeve", "🛠️"],
       ["finances", "Financat dhe kontratat", "Kontratat, pozicionet, pagesat dhe pagat", "€"],
       ["materials", "Materialet", "Menaxhimi i materialeve", "📦"],
       ["guidelines", "Njoftimet dhe kushtet", "Mesazhet që shfaqen te punëtorët", "🔔"],
