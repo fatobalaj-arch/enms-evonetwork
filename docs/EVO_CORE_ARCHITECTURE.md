@@ -92,3 +92,11 @@ The current release includes an administrator-only read-only runtime health pane
 - EVO CORE panel renders these registries using escaped text and explicit read-only labels.
 - Limits: 200 projects and 500 positions per request; the panel does not expose contract prices.
 - No writes, worker permissions, worker page allowlists, project visibility rules, RLS, contracts, prices, reports, or payroll are changed by these views.
+
+
+## Installation lifecycle integrity audit — 2026-12-19
+- EVO CORE now checks active installation records for claim/status mismatches, missing publication timestamps, and missing source-batch links.
+- Soft-deleted historical records are excluded from active-work warnings.
+- Findings include installation ID and customer label, capped at 50 visible examples with an explicit truncation flag.
+- The check is read-only and never claims, releases, republishes, deletes, or changes an installation.
+- Existing unique identity-key protection and installation event history remain untouched.
