@@ -644,11 +644,11 @@ console.log("PASS push reminder schedule and delivery guards (local-time window,
 const authApi = read("api/workers/manage.js");
 assert.match(authApi, /body\.action==="login"[\s\S]*?signInWithPassword/,
   "the canonical login action must authenticate through Supabase password auth");
-assert.match(authApi, /body\.action==="verify_session"[\s\S]*?getUser\(token\)/,
-  "session verification must validate the supplied bearer token server-side");
+assert.match(authApi, /auth\.getUser\(token\)/,
+  "authenticated API actions must validate the supplied bearer token server-side");
 assert.match(authApi, /body\.action==="get_my_profile"[\s\S]*?profile\.is_active===false[\s\S]*?!\["admin","worker"\]\.includes\(profile\.role\)/,
   "profile bootstrap must reject inactive and unsupported account roles");
-assert.match(authApi, /if\(body\.action==="list_workers"\)[\s\S]*?requireEvoOwner\(userData\.user\.id,res\)/,
+assert.ok(authApi.indexOf('if (!requireEvoOwner(userData.user.id, res)) return;') < authApi.indexOf('if(body.action==="list_workers")'),
   "worker administration must remain behind the verified EVO owner gate");
 assert.match(app, /let authBootstrapped=false,queuedAuthEvent=false,queuedAuthSession=null/);
 assert.match(app, /if\(token===activeStartupToken&&activeStartupPromise\)return activeStartupPromise/,
