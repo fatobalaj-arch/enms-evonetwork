@@ -337,3 +337,15 @@ test("EVO CORE exposes read-only project and position registries", () => {
   assert.ok(coreApi.includes('"Status i marrë/proces pa punëtor"'));
   assert.ok(coreApi.includes('"Mungon lista burimore"'));
 });
+
+test("EVO uses one Intervenimet rubric, keeps Njoftimet separate, and offers three persistent themes", () => {
+  assert.ok(app.includes('shell("Intervenimet"'));
+  assert.ok(!app.includes("Detyrat prioritare"), "the retired rubric name must not appear in the worker/admin app");
+  assert.ok(app.includes("showDirectorNoticeForm") && app.includes("Njoftimet nuk u ngarkuan"), "director notices remain a separate announcement flow");
+  assert.ok(html.includes('id="evoThemeSelect"'));
+  for (const theme of ["midnight", "light", "classic"]) {
+    assert.ok(html.includes('value="' + theme + '"') || app.includes('"' + theme + '"'));
+  }
+  assert.ok(app.includes('localStorage.getItem("evo-theme")'));
+  assert.ok(app.includes('addEventListener("change",()=>applyEvoTheme(evoThemeSelect.value))'));
+});
