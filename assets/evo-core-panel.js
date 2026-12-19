@@ -14,7 +14,7 @@
     const view = document.getElementById("view");
     if (!view) return;
     if (title) title.textContent = "EVO CORE";
-    view.innerHTML = '<section class="card"><h2>🧠 EVO CORE</h2><p>Po kontrollohet gjendja e moduleve dhe databazës…</p>' + registryButtons + '</section>';
+    view.innerHTML = '<section class="card"><h2>🧠 EVO CORE</h2><p>Po kontrollohet gjendja e moduleve dhe databazës…</p></section>';
     await refreshPanel();
   }
 
