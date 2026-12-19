@@ -299,4 +299,10 @@ test("EVO CORE exposes read-only project and position registries", () => {
   assert.ok(panel.includes("evoCoreLoadProjects"));
   assert.ok(panel.includes("evoCoreLoadPositions"));
   assert.ok(panel.includes("Vetëm lexim"));
+  assert.ok(coreApi.includes('requestedView === "projects"'));
+  assert.ok(coreApi.includes('requestedView === "positions"'));
+  assert.ok(coreApi.includes('requestedView === "changes"'));
+  assert.ok(coreApi.includes('id: "installationIntegrity"'));
+  assert.ok(coreApi.includes('"Status i marrë/proces pa punëtor"'));
+  assert.ok(coreApi.includes('"Mungon lista burimore"'));
 });
