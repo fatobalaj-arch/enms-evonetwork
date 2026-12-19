@@ -32,3 +32,71 @@ EVO CORE is the system-owned monitoring and decision layer. It must operate with
 
 ## Honest status
 The current release includes an administrator-only read-only runtime health panel for core operational tables and the default contract. It is still a monitoring foundation, not a claim that every workflow is already monitored or that EVO can rewrite and improve its own code. User-facing application tests remain pending. Those integrations must be implemented and verified incrementally before describing the system as fully autonomous.
+
+## EVO CORE administration increment — 2026-12-18
+- The owner-only configuration endpoint exposes only navigation labels until each operational adapter is implemented and tested end to end.
+- Navigation labels are loaded for the active admin session and retain revision history and rollback.
+- The runtime audit also checks active-project contract links and active work-position catalogue integrity (unit and source-catalog linkage).
+- These diagnostics are read-only. They do not update project status, project visibility, contract assignments, position rows, rates, reports, payroll, or financial records.
+- Worker account limits, worker roles, worker page allowlist, worker login, project visibility rules, and RLS policies are explicitly out of scope and must remain unchanged.
+- The current feature branch is not approved for Production until the exact head SHA passes CI and its Vercel Preview is smoke-tested.
+
+
+## EVO CORE evidence panel increment — 2026-12-18
+- Integrity findings now include the affected project or position name, record ID, and exact issue category.
+- The director can expand the evidence directly in EVO CORE instead of seeing only an aggregate count.
+- Evidence is read-only; the panel does not offer automatic repairs for missing contract links, units, or source-catalog mappings.
+- This increment does not change worker restrictions, project visibility, contract values, reports, payroll, or RLS.
+
+
+## EVO CORE director command increment — 2026-12-18
+- Added a deterministic, allowlisted natural-language command for changing supported director navigation labels.
+- The command must match the explicit form "Ndrysho emrin e [modulit] në [emri i ri]".
+- EVO CORE displays a preview and requires a separate director confirmation before calling the existing owner-protected configuration API.
+- The write uses the current revision and preserves server-side validation, immutable history, and rollback.
+- Unsupported commands are rejected; no model-generated SQL or arbitrary actions are executed.
+- This increment changes only director navigation labels. It does not modify worker accounts, roles, permissions, worker navigation, project visibility, RLS, business data, contracts, prices, reports, or payroll.
+
+
+## Report-to-contract integrity check — 2026-12-18
+- EVO CORE now checks report lines for a missing `contract_item_id`.
+- The check is read-only and reports the total count plus up to 50 concrete line/report identifiers for review.
+- A missing contract link is a warning requiring financial review; the audit does not assign a contract item or alter prices, quantities, approvals, or totals.
+- If more than 50 lines need review, the panel explicitly indicates that the evidence list is truncated.
+- Worker access, roles, limits, project visibility, and RLS remain unchanged.
+
+
+## Financial report-line audit refinement — 2026-12-18
+- The report-line audit now detects either a missing contract-item link or a missing unit-price snapshot.
+- Evidence identifies the specific missing field(s) per report line.
+- Current production data snapshot: 16 report lines inspected; 4 missing contract-item links; 0 missing unit prices. No production rows were modified.
+- The diagnostic remains read-only and does not match, price, approve, or alter any report.
+
+
+## Command preview correctness — 2026-12-18
+- Before asking for confirmation, the command panel now reads the persisted configuration and displays the actual current label, not only the default label.
+- The preview displays the current revision, then the existing API enforces revision conflict protection on save.
+- The command remains limited to allowlisted director navigation labels; no worker access, operational records, contracts, prices, reports, payroll, or RLS are changed.
+
+
+## Module navigation feedback — 2026-12-18
+- Admin hub cards now explicitly report when a destination does not yet exist in the current director navigation, rather than silently doing nothing.
+- Existing destinations continue to use the application's own navigation buttons.
+- Added a regression assertion for this behavior.
+- This is a UX correctness improvement only; it does not change worker access, page allowlists, roles, permissions, project visibility, RLS, or business data.
+
+
+## Read-only operational registries — 2026-12-18
+- Added authenticated, owner-only GET views for projects and work positions in `api/evo-core.js`.
+- Project view includes linked contract status to support review; position view includes unit and source-catalog integrity flags.
+- EVO CORE panel renders these registries using escaped text and explicit read-only labels.
+- Limits: 200 projects and 500 positions per request; the panel does not expose contract prices.
+- No writes, worker permissions, worker page allowlists, project visibility rules, RLS, contracts, prices, reports, or payroll are changed by these views.
+
+
+## Installation lifecycle integrity audit — 2026-12-19
+- EVO CORE now checks active installation records for claim/status mismatches, missing publication timestamps, and missing source-batch links.
+- Soft-deleted historical records are excluded from active-work warnings.
+- Findings include installation ID and customer label, capped at 50 visible examples with an explicit truncation flag.
+- The check is read-only and never claims, releases, republishes, deletes, or changes an installation.
+- Existing unique identity-key protection and installation event history remain untouched.

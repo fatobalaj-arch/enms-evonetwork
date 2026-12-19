@@ -15,4 +15,12 @@ for (const page of ["projects", "positions", "workers", "finances", "buildingboo
 }
 assert.match(html, /id="evoMobileNav"[^>]*>[\s\S]*?data-page="dashboard"[\s\S]*?data-page="installations"[\s\S]*?data-page="reports"[\s\S]*?data-page="priorities"[\s\S]*?id="evoMoreNav"/);
 assert.match(html, /id="evo-worker-minimal-panel"/);
+
+const workerApi = fs.readFileSync(path.join(root, "api/workers/manage.js"), "utf8");
+const termsEvidence = workerApi.match(/if\(body\.action===\"work_terms_evidence\"\)\s*\{([\s\S]*?)\n\s*\}/);
+assert.ok(termsEvidence, "worker terms evidence route must exist");
+assert.match(termsEvidence[1], /termsProfile\.role!==\"admin\"/);
+assert.match(termsEvidence[1], /requireEvoOwner\(userData\.user\.id,\s*res\)/,
+  "terms evidence must require the verified EVO owner, not only the admin role");
+
 console.log("PASS EVO worker minimal panel access and navigation guard");

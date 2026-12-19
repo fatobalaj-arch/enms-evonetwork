@@ -14,8 +14,16 @@ module.exports = async function handler(req,res){
   if(pe||!p||p.is_active===false||!["admin","worker"].includes(p.role))return res.status(403).json({error:"Llogaria nuk është aktive."});
   const sub=req.body?.subscription;
   if(!sub?.endpoint||!sub?.keys?.p256dh||!sub?.keys?.auth)return res.status(400).json({error:"Abonimi i telefonit nuk është i vlefshëm."});
-  const {error:saveError}=await admin.from("push_subscriptions").upsert({user_id:data.user.id,endpoint:sub.endpoint,subscription:sub,updated_at:new Date().toISOString()},{onConflict:"endpoint"});
-  if(saveError){console.error("[ENMS push subscribe]",saveError);return res.status(500).json({error:"Njoftimi nuk u regjistrua në databazë."});}
+  const subscriptionRow={user_id:data.user.id,endpoint:sub.endpoint,subscription:sub,updated_at:new Date().toISOString()};
+  const {error:insertError}=await admin.from("push_subscriptions").insert(subscriptionRow);
+  if(insertError?.code==="23505"){
+   // An endpoint is a private capability: never let another account take it over.
+   const {data:updated,error:updateError}=await admin.from("push_subscriptions")
+    .update({subscription:sub,updated_at:subscriptionRow.updated_at})
+    .eq("endpoint",sub.endpoint).eq("user_id",data.user.id).select("id").maybeSingle();
+   if(updateError){console.error("[ENMS push subscribe]",updateError);return res.status(500).json({error:"Njoftimi nuk u regjistrua në databazë."});}
+   if(!updated)return res.status(409).json({error:"Ky abonim është i lidhur me një llogari tjetër."});
+  }else if(insertError){console.error("[ENMS push subscribe]",insertError);return res.status(500).json({error:"Njoftimi nuk u regjistrua në databazë."});}
   return res.status(200).json({ok:true});
  }catch(e){console.error("[ENMS push subscribe]",e);return res.status(500).json({error:"Gabim gjatë aktivizimit të njoftimeve."});}
 };

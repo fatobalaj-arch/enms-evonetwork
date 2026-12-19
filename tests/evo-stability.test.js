@@ -255,7 +255,7 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(app.includes("setTimeout(()=>loginController.abort(),25000)"), "client must not abort before bounded server-side authentication completes");
   assert.ok(api.includes("fetch:supabaseFetch(8000)"), "username profile lookup must have a bounded deadline");
   assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
-  assert.ok(html.includes("/assets/app.js?v=123"), "changed login code must bypass stale versioned caches");
+  assert.ok(html.includes("/assets/app.js?v=124"), "changed login code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
   assert.ok(sw.includes('const CACHE_NAME="evo-shell-v56"'), "mobile shell cache must be invalidated with the login fix");
 });
@@ -269,6 +269,7 @@ test("EVO administration hub preserves the existing worker page allowlist and ad
   assert.ok(app.includes('if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";'));
   assert.ok(corePanel.includes("function adminHubHtml()"));
   assert.ok(corePanel.includes('document.querySelector(\'#nav button[data-page="\' + page + \'"]\')'));
+  assert.ok(corePanel.includes("Ky modul ende nuk është i lidhur"), "unavailable admin modules must not fail silently");
   assert.ok(!corePanel.includes("evoWorkerCanOpenPage") && !corePanel.includes("evoAdminOnlyPages"), "the admin hub must not modify worker authorization rules");
   for (const page of ["workers","projects","installations","priorities","finances","materials","guidelines","buildingbook"]) {
     assert.ok(corePanel.includes('["' + page + '"'), "admin hub must retain its existing destination: " + page);
@@ -286,4 +287,22 @@ test("EVO CORE stays read-only, admin-only and owner-bound", () => {
   assert.ok(coreApi.includes("automaticChangesAllowed: false"));
   assert.ok(!/\.from\([^)]*\)\.(insert|upsert|update|delete)\s*\(/.test(coreApi), "CORE audit must not mutate database records");
   assert.ok(app.includes('if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";'));
+});
+
+
+test("EVO CORE exposes read-only project and position registries", () => {
+  const coreApi = require("fs").readFileSync(require("path").join(__dirname, "../api/evo-core.js"), "utf8");
+  const panel = require("fs").readFileSync(require("path").join(__dirname, "../assets/evo-core-panel.js"), "utf8");
+  assert.ok(coreApi.includes('requestedView === "projects"'));
+  assert.ok(coreApi.includes('requestedView === "positions"'));
+  assert.ok(coreApi.includes('readOnly: true'));
+  assert.ok(panel.includes("evoCoreLoadProjects"));
+  assert.ok(panel.includes("evoCoreLoadPositions"));
+  assert.ok(panel.includes("Vetëm lexim"));
+  assert.ok(coreApi.includes('requestedView === "projects"'));
+  assert.ok(coreApi.includes('requestedView === "positions"'));
+  assert.ok(coreApi.includes('requestedView === "changes"'));
+  assert.ok(coreApi.includes('id: "installationIntegrity"'));
+  assert.ok(coreApi.includes('"Status i marrë/proces pa punëtor"'));
+  assert.ok(coreApi.includes('"Mungon lista burimore"'));
 });
