@@ -33,4 +33,20 @@ assert.match(termsEvidence[1], /termsProfile\.role!==\"admin\"/);
 assert.match(termsEvidence[1], /requireEvoOwner\(userData\.user\.id,\s*res\)/,
   "terms evidence must require the verified EVO owner, not only the admin role");
 
+
+const dailyReportForm = app.match(/async function formReport\\(\\)\\s*\\{([\\s\\S]*?)\\n\\}\\n\\nfunction formWorker/);
+assert.ok(dailyReportForm, "daily report form must remain available to workers");
+assert.match(dailyReportForm[1], /<textarea[^>]+name="description"/,
+  "worker daily report must expose one free-text description field");
+assert.doesNotMatch(dailyReportForm[1], /<select|type="date"|name="project_id"|name="project_subproject_id"/,
+  "worker daily report must not expose project, subproject, or date controls");
+assert.match(dailyReportForm[1], /project_id:null,project_subproject_id:null,report_date:today/,
+  "project and location inference plus work date must be handled without extra worker inputs");
+assert.doesNotMatch(dailyReportForm[1], /EVO i analizon raportin|Nuk ke nevojë të zgjedhësh pozicione|Raportet e dërguara/,
+  "internal processing explanations and report archive copy must not appear in the worker form");
+const reportsRoute = app.match(/else if\\(page==="reports"\\)\\s*\\{([\\s\\S]*?)if\\(admin\\)\\{renderReportArchive/);
+assert.ok(reportsRoute, "daily reports route must remain available");
+assert.match(reportsRoute[1], /admin\\(\\)\\?reportArchiveHtml\\(\\):""/,
+  "only administrators may see the report archive on the daily reports page");
+
 console.log("PASS EVO worker minimal panel access and navigation guard");
