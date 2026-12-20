@@ -153,7 +153,7 @@ const evoAuthFetch=async(input,init={})=>{
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{global:{fetch:evoAuthFetch}});
 window.evoCoreGetSession=async()=>{const result=await db.auth.getSession();if(result.error)throw result.error;let current=result.data?.session||null;if(!current?.access_token)return null;const verified=await db.auth.getUser(current.access_token);if(!verified.error&&verified.data?.user)return current;const renewed=await db.auth.refreshSession();if(renewed.error||!renewed.data?.session?.access_token)throw new Error("Sesioni nuk u rifreskua. Dil nga EVO dhe hyr përsëri.");const checked=await db.auth.getUser(renewed.data.session.access_token);if(checked.error||!checked.data?.user)throw new Error("Sesioni nuk u verifikua pas rifreskimit. Hyr përsëri.");return renewed.data.session;};
 let session=null,profile=null,page="dashboard";
-let cache={projects:[],positions:[],historyPositions:[],prices:[],profiles:[],reports:[],items:[],intelligenceItems:[],priorityTasks:[],priorityUpdates:[],priorityWorkers:[],installations:[],installationBatches:[],installationEntries:[],installationWorkers:[],installationError:null};
+let cache={projects:[],subprojects:[],positions:[],historyPositions:[],prices:[],profiles:[],reports:[],items:[],intelligenceItems:[],priorityTasks:[],priorityUpdates:[],priorityWorkers:[],installations:[],installationBatches:[],installationEntries:[],installationWorkers:[],installationError:null};
 const applyEvoTheme=(requested)=>{const allowed=["midnight","light","classic"];let saved=requested;try{saved=saved||localStorage.getItem("evo-theme")}catch(_){}const theme=allowed.includes(saved)?saved:"midnight";document.documentElement.dataset.evoTheme=theme;const colors={midnight:"#050608",light:"#f1f4f8",classic:"#101010"};document.querySelector('meta[name="theme-color"]')?.setAttribute("content",colors[theme]);try{localStorage.setItem("evo-theme",theme)}catch(_){}const selector=document.getElementById("evoThemeSelect");if(selector&&selector.value!==theme)selector.value=theme;return theme;};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -315,9 +315,10 @@ async function refresh(){
   // Ngarko të dhënat bazë të panelit veçmas nga katalogu opsional.
   // Një problem te katalogu nuk duhet t'i kthejë projektet/raportet në zero.
   const baseResults=await Promise.allSettled([
-   rows("projects"),rows("work_positions","name"),rows("work_reports","created_at"),rows("work_report_items"),rows("evo_work_report_intelligence_items")
+   rows("projects"),rows("work_positions","name"),rows("work_reports","created_at"),rows("work_report_items"),rows("evo_work_report_intelligence_items"),
+   admin()?rows("evo_project_subprojects","name"):Promise.resolve([])
   ]);
-  const [projectsResult,positionsResult,reportsResult,itemsResult,intelligenceResult]=baseResults;
+  const [projectsResult,positionsResult,reportsResult,itemsResult,intelligenceResult,subprojectsResult]=baseResults;
   // Projects are the primary navigation data. A failure in a secondary report
   // table must never make existing projects disappear from a worker's panel.
   if(projectsResult.status!=="fulfilled")throw projectsResult.reason||new Error("Projektet nuk u lexuan.");
@@ -332,6 +333,8 @@ async function refresh(){
   else console.error("[EVO report items read]",itemsResult.reason);
   if(intelligenceResult.status==="fulfilled")cache.intelligenceItems=intelligenceResult.value||[];
   else {cache.intelligenceItems=[];console.error("[EVO report intelligence read]",intelligenceResult.reason);}
+  cache.subprojects=subprojectsResult.status==="fulfilled"?(subprojectsResult.value||[]):[];
+  if(admin()&&subprojectsResult.status!=="fulfilled")console.error("[EVO report subprojects read]",subprojectsResult.reason);
   cache.catalogDiagnostic=null;
   let positions=[];
   if(admin()){
@@ -3354,11 +3357,27 @@ function reportTable(list){
   const legacyUnmapped=items.filter(i=>!i.contract_item_id).length;
   const legacyUnpriced=items.filter(i=>i.unit_price==null).length;
   const legacyAudit=admin()&&r.status==="approved"&&(r.calculated_total==null||legacyUnmapped||legacyUnpriced)?'<div class="small muted">Audit financiar i nevojshëm: '+(legacyUnmapped?legacyUnmapped+' pozicione pa lidhje kontraktuale; ':"")+(legacyUnpriced?legacyUnpriced+' pozicione pa çmim; ':"")+(r.calculated_total==null?'totali mungon; ':"")+'të dhënat nuk janë ndryshuar.</div>':"";
-  const reviewActions=admin()&&r.status==="pending"&&!unresolved.length?'<button onclick="reviewReport(\''+r.id+'\',\'approved\')">Mirato</button><button class="danger" onclick="reviewReport(\''+r.id+'\',\'rejected\')">Refuzo</button>':"";
-  return '<tr class="report-row"><td data-label="Data">'+esc(r.report_date||"—")+'</td><td data-label="Punëtori">'+esc(worker?.full_name||worker?.email||"—")+'</td><td data-label="Projekti">'+esc(project?.name||"—")+'</td><td data-label="Përshkrimi / pozicionet" class="report-detail">'+(detail?'<div>'+esc(detail)+'</div>':"")+rawDescription+intelligenceHtml+total+reviewNote+unresolvedNote+legacyAudit+'</td><td data-label="Statusi">'+pill(r.status||"pending")+'</td><td data-label="Veprime"><div class="actions">'+reviewActions+'</div></td></tr>';
+  const projectSubprojects=cache.subprojects.filter(sub=>sub.project_id===r.project_id&&sub.is_active!==false);
+  const assignmentMissing=!r.project_id||(projectSubprojects.length>0&&!r.project_subproject_id);
+  const projectCell=admin()&&r.status==="pending"
+   ? '<div>'+esc(project?.name||"Pa projekt")+'</div><div class="report-assignment" style="display:grid;gap:6px;min-width:190px"><select id="reportProject_'+esc(r.id)+'" aria-label="Projekti i raportit"><option value="">Zgjidh projektin…</option>'+cache.projects.filter(p=>p.status==="active").map(p=>'<option value="'+esc(p.id)+'" '+(r.project_id===p.id?'selected':'')+'>'+esc(p.name)+'</option>').join("")+'</select><select id="reportSubproject_'+esc(r.id)+'" aria-label="Lokacioni i raportit"><option value="">'+(projectSubprojects.length?"Zgjidh lokacionin…":"Pa nënprojekt")+'</option>'+cache.subprojects.filter(sub=>sub.is_active!==false).map(sub=>'<option value="'+esc(sub.id)+'" '+(r.project_subproject_id===sub.id?'selected':'')+'>'+esc((cache.projects.find(p=>p.id===sub.project_id)?.name||"Projekt")+" · "+sub.name)+'</option>').join("")+'</select><button type="button" onclick="assignWorkReportProject(\''+esc(r.id)+'\')">Ruaj projektin / lokacionin</button></div>'
+   : esc(project?.name||"Në verifikim");
+  const reviewActions=admin()&&r.status==="pending"&&!assignmentMissing&&!unresolved.length?'<button onclick="reviewReport(\''+r.id+'\',\'approved\')">Mirato</button><button class="danger" onclick="reviewReport(\''+r.id+'\',\'rejected\')">Refuzo</button>':"";
+  return '<tr class="report-row"><td data-label="Data">'+esc(r.report_date||"—")+'</td><td data-label="Punëtori">'+esc(worker?.full_name||worker?.email||"—")+'</td><td data-label="Projekti">'+projectCell+'</td><td data-label="Përshkrimi / pozicionet" class="report-detail">'+(detail?'<div>'+esc(detail)+'</div>':"")+rawDescription+intelligenceHtml+total+reviewNote+unresolvedNote+legacyAudit+'</td><td data-label="Statusi">'+pill(r.status||"pending")+'</td><td data-label="Veprime"><div class="actions">'+reviewActions+'</div></td></tr>';
  }).join("")+'</tbody></table></div>';
 }
 
+async function assignWorkReportProject(reportId){
+ if(!admin()){alert("Vetëm administratori mund ta caktojë projektin.");return}
+ const projectId=document.getElementById("reportProject_"+reportId)?.value||"";
+ const subprojectId=document.getElementById("reportSubproject_"+reportId)?.value||"";
+ if(!projectId){alert("Zgjidh projektin për raportin.");return}
+ const activeSubprojects=cache.subprojects.filter(x=>x.project_id===projectId&&x.is_active!==false);
+ if(activeSubprojects.length&&!subprojectId){alert("Ky projekt ka lokacione. Zgjidh edhe lokacionin.");return}
+ if(subprojectId&&!activeSubprojects.some(x=>x.id===subprojectId)){alert("Lokacioni i zgjedhur nuk i përket projektit.");return}
+ if(!confirm("Cakto këtë projekt dhe lokacion për raportin e punëtorit?"))return;
+ await adminAction({action:"assign_work_report_project",report_id:reportId,project_id:projectId,project_subproject_id:subprojectId||null});
+}
 async function resolveWorkReportIntelligenceItem(itemId,asMaterial){
  if(!admin()){alert("Vetëm administratori mund t’i klasifikojë rreshtat.");return}
  const line=cache.intelligenceItems.find(item=>item.id===itemId);
@@ -3805,9 +3824,9 @@ async function reviewReport(id,statusValue){
 }
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
- saveReportItemPrice, openProjectWork,editProjectPosition,deactivateProjectPosition,importLot4ToProject,deleteInstall,openInstallUpdate,
+ saveReportItemPrice, assignWorkReportProject, openProjectWork,editProjectPosition,deactivateProjectPosition,importLot4ToProject,deleteInstall,openInstallUpdate,
  syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,editInstall,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,addInstallEntry,reopenInstall,releaseInstall,formPosition,formReport,filterPositions,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,togglePriorityTaskDetails,handlePriorityTaskAction,
-togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resolveWorkReportIntelligenceItem,showRecentReport,reviewRecentReport,resetWorkReports,loadMonthlyReportArchives,setFinanceMonth
+togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resolveWorkReportIntelligenceItem,assignWorkReportProject,showRecentReport,reviewRecentReport,resetWorkReports,loadMonthlyReportArchives,setFinanceMonth
 });
 async function syncWorkerPush(){
  if(!profile||!["worker","admin"].includes(profile.role))return;
