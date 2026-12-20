@@ -265,21 +265,26 @@ begin
     return jsonb_build_object('ok', true, 'already_closed', true, 'absence_month', v_month);
   end if;
 
-  select count(*), count(distinct worker_id), coalesce(sum(deduction_amount), 0),
+  select count(*) filter (where is_voided = false),
+         count(distinct worker_id) filter (where is_voided = false),
+         coalesce(sum(deduction_amount) filter (where is_voided = false), 0),
          coalesce(jsonb_agg(jsonb_build_object(
            'absence_id', id,
            'worker_id', worker_id,
            'absence_date', absence_date,
            'note', note,
            'deduction_amount', deduction_amount,
+           'is_voided', is_voided,
            'created_by', created_by,
-           'created_at', created_at
+           'created_at', created_at,
+           'voided_by', voided_by,
+           'voided_at', voided_at,
+           'void_note', void_note
          ) order by worker_id, absence_date, id), '[]'::jsonb)
     into v_count, v_workers, v_total, v_snapshot
     from public.evo_worker_absences
    where absence_date >= v_month
-     and absence_date < (v_month + interval '1 month')::date
-     and is_voided = false;
+     and absence_date < (v_month + interval '1 month')::date;
 
   insert into public.evo_worker_absence_monthly_closeouts
     (absence_month, worker_count, absence_count, total_deduction, snapshot, closeout_source, closed_by)
