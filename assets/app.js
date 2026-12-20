@@ -3285,6 +3285,7 @@ function workerTable(){
 function openWorkerAbsences(workerId){
  if(!admin())return;
  window.__evoAbsenceWorkerId=String(workerId||"");
+ window.__evoPayrollMonth=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"}).slice(0,7);
  financeSection="payroll";
  go("finances");
 }
