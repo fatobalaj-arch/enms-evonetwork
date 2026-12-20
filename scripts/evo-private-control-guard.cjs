@@ -50,6 +50,7 @@ if (!fs.existsSync(ownerHelperPath)) {
 
 const ownerProtectedRoutes = [
   "api/evo-core.js",
+  "api/evo-core-operations.js",
   "api/reports.js",
   "api/workers/manage.js",
   "api/installations.js",

@@ -32,8 +32,8 @@
     const cards = links.map(([page, title, description, icon]) =>
       '<button type="button" class="card" data-evo-admin-go="' + esc(page) + '" style="text-align:left;cursor:pointer;min-height:108px"><div style="font-size:22px">' + icon + '</div><b>' + esc(title) + '</b><div class="small muted" style="margin-top:5px">' + esc(description) + '</div></button>'
     ).join("");
-    const registryButtons = '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px"><button type="button" id="evoCoreLoadProjects">Shfaq regjistrin e projekteve</button><button type="button" id="evoCoreLoadPositions">Shfaq katalogun e pozicioneve</button><button type="button" id="evoCoreLoadChanges">Shfaq historikun e ndryshimeve</button></div><div id="evoCoreRegistry" style="margin-top:12px"></div>';
-    return '<section class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 style="margin:0 0 6px">Qendra e Administrimit EVO</h2><p class="muted" style="margin:0">Hyrje e përbashkët në modulet ekzistuese të drejtorit.</p></div><span class="pill green">Qasje administratori</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:16px">' + cards + '</div><section style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border,#334155)"><h3 style="margin:0 0 8px">Komanda e drejtorit</h3><p class="small muted">Provo komandë të sigurt për emrin e një moduli. EVO CORE e shfaq ndryshimin para ruajtjes.</p><div class="row" style="gap:8px;flex-wrap:wrap"><input id="evoCoreCommand" type="text" maxlength="160" placeholder="p.sh. Ndrysho emrin e EVO CORE në Qendra EVO" style="flex:1;min-width:240px"><button type="button" id="evoCorePreviewCommand">Kontrollo komandën</button></div><div id="evoCoreCommandPreview" class="small" style="margin-top:10px" aria-live="polite"></div></section><p class="small muted" style="margin:12px 0 0">Komandat e aktivizuara aktualisht ndryshojnë vetëm etiketat e menusë së drejtorit. Nuk ndryshojnë qasjen e punëtorëve, të dhënat, kontratat apo çmimet.</p>' + registryButtons + '</section>';
+    const registryButtons = '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px"><button type="button" id="evoCoreLoadProjects">Projektet</button><button type="button" id="evoCoreLoadPositions">Pozicionet</button><button type="button" id="evoCoreLoadChanges">Historiku</button><button type="button" id="evoCoreLoadInstallations">Instalimet</button><button type="button" id="evoCoreLoadPriorities">Intervenimet</button><button type="button" id="evoCoreLoadExpenses">Shpenzimet e intervenimeve</button></div><div id="evoCoreRegistry" style="margin-top:12px"></div>';
+    return '<section class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 style="margin:0 0 6px">Qendra e Administrimit EVO</h2><p class="muted" style="margin:0">Hyrje e përbashkët në modulet ekzistuese të drejtorit.</p></div><span class="pill green">Qasje administratori</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:16px">' + cards + '</div><section style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border,#334155)"><h3 style="margin:0 0 8px">Komanda e drejtorit</h3><p class="small muted">Përdor gjuhën shqipe për kontrolle, regjistra dhe navigim. Ndryshimet kërkojnë parapamje dhe konfirmim.</p><div class="row" style="gap:8px;flex-wrap:wrap"><input id="evoCoreCommand" type="text" maxlength="160" placeholder="p.sh. Kontrollo sistemin / Shfaq projektet / Hap punëtorët" style="flex:1;min-width:240px"><button type="button" id="evoCorePreviewCommand">Kontrollo komandën</button></div><div id="evoCoreCommandPreview" class="small" style="margin-top:10px" aria-live="polite"></div></section><p class="small muted" style="margin:12px 0 0">Kontrollet dhe regjistrat janë vetëm për lexim. Ndryshimet operative aktivizohen veçmas pas auditimit, parapamjes dhe miratimit.</p>' + registryButtons + '</section>';
   }
 
   async function refreshPanel() {
@@ -93,14 +93,69 @@
   };
   let pendingCommand = null;
 
+  function normalizeCommand(raw) {
+    return String(raw || "").trim().toLocaleLowerCase("sq").normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "").replace(/[.!?]+$/g, "").replace(/\s+/g, " ");
+  }
+
   function parseSafeCommand(raw) {
+    const text = normalizeCommand(raw);
+    if (/^(kontrollo|diagnostiko|bej kontrollin e) (sistemin|evo|evo core)$/.test(text) || text === "kontrollo gjithcka") {
+      return { action: "audit", description: "Kontroll i përgjithshëm i gjendjes së EVO CORE", readOnly: true };
+    }
+    if (/^(shfaq|lexo|kontrollo) (projektet|regjistrin e projekteve)$/.test(text)) {
+      return { action: "projects", description: "Lexo regjistrin e projekteve", readOnly: true };
+    }
+    if (/^(shfaq|lexo|kontrollo) (pozicionet|katalogun e pozicioneve)$/.test(text)) {
+      return { action: "positions", description: "Lexo katalogun e pozicioneve", readOnly: true };
+    }
+    if (/^(shfaq|lexo) (historikun|historikun e ndryshimeve)$/.test(text)) {
+      return { action: "changes", description: "Lexo historikun e ndryshimeve", readOnly: true };
+    }
+    if (/^(shfaq|lexo|kontrollo) (instalimet|regjistrin e instalimeve)$/.test(text)) {
+      return { action: "installations", description: "Lexo regjistrin e instalimeve", readOnly: true };
+    }
+    if (/^(shfaq|lexo|kontrollo) intervenimet$/.test(text)) {
+      return { action: "priorities", description: "Lexo regjistrin e intervenimeve", readOnly: true };
+    }
+    if (/^(shfaq|lexo|kontrollo) (shpenzimet e intervenimeve|raportet e intervenimeve)$/.test(text)) {
+      return { action: "expenses", description: "Lexo raportet e shpenzimeve të intervenimeve", readOnly: true };
+    }
+    const open = text.match(/^(hap|shko te|qele) (.+)$/);
+    if (open) {
+      const page = COMMAND_PAGES[open[2]];
+      if (page) return { action: "navigate", page, description: "Hap modulin " + open[2], readOnly: true };
+    }
     const match = String(raw || "").trim().match(/^ndrysho\s+emrin\s+e\s+(.+?)\s+n[ëe]\s+(.{1,60})$/i);
     if (!match) return null;
-    const key = match[1].trim().toLocaleLowerCase("sq");
-    const page = COMMAND_PAGES[key];
+    const key = normalizeCommand(match[1]);
+    const page = COMMAND_PAGES[key] || COMMAND_PAGES[key.replace(/ë/g, "e")];
     const label = match[2].trim();
     if (!page || !label || label.length > 60) return null;
-    return { page, label, current: DEFAULT_LABELS[page] };
+    return { action: "rename", page, label, current: DEFAULT_LABELS[page], description: "Ndrysho etiketën e menusë", readOnly: false };
+  }
+
+  async function executeReadOnlyCommand(command) {
+    const area = document.getElementById("evoCoreCommandPreview");
+    if (command.action === "audit") {
+      area.textContent = "Po kryhet kontrolli i plotë diagnostik…";
+      await refreshPanel();
+      return;
+    }
+    if (command.action === "navigate") {
+      const navButton = document.querySelector('#nav button[data-page="' + command.page + '"]');
+      if (!navButton) throw new Error("Ky modul nuk ka faqe aktive të lidhur. Nuk u krye asnjë ndryshim.");
+      navButton.click();
+      return;
+    }
+    const buttonId = ({
+      projects: "evoCoreLoadProjects", positions: "evoCoreLoadPositions", changes: "evoCoreLoadChanges",
+      installations: "evoCoreLoadInstallations", priorities: "evoCoreLoadPriorities", expenses: "evoCoreLoadExpenses"
+    })[command.action];
+    const button = document.getElementById(buttonId);
+    if (!button) throw new Error("Regjistri nuk është i disponueshëm në këtë pamje.");
+    area.textContent = "Komanda u pranua. Po lexohen të dhënat…";
+    button.click();
   }
 
   async function applySafeCommand(command) {
@@ -126,10 +181,11 @@
 
   // The app router owns navigation/history; this module owns only its panel actions.
   document.addEventListener("click", event => {
-    const registryButton = event.target.closest("#evoCoreLoadProjects, #evoCoreLoadPositions, #evoCoreLoadChanges");
+    const registryButton = event.target.closest("#evoCoreLoadProjects, #evoCoreLoadPositions, #evoCoreLoadChanges, #evoCoreLoadInstallations, #evoCoreLoadPriorities, #evoCoreLoadExpenses");
     if (registryButton) {
       event.preventDefault();
-      const kind = registryButton.id === "evoCoreLoadProjects" ? "projects" : registryButton.id === "evoCoreLoadPositions" ? "positions" : "changes";
+      const kinds = { evoCoreLoadProjects: "projects", evoCoreLoadPositions: "positions", evoCoreLoadChanges: "changes", evoCoreLoadInstallations: "installations", evoCoreLoadPriorities: "priorities", evoCoreLoadExpenses: "intervention-expenses" };
+      const kind = kinds[registryButton.id];
       const area = document.getElementById("evoCoreRegistry");
       area.textContent = "Duke lexuar regjistrin…";
       registryButton.disabled = true;
@@ -138,7 +194,8 @@
         if (typeof provider !== "function") throw new Error("Sesioni nuk u inicializua.");
         const session = await provider();
         if (!session?.access_token) throw new Error("Sesioni ka skaduar. Hyr përsëri.");
-        const response = await fetch("/api/evo-core?view=" + kind, { method: "GET", cache: "no-store", headers: { Authorization: "Bearer " + session.access_token } });
+        const endpoint = ["installations", "priorities", "intervention-expenses"].includes(kind) ? "/api/evo-core-operations?view=" : "/api/evo-core?view=";
+        const response = await fetch(endpoint + kind, { method: "GET", cache: "no-store", headers: { Authorization: "Bearer " + session.access_token } });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || "Regjistri nuk u lexua.");
         if (kind === "changes") {
@@ -147,6 +204,18 @@
         } else if (kind === "projects") {
           const rows = (data.projects || []).map(item => '<tr><td>' + esc(item.name) + '<div class="small muted">' + esc(item.location || "") + '</div></td><td>' + esc(item.client_name || "—") + '</td><td>' + esc(item.status || "—") + '</td><td>' + esc(item.contract?.title || (item.contractIssue ? "Kërkon kontroll" : "—")) + '</td></tr>').join("");
           area.innerHTML = '<h3>Projektet (' + esc(data.total) + ')</h3><div style="overflow:auto"><table class="table"><thead><tr><th>Projekti</th><th>Klienti</th><th>Statusi</th><th>Kontrata</th></tr></thead><tbody>' + (rows || '<tr><td colspan="4">Nuk ka projekte.</td></tr>') + '</tbody></table></div><p class="small muted">Vetëm lexim. Nuk ndryshohen statuset, kontratat apo dukshmëria për punëtorët.</p>';
+        } else if (kind === "installations") {
+          const rows = (data.items || []).map(item => '<tr><td>' + esc(item.customer_name || "—") + '</td><td>' + esc(item.status || "—") + '</td><td>' + esc(item.claimant?.full_name || (item.claimed_by ? "ID: " + item.claimed_by : "Pa caktuar")) + '</td><td>' + esc(item.published_at || "—") + '</td></tr>').join("");
+          area.innerHTML = '<h3>Instalimet (' + esc(data.total) + ')</h3><div style="overflow:auto"><table class="table"><thead><tr><th>Klienti</th><th>Statusi</th><th>Punëtori</th><th>Publikuar</th></tr></thead><tbody>' + (rows || '<tr><td colspan="4">Nuk ka instalime.</td></tr>') + '</tbody></table></div><p class="small muted">Vetëm lexim. Qasja e punëtorëve dhe caktimet nuk ndryshohen.</p>';
+        } else if (kind === "priorities") {
+          const rows = (data.items || []).map(item => '<tr><td>' + esc(item.title || "—") + '<div class="small muted">' + esc(item.client_name || "") + '</div></td><td>' + esc(item.location || "—") + '</td><td>' + esc(item.is_active === false ? "Joaktive" : "Aktive") + '</td><td>' + esc(item.due_date || "—") + '</td></tr>').join("");
+          area.innerHTML = '<h3>Intervenimet (' + esc(data.total) + ')</h3><div style="overflow:auto"><table class="table"><thead><tr><th>Detyra</th><th>Lokacioni</th><th>Statusi</th><th>Afati</th></tr></thead><tbody>' + (rows || '<tr><td colspan="4">Nuk ka intervenime.</td></tr>') + '</tbody></table></div><p class="small muted">Vetëm lexim. Detyrat dhe caktimet nuk ndryshohen.</p>';
+        } else if (kind === "intervention-expenses") {
+          const rows = (data.items || []).map(item => {
+            const lines = (item.items || []).map(line => '<li>' + esc(line.position?.name || line.description || line.position_id || "Pozicion") + ': ' + esc(line.quantity ?? "—") + ' ' + esc(line.unit || "") + ' × ' + esc(line.unit_price_snapshot ?? "—") + ' € = ' + esc(line.line_total ?? "—") + ' €</li>').join("");
+            return '<tr><td>' + esc(item.task?.title || item.priority_task_id || "—") + (lines ? '<details class="small"><summary>Shfaq pozicionet (' + item.items.length + ')</summary><ul>' + lines + '</ul></details>' : '') + '</td><td>' + esc(item.worker?.full_name || item.worker_id || "—") + '</td><td>' + esc(item.status || "—") + '</td><td>' + esc(item.calculated_total ?? "—") + ' €</td><td>' + esc(item.submitted_at || "—") + '</td></tr>';
+          }).join("");
+          area.innerHTML = '<h3>Raportet e shpenzimeve të intervenimeve (' + esc(data.total) + ')</h3><div style="overflow:auto"><table class="table"><thead><tr><th>Intervenimi</th><th>Punëtori</th><th>Statusi</th><th>Totali</th><th>Dërguar</th></tr></thead><tbody>' + (rows || '<tr><td colspan="5">Nuk ka raporte shpenzimesh.</td></tr>') + '</tbody></table></div><p class="small muted">Vetëm lexim. Shumat dhe raportet nuk ndryshohen.</p>';
         } else {
           const rows = (data.positions || []).map(item => '<tr><td>' + esc(item.code || "—") + '</td><td>' + esc(item.name) + '</td><td>' + esc(item.category || "—") + '</td><td>' + esc(item.unit || "Mungon") + '</td><td>' + esc(item.is_active === false ? "Joaktiv" : "Aktiv") + '</td></tr>').join("");
           area.innerHTML = '<h3>Katalogu i pozicioneve (' + esc(data.total) + ')</h3><div style="overflow:auto"><table class="table"><thead><tr><th>Kodi</th><th>Pozicioni</th><th>Kategoria</th><th>Njësia</th><th>Statusi</th></tr></thead><tbody>' + (rows || '<tr><td colspan="5">Nuk ka pozicione.</td></tr>') + '</tbody></table></div><p class="small muted">Vetëm lexim. Çmimet e kontratave nuk shfaqen dhe nuk ndryshohen.</p>';
@@ -180,7 +249,12 @@
       const command = parseSafeCommand(document.getElementById("evoCoreCommand")?.value);
       pendingCommand = null;
       if (!command) {
-        area.textContent = "Komanda nuk njihet. Formati i lejuar: Ndrysho emrin e [modulit] në [emri i ri].";
+        area.textContent = "Komanda nuk njihet ende. Provo: Kontrollo sistemin; Shfaq projektet; Shfaq pozicionet; Shfaq historikun; Shfaq instalimet; Shfaq intervenimet; Shfaq shpenzimet e intervenimeve; Hap punëtorët; ose Ndrysho emrin e [modulit] në [emri i ri].";
+        return;
+      }
+      if (command.readOnly) {
+        area.textContent = "Komanda u njoh: " + command.description + ". Nuk ndryshohen të dhënat.";
+        executeReadOnlyCommand(command).catch(error => { area.textContent = error.message || "Komanda dështoi."; });
         return;
       }
       area.textContent = "Duke lexuar konfigurimin aktual për parapamje…";

@@ -301,12 +301,16 @@ test("EVO CORE installation integrity audit paginates the full active registry",
 
 test("EVO CORE command example matches an accepted allowlisted command", () => {
   const panel = fs.readFileSync("assets/evo-core-panel.js", "utf8");
-  assert.ok(panel.includes('placeholder="p.sh. Ndrysho emrin e EVO CORE në Qendra EVO"'),
-    "the displayed example must use a supported module alias");
+  assert.ok(panel.includes('placeholder="p.sh. Kontrollo sistemin / Shfaq projektet / Hap punëtorët"'),
+    "the displayed examples must match supported Albanian commands");
   assert.ok(panel.includes('"evo core": "core"'),
     "the displayed example's module name must be allowlisted");
   assert.ok(panel.includes("function parseSafeCommand(raw)"),
     "the command parser must remain deterministic and allowlisted");
+  for (const action of ['action: "audit"', 'action: "projects"', 'action: "positions"', 'action: "changes"', 'action: "navigate"']) {
+    assert.ok(panel.includes(action), "EVO CORE must recognize supported command: " + action);
+  }
+  assert.ok(panel.includes("executeReadOnlyCommand(command)"), "read-only commands must dispatch to existing safe views");
 });
 
 test("EVO CORE stays read-only, admin-only and owner-bound", () => {
@@ -370,4 +374,70 @@ test("worker dashboard exposes project details without prices and mobile navigat
   assert.ok(html.includes("#b51227"));
   assert.ok(sw.includes("evo-shell-v58"));
   assert.ok(html.includes("app.js?v=126"));
+});
+
+
+test("EVO CORE operations adapter is owner-only, GET-only and strictly read-only", () => {
+  const api = fs.readFileSync("api/evo-core-operations.js", "utf8");
+  assert.ok(api.includes('if (req.method !== "GET")'), "mutating HTTP methods must be rejected");
+  assert.ok(api.includes('profile.role !== "admin"') && api.includes('profile.is_active === false'));
+  assert.ok(api.includes("requireEvoOwner(authData.user.id, res)"), "the exact EVO owner gate must be enforced");
+  assert.ok(api.indexOf("requireEvoOwner(authData.user.id, res)") < api.indexOf('if (view === "installations")'));
+  assert.ok(api.includes('view === "installations"'));
+  assert.ok(api.includes('view === "priorities"'));
+  assert.ok(api.includes('view === "intervention-expenses"'));
+  assert.ok(api.includes("readOnly: true"));
+  assert.ok(![".insert(", ".upsert(", ".update(", ".delete("].some(op => api.includes(op)), "the adapter must not write to Supabase");
+  assert.ok(!api.includes(".rpc("), "the adapter must not invoke database mutation functions");
+  assert.ok(api.includes('.order("created_at", { ascending: false })'), "installation view must sort by the verified created_at field");
+});
+
+
+test("EVO CORE routes Albanian installation and intervention commands to owner-only read views", () => {
+  const panel = fs.readFileSync("assets/evo-core-panel.js", "utf8");
+  const api = fs.readFileSync("api/evo-core-operations.js", "utf8");
+  for (const action of ['action: "installations"', 'action: "priorities"', 'action: "expenses"']) {
+    assert.ok(panel.includes(action), "command parser must recognize " + action);
+  }
+  for (const id of ["evoCoreLoadInstallations", "evoCoreLoadPriorities", "evoCoreLoadExpenses"]) {
+    assert.ok(panel.includes(id), "panel must expose " + id);
+  }
+  assert.ok(panel.includes('"/api/evo-core-operations?view="'));
+  assert.ok(api.includes('view === "installations"'));
+  assert.ok(api.includes('view === "priorities"'));
+  assert.ok(api.includes('view === "intervention-expenses"'));
+  assert.ok(api.includes("requireEvoOwner(authData.user.id, res)"));
+  assert.ok(![".insert(", ".upsert(", ".update(", ".delete("].some(op => api.includes(op)));
+});
+
+
+test("EVO CORE installation register resolves claimant names without exposing worker access changes", () => {
+  const api = fs.readFileSync("api/evo-core-operations.js", "utf8");
+  const panel = fs.readFileSync("assets/evo-core-panel.js", "utf8");
+  assert.ok(api.includes('db.from("profiles").select("id,full_name").in("id", workerIds)'));
+  assert.ok(api.includes("claimant: workers.get(row.claimed_by) || null"));
+  assert.ok(panel.includes("item.claimant?.full_name"));
+  assert.ok(panel.includes('item.claimed_by ? "ID: " + item.claimed_by : "Pa caktuar"'));
+});
+
+test("EVO CORE intervention expense register exposes submitted line-item evidence read-only", () => {
+  const api = fs.readFileSync("api/evo-core-operations.js", "utf8");
+  const panel = fs.readFileSync("assets/evo-core-panel.js", "utf8");
+  assert.ok(api.includes('select("id,report_id,position_id,quantity,unit,description,unit_price_snapshot,line_total")'));
+  assert.ok(api.includes("(itemsByReport.get(row.id) || []).map(item => ({"));
+  assert.ok(panel.includes("Shfaq pozicionet ("));
+  assert.ok(panel.includes("line.unit_price_snapshot"));
+  assert.ok(panel.includes("line.line_total"));
+  assert.ok(panel.includes("item.calculated_total"));
+});
+
+
+test("EVO CORE intervention expense register resolves catalog position names read-only", () => {
+  const api = fs.readFileSync("api/evo-core-operations.js", "utf8");
+  const panel = fs.readFileSync("assets/evo-core-panel.js", "utf8");
+  assert.ok(api.includes('db.from("work_positions").select("id,name,code,unit").in("id", positionIds)'));
+  assert.ok(api.includes("position: positions.get(item.position_id) || null"));
+  assert.ok(panel.includes("line.position?.name"));
+  assert.ok(panel.includes("<th>Punëtori</th>"));
+  assert.ok(!panel.includes("<th>Punëtori ID</th>"));
 });
