@@ -96,11 +96,11 @@ A read-only catalog comparison identified five foreign-key columns without suppo
 The four affected tables are very small (16–32 kB in the observed snapshot). A separate additive migration `20261221000100_evo_missing_fk_supporting_indexes.sql` is included in this bundle, with partial indexes for nullable actor columns. It changes no rows and no authorization rules. It must be applied only after the branch is integrated and the migration history is reconciled sufficiently to avoid replaying the older pending migration files. Do not run a blanket `supabase db push` against the current drifted history.
 
 
-### Worker GPS / consent capability – missing, not re-enabled
+### Worker GPS / browser geolocation – intentionally disabled
 
-The current repository contains no worker geolocation capture code, and the live public schema contains no location/GPS consent or location-history tables. The Vercel `Permissions-Policy` header also explicitly sets `geolocation=()`, so browser geolocation is blocked.
+The current application and its regression suite explicitly preserve the disabled GPS/browser-geolocation state. The live schema contains no worker location-consent or location-history tables, and the Vercel `Permissions-Policy` header sets `geolocation=()`.
 
-This is a confirmed capability gap against the earlier requirement for consent-based GPS only during the daily-report workflow. I have **not** re-enabled geolocation or changed worker screens/permissions in this remediation, because doing so would introduce a new worker-facing flow and require explicit approval. Keep this item blocked until the director confirms that the consent-based GPS requirement remains active and approves its worker-facing implementation.
+This is treated as an intentional invariant, not a defect. No GPS capture, location permissions, or worker-facing location flow has been reintroduced. Keep geolocation disabled unless the director explicitly changes this requirement.
 
 ## Production migration baseline reconstructed from the live ledger
 
