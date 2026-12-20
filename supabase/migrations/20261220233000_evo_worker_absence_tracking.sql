@@ -11,6 +11,7 @@ alter table public.evo_worker_payroll
   alter column total_amount set expression as (
     greatest(0::numeric, round(base_amount + additions - deductions - absence_deduction, 2))
   );
+ANALYZE public.evo_worker_payroll;
 alter table public.evo_worker_payroll
   drop constraint if exists evo_worker_payroll_check;
 alter table public.evo_worker_payroll
@@ -371,6 +372,9 @@ declare
 begin
   if v_admin is null or not private.is_admin() then
     raise exception 'Vetëm administratori aktiv mund të arkivojë mungesat mujore.';
+  end if;
+  if extract(day from (now() at time zone 'Europe/Belgrade')::date) < 5 then
+    raise exception 'Arkivimi mujor bëhet nga data 05.';
   end if;
   return private.evo_finalize_worker_absence_month(p_month, v_admin, 'admin');
 end;
