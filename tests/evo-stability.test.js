@@ -409,3 +409,24 @@ test("EVO CORE routes Albanian installation and intervention commands to owner-o
   assert.ok(api.includes("requireEvoOwner(authData.user.id, res)"));
   assert.ok(![".insert(", ".upsert(", ".update(", ".delete("].some(op => api.includes(op)));
 });
+
+
+test("EVO CORE installation register resolves claimant names without exposing worker access changes", () => {
+  const api = fs.readFileSync("api/evo-core-operations.js", "utf8");
+  const panel = fs.readFileSync("assets/evo-core-panel.js", "utf8");
+  assert.ok(api.includes('db.from("profiles").select("id,full_name").in("id", workerIds)'));
+  assert.ok(api.includes("claimant: workers.get(row.claimed_by) || null"));
+  assert.ok(panel.includes("item.claimant?.full_name"));
+  assert.ok(panel.includes('item.claimed_by ? "ID: " + item.claimed_by : "Pa caktuar"'));
+});
+
+test("EVO CORE intervention expense register exposes submitted line-item evidence read-only", () => {
+  const api = fs.readFileSync("api/evo-core-operations.js", "utf8");
+  const panel = fs.readFileSync("assets/evo-core-panel.js", "utf8");
+  assert.ok(api.includes('select("id,report_id,position_id,quantity,unit,description,unit_price_snapshot,line_total")'));
+  assert.ok(api.includes("items: itemsByReport.get(row.id) || []"));
+  assert.ok(panel.includes("Shfaq pozicionet ("));
+  assert.ok(panel.includes("line.unit_price_snapshot"));
+  assert.ok(panel.includes("line.line_total"));
+  assert.ok(panel.includes("item.calculated_total"));
+});
