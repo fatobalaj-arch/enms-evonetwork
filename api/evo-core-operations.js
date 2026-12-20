@@ -48,7 +48,14 @@ module.exports = async function handler(req, res) {
         .select("id,customer_name,status,claimed_by,published_at,batch_id,created_at", { count: "exact" })
         .is("deleted_at", null).order("created_at", { ascending: false }).limit(limit);
       if (error) throw error;
-      return res.status(200).json({ view, readOnly: true, total: Number(count || 0), returned: (data || []).length, items: data || [] });
+      const workerIds = [...new Set((data || []).map(row => row.claimed_by).filter(Boolean))];
+      const workersResult = workerIds.length
+        ? await db.from("profiles").select("id,full_name").in("id", workerIds)
+        : { data: [], error: null };
+      if (workersResult.error) throw workersResult.error;
+      const workers = new Map((workersResult.data || []).map(row => [row.id, row]));
+      const enriched = (data || []).map(row => ({ ...row, claimant: workers.get(row.claimed_by) || null }));
+      return res.status(200).json({ view, readOnly: true, total: Number(count || 0), returned: enriched.length, items: enriched });
     }
 
     if (view === "priorities") {
