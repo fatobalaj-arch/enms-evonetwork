@@ -1318,6 +1318,8 @@ async function renderFinanceManagement(){
  '<div class="row" style="gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" data-fin-tab="overview">Përmbledhja financiare</button><button type="button" data-fin-tab="contracts">Kontratat</button><button type="button" data-fin-tab="payments">Pagesat e projekteve</button><button type="button" data-fin-tab="expenses">Shpenzimet operative</button><button type="button" data-fin-tab="payroll">Pagat mujore</button><button type="button" data-fin-tab="interventions">Financat e intervenimeve</button><button type="button" data-fin-tab="expense_reports">Raportet e shpenzimeve</button></div><div id="finBody"></div>';
  const root=$("finBody");
  const selectedPayrollMonth=String(window.__evoPayrollMonth||month);
+ const requestedAbsenceWorkerId=String(window.__evoAbsenceWorkerId||"");
+ window.__evoAbsenceWorkerId=null;
  const payrollEnsureResult=financeSection==="payroll"?await db.rpc("evo_ensure_monthly_payroll",{p_month:selectedPayrollMonth+"-01"}):{error:null};
  $("finRefresh").onclick=()=>renderFinanceManagement();
  v.querySelectorAll("[data-fin-tab]").forEach(b=>{b.classList.toggle("primary",b.dataset.finTab===financeSection);b.onclick=()=>{financeSection=b.dataset.finTab;renderFinanceManagement()}});
@@ -1349,6 +1351,21 @@ async function renderFinanceManagement(){
   interventionExpensePositions=expenseResult.positions||[];
  }catch(expenseLoadError){console.error("[EVO intervention finance reports]",expenseLoadError)}
  const finance=fr.data||[],payments=pr.data||[],expenses=er.data||[],payroll=wr.data||[],interventionFinance=ir.data||[],interventionItems=iir.data||[];
+ let workerAbsences=[],workerAbsenceArchives=[],workerAbsenceLoadError=null;
+ if(financeSection==="payroll"){
+  const absenceMonthStart=selectedPayrollMonth+"-01";
+  const absenceMonthEnd=new Date(Date.UTC(Number(selectedPayrollMonth.slice(0,4)),Number(selectedPayrollMonth.slice(5,7)),1)).toISOString().slice(0,10);
+  const [absenceRowsResult,absenceArchiveResult]=await Promise.all([
+   db.from("evo_worker_absences").select("*").gte("absence_date",absenceMonthStart).lt("absence_date",absenceMonthEnd).order("absence_date",{ascending:false}),
+   db.from("evo_worker_absence_monthly_closeouts").select("*").order("absence_month",{ascending:false})
+  ]);
+  if(absenceRowsResult.error||absenceArchiveResult.error){
+   workerAbsenceLoadError=[absenceRowsResult.error?.message,absenceArchiveResult.error?.message].filter(Boolean).join("; ");
+  }else{
+   workerAbsences=absenceRowsResult.data||[];
+   workerAbsenceArchives=absenceArchiveResult.data||[];
+  }
+ }
  const interventionWorkReportByTask=new Map((cache.reports||[]).filter(report=>!!report.source_intervention_task_id).map(report=>[report.source_intervention_task_id,report]));
  const interventionFinanceApproved=financeRow=>{const report=interventionWorkReportByTask.get(financeRow.priority_task_id);return !report||report.status==="approved";};
  const gponReports=gponReportsResult.data||[],gponItems=gponItemsResult.data||[],projectEntries=projectEntriesResult.data||[],interventionReportIds=new Set((cache.reports||[]).filter(r=>!!r.source_intervention_task_id).map(r=>r.id)),workReportBilling=(billingResult.data||[]).filter(x=>x.source_module==="work_report"&&!interventionReportIds.has(x.source_record_id)),installationBilling=(billingResult.data||[]).filter(x=>x.source_module==="installation");
@@ -1616,7 +1633,45 @@ async function renderFinanceManagement(){
   if(salarySettingsResult.error){root.innerHTML=financeWarning+msg("Pagat fikse nuk u lexuan: "+esc(salarySettingsResult.error.message),"error");return;}
   const salarySettings=salarySettingsResult.data||[];
   const settingFor=(workerId,monthStart)=>salarySettings.filter(x=>x.worker_id===workerId&&x.effective_from<=monthStart).sort((a,b)=>String(a.effective_from).localeCompare(String(b.effective_from))).pop()||null;
-  root.innerHTML=financeWarning+'<div class="grid">'+stat("Paga për muajin",eur(owed),"Bazë fikse + shtesa − zbritje")+stat("Të paguara",eur(paid),"Pagesat e regjistruara")+stat("Mbetur pa paguar",eur(owed-paid),"Për muajin e zgjedhur")+'</div><section class="card"><h3>Paga fikse mujore</h3><p class="small muted">Paga bazë ruhet si pagë fikse dhe bartet automatikisht në çdo muaj. Ndryshimi vlen nga muaji i zgjedhur e tutje; pagat e muajve të kaluar ruhen të pandryshuara. Shtesat, zbritjet dhe pagesat regjistrohen veçmas për secilin muaj.</p><form id="fw" class="formgrid"><div class="field"><label>Punëtori</label><select name="worker_id" required>'+workers+'</select></div><div class="field"><label>Muaji</label><input name="payroll_month" type="month" value="'+selectedPayrollMonth+'" required></div><div class="field"><label>Paga bazë fikse (€)</label><input name="base_amount" type="number" min="0" step=".01" placeholder="Pa pagë të caktuar" required></div><div class="field"><label>Shtesa (€)</label><input name="additions" type="number" min="0" step=".01" value="0" required></div><div class="field"><label>Zbritje (€)</label><input name="deductions" type="number" min="0" step=".01" value="0" required></div><div class="field"><label>Paguar (€)</label><input name="paid_amount" type="number" min="0" step=".01" value="0" required></div><div class="field"><label>Data e pagesës</label><input name="paid_on" type="date"></div><div class="field full"><label>Shënime</label><input name="notes" maxlength="1000"></div><button class="primary">Ruaj pagën / ndryshimin</button></form></section><section class="card"><h3>Pagat e muajit '+esc(selectedPayrollMonth)+'</h3><div class="tablewrap"><table><thead><tr><th>Punëtori</th><th>Bazë fikse</th><th>Shtesa</th><th>Zbritje</th><th>Gjithsej</th><th>Paguar</th><th>Mbetur</th></tr></thead><tbody>'+monthRows.map(x=>'<tr><td>'+esc(workerName(x.worker_id))+'</td><td>'+eur(x.base_amount)+'</td><td>'+eur(x.additions)+'</td><td>'+eur(x.deductions)+'</td><td>'+eur(x.total_amount)+'</td><td>'+eur(x.paid_amount)+'</td><td>'+eur(Number(x.total_amount)-Number(x.paid_amount))+'</td></tr>').join("")+'</tbody></table></div>'+(monthRows.length?"":'<p class="muted">Nuk ka paga të caktuara për këtë muaj. Punëtorët pa pagë fikse nuk gjenerohen automatikisht.</p>')+'</section>';
+  root.innerHTML=financeWarning+'<div class="grid">'+stat("Paga për muajin",eur(owed),"Bazë fikse + shtesa − zbritje")+stat("Të paguara",eur(paid),"Pagesat e regjistruara")+stat("Mbetur pa paguar",eur(owed-paid),"Për muajin e zgjedhur")+stat("Zbritje mungesash",eur(monthRows.reduce((s,x)=>s+Number(x.absence_deduction||0),0)),"50 € për ditë mungese")+'</div><section class="card"><h3>Paga fikse mujore</h3><p class="small muted">Paga bazë ruhet si pagë fikse dhe bartet automatikisht në çdo muaj. Ndryshimi vlen nga muaji i zgjedhur e tutje; pagat e muajve të kaluar ruhen të pandryshuara. Shtesat, zbritjet dhe pagesat regjistrohen veçmas për secilin muaj.</p><form id="fw" class="formgrid"><div class="field"><label>Punëtori</label><select name="worker_id" required>'+workers+'</select></div><div class="field"><label>Muaji</label><input name="payroll_month" type="month" value="'+selectedPayrollMonth+'" required></div><div class="field"><label>Paga bazë fikse (€)</label><input name="base_amount" type="number" min="0" step=".01" placeholder="Pa pagë të caktuar" required></div><div class="field"><label>Shtesa (€)</label><input name="additions" type="number" min="0" step=".01" value="0" required></div><div class="field"><label>Zbritje tjera (€)</label><input name="deductions" type="number" min="0" step=".01" value="0" required></div><div class="field"><label>Paguar (€)</label><input name="paid_amount" type="number" min="0" step=".01" value="0" required></div><div class="field"><label>Data e pagesës</label><input name="paid_on" type="date"></div><div class="field full"><label>Shënime</label><input name="notes" maxlength="1000"></div><button class="primary">Ruaj pagën / ndryshimin</button></form></section><section class="card"><h3>Pagat e muajit '+esc(selectedPayrollMonth)+'</h3><div class="tablewrap"><table><thead><tr><th>Punëtori</th><th>Bazë fikse</th><th>Shtesa</th><th>Zbritje tjera</th><th>Mungesa</th><th>Gjithsej</th><th>Paguar</th><th>Mbetur</th></tr></thead><tbody>'+monthRows.map(x=>'<tr><td>'+esc(workerName(x.worker_id))+'</td><td>'+eur(x.base_amount)+'</td><td>'+eur(x.additions)+'</td><td>'+eur(x.deductions)+'</td><td>'+eur(x.absence_deduction||0)+'</td><td>'+eur(x.total_amount)+'</td><td>'+eur(x.paid_amount)+'</td><td>'+eur(Number(x.total_amount)-Number(x.paid_amount))+'</td></tr>').join("")+'</tbody></table></div>'+(monthRows.length?"":'<p class="muted">Nuk ka paga të caktuara për këtë muaj. Punëtorët pa pagë fikse nuk gjenerohen automatikisht.</p>')+'</section>';
+  const absenceMonthIsArchived=!!payrollCloseout||workerAbsenceArchives.some(x=>String(x.absence_month).slice(0,7)===selectedPayrollMonth);
+  const absenceMonthIsFuture=selectedPayrollMonth>today.slice(0,7);
+  const absenceDefaultDate=selectedPayrollMonth===today.slice(0,7)?today:selectedPayrollMonth+"-01";
+  const activeMonthAbsences=workerAbsences.filter(x=>!x.is_voided);
+  const absenceAmount=activeMonthAbsences.reduce((sum,x)=>sum+Number(x.deduction_amount||50),0);
+  const absenceTableRows=workerAbsences.map(x=>'<tr><td>'+esc(x.absence_date)+'</td><td>'+esc(workerName(x.worker_id))+'</td><td>'+eur(x.deduction_amount)+'</td><td>'+esc(x.note||"—")+'</td><td>'+(x.is_voided||absenceMonthIsArchived?'<span class="muted">Arkivuar / korrigjuar</span>':'<button type="button" data-void-worker-absence="'+esc(x.id)+'">Korrigjo</button>')+'</td></tr>').join("");
+  root.insertAdjacentHTML("beforeend",
+   '<section class="card"><h3>Mungesat pa arsye — '+esc(selectedPayrollMonth)+'</h3>'+
+   (workerAbsenceLoadError?msg("Evidenca e mungesave nuk u lexua: "+esc(workerAbsenceLoadError),"error"):
+    '<p class="small muted">Çdo ditë e regjistruar zbrit 50 €. Regjistrimi dhe korrigjimi bëhen vetëm nga administratori.</p>'+
+    '<div class="grid">'+stat("Ditë mungese",String(activeMonthAbsences.length),"Pa arsye")+stat("Zbritja mujore",eur(absenceAmount),"Llogaritje automatike")+'</div>'+
+    (absenceMonthIsArchived?'<p class="notice">Ky muaj është arkivuar ose paga është finalizuar. Regjistrimet nuk mund të ndryshohen.</p>':absenceMonthIsFuture?'<p class="notice">Nuk mund të regjistrohen mungesa për muaj të ardhshëm.</p>':'<form id="workerAbsenceForm" class="formgrid"><div class="field"><label>Punëtori</label><select name="worker_id" required>'+workers+'</select></div><div class="field"><label>Data e mungesës</label><input name="absence_date" type="date" value="'+absenceDefaultDate+'" max="'+today+'" required></div><div class="field full"><label>Shënim (opsional)</label><input name="note" maxlength="500" placeholder="Shënim për administratorin"></div><button class="primary">Regjistro mungesën — 50 €</button></form>')+
+    '<div class="tablewrap"><table><thead><tr><th>Data</th><th>Punëtori</th><th>Zbritja</th><th>Shënimi</th><th>Veprimi</th></tr></thead><tbody>'+absenceTableRows+'</tbody></table></div>'+
+    (workerAbsences.length?"":'<p class="muted">Nuk ka mungesa të regjistruara për këtë muaj.</p>'))+
+   '</section>');
+  const absenceForm=$("workerAbsenceForm");
+  if(absenceForm&&requestedAbsenceWorkerId)absenceForm.elements.worker_id.value=requestedAbsenceWorkerId;
+  if(absenceForm)absenceForm.onsubmit=async ev=>{
+   ev.preventDefault();const btn=ev.submitter;if(btn)btn.disabled=true;
+   try{
+    const fd=new FormData(ev.currentTarget);
+    const {error}=await db.rpc("evo_record_worker_absence",{p_worker_id:String(fd.get("worker_id")),p_absence_date:String(fd.get("absence_date")),p_note:String(fd.get("note")||"").trim()||null});
+    if(error)throw error;
+    await renderFinanceManagement();
+   }catch(error){alert("Mungesa nuk u regjistrua: "+error.message);if(btn)btn.disabled=false;}
+  };
+  root.querySelectorAll("[data-void-worker-absence]").forEach(button=>button.onclick=async()=>{
+   if(!confirm("A dëshiron ta korrigjosh këtë mungesë? Regjistrimi mbetet në histori."))return;
+   button.disabled=true;
+   try{
+    const {error}=await db.rpc("evo_void_worker_absence",{p_absence_id:button.dataset.voidWorkerAbsence,p_void_note:"Korrigjim nga administratori"});
+    if(error)throw error;
+    await renderFinanceManagement();
+   }catch(error){alert("Mungesa nuk u korrigjua: "+error.message);button.disabled=false;}
+  });
+  if(workerAbsenceArchives.length){
+   root.insertAdjacentHTML("beforeend",'<section class="card"><h3>Arkiva e mungesave</h3><p class="small muted">Arkiva mbyllet automatikisht më datën 05. Muajt e arkivuar nuk mund të ndryshohen.</p><div class="tablewrap"><table><thead><tr><th>Muaji</th><th>Punëtorë</th><th>Ditë mungese</th><th>Zbritja</th><th>Arkivuar</th><th>Detajet</th></tr></thead><tbody>'+workerAbsenceArchives.map(x=>'<tr><td>'+esc(String(x.absence_month).slice(0,7))+'</td><td>'+esc(x.worker_count)+'</td><td>'+esc(x.absence_count)+'</td><td>'+eur(x.total_deduction)+'</td><td>'+esc(new Date(x.closed_at).toLocaleString("sq-AL"))+'</td><td><details><summary>Shiko</summary><ul>'+((Array.isArray(x.snapshot)?x.snapshot:[]).map(a=>'<li>'+esc(a.absence_date)+' · '+esc(workerName(a.worker_id))+' · '+eur(a.deduction_amount)+(a.is_voided?' (e korrigjuar)':'')+(a.void_note?' — '+esc(a.void_note):'')+'</li>').join(""))+'</ul></details></td></tr>').join("")+'</tbody></table></div></section>');
+  }
   if(payrollCloseout){
    root.insertAdjacentHTML("afterbegin",'<section class="card"><h3>Muaji u përfundua</h3><p class="small muted">Ky muaj është finalizuar më '+esc(new Date(payrollCloseout.closed_at).toLocaleString("sq-AL"))+'. Pagat ruhen në histori dhe nuk mund të ndryshohen.</p><p><b>Punëtorë:</b> '+esc(payrollCloseout.worker_count)+' · <b>Gjithsej:</b> '+eur(payrollCloseout.total_amount)+' · <b>Data e pagesës:</b> '+esc(payrollCloseout.paid_on)+'</p></section>');
    const closedForm=$("fw");if(closedForm&&closedForm.closest(".card"))closedForm.closest(".card").style.display="none";
@@ -1638,6 +1693,8 @@ async function renderFinanceManagement(){
   const syncPayrollForm=()=>{
    const workerId=payrollForm.elements.worker_id.value,selectedMonth=payrollForm.elements.payroll_month.value,monthStart=selectedMonth+"-01";
    const row=payroll.find(x=>x.worker_id===workerId&&x.payroll_month===monthStart),setting=settingFor(workerId,monthStart);
+   const workerAbsenceDeduction=workerAbsences.filter(x=>x.worker_id===workerId&&!x.is_voided).reduce((sum,x)=>sum+Number(x.deduction_amount||50),0);
+   payrollForm.dataset.absenceDeduction=String(row?Number(row.absence_deduction||0):workerAbsenceDeduction);
    payrollForm.elements.base_amount.value=row?row.base_amount:(setting?setting.base_amount:"");
    payrollForm.elements.additions.value=row?row.additions:0;
    payrollForm.elements.deductions.value=row?row.deductions:0;
@@ -1654,11 +1711,12 @@ async function renderFinanceManagement(){
    if(ensured.error){alert("Pagat e muajit nuk u krijuan: "+ensured.error.message);return;}
    await renderFinanceManagement();
   };
+  if(requestedAbsenceWorkerId)payrollForm.elements.worker_id.value=requestedAbsenceWorkerId;
   syncPayrollForm();
   payrollForm.onsubmit=async ev=>{
    ev.preventDefault();const btn=ev.submitter;btn.disabled=true;
    try{
-    const fd=new FormData(ev.currentTarget),base=Number(fd.get("base_amount")),add=Number(fd.get("additions")),ded=Number(fd.get("deductions")),paidAmount=Number(fd.get("paid_amount")),total=base+add-ded;
+    const fd=new FormData(ev.currentTarget),base=Number(fd.get("base_amount")),add=Number(fd.get("additions")),ded=Number(fd.get("deductions")),paidAmount=Number(fd.get("paid_amount")),absenceDeduction=Number(payrollForm.dataset.absenceDeduction||0),total=Math.max(0,base+add-ded-absenceDeduction);
     if([base,add,ded,paidAmount].some(n=>!Number.isFinite(n)||n<0))throw Error("Vlerat duhet të jenë zero ose pozitive.");
     if(ded>base+add)throw Error("Zbritjet nuk mund të tejkalojnë pagën bazë dhe shtesat.");
     if(paidAmount>total)throw Error("Pagesa nuk mund të jetë më e madhe se paga totale.");
@@ -3222,7 +3280,14 @@ function workerTable(){
  const inactive=workers.length-active;
  if(!workers.length){const d=cache.workerDiagnostic||{};if(d.error)return empty("Gabim gjatë leximit të listës së punëtorëve: "+esc(d.error)+". Asnjë llogari nuk është fshirë. Ky është mesazhi real i serverit.");const detail=d.profile_count!==null&&d.profile_count!==undefined?" API lexoi "+d.profile_count+" profile dhe "+(d.worker_count??0)+" punëtorë. Rolet: "+JSON.stringify(d.role_counts||{}):" API nuk dha numër diagnostik.";return empty("Nuk ka punëtorë në listën e marrë nga API."+detail+" Kjo na tregon nëse problemi është te leximi nga databaza apo te shfaqja.");}
  return '<div class="row worker-summary" style="justify-content:space-between;margin:4px 0 14px"><span class="muted">Gjithsej: <b>'+workers.length+'</b> · Aktivë: <b>'+active+'</b> · Joaktivë: <b>'+inactive+'</b></span><span class="small muted">Llogaritë ruhen edhe kur çaktivizohen.</span></div><div class="worker-table"><table><thead><tr><th>Emri dhe mbiemri</th><th>Statusi</th><th>Veprime</th></tr></thead><tbody>'+
- workers.map(x=>'<tr><td><b>'+esc(x.full_name||"—")+'</b></td><td>'+pill(x.is_active!==false)+'</td><td><div class="actions"><button onclick="editWorker(\''+x.id+'\')">Ndrysho emrin</button><button onclick="resetWorkerPassword(\''+x.id+'\')">Ndrysho fjalëkalimin</button><button onclick="toggleWorker(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Rikthe në listë":"Hiq nga lista")+'</button><button class="danger" onclick="deleteWorker(\''+x.id+'\',\''+esc(x.full_name||"Punëtori")+'\')">Çaktivizo llogarinë</button></div></td></tr>').join("")+'</tbody></table></div>';
+ workers.map(x=>'<tr><td><b>'+esc(x.full_name||"—")+'</b></td><td>'+pill(x.is_active!==false)+'</td><td><div class="actions"><button onclick="editWorker(\''+x.id+'\')">Ndrysho emrin</button>'+(x.is_active!==false?'<button onclick="openWorkerAbsences(\''+x.id+'\')">Mungesat</button>':'')+'<button onclick="resetWorkerPassword(\''+x.id+'\')">Ndrysho fjalëkalimin</button><button onclick="toggleWorker(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Rikthe në listë":"Hiq nga lista")+'</button><button class="danger" onclick="deleteWorker(\''+x.id+'\',\''+esc(x.full_name||"Punëtori")+'\')">Çaktivizo llogarinë</button></div></td></tr>').join("")+'</tbody></table></div>';
+}
+function openWorkerAbsences(workerId){
+ if(!admin())return;
+ window.__evoAbsenceWorkerId=String(workerId||"");
+ window.__evoPayrollMonth=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"}).slice(0,7);
+ financeSection="payroll";
+ go("finances");
 }
 function shortWorkerPositionName(name){
  let s=String(name||"Pozicion").trim();
