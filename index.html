@@ -2416,10 +2416,9 @@ body:has(#app:not(.hidden)) #auth{display:none!important;visibility:hidden!impor
 
 <style id="evo-worker-minimal-panel">
 /* Worker-only minimal navigation. Authorization remains enforced in app.js and server policies. */
-#app[data-role="worker"] #nav button[data-page="projects"],
 #app[data-role="worker"] #evoGlobalSearch,
 #app[data-role="worker"] .evo-global-search{display:none!important}
-#app[data-role="worker"] #evoMobileNav{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+#app[data-role="worker"] #evoMobileNav{grid-template-columns:repeat(6,minmax(0,1fr))!important}
 #app[data-role="worker"] #evoMobileNav button[data-page="projects"],
 #app[data-role="worker"] .side-brand{margin-bottom:8px}
 #app[data-role="worker"] .navlabel{display:none}
@@ -2602,7 +2601,7 @@ body:has(#app:not(.hidden)) #auth{display:none!important;visibility:hidden!impor
   </header>
   <section class="content" id="view"></section>
  </main>
- <nav id="evoMobileNav" aria-label="Navigimi kryesor"><button data-page="dashboard" class="active"><span>⌂</span><span>Paneli</span></button><button data-page="installations"><span>⌁</span><span>Instalimet</span></button><button data-page="reports"><span>▤</span><span>Raporti im</span></button><button data-page="priorities"><span>⚒</span><span>Intervenimet</span></button><button type="button" id="evoMoreNav"><span>☰</span><span>Llogaria</span></button></nav>
+ <nav id="evoMobileNav" aria-label="Navigimi kryesor"><button data-page="dashboard" class="active"><span>⌂</span><span>Paneli</span></button><button data-page="installations"><span>⌁</span><span>Instalimet</span></button><button data-page="reports"><span>▤</span><span>Raporti im</span></button><button data-page="projects"><span>▣</span><span>Projektet</span></button><button data-page="priorities"><span>⚒</span><span>Intervenimet</span></button><button type="button" id="evoMoreNav"><span>☰</span><span>Llogaria</span></button></nav>
 </div>
 <script src="/assets/evo-report-intelligence.js?v=3"></script>
 <script src="/assets/evo-core-panel.js?v=9"></script>

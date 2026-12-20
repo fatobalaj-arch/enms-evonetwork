@@ -7,8 +7,16 @@ const assert = require("node:assert/strict");
 const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const app = read("assets/app.js");
-assert.match(app, /function evoWorkerCanOpenPage\(target\)[\s\S]*?return \["dashboard","priorities","installations","reports","annualleave"\]/,
-  "workers must be restricted to personal work areas while retaining annual leave requests");
+assert.match(app, /function evoWorkerCanOpenPage\(target\)[\s\S]*?return \["dashboard","priorities","installations","projects","reports","annualleave"\]/,
+  "workers must retain personal work areas and access the active project registry without opening admin-only pages");
+const workerProjects = section(app, "function projectTable(){", "window.deleteProjectFromAdmin");
+assert.match(workerProjects, /p\.status!==\"archived\"/,
+  "workers may see only non-archived projects supplied by the active-project RLS policy");
+assert.doesNotMatch(workerProjects, /unit_price|contract_item_id|Çmimi|€/,
+  "the worker project list must not display contract prices or financial fields");
+assert.match(app, /const entriesTable=admin\(\)\?\"project_work_entries\":\"evo_worker_project_work_entries\"/,
+  "workers must read only their own project work-entry view, not the administrator work-entry table");
+
 assert.match(app, /const evoAdminOnlyPages=new Set\(\["core","workers","terms","finances","buildingbook","materials","guidelines","adminconfig"\]\)/,
   "administrative pages must be centrally classified as admin-only");
 assert.match(app, /async function go\(p,fromPop=false\)[\s\S]*?if\(!admin\(\)&&\(!evoWorkerCanOpenPage\(p\)\|\|evoAdminOnlyPages\.has\(p\)\)\)p="dashboard"/,
@@ -28,6 +36,13 @@ assert.match(app, /x\.sourceSheet\|\|\"\"/,
 assert.match(app, /përsëritet në projekt[\s\S]*?kontrollo nëse është pozicion i njëjtë apo rresht i dyfishuar/,
   "duplicate position codes across sheets must be flagged for review");
 const index = read("index.html");
+assert.match(index, /<button data-page="projects"><span>▣<\/span><span>Projektet<\/span><\/button>/,
+  "workers must have a direct Projects shortcut in the mobile navigation");
+assert.doesNotMatch(index, /#app\[data-role="worker"\] #nav button\[data-page="projects"\]/,
+  "the worker desktop navigation must not hide the Projects page");
+assert.match(index, /#app\[data-role="worker"\] #evoMobileNav\{grid-template-columns:repeat\(6,/,
+  "the worker mobile navigation must allocate a slot for Projects");
+
 const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
 const interventionReportFields = app.match(/const reportFields=admin\(\)\?"([^"]+)":"([^"]+)"/);
 assert.ok(interventionReportFields, "intervention report query must explicitly separate admin and worker fields");
@@ -159,6 +174,19 @@ assert.doesNotMatch(closeoutWorker, /accessory=\["fundore"/,
   "closeout worker must not classify Fundore as an accessory included in work position 32.0");
 assert.match(financeManagement, /^async function renderFinanceManagement\(\)\{\s*if\(!admin\(\)\)/,
   "finance management must retain its independent administrator-only guard");
+
+assert.match(app, /async function loadDefaultContractSettings\(\)/,
+  "the Projects page must provide the default-contract settings panel");
+assert.match(app, /if\(admin\(\)\)\{await loadDefaultContractSettings\(\);await renderProjectSubprojectManagement\(\);\}/,
+  "the Projects page must await the contract settings panel before continuing its admin initialization");
+assert.match(financeManagement, /Kontrata e zgjedhur këtu përdoret vetëm për projektet e reja/,
+  "the finance contract selector must describe the deployed new-project-only behavior");
+assert.match(financeManagement, /Vendos kontratën për projektet e reja/,
+  "the finance contract action must not claim to reassign existing active projects");
+assert.doesNotMatch(financeManagement, /Kontrata e zgjedhur këtu bëhet burimi automatik i çmimeve për çdo projekt aktiv/,
+  "the finance contract selector must not imply that existing project contracts are rewritten");
+assert.match(financeManagement, /data\?\.applies_to&&data\.applies_to!=="new_projects_only"/,
+  "the finance contract UI must reject an unexpected server-side contract scope");
 assert.match(financeManagement, /source_module==="historical_pdf_import"/,
   "posted historical PDF billing lines must be loaded from the central billing ledger");
 assert.match(financeManagement, /historicalImportTotal[\s\S]*?workTotal[\s\S]*?historicalImportTotal/,
