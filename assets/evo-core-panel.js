@@ -33,7 +33,7 @@
       '<button type="button" class="card" data-evo-admin-go="' + esc(page) + '" style="text-align:left;cursor:pointer;min-height:108px"><div style="font-size:22px">' + icon + '</div><b>' + esc(title) + '</b><div class="small muted" style="margin-top:5px">' + esc(description) + '</div></button>'
     ).join("");
     const registryButtons = '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px"><button type="button" id="evoCoreLoadProjects">Shfaq regjistrin e projekteve</button><button type="button" id="evoCoreLoadPositions">Shfaq katalogun e pozicioneve</button><button type="button" id="evoCoreLoadChanges">Shfaq historikun e ndryshimeve</button></div><div id="evoCoreRegistry" style="margin-top:12px"></div>';
-    return '<section class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 style="margin:0 0 6px">Qendra e Administrimit EVO</h2><p class="muted" style="margin:0">Hyrje e përbashkët në modulet ekzistuese të drejtorit.</p></div><span class="pill green">Qasje administratori</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:16px">' + cards + '</div><section style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border,#334155)"><h3 style="margin:0 0 8px">Komanda e drejtorit</h3><p class="small muted">Provo komandë të sigurt për emrin e një moduli. EVO CORE e shfaq ndryshimin para ruajtjes.</p><div class="row" style="gap:8px;flex-wrap:wrap"><input id="evoCoreCommand" type="text" maxlength="160" placeholder="p.sh. Ndrysho emrin e EVO CORE në Qendra EVO" style="flex:1;min-width:240px"><button type="button" id="evoCorePreviewCommand">Kontrollo komandën</button></div><div id="evoCoreCommandPreview" class="small" style="margin-top:10px" aria-live="polite"></div></section><p class="small muted" style="margin:12px 0 0">Komandat e aktivizuara aktualisht ndryshojnë vetëm etiketat e menusë së drejtorit. Nuk ndryshojnë qasjen e punëtorëve, të dhënat, kontratat apo çmimet.</p>' + registryButtons + '</section>';
+    return '<section class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 style="margin:0 0 6px">Qendra e Administrimit EVO</h2><p class="muted" style="margin:0">Hyrje e përbashkët në modulet ekzistuese të drejtorit.</p></div><span class="pill green">Qasje administratori</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:16px">' + cards + '</div><section style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border,#334155)"><h3 style="margin:0 0 8px">Komanda e drejtorit</h3><p class="small muted">Përdor gjuhën shqipe për kontrolle, regjistra dhe navigim. Ndryshimet kërkojnë parapamje dhe konfirmim.</p><div class="row" style="gap:8px;flex-wrap:wrap"><input id="evoCoreCommand" type="text" maxlength="160" placeholder="p.sh. Kontrollo sistemin / Shfaq projektet / Hap punëtorët" style="flex:1;min-width:240px"><button type="button" id="evoCorePreviewCommand">Kontrollo komandën</button></div><div id="evoCoreCommandPreview" class="small" style="margin-top:10px" aria-live="polite"></div></section><p class="small muted" style="margin:12px 0 0">Kontrollet dhe regjistrat janë vetëm për lexim. Ndryshimet operative aktivizohen veçmas pas auditimit, parapamjes dhe miratimit.</p>' + registryButtons + '</section>';
   }
 
   async function refreshPanel() {
@@ -93,14 +93,58 @@
   };
   let pendingCommand = null;
 
+  function normalizeCommand(raw) {
+    return String(raw || "").trim().toLocaleLowerCase("sq").normalize("NFD")
+      .replace(/[\\u0300-\\u036f]/g, "").replace(/[.!?]+$/g, "").replace(/\\s+/g, " ");
+  }
+
   function parseSafeCommand(raw) {
-    const match = String(raw || "").trim().match(/^ndrysho\s+emrin\s+e\s+(.+?)\s+n[ëe]\s+(.{1,60})$/i);
+    const text = normalizeCommand(raw);
+    if (/^(kontrollo|diagnostiko|bej kontrollin e) (sistemin|evo|evo core)$/.test(text) || text === "kontrollo gjithcka") {
+      return { action: "audit", description: "Kontroll i përgjithshëm i gjendjes së EVO CORE", readOnly: true };
+    }
+    if (/^(shfaq|lexo|kontrollo) (projektet|regjistrin e projekteve)$/.test(text)) {
+      return { action: "projects", description: "Lexo regjistrin e projekteve", readOnly: true };
+    }
+    if (/^(shfaq|lexo|kontrollo) (pozicionet|katalogun e pozicioneve)$/.test(text)) {
+      return { action: "positions", description: "Lexo katalogun e pozicioneve", readOnly: true };
+    }
+    if (/^(shfaq|lexo) (historikun|historikun e ndryshimeve)$/.test(text)) {
+      return { action: "changes", description: "Lexo historikun e ndryshimeve", readOnly: true };
+    }
+    const open = text.match(/^(hap|shko te|qele) (.+)$/);
+    if (open) {
+      const page = COMMAND_PAGES[open[2]];
+      if (page) return { action: "navigate", page, description: "Hap modulin " + open[2], readOnly: true };
+    }
+    const match = String(raw || "").trim().match(/^ndrysho\\s+emrin\\s+e\\s+(.+?)\\s+n[ëe]\\s+(.{1,60})$/i);
     if (!match) return null;
-    const key = match[1].trim().toLocaleLowerCase("sq");
-    const page = COMMAND_PAGES[key];
+    const key = normalizeCommand(match[1]);
+    const page = COMMAND_PAGES[key] || COMMAND_PAGES[key.replace(/ë/g, "e")];
     const label = match[2].trim();
     if (!page || !label || label.length > 60) return null;
-    return { page, label, current: DEFAULT_LABELS[page] };
+    return { action: "rename", page, label, current: DEFAULT_LABELS[page], description: "Ndrysho etiketën e menusë", readOnly: false };
+  }
+
+  async function executeReadOnlyCommand(command) {
+    const area = document.getElementById("evoCoreCommandPreview");
+    if (command.action === "audit") {
+      area.textContent = "Po kryhet kontrolli i plotë diagnostik…";
+      await refreshPanel();
+      return;
+    }
+    if (command.action === "navigate") {
+      const navButton = document.querySelector('#nav button[data-page="' + command.page + '"]');
+      if (!navButton) throw new Error("Ky modul nuk ka faqe aktive të lidhur. Nuk u krye asnjë ndryshim.");
+      navButton.click();
+      return;
+    }
+    const buttonId = command.action === "projects" ? "evoCoreLoadProjects" :
+      command.action === "positions" ? "evoCoreLoadPositions" : "evoCoreLoadChanges";
+    const button = document.getElementById(buttonId);
+    if (!button) throw new Error("Regjistri nuk është i disponueshëm në këtë pamje.");
+    area.textContent = "Komanda u pranua. Po lexohen të dhënat…";
+    button.click();
   }
 
   async function applySafeCommand(command) {
@@ -180,7 +224,12 @@
       const command = parseSafeCommand(document.getElementById("evoCoreCommand")?.value);
       pendingCommand = null;
       if (!command) {
-        area.textContent = "Komanda nuk njihet. Formati i lejuar: Ndrysho emrin e [modulit] në [emri i ri].";
+        area.textContent = "Komanda nuk njihet ende. Provo: Kontrollo sistemin; Shfaq projektet; Shfaq pozicionet; Shfaq historikun; Hap punëtorët; ose Ndrysho emrin e [modulit] në [emri i ri].";
+        return;
+      }
+      if (command.readOnly) {
+        area.textContent = "Komanda u njoh: " + command.description + ". Nuk ndryshohen të dhënat.";
+        executeReadOnlyCommand(command).catch(error => { area.textContent = error.message || "Komanda dështoi."; });
         return;
       }
       area.textContent = "Duke lexuar konfigurimin aktual për parapamje…";
