@@ -424,7 +424,7 @@ test("EVO CORE intervention expense register exposes submitted line-item evidenc
   const api = fs.readFileSync("api/evo-core-operations.js", "utf8");
   const panel = fs.readFileSync("assets/evo-core-panel.js", "utf8");
   assert.ok(api.includes('select("id,report_id,position_id,quantity,unit,description,unit_price_snapshot,line_total")'));
-  assert.ok(api.includes("items: itemsByReport.get(row.id) || []"));
+  assert.ok(api.includes("(itemsByReport.get(row.id) || []).map(item => ({"));
   assert.ok(panel.includes("Shfaq pozicionet ("));
   assert.ok(panel.includes("line.unit_price_snapshot"));
   assert.ok(panel.includes("line.line_total"));
