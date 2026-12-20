@@ -18,6 +18,8 @@ const checks = [
   ["payroll rows created later also calculate absence deduction", /evo_apply_worker_absence_deduction[\s\S]*?before insert or update on public\.evo_worker_payroll/i.test(sql)],
   ["automatic archive uses Kosovo local date", /now\(\) at time zone 'Europe\/Belgrade'/i.test(sql)],
   ["automatic archive catches up from the fifth onward", /extract\(day from v_today\) < 5/i.test(sql)],
+  ["manual archive is blocked before the fifth", /Arkivimi mujor bëhet nga data 05/i.test(sql)],
+  ["payroll generated-column statistics are refreshed", /ANALYZE public\.evo_worker_payroll/i.test(sql)],
   ["monthly archive cron is scheduled daily", /cron\.schedule\([\s\S]*?'evo-worker-absence-monthly-archive'[\s\S]*?'5 0 \* \* \*'/i.test(sql)],
   ["public RPCs are not executable by anon or public", /revoke all on function public\.evo_record_worker_absence[\s\S]*?from public, anon/i.test(sql)]
 ];
