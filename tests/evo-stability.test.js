@@ -430,3 +430,14 @@ test("EVO CORE intervention expense register exposes submitted line-item evidenc
   assert.ok(panel.includes("line.line_total"));
   assert.ok(panel.includes("item.calculated_total"));
 });
+
+
+test("EVO CORE intervention expense register resolves catalog position names read-only", () => {
+  const api = fs.readFileSync("api/evo-core-operations.js", "utf8");
+  const panel = fs.readFileSync("assets/evo-core-panel.js", "utf8");
+  assert.ok(api.includes('db.from("work_positions").select("id,name,code,unit").in("id", positionIds)'));
+  assert.ok(api.includes("position: positions.get(item.position_id) || null"));
+  assert.ok(panel.includes("line.position?.name"));
+  assert.ok(panel.includes("<th>Punëtori</th>"));
+  assert.ok(!panel.includes("<th>Punëtori ID</th>"));
+});
