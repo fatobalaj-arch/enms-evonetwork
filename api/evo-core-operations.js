@@ -86,8 +86,14 @@ module.exports = async function handler(req, res) {
       if (itemsResult.error) throw itemsResult.error;
       if (tasksResult.error) throw tasksResult.error;
       if (workersResult.error) throw workersResult.error;
+      const positionIds = [...new Set((itemsResult.data || []).map(row => row.position_id).filter(Boolean))];
+      const positionsResult = positionIds.length
+        ? await db.from("work_positions").select("id,name,code,unit").in("id", positionIds)
+        : { data: [], error: null };
+      if (positionsResult.error) throw positionsResult.error;
       const tasks = new Map((tasksResult.data || []).map(row => [row.id, row]));
       const workers = new Map((workersResult.data || []).map(row => [row.id, row]));
+      const positions = new Map((positionsResult.data || []).map(row => [row.id, row]));
       const itemsByReport = new Map();
       for (const item of itemsResult.data || []) {
         if (!itemsByReport.has(item.report_id)) itemsByReport.set(item.report_id, []);
@@ -97,7 +103,10 @@ module.exports = async function handler(req, res) {
         ...row,
         task: tasks.get(row.priority_task_id) || null,
         worker: workers.get(row.worker_id) || null,
-        items: itemsByReport.get(row.id) || []
+        items: (itemsByReport.get(row.id) || []).map(item => ({
+          ...item,
+          position: positions.get(item.position_id) || null
+        }))
       }));
       return res.status(200).json({ view, readOnly: true, total: Number(count || 0), returned: enriched.length, items: enriched });
     }
