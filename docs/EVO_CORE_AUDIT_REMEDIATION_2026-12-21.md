@@ -38,3 +38,46 @@ Create a strong, unique `BACKUP_ENCRYPTION_PASSPHRASE` Actions secret in the Git
 - Financial orphan rows are mapped only from authoritative source documents.
 - Supabase migration reconciliation is reviewed before any production SQL change.
 - Preview deployment is verified before the single production merge/deployment.
+
+
+## Verified production data findings (read-only, 2026-12-21)
+
+### Approved report rows without an official contract item link
+
+The four rows below are approved report entries in project `Instalimet`. Their historical quantities and unit prices are retained. The active contract catalog contains no matching SC/UPC–SC/APC position, so these rows must not be attached to a different contract item by approximate text matching.
+
+| Work-report item ID | Date | Position | Quantity | Unit price |
+|---|---|---|---:|---:|
+| `18db349a-5f3d-41eb-b616-510473f6ea3c` | 2026-11-11 | SC/UPC - SC/APC, 50m | 1 | €3.73 |
+| `cbb13cf3-9bc3-49d2-b885-22b8a2d3de9a` | 2026-11-10 | SC/UPC - SC/APC, 125m | 1 | €7.93 |
+| `5c244902-e012-44fa-a52a-92631243236c` | 2026-11-10 | SC/UPC - SC/APC, 100m | 1 | €6.56 |
+| `af5fe35c-2d32-4d82-bbe1-622d26f269f6` | 2026-11-10 | SC/UPC - SC/APC, 50m | 2 | €3.73 |
+
+The four construction-book entries point to these exact report item IDs through `source_item_id`. This confirms they are the matching derived entries, not four unrelated lines. Keep all eight rows unchanged until the director confirms whether these accessories belong in a contract amendment, a separate approved tariff, or a non-billable material category.
+
+### Applied migration reconciliation snapshot
+
+Read-only comparison of Supabase's migration history and the current `main` repository:
+
+- Live migration history rows: **272**.
+- Migration SQL files in the repository: **108** (107 unique numeric prefixes).
+- Live migration names matched to a repository filename: **74**.
+- Of those name matches, **38** use a different version prefix between the live history and repository filename.
+- Live history names without an exact filename match: **198**.
+- Repository migration filenames without an exact live name match: **34**.
+- Repository version prefixes not present in live history: **72**.
+
+This is migration-history drift, not proof that 236 migrations are missing from the database. Many live migrations appear to have been applied through manual or differently timestamped deployments. Do not replay, delete, rename, squash, or mark migrations as applied automatically. Build a reviewed mapping of live version + live name + repository filename + file-content provenance, then establish a new clean baseline only through a controlled release procedure.
+
+### Production integrity checks confirmed
+
+- 69 public tables were reported with RLS enabled.
+- Four active projects are linked to the active contract.
+- No active installation has an available/claimed status contradiction, missing publication date, or duplicate active identity key in the checks performed.
+- The GPON report rows checked have contract links and approved quantity/price values.
+- No duplicate posted billing source lines were found.
+- Project finance snapshot rows currently contain zero amounts; do not infer the approved contract amount from the snapshot until authoritative finance inputs are reconciled.
+
+### Limits of this verification
+
+These checks are database snapshots, not live browser acceptance tests. The administrator and worker screens still require the director's end-to-end tests using real accounts, including login, project visibility, report submission, installations, interventions, payroll, and mobile navigation.
