@@ -2389,6 +2389,15 @@ body{background-image:none!important}
  #app[data-role="worker"] .evo-worker-report-action{margin-top:18px;padding:0 4px}
  #app[data-role="worker"] .evo-worker-report-cta{width:min(100%,340px);min-height:58px;padding:12px 18px}
 }
+
+/* Compact project-page disclosures */
+.evo-compact-section>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;cursor:pointer;list-style:none;font-weight:700;min-height:28px}
+.evo-compact-section>summary::-webkit-details-marker{display:none}
+.evo-compact-section>summary:after{content:"+";font-size:20px;line-height:1;color:var(--cyan);margin-left:auto}
+.evo-compact-section[open]>summary:after{content:"−"}
+.evo-compact-content{padding-top:14px}
+.evo-compact-content>.card:first-child{margin-top:0}
+@media(max-width:600px){.evo-compact-section>summary{align-items:flex-start}.evo-compact-section>summary .small{width:100%}}
 </style>
 
 
@@ -2606,7 +2615,7 @@ body:has(#app:not(.hidden)) #auth{display:none!important;visibility:hidden!impor
 <script src="/assets/evo-report-intelligence.js?v=3"></script>
 <script src="/assets/evo-core-panel.js?v=9"></script>
 <script src="/assets/evo-admin-config.js?v=3"></script>
-<script src="/assets/app.js?v=128"></script>
+<script src="/assets/app.js?v=129"></script>
 
 
 
