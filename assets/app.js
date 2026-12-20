@@ -1690,7 +1690,8 @@ async function renderFinanceManagement(){
   const syncPayrollForm=()=>{
    const workerId=payrollForm.elements.worker_id.value,selectedMonth=payrollForm.elements.payroll_month.value,monthStart=selectedMonth+"-01";
    const row=payroll.find(x=>x.worker_id===workerId&&x.payroll_month===monthStart),setting=settingFor(workerId,monthStart);
-   payrollForm.dataset.absenceDeduction=String(Number(row?.absence_deduction||0));
+   const workerAbsenceDeduction=workerAbsences.filter(x=>x.worker_id===workerId&&!x.is_voided).reduce((sum,x)=>sum+Number(x.deduction_amount||50),0);
+   payrollForm.dataset.absenceDeduction=String(row?Number(row.absence_deduction||0):workerAbsenceDeduction);
    payrollForm.elements.base_amount.value=row?row.base_amount:(setting?setting.base_amount:"");
    payrollForm.elements.additions.value=row?row.additions:0;
    payrollForm.elements.deductions.value=row?row.deductions:0;
