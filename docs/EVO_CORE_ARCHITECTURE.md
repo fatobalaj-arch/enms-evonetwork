@@ -100,3 +100,12 @@ The current release includes an administrator-only read-only runtime health pane
 - Findings include installation ID and customer label, capped at 50 visible examples with an explicit truncation flag.
 - The check is read-only and never claims, releases, republishes, deletes, or changes an installation.
 - Existing unique identity-key protection and installation event history remain untouched.
+
+
+## EVO CORE command center v2 — 2026-12-20
+- Replaced the single-purpose rename-only command entry with deterministic Albanian intent recognition for system diagnostics, project registry, work-position catalogue, change history, and navigation to existing director modules.
+- Read-only intents dispatch only to existing authenticated, owner-protected GET views; they do not write operational data.
+- Navigation uses the application's existing router and does not add or alter worker pages or permissions.
+- Existing rename command remains previewed, revision-checked, owner-protected, and separately confirmed.
+- Unsupported operational mutations are not guessed or executed. CRUD adapters for projects, positions, materials, interventions, contracts, reports, finance, and payroll remain separate implementation work and must be added one domain at a time with validation, audit history, authorization, and rollback.
+- No Supabase migrations or production data writes are part of this increment. No Production deployment is authorized by this change.
