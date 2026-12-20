@@ -9,14 +9,14 @@ function clients(token) {
   const anon = process.env.VITE_SUPABASE_ANON_KEY;
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
   if (!url || !anon || !secret) return null;
-  const auth = createClient(url, anon, {
+  const authClient = createClient(url, anon, {
     global: { headers: { Authorization: "Bearer " + token } },
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false }
   });
   const admin = createClient(url, secret, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false }
   });
-  return { auth, admin };
+  return { authClient, admin };
 }
 
 module.exports = async function handler(req, res) {
@@ -34,7 +34,7 @@ module.exports = async function handler(req, res) {
   if (!db) return res.status(503).json({ error: "Konfigurimi server-side i Supabase nuk është i plotë." });
 
   try {
-    const { data: authData, error: authError } = await db.auth.getUser(token);
+    const { data: authData, error: authError } = await db.authClient.auth.getUser(token);
     const user = authData?.user;
     if (authError || !user) return res.status(401).json({ error: "Sesioni nuk është i vlefshëm." });
 
