@@ -2395,9 +2395,19 @@ body{background-image:none!important}
 .evo-compact-section>summary::-webkit-details-marker{display:none}
 .evo-compact-section>summary:after{content:"+";font-size:20px;line-height:1;color:var(--cyan);margin-left:auto}
 .evo-compact-section[open]>summary:after{content:"−"}
-.evo-compact-content{padding-top:14px}
+.evo-compact-content{padding-top:14px;min-width:0;max-width:100%}
 .evo-compact-content>.card:first-child{margin-top:0}
-@media(max-width:600px){.evo-compact-section>summary{align-items:flex-start}.evo-compact-section>summary .small{width:100%}}
+.evo-compact-content .tablewrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.evo-compact-content table{min-width:620px}
+.evo-intervention-card-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+.evo-intervention-card{min-width:0;overflow-wrap:anywhere}
+@media(max-width:760px){
+ .evo-intervention-card-list{grid-template-columns:minmax(0,1fr)!important}
+ .evo-compact-section>summary{align-items:flex-start}
+ .evo-compact-section>summary .small{width:100%}
+ .evo-compact-content{padding-top:10px}
+ .evo-compact-content .card{padding:12px}
+}
 </style>
 
 
