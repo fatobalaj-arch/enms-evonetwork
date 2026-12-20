@@ -12,6 +12,7 @@ const checks = [
   ["paid amount cannot exceed net payroll", /check \(paid_amount <= greatest\(0::numeric, base_amount \+ additions - deductions - absence_deduction\)\)/i.test(sql)],
   ["absence writes require active admin", /public\.evo_record_worker_absence[\s\S]*?if v_admin is null or not private\.is_admin\(\)/i.test(sql)],
   ["voiding an absence requires active admin", /public\.evo_void_worker_absence[\s\S]*?if v_admin is null or not private\.is_admin\(\)/i.test(sql)],
+  ["active worker predicate matches null-as-active profile convention", /is_active is distinct from false/i.test(sql)],
   ["future absence dates are rejected", /p_absence_date > \(now\(\) at time zone 'Europe\/Belgrade'\)::date/i.test(sql)],
   ["archived months are protected from absence changes", /evo_guard_worker_absence_month[\s\S]*?evo_worker_absence_monthly_closeouts[\s\S]*?Ky muaj i mungesave është arkivuar/i.test(sql)],
   ["monthly archive stores immutable snapshots", /snapshot jsonb not null[\s\S]*?evo_guard_worker_absence_archive[\s\S]*?before update or delete/i.test(sql)],
