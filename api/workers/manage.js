@@ -292,13 +292,47 @@ module.exports = async function handler(req, res) {
       if(!updated) return res.status(409).json({error:"Pozicioni u ndryshua njëkohësisht. Rifresko raportin."});
       return res.status(200).json({ok:true,item:updated,scope:"report_item_only"});
     }
+    if(body.action==="assign_work_report_project") {
+      const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      const reportId=String(body.report_id||"");
+      const projectId=String(body.project_id||"");
+      const subprojectId=String(body.project_subproject_id||"");
+      if(!uuid.test(reportId)||!uuid.test(projectId)||(subprojectId&&!uuid.test(subprojectId)))
+        return res.status(400).json({error:"Zgjedhja e projektit ose lokacionit nuk është e vlefshme."});
+      const {data:report,error:reportError}=await admin.from("work_reports").select("id,status,project_id").eq("id",reportId).maybeSingle();
+      if(reportError||!report)return res.status(404).json({error:"Raporti nuk u gjet."});
+      if(report.status!=="pending")return res.status(409).json({error:"Vetëm raportet në pritje mund të korrigjohen."});
+      const {data:project,error:projectError}=await admin.from("projects").select("id,status").eq("id",projectId).maybeSingle();
+      if(projectError||!project||project.status!=="active")return res.status(400).json({error:"Zgjidh një projekt aktiv."});
+      const {data:subprojects,error:subprojectsError}=await admin.from("evo_project_subprojects").select("id").eq("project_id",projectId).eq("is_active",true);
+      if(subprojectsError)return res.status(500).json({error:"Lokacionet e projektit nuk u verifikuan."});
+      if(subprojectId&&!(subprojects||[]).some(x=>x.id===subprojectId))return res.status(400).json({error:"Lokacioni i zgjedhur nuk i përket projektit."});
+      if(!subprojectId&&(subprojects||[]).length)return res.status(409).json({error:"Ky projekt ka lokacione. Zgjidh edhe lokacionin përkatës."});
+      const {data:updated,error:updateError}=await admin.from("work_reports")
+        .update({project_id:projectId,project_subproject_id:subprojectId||null,
+          review_note:"Administratori caktoi projektin dhe lokacionin. Raporti pret verifikimin e pozicioneve dhe kontratës."})
+        .eq("id",reportId).eq("status","pending").select("id,project_id,project_subproject_id").maybeSingle();
+      if(updateError)return res.status(400).json({error:"Projekti dhe lokacioni nuk u ruajtën: "+updateError.message});
+      if(!updated)return res.status(409).json({error:"Raporti ndryshoi njëkohësisht. Rifresko listën."});
+      return res.status(200).json({ok:true,report:updated});
+    }
     if(body.action==="review_report") {
       const id=String(body.report_id||""),status=String(body.status||""),note=String(body.note||"").slice(0,2000);
       if(!id||!["approved","rejected"].includes(status)) return res.status(400).json({error:"Të dhënat e miratimit nuk janë të vlefshme."});
       if(status==="rejected"&&!note.trim()) return res.status(400).json({error:"Shkruaj arsyen e refuzimit."});
-      const {data:report,error:reportError}=await admin.from("work_reports").select("id,status").eq("id",id).maybeSingle();
+      const {data:report,error:reportError}=await admin.from("work_reports").select("id,status,project_id,project_subproject_id").eq("id",id).maybeSingle();
       if(reportError||!report) return res.status(404).json({error:"Raporti nuk u gjet."});
       if(report.status!=="pending") return res.status(409).json({error:"Ky raport është shqyrtuar më parë."});
+      if(status==="approved"&&!report.project_id)return res.status(409).json({error:"Cakto projektin para miratimit të raportit."});
+      if(status==="approved"){
+        const [{data:subprojects,error:subError},{data:unresolved,error:unresolvedError}]=await Promise.all([
+          admin.from("evo_project_subprojects").select("id").eq("project_id",report.project_id).eq("is_active",true),
+          admin.from("evo_work_report_intelligence_items").select("id").eq("report_id",id).eq("match_status","needs_review")
+        ]);
+        if(subError||unresolvedError)return res.status(500).json({error:"Verifikimi i lokacionit dhe pozicioneve dështoi."});
+        if((subprojects||[]).length&&!report.project_subproject_id)return res.status(409).json({error:"Cakto lokacionin/nënprojektin para miratimit."});
+        if((unresolved||[]).length)return res.status(409).json({error:"Ka pozicione që kërkojnë klasifikim para miratimit."});
+      }
       const {data:updated,error}=await admin.from("work_reports")
         .update({status,review_note:note,reviewed_by:userData.user.id,reviewed_at:new Date().toISOString()})
         .eq("id",id).eq("status","pending").select("id").maybeSingle();

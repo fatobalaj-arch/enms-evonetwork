@@ -424,8 +424,8 @@ assert.match(defaultContractMigration, /applies_to','new_projects_only'/,
   "the contract-default RPC must explicitly report that it applies only to future projects");
 console.log("PASS global contract-default regression guards (new-project auto-link, admin selector, immutable existing project contracts).");
 const reportsRoute = section(app, 'else if(page==="reports"){', 'else if(page==="finances"){');
-assert.match(reportsRoute, /shell\("Raportet e punës",[\s\S]*?administratori\.",admin\(\)\?/ ,
-  "the reports page must pass its action controls as the third shell argument without breaking JavaScript syntax");
+assert.match(reportsRoute, /shell\("Raportet e punës",admin\(\)\?"Historiku[\s\S]*?administratorin\."\s*:\s*"",admin\(\)\?/ ,
+  "the reports page must keep its descriptive text administrator-only and pass admin actions as the third shell argument");
 console.log("PASS reports-page syntax regression guard (shell description and admin/worker actions remain in one valid call).");
 
 const vercelConfig = read("vercel.json");
@@ -478,6 +478,7 @@ const dailyReportIntelligence = read("assets/evo-report-intelligence.js");
 const dailyReportIntelligenceMigration = read("supabase/migrations/20261206211946_evo_daily_report_intelligence_20261206.sql");
 const dailyReportIntelligenceConstraints = read("supabase/migrations/20261206212109_evo_daily_report_intelligence_constraints_20261206.sql");
 const dailyReportUnitMigration = read("supabase/migrations/20261206213253_evo_report_unit_normalization_20261206.sql");
+const dailyReportAssignmentMigration = read("supabase/migrations/20261220193000_evo_unassigned_report_review.sql");
 const dailyReportManagementApi = read("api/workers/manage.js");
 assert.match(reportApi, /reportIntelligence\.parse\(description,\s*mappedPositions,\s*priceByPosition\)/,
   "daily free-text reports must use the contract-aware shared intelligence parser");
@@ -492,6 +493,24 @@ assert.match(reportApi, /contract_item_code/,
   "daily intelligence must map descriptions to official contract item codes");
 assert.match(reportApi, /parsedIntelligenceLines\.some\(line => line\.match_status !== "matched"\)/,
   "incomplete free-text classification must never publish a partial financial total");
+assert.match(reportApi, /else projectId = "";/,
+  "uncertain project inference must retain the report for administrator assignment instead of rejecting the worker submission");
+assert.match(reportApi, /project_id: projectId \|\| null/,
+  "daily reports without a confidently identified project must be persisted with a nullable project link");
+assert.match(reportApi, /locationNeedsReview/,
+  "uncertain project locations must remain pending for administrator correction");
+assert.match(dailyReportManagementApi, /assign_work_report_project/,
+  "the administrator API must support assigning and correcting report project and location");
+assert.match(app, /assignWorkReportProject/,
+  "the report archive must expose administrator project and location correction controls");
+assert.match(app, /cache\.subprojects/,
+  "administrator report correction must use the active project subproject catalogue");
+assert.match(dailyReportAssignmentMigration, /alter column project_id drop not null/i,
+  "the database must allow unassigned free-text reports to be retained for review");
+assert.match(dailyReportAssignmentMigration, /Raporti nuk mund të miratohet pa projekt të caktuar/,
+  "the database must prohibit approval until the report has a project");
+assert.match(dailyReportAssignmentMigration, /lokacion\/nënprojekt të caktuar/,
+  "the database must prohibit approval until required project locations are assigned");
 assert.match(dailyReportIntelligence, /expectedContractCode/,
   "cable classification must resolve through official contract item codes, not guessed labels");
 assert.match(dailyReportIntelligence, /return range\?"29\."\+range:null/,

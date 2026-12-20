@@ -180,12 +180,8 @@ async function submitHandler(req, res) {
       const matches = matchProjectsFromReport(description, activeProjects || []);
       const uniqueMatches = [...new Map(matches.map(candidate => [candidate.id, candidate])).values()];
       if (uniqueMatches.length === 1) projectId = uniqueMatches[0].id;
-      else return res.status(400).json({
-        error: uniqueMatches.length > 1
-          ? "Përshkrimi përmend më shumë se një projekt. Zgjidhe projektin përkatës që raporti të mos lidhet gabimisht."
-          : "EVO nuk arriti ta identifikojë projektin me siguri. Zgjidhe projektin; raporti nuk kërkon pozicione ose çmime.",
-        diagnostic_code: uniqueMatches.length > 1 ? "PROJECT_INFERENCE_AMBIGUOUS" : "PROJECT_INFERENCE_REQUIRED"
-      });
+      // Keep uncertain reports for administrator assignment instead of rejecting them.
+      else projectId = "";
     }
     const parsedReportDate = new Date(reportDate + "T00:00:00Z");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(reportDate) || !Number.isFinite(parsedReportDate.getTime()) || parsedReportDate.toISOString().slice(0, 10) !== reportDate) {
@@ -216,42 +212,40 @@ async function submitHandler(req, res) {
       return res.status(400).json({ error: "I njëjti pozicion është shtuar më shumë se një herë. Bashko sasitë në një rresht." });
     }
 
-    const { data: project, error: projectError } = await admin
-      .from("projects").select("id,name,status,contract_id").eq("id", projectId).maybeSingle();
-    if (projectError) {
-      console.error("[ENMS report project lookup]", { code: projectError.code, message: projectError.message, details: projectError.details, hint: projectError.hint });
-      return res.status(500).json({ error: "Nuk u verifikua projekti në databazë: " + projectError.message, diagnostic_code: projectError.code || "UNKNOWN" });
-    }
-    if (!project) {
-      return res.status(400).json({ error: "Projekti i zgjedhur nuk u gjet në databazë. Rifresko listën e projekteve dhe zgjidhe përsëri." });
-    }
-    if (project.status !== "active") {
-      return res.status(400).json({ error: "Projekti '" + (project.name || "") + "' është joaktiv. Administratori duhet ta aktivizojë." });
+    let project = null;
+    if (projectId) {
+      const { data, error: projectError } = await admin
+        .from("projects").select("id,name,status,contract_id").eq("id", projectId).maybeSingle();
+      if (projectError) {
+        console.error("[ENMS report project lookup]", { code: projectError.code, message: projectError.message, details: projectError.details, hint: projectError.hint });
+        return res.status(500).json({ error: "Nuk u verifikua projekti në databazë: " + projectError.message, diagnostic_code: projectError.code || "UNKNOWN" });
+      }
+      if (!data) return res.status(400).json({ error: "Projekti i zgjedhur nuk u gjet në databazë." });
+      if (data.status !== "active") return res.status(400).json({ error: "Projekti '" + (data.name || "") + "' është joaktiv. Administratori duhet ta aktivizojë." });
+      project = data;
     }
     if (!description.trim() && cleanItems.length === 0) {
       return res.status(400).json({ error: "Shkruaj përshkrimin e punës para se ta dërgosh raportin." });
     }
 
-    const { data: projectSubprojects, error: projectSubprojectsError } = await admin
-      .from("evo_project_subprojects").select("id,name,location_aliases")
-      .eq("project_id", projectId).eq("is_active", true);
+    let locationNeedsReview = false;
+    const { data: projectSubprojects, error: projectSubprojectsError } = projectId
+      ? await admin.from("evo_project_subprojects").select("id,name,location_aliases").eq("project_id", projectId).eq("is_active", true)
+      : { data: [], error: null };
     if (projectSubprojectsError) throw projectSubprojectsError;
     if (projectSubprojectId) {
       if (!uuid.test(projectSubprojectId) || !(projectSubprojects || []).some(x => x.id === projectSubprojectId)) {
         return res.status(400).json({ error: "Nënprojekti nuk i përket projektit të zgjedhur." });
       }
     } else if ((projectSubprojects || []).length) {
-      const source = description.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("sq-AL");
+      const source = description.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("sq-AL");
       const matches = (projectSubprojects || []).filter(sub => {
-        const aliases = [sub.name, ...(sub.location_aliases || [])].map(x => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("sq-AL"));
+        const aliases = [sub.name, ...(sub.location_aliases || [])].map(x => String(x || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("sq-AL"));
         return aliases.some(alias => alias.length >= 3 && source.includes(alias));
       });
       const unique = [...new Map(matches.map(x => [x.id, x])).values()];
       if (unique.length === 1) projectSubprojectId = unique[0].id;
-      else return res.status(400).json({
-        error: unique.length > 1 ? "Raporti përmend disa nënprojekte. Zgjidhe lokacionin e saktë." : "Zgjidhe nënprojektin/lokacionin ku është kryer puna.",
-        diagnostic_code: unique.length > 1 ? "SUBPROJECT_AMBIGUOUS" : "SUBPROJECT_REQUIRED"
-      });
+      else locationNeedsReview = true;
     }
 
     const residentialProjectId = "e380332b-917e-4ceb-8391-b05b2b582f69";
@@ -272,7 +266,7 @@ async function submitHandler(req, res) {
 
       let mappedPositions = (catalogPositions || []).filter(position => position.is_active !== false);
       const priceByPosition = new Map();
-      if (project.contract_id) {
+      if (project?.contract_id) {
         const { data: linkedContract, error: linkedContractError } = await admin
           .from("evo_contracts").select("id,status").eq("id", project.contract_id).maybeSingle();
         if (linkedContractError) {
@@ -359,7 +353,7 @@ async function submitHandler(req, res) {
       cleanItems.push(...groupedWork.values());
     }
 
-    if (isInterventionDescription(description) && isGenericInterventionProject(project)) {
+    if (project && isInterventionDescription(description) && isGenericInterventionProject(project)) {
       return res.status(400).json({
         error: "Intervenimi duhet të lidhet me projektin ose nënprojektin ku është kryer puna. Zgjidhe projektin përkatës; mos e regjistro te kategoria e përgjithshme Intervenimet.",
         diagnostic_code: "INTERVENTION_PROJECT_REQUIRED"
@@ -371,9 +365,11 @@ async function submitHandler(req, res) {
     if (cleanItems.length === 0) {
       const allLinesClassified = parsedIntelligenceLines.length > 0 && parsedIntelligenceLines.every(line => line.match_status === "matched");
       const { data: freeReport, error: freeReportError } = await admin.from("work_reports").insert({
-        worker_id: authData.user.id, project_id: projectId, project_subproject_id: projectSubprojectId || null, report_date: reportDate, description,
+        worker_id: authData.user.id, project_id: projectId || null, project_subproject_id: projectSubprojectId || null, report_date: reportDate, description,
         status: "pending",
-        review_note: reportIntelligenceNote(parsedIntelligenceLines),
+        review_note: !projectId ? "Në verifikim nga administratori: projekti nuk u identifikua me siguri. " + reportIntelligenceNote(parsedIntelligenceLines)
+          : locationNeedsReview ? "Në verifikim nga administratori: lokacioni/nënprojekti nuk u identifikua me siguri. " + reportIntelligenceNote(parsedIntelligenceLines)
+          : reportIntelligenceNote(parsedIntelligenceLines),
         client_submission_id: clientSubmissionId,
         calculated_total: allLinesClassified ? 0 : null
       }).select("id").single();
@@ -407,7 +403,7 @@ async function submitHandler(req, res) {
           if (ids.length) {
             const { data: subscriptions } = await admin.from("push_subscriptions").select("subscription").in("user_id", ids);
             const payload = JSON.stringify({ title: "EVO – Raport i ri i punës",
-              body: (workerProfile?.full_name || authData.user.email || "Punëtori") + " dërgoi raport të lirë për " + reportDate + (project.name ? " · " + project.name : ""),
+              body: (workerProfile?.full_name || authData.user.email || "Punëtori") + " dërgoi raport të lirë për " + reportDate + (project?.name ? " · " + project.name : ""),
               url: "/?page=reports", tag: "evo-report-" + freeReport.id });
             for (const target of subscriptions || []) {
               try { await webpush.sendNotification(target.subscription, payload); notificationsSent++; }
@@ -457,8 +453,8 @@ async function submitHandler(req, res) {
     // Resolve every new work-report line against the contract attached to its project.
     // The historical work_position_prices table is intentionally not used here:
     // approved work must carry an immutable contract-item link and price snapshot.
-    if (!project.contract_id) {
-      return res.status(409).json({ error: "Projekti nuk është i lidhur me kontratë aktive. Administratori duhet ta lidhë para raportimit." });
+    if (!project || !project.contract_id) {
+      return res.status(409).json({ error: "Cakto një projekt të vlefshëm me kontratë aktive para regjistrimit të pozicioneve." });
     }
     const { data: linkedContract, error: linkedContractError } = await admin
       .from("evo_contracts")
@@ -599,7 +595,7 @@ async function submitHandler(req, res) {
           const workerName = workerProfile?.full_name || authData.user.email || "Punëtori";
           const payload = JSON.stringify({
             title: "EVO – Raport i ri i punës",
-            body: workerName + " dërgoi raportin për " + reportDate + (project.name ? " · " + project.name : ""),
+            body: workerName + " dërgoi raportin për " + reportDate + (project?.name ? " · " + project.name : ""),
             url: "/?page=reports",
             tag: "evo-report-" + report.id
           });
