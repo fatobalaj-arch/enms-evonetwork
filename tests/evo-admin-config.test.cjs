@@ -5,8 +5,8 @@ const { CONFIG_GROUPS, validateConfigChange, createMemoryConfigAdapter } = requi
 
 assert.equal(CONFIG_GROUPS.length, 1);
 const adminConfigApi = fs.readFileSync(require("node:path").join(__dirname, "../api/admin-config.js"), "utf8");
-assert.ok(adminConfigApi.includes("db.auth.getUser(token)"), "admin config must verify the JWT through the Supabase auth client");
-assert.ok(!adminConfigApi.includes("db.auth.auth.getUser(token)"), "admin config must not call a nonexistent nested auth client");
+assert.ok(adminConfigApi.includes("db.authClient.auth.getUser(token)"), "admin config must verify the JWT through the Supabase auth client");
+assert.ok(!adminConfigApi.includes("db.auth.getUser(token)"), "admin config must not call getUser on the Supabase client wrapper");
 assert.equal(validateConfigChange({ group: "modules", values: { admin_page_labels: { core: "EVO CORE", adminconfig: "Konfigurimi", positions: "Pozicionet" } } }).valid, true);
 assert.equal(validateConfigChange({ group: "modules", values: { enabled: true } }).valid, false);
 assert.equal(validateConfigChange({ group: "modules", values: { admin_page_labels: { dashboard: "Paneli i fshehtë" } } }).valid, false);
