@@ -320,7 +320,7 @@ begin
   if p_absence_date > (now() at time zone 'Europe/Belgrade')::date then
     raise exception 'Nuk mund të regjistrohet mungesë për një datë të ardhshme.';
   end if;
-  if not exists (select 1 from public.profiles where id = p_worker_id and role = 'worker' and is_active is true) then
+  if not exists (select 1 from public.profiles where id = p_worker_id and role = 'worker' and is_active is distinct from false) then
     raise exception 'Punëtori nuk është aktiv ose nuk ekziston.';
   end if;
 
