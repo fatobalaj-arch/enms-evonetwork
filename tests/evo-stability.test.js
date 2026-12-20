@@ -365,6 +365,25 @@ test("EVO CORE names the active intervention module once and marks the old inter
   assert.ok(!coreApi.includes('["Detyrat prioritare"'));
 });
 
+test("worker project detail is minimal and administrative registers stay in the administrator view", () => {
+  const start = app.indexOf("async function openProjectWork(projectId)");
+  const end = app.indexOf("\\nasync function ", start + 30);
+  assert.ok(start >= 0 && end > start, "project detail loader boundaries must exist");
+  const project = app.slice(start, end);
+  assert.ok(project.includes('root.innerHTML=\'<div class="card"><h3>\'+esc(project.name)+\'</h3><p class="small muted">Projekti është aktiv. Për raportim përdor rubrikën “Raporti im”.</p></div>\';'),
+    "worker project detail must contain only the basic project summary and link to the existing report area");
+  assert.ok(project.includes("if(admin()){\\n   await renderProjectDailyReports(projectId,root);"),
+    "daily reports, intervention archive and free-text report review must be administrator-only");
+  assert.ok(project.includes('admin()?db.from("evo_gpon_reports")'),
+    "worker project view must not query GPON report archives");
+  assert.ok(project.includes('admin()?db.from("evo_installation_batches")'),
+    "worker project view must not query installation batch archives");
+  assert.ok(project.includes('admin()?db.from("evo_gpon_expansion_records")'),
+    "worker project view must not query GPON expansion registers");
+  assert.ok(!project.includes('if(!admin()&&project.status==="active")root.insertAdjacentHTML("beforeend",'),
+    "project page must not add a duplicate worker report form");
+});
+
 test("worker dashboard exposes project details without prices and mobile navigation uses Intervenimet", () => {
   assert.ok(app.includes("Shiko hollësitë e projektit"));
   assert.ok(app.includes("project.description"));
