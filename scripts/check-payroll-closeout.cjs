@@ -1,7 +1,7 @@
 "use strict";
 const fs = require("node:fs");
 const app = fs.readFileSync("assets/app.js", "utf8");
-const migration = fs.readFileSync("supabase/migrations/20261213120000_evo_monthly_payroll_closeout.sql", "utf8");
+const migration = fs.readFileSync("supabase/migration_archive/2026-12-21/20261213120000_evo_monthly_payroll_closeout.sql", "utf8");
 const checks = [
  ["admin UI reads closeout state", app.includes('db.from("evo_worker_payroll_closeouts")')],
  ["admin UI calls finalization RPC", app.includes('db.rpc("evo_finalize_monthly_payroll"')],

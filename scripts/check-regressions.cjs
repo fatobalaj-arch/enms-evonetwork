@@ -5,7 +5,15 @@ const path = require("node:path");
 const assert = require("node:assert/strict");
 
 const root = process.cwd();
-const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+const read = (file) => {
+  const direct = path.join(root, file);
+  if (fs.existsSync(direct)) return fs.readFileSync(direct, "utf8");
+  if (file.startsWith("supabase/migrations/")) {
+    const archived = path.join(root, "supabase", "migration_archive", "2026-12-21", path.basename(file));
+    if (fs.existsSync(archived)) return fs.readFileSync(archived, "utf8");
+  }
+  return fs.readFileSync(direct, "utf8");
+};
 const app = read("assets/app.js");
 assert.match(app, /function evoWorkerCanOpenPage\(target\)[\s\S]*?return \["dashboard","priorities","installations","projects","reports","annualleave"\]/,
   "workers must retain personal work areas and access the active project registry without opening admin-only pages");
