@@ -126,7 +126,7 @@
       const page = COMMAND_PAGES[open[2]];
       if (page) return { action: "navigate", page, description: "Hap modulin " + open[2], readOnly: true };
     }
-    const match = String(raw || "").trim().match(/^ndrysho\s+emrin\\s+e\\s+(.+?)\\s+n[ëe]\\s+(.{1,60})$/i);
+    const match = String(raw || "").trim().match(/^ndrysho\s+emrin\s+e\s+(.+?)\s+n[ëe]\s+(.{1,60})$/i);
     if (!match) return null;
     const key = normalizeCommand(match[1]);
     const page = COMMAND_PAGES[key] || COMMAND_PAGES[key.replace(/ë/g, "e")];
