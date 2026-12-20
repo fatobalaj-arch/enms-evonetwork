@@ -19,7 +19,7 @@ module.exports = async function handler(req, res) {
     return res.status(503).json({ error: "Konfigurimi server-side i EVO CORE nuk është i plotë." });
   }
 
-  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "").trim();
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
   if (!token) return res.status(401).json({ error: "Duhet të kyçeni si drejtor." });
 
   try {
