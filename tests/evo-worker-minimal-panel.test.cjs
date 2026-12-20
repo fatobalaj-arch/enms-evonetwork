@@ -10,9 +10,19 @@ assert.ok(allow, "worker page authorization allowlist must exist");
 for (const page of ["dashboard", "priorities", "installations", "reports", "annualleave"]) {
   assert.ok(allow[1].includes('"'+page+'"'), "worker must retain "+page);
 }
-for (const page of ["projects", "positions", "workers", "finances", "buildingbook", "materials", "terms", "guidelines", "core", "gpon"]) {
+assert.ok(allow[1].includes('"projects"'), "worker must see the active project registry");
+for (const page of ["positions", "workers", "finances", "buildingbook", "materials", "terms", "guidelines", "core", "gpon"]) {
   assert.ok(!allow[1].includes('"'+page+'"'), "worker must not access "+page);
 }
+const projectTable = app.match(/function projectTable\(\)[\s\S]*?window\.deleteProjectFromAdmin/);
+assert.ok(projectTable, "project table implementation must exist");
+assert.match(projectTable[0], /p\.status!==\"archived\"/,
+  "worker project list must be limited to non-archived projects");
+assert.doesNotMatch(projectTable[0], /unit_price|contract_item_id|Çmimi|€/,
+  "worker project list must not expose contract prices or financial values");
+assert.match(html, /<button data-page="projects"><span>▣<\/span><span>Projektet<\/span><\/button>/,
+  "worker mobile navigation must include the active project registry");
+
 assert.match(html, /id="evoMobileNav"[^>]*>[\s\S]*?data-page="dashboard"[\s\S]*?data-page="installations"[\s\S]*?data-page="reports"[\s\S]*?data-page="priorities"[\s\S]*?id="evoMoreNav"/);
 assert.match(html, /id="evo-worker-minimal-panel"/);
 

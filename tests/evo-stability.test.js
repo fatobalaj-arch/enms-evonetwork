@@ -265,7 +265,7 @@ test("login uses the shared auth route with a client deadline longer than bounde
 test("EVO administration hub preserves the existing worker page allowlist and admin-only navigation", () => {
   const corePanel = fs.readFileSync("assets/evo-core-panel.js", "utf8");
   assert.ok(app.includes('function evoWorkerCanOpenPage(target){'));
-  assert.ok(app.includes('return ["dashboard","priorities","installations","reports","annualleave"].includes(String(target||""));'));
+  assert.ok(app.includes('return ["dashboard","priorities","installations","projects","reports","annualleave"].includes(String(target||""));'));
   assert.ok(app.includes('const evoAdminOnlyPages=new Set(["core","workers","terms","finances","buildingbook","materials","guidelines","adminconfig"]);'));
   assert.ok(app.includes('if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";'));
   assert.ok(corePanel.includes("function adminHubHtml()"));

@@ -109,3 +109,13 @@ The current release includes an administrator-only read-only runtime health pane
 - Existing rename command remains previewed, revision-checked, owner-protected, and separately confirmed.
 - Unsupported operational mutations are not guessed or executed. CRUD adapters for projects, positions, materials, interventions, contracts, reports, finance, and payroll remain separate implementation work and must be added one domain at a time with validation, audit history, authorization, and rollback.
 - No Supabase migrations or production data writes are part of this increment. No Production deployment is authorized by this change.
+
+
+## Worker active-project visibility increment — 2026-12-20
+- By explicit director authorization, the existing worker page allowlist now includes the Projects page.
+- Workers can see active projects only; the database `projects_read` policy continues to exclude inactive/archived projects for worker sessions.
+- The worker project cards show project name, location and status only; they do not display contract prices or financial totals.
+- Project positions remain restricted to active projects by RLS. Worker project entries continue to use the dedicated `evo_worker_project_work_entries` view, which returns only the authenticated active worker's own entries.
+- Desktop navigation no longer hides Projects from workers, and the mobile navigation includes a direct Projects shortcut.
+- Worker login, roles, other page permissions, report flows, and RLS policies were not changed. No Supabase schema or policy changes were made.
+- Regression checks now guard the worker access boundary and ensure project visibility does not expose contract prices.
