@@ -94,3 +94,10 @@ A read-only catalog comparison identified five foreign-key columns without suppo
 - `evo_worker_absences.voided_by`
 
 The four affected tables are very small (16–32 kB in the observed snapshot). A separate additive migration `20261221000100_evo_missing_fk_supporting_indexes.sql` is included in this bundle, with partial indexes for nullable actor columns. It changes no rows and no authorization rules. It must be applied only after the branch is integrated and the migration history is reconciled sufficiently to avoid replaying the older pending migration files. Do not run a blanket `supabase db push` against the current drifted history.
+
+
+### Worker GPS / consent capability – missing, not re-enabled
+
+The current repository contains no worker geolocation capture code, and the live public schema contains no location/GPS consent or location-history tables. The Vercel `Permissions-Policy` header also explicitly sets `geolocation=()`, so browser geolocation is blocked.
+
+This is a confirmed capability gap against the earlier requirement for consent-based GPS only during the daily-report workflow. I have **not** re-enabled geolocation or changed worker screens/permissions in this remediation, because doing so would introduce a new worker-facing flow and require explicit approval. Keep this item blocked until the director confirms that the consent-based GPS requirement remains active and approves its worker-facing implementation.
