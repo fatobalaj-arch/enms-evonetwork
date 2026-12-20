@@ -453,8 +453,8 @@ async function submitHandler(req, res) {
     // Resolve every new work-report line against the contract attached to its project.
     // The historical work_position_prices table is intentionally not used here:
     // approved work must carry an immutable contract-item link and price snapshot.
-    if (!project.contract_id) {
-      return res.status(409).json({ error: "Projekti nuk është i lidhur me kontratë aktive. Administratori duhet ta lidhë para raportimit." });
+    if (!project || !project.contract_id) {
+      return res.status(409).json({ error: "Cakto një projekt të vlefshëm me kontratë aktive para regjistrimit të pozicioneve." });
     }
     const { data: linkedContract, error: linkedContractError } = await admin
       .from("evo_contracts")
