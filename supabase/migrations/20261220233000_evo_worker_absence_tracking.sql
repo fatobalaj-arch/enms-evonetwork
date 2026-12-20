@@ -41,7 +41,7 @@ create unique index if not exists evo_worker_absences_one_active_day_idx
   on public.evo_worker_absences(worker_id, absence_date)
   where is_voided = false;
 create index if not exists evo_worker_absences_month_worker_idx
-  on public.evo_worker_absences((date_trunc('month', absence_date)::date), worker_id)
+  on public.evo_worker_absences(absence_date, worker_id)
   where is_voided = false;
 
 alter table public.evo_worker_absences enable row level security;
