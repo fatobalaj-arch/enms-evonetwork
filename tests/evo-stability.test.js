@@ -375,3 +375,19 @@ test("worker dashboard exposes project details without prices and mobile navigat
   assert.ok(sw.includes("evo-shell-v58"));
   assert.ok(html.includes("app.js?v=126"));
 });
+
+
+test("EVO CORE operations adapter is owner-only, GET-only and strictly read-only", () => {
+  const api = fs.readFileSync("api/evo-core-operations.js", "utf8");
+  assert.ok(api.includes('if (req.method !== "GET")'), "mutating HTTP methods must be rejected");
+  assert.ok(api.includes('profile.role !== "admin"') && api.includes('profile.is_active === false'));
+  assert.ok(api.includes("requireEvoOwner(authData.user.id, res)"), "the exact EVO owner gate must be enforced");
+  assert.ok(api.indexOf("requireEvoOwner(authData.user.id, res)") < api.indexOf('if (view === "installations")'));
+  assert.ok(api.includes('view === "installations"'));
+  assert.ok(api.includes('view === "priorities"'));
+  assert.ok(api.includes('view === "intervention-expenses"'));
+  assert.ok(api.includes("readOnly: true"));
+  assert.ok(!/\\.from\\([^)]*\\)\\.(insert|upsert|update|delete)\\s*\\(/.test(api), "the adapter must not write to Supabase");
+  assert.ok(!/\\.rpc\\s*\\(/.test(api), "the adapter must not invoke database mutation functions");
+  assert.ok(api.includes('.order("created_at", { ascending: false })'), "installation view must sort by the verified created_at field");
+});
