@@ -256,7 +256,7 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(app.includes("setTimeout(()=>loginController.abort(),25000)"), "client must not abort before bounded server-side authentication completes");
   assert.ok(api.includes("fetch:supabaseFetch(8000)"), "username profile lookup must have a bounded deadline");
   assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
-  assert.ok(html.includes("/assets/app.js?v=128"), "changed login code must bypass stale versioned caches");
+  assert.ok(html.includes("/assets/app.js?v=129"), "changed login code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
   assert.ok(sw.includes('const CACHE_NAME="evo-shell-v58"'), "mobile shell cache must be invalidated with the login fix");
 });
@@ -373,7 +373,7 @@ test("worker dashboard exposes project details without prices and mobile navigat
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
   assert.ok(html.includes("#b51227"));
   assert.ok(sw.includes("evo-shell-v58"));
-  assert.ok(html.includes("app.js?v=128"));
+  assert.ok(html.includes("app.js?v=129"));
 });
 
 
