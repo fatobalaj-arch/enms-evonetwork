@@ -194,7 +194,8 @@
         if (typeof provider !== "function") throw new Error("Sesioni nuk u inicializua.");
         const session = await provider();
         if (!session?.access_token) throw new Error("Sesioni ka skaduar. Hyr përsëri.");
-        const response = await fetch("/api/evo-core?view=" + kind, { method: "GET", cache: "no-store", headers: { Authorization: "Bearer " + session.access_token } });
+        const endpoint = ["installations", "priorities", "intervention-expenses"].includes(kind) ? "/api/evo-core-operations?view=" : "/api/evo-core?view=";
+        const response = await fetch(endpoint + kind, { method: "GET", cache: "no-store", headers: { Authorization: "Bearer " + session.access_token } });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || "Regjistri nuk u lexua.");
         if (kind === "changes") {
