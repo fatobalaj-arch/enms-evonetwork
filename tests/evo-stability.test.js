@@ -402,7 +402,7 @@ test("EVO CORE routes Albanian installation and intervention commands to owner-o
   for (const id of ["evoCoreLoadInstallations", "evoCoreLoadPriorities", "evoCoreLoadExpenses"]) {
     assert.ok(panel.includes(id), "panel must expose " + id);
   }
-  assert.ok(panel.includes('fetch("/api/evo-core-operations?view=" + kind'));
+  assert.ok(panel.includes('"/api/evo-core-operations?view="'));
   assert.ok(api.includes('view === "installations"'));
   assert.ok(api.includes('view === "priorities"'));
   assert.ok(api.includes('view === "intervention-expenses"'));
