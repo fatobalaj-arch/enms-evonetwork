@@ -387,7 +387,7 @@ test("EVO CORE operations adapter is owner-only, GET-only and strictly read-only
   assert.ok(api.includes('view === "priorities"'));
   assert.ok(api.includes('view === "intervention-expenses"'));
   assert.ok(api.includes("readOnly: true"));
-  assert.ok(!/\\.from\\([^)]*\\)\\.(insert|upsert|update|delete)\\s*\\(/.test(api), "the adapter must not write to Supabase");
-  assert.ok(!/\\.rpc\\s*\\(/.test(api), "the adapter must not invoke database mutation functions");
+  assert.ok(![".insert(", ".upsert(", ".update(", ".delete("].some(op => api.includes(op)), "the adapter must not write to Supabase");
+  assert.ok(!api.includes(".rpc("), "the adapter must not invoke database mutation functions");
   assert.ok(api.includes('.order("created_at", { ascending: false })'), "installation view must sort by the verified created_at field");
 });
