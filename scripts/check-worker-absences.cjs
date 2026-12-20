@@ -23,7 +23,7 @@ const checks = [
   ["manual archive is blocked before the fifth", /Arkivimi mujor bëhet nga data 05/i.test(sql)],
   ["payroll generated-column statistics are refreshed", /ANALYZE public\.evo_worker_payroll/i.test(sql)],
   ["monthly archive cron is scheduled daily", /cron\.schedule\([\s\S]*?'evo-worker-absence-monthly-archive'[\s\S]*?'5 0 \* \* \*'/i.test(sql)],
-  ["public RPCs are not executable by anon or public", /revoke all on function public\.evo_record_worker_absence[\s\S]*?from public, anon/i.test(sql)]
+  ["public RPCs are not executable by anon or public", /revoke all on function public\.evo_record_worker_absence[\s\S]*?from public, anon/i.test(sql)],
   ["worker list opens the selected worker absence entry", app.includes("openWorkerAbsences") && app.includes(">Mungesat</button>")],
   ["absence navigation stays admin-only", /function openWorkerAbsences\(workerId\)[\s\S]*?if\(!admin\(\)\)return[\s\S]*?go\("finances"\)/i.test(app)],
 ];
