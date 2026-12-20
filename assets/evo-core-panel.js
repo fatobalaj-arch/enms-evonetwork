@@ -115,7 +115,7 @@
     if (/^(shfaq|lexo|kontrollo) (instalimet|regjistrin e instalimeve)$/.test(text)) {
       return { action: "installations", description: "Lexo regjistrin e instalimeve", readOnly: true };
     }
-    if (/^(shfaq|lexo|kontrollo) (intervenimet|detyrat prioritare)$/.test(text)) {
+    if (/^(shfaq|lexo|kontrollo) intervenimet$/.test(text)) {
       return { action: "priorities", description: "Lexo regjistrin e intervenimeve", readOnly: true };
     }
     if (/^(shfaq|lexo|kontrollo) (shpenzimet e intervenimeve|raportet e intervenimeve)$/.test(text)) {
