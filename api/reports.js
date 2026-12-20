@@ -595,7 +595,7 @@ async function submitHandler(req, res) {
           const workerName = workerProfile?.full_name || authData.user.email || "Punëtori";
           const payload = JSON.stringify({
             title: "EVO – Raport i ri i punës",
-            body: workerName + " dërgoi raportin për " + reportDate + (project.name ? " · " + project.name : ""),
+            body: workerName + " dërgoi raportin për " + reportDate + (project?.name ? " · " + project.name : ""),
             url: "/?page=reports",
             tag: "evo-report-" + report.id
           });
