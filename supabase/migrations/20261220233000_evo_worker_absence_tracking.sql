@@ -386,7 +386,7 @@ declare
   v_today date := (now() at time zone 'Europe/Belgrade')::date;
   v_month date;
 begin
-  if extract(day from v_today) <> 5 then
+  if extract(day from v_today) < 5 then
     return jsonb_build_object('ok', true, 'skipped', true, 'local_date', v_today);
   end if;
   v_month := date_trunc('month', v_today - interval '1 month')::date;
