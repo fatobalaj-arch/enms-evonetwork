@@ -14,6 +14,7 @@ const checks = [
   ["future absence dates are rejected", /p_absence_date > \(now\(\) at time zone 'Europe\/Belgrade'\)::date/i.test(sql)],
   ["archived months are protected from absence changes", /evo_guard_worker_absence_month[\s\S]*?evo_worker_absence_monthly_closeouts[\s\S]*?Ky muaj i mungesave është arkivuar/i.test(sql)],
   ["monthly archive stores immutable snapshots", /snapshot jsonb not null[\s\S]*?evo_guard_worker_absence_archive[\s\S]*?before update or delete/i.test(sql)],
+  ["archive retains voided correction history", /\x27is_voided\x27, is_voided[\s\S]*?\x27void_note\x27, void_note/i.test(sql)],
   ["absence deduction is synced into existing payroll rows", /evo_sync_worker_absence_deduction[\s\S]*?update public\.evo_worker_payroll/i.test(sql)],
   ["payroll rows created later also calculate absence deduction", /evo_apply_worker_absence_deduction[\s\S]*?before insert or update on public\.evo_worker_payroll/i.test(sql)],
   ["automatic archive uses Kosovo local date", /now\(\) at time zone 'Europe\/Belgrade'/i.test(sql)],
