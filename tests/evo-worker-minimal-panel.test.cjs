@@ -34,7 +34,7 @@ assert.match(termsEvidence[1], /requireEvoOwner\(userData\.user\.id,\s*res\)/,
   "terms evidence must require the verified EVO owner, not only the admin role");
 
 
-const dailyReportForm = app.match(/async function formReport\\(\\)\\s*\\{([\\s\\S]*?)\\n\\}\\n\\nfunction formWorker/);
+const dailyReportForm = app.match(/async function formReport\\(\\)\\s*\\{([\\s\\S]*?)\\n\\}\\nfunction formWorker/);
 assert.ok(dailyReportForm, "daily report form must remain available to workers");
 assert.match(dailyReportForm[1], /<textarea[^>]+name="description"/,
   "worker daily report must expose one free-text description field");
