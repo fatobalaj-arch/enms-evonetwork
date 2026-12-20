@@ -485,6 +485,11 @@ html, body{min-width:320px;width:100%;max-width:100%;scroll-padding-top:calc(76p
 /* One authoritative Albanian flag + black eagle watermark across every theme.
    Disable legacy decorative layers to prevent overlapping/competing eagles. */
 #evo-eagle-watermark{display:none!important}
+/* Lightweight UI: remove decorative background images/watermarks and GPU blur. */
+#evo-flag-watermark,
+#evo-eagle-watermark{display:none!important;visibility:hidden!important;background-image:none!important;filter:none!important}
+#app,.app,#auth{background-image:none!important}
+#app .card,#app .authbox,.authbox{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 /* EVO PREMIUM: shared visual language for separate role dashboards */
 #evo-flag-watermark{opacity:.075!important;background-repeat:no-repeat!important;background-position:center center!important;background-size:min(68vw,760px) auto!important}
 html[data-evo-theme="midnight"] #evo-flag-watermark{opacity:.065!important}
