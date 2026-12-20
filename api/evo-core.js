@@ -35,6 +35,11 @@ module.exports = async function handler(req, res) {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Vary", "Authorization");
 
+  const requestedView = new URL(req.url || "/", "http://localhost").searchParams.get("view");
+  if (["installations", "priorities", "intervention-expenses"].includes(requestedView)) {
+    return require("../lib/evo-core-operations.cjs")(req, res);
+  }
+
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
