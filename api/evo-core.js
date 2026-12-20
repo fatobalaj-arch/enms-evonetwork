@@ -3,6 +3,18 @@
 const { createClient } = require("@supabase/supabase-js");
 const { requireEvoOwner } = require("../lib/evo-owner-auth.cjs");
 
+
+
+async function fetchAllRows(buildQuery, pageSize = 500) {
+  const rows = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await buildQuery().range(offset, offset + pageSize - 1);
+    if (error) return { data: null, error };
+    rows.push(...(data || []));
+    if (!data || data.length < pageSize) return { data: rows, error: null };
+  }
+}
+
 const TABLES = [
   ["Punëtorët", "profiles", "workers"],
   ["Projektet aktive", "projects", "activeProjects"],
@@ -12,9 +24,9 @@ const TABLES = [
   ["Kontratat", "evo_contracts", "contracts"],
   ["Pozicionet e kontratës", "evo_contract_items", "contractItems"],
   ["Financat e projekteve", "evo_project_finance", "projectFinance"],
-  ["Intervenimet", "evo_interventions", "interventions"],
+  ["Regjistri historik i intervenimeve", "evo_interventions", "interventions"],
   ["Instalimet", "evo_installations", "installations"],
-  ["Detyrat prioritare", "evo_priority_tasks", "priorityTasks"],
+  ["Intervenimet aktive", "evo_priority_tasks", "priorityTasks"],
   ["Pagat", "evo_worker_payroll", "payroll"]
 ];
 
@@ -55,6 +67,60 @@ module.exports = async function handler(req, res) {
       return res.status(403).json({ error: "EVO CORE është i qasshëm vetëm për drejtorin aktiv." });
     }
     if (!requireEvoOwner(authData.user.id, res)) return;
+
+    const requestedView = new URL(req.url || "/", "http://localhost").searchParams.get("view");
+    if (requestedView === "changes") {
+      const { data: changes, error } = await admin.from("evo_change_audit")
+        .select("id,table_name,record_id,operation,actor_id,changed_at,old_data,new_data")
+        .in("table_name", ["public.projects", "public.work_positions"])
+        .order("changed_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      return res.status(200).json({
+        view: "changes",
+        readOnly: true,
+        total: changes?.length || 0,
+        changes: changes || []
+      });
+    }
+    if (requestedView === "projects") {
+      const { data: projects, error } = await fetchAllRows(() => admin.from("projects")
+        .select("id,project_number,name,location,client_name,description,status,opened_at,closed_at,contract_id")
+        .order("created_at", { ascending: false }).order("id", { ascending: true }));
+      if (error) throw error;
+      const contractIds = [...new Set((projects || []).map(project => project.contract_id).filter(Boolean))];
+      const { data: contracts, error: contractsError } = contractIds.length
+        ? await admin.from("evo_contracts").select("id,contract_code,title,client_name,status").in("id", contractIds)
+        : { data: [], error: null };
+      if (contractsError) throw contractsError;
+      const byId = new Map((contracts || []).map(contract => [contract.id, contract]));
+      return res.status(200).json({
+        view: "projects",
+        readOnly: true,
+        total: projects?.length || 0,
+        projects: (projects || []).map(project => ({
+          ...project,
+          contract: project.contract_id ? byId.get(project.contract_id) || null : null,
+          contractIssue: !project.contract_id ? "missing_contract" :
+            (!byId.has(project.contract_id) || byId.get(project.contract_id).status !== "active") ? "inactive_or_missing_contract" : null
+        }))
+      });
+    }
+    if (requestedView === "positions") {
+      const { data: positions, error } = await fetchAllRows(() => admin.from("work_positions")
+        .select("id,code,name,category,unit,description,is_active,source_catalog_id,qualification_position_id")
+        .order("name", { ascending: true }).order("id", { ascending: true }));
+      if (error) throw error;
+      return res.status(200).json({
+        view: "positions",
+        readOnly: true,
+        total: positions?.length || 0,
+        positions: (positions || []).map(position => ({
+          ...position,
+          integrityIssue: !String(position.unit || "").trim() ? "missing_unit" :
+            !position.source_catalog_id ? "missing_source_catalog_link" : null
+        }))
+      });
+    }
 
     const checks = await Promise.all(TABLES.map(async ([label, table, key]) => {
       let query = admin.from(table).select("*", { count: "exact", head: true });
@@ -99,6 +165,148 @@ module.exports = async function handler(req, res) {
       count: null,
       message: contractMessage
     });
+
+
+    // Read-only integrity checks: never alter worker access, project visibility,
+    // contract assignments, catalogue entries, or financial records.
+    const { data: activeProjects, error: activeProjectsError } = await fetchAllRows(() => admin
+      .from("projects").select("id,name,contract_id").eq("status", "active")
+      .order("name", { ascending: true }).order("id", { ascending: true }));
+    if (activeProjectsError) {
+      checks.push({ id: "projectContracts", label: "Lidhja e projekteve me kontratat", status: "fail", count: null,
+        message: "Projektet aktive nuk mund të kontrollohen." });
+    } else {
+      const projects = activeProjects || [];
+      const linkedIds = [...new Set(projects.map(project => project.contract_id).filter(Boolean))];
+      let contractsById = new Map();
+      let contractReadError = null;
+      if (linkedIds.length) {
+        const { data: linkedContracts, error } = await admin.from("evo_contracts")
+          .select("id,status").in("id", linkedIds);
+        contractReadError = error;
+        contractsById = new Map((linkedContracts || []).map(contract => [contract.id, contract]));
+      }
+      const missing = projects.filter(project => !project.contract_id);
+      const invalid = projects.filter(project => project.contract_id &&
+        (!contractsById.has(project.contract_id) || contractsById.get(project.contract_id).status !== "active"));
+      checks.push({
+        id: "projectContracts", label: "Lidhja e projekteve me kontratat",
+        status: contractReadError || invalid.length ? "fail" : missing.length ? "warning" : "pass",
+        count: missing.length + invalid.length,
+        message: contractReadError ? "Lidhjet e kontratave nuk u verifikuan." :
+          invalid.length ? invalid.length + " projekt(e) kanë kontratë që mungon ose nuk është aktive." :
+          missing.length ? missing.length + " projekt(e) aktive nuk kanë kontratë të caktuar. Asnjë lidhje nuk u ndryshua." :
+          "Të gjitha projektet aktive kanë kontratë aktive.",
+        findings: [...missing.map(project => ({ id: project.id, name: project.name || "Projekt pa emër", issue: "Mungon kontrata" })),
+          ...invalid.map(project => ({ id: project.id, name: project.name || "Projekt pa emër", issue: "Kontrata mungon ose nuk është aktive" }))]
+      });
+    }
+
+    const { data: activePositions, error: positionsAuditError } = await fetchAllRows(() => admin
+      .from("work_positions").select("id,name,unit,source_catalog_id").eq("is_active", true)
+      .order("name", { ascending: true }).order("id", { ascending: true }));
+    if (positionsAuditError) {
+      checks.push({ id: "catalogIntegrity", label: "Katalogu i pozicioneve", status: "fail", count: null,
+        message: "Pozicionet aktive nuk mund të kontrollohen." });
+    } else {
+      const positions = activePositions || [];
+      const missingUnit = positions.filter(position => !String(position.unit || "").trim());
+      const withoutSource = positions.filter(position => !position.source_catalog_id);
+      checks.push({
+        id: "catalogIntegrity", label: "Katalogu i pozicioneve",
+        status: missingUnit.length ? "fail" : withoutSource.length ? "warning" : "pass",
+        count: missingUnit.length + withoutSource.length,
+        message: missingUnit.length ? missingUnit.length + " pozicion(e) aktive nuk kanë njësi të përcaktuar." :
+          withoutSource.length ? withoutSource.length + " pozicion(e) aktive nuk kanë lidhje me katalogun burimor; kërkojnë kontroll para faturimit." :
+          "Pozicionet aktive kanë njësi dhe lidhje me katalogun burimor.",
+        findings: positions.filter(position => !String(position.unit || "").trim() || !position.source_catalog_id)
+          .map(position => ({ id: position.id, name: position.name || "Pozicion pa emër",
+            issue: !String(position.unit || "").trim() && !position.source_catalog_id ? "Mungon njësia dhe lidhja burimore" :
+              !String(position.unit || "").trim() ? "Mungon njësia" : "Mungon lidhja me katalogun burimor" }))
+      });
+    }
+
+    const { data: unmatchedReportLines, count: unmatchedReportLineCount, error: reportLinesAuditError } = await admin
+      .from("work_report_items")
+      .select("id,report_id,position_id,contract_item_id,unit_price", { count: "exact" })
+      .or("contract_item_id.is.null,unit_price.is.null")
+      .limit(50);
+    checks.push({
+      id: "reportContractMatching",
+      label: "Përputhja e raporteve me kontratën",
+      status: reportLinesAuditError ? "fail" : Number(unmatchedReportLineCount || 0) > 0 ? "warning" : "pass",
+      count: reportLinesAuditError ? null : Number(unmatchedReportLineCount || 0),
+      message: reportLinesAuditError ? "Rreshtat e raporteve nuk mund të kontrollohen." :
+        Number(unmatchedReportLineCount || 0) > 0
+          ? Number(unmatchedReportLineCount) + " rreshta raportesh kanë mungesë të lidhjes kontraktuale ose të çmimit për njësi. Kërkojnë shqyrtim para aprovimit financiar."
+          : "Të gjithë rreshtat e raporteve kanë lidhje me pozicionin e kontratës.",
+      findings: (unmatchedReportLines || []).map(line => ({
+        id: line.id,
+        name: "Raporti " + line.report_id,
+        issue: [
+          !line.position_id ? "Mungon pozicioni i punës" : "",
+          !line.contract_item_id ? "Mungon lidhja me pozicionin e kontratës" : "",
+          line.unit_price === null || line.unit_price === undefined ? "Mungon çmimi për njësi" : ""
+        ].filter(Boolean).join("; ")
+      })),
+      findingsTruncated: Number(unmatchedReportLineCount || 0) > 50
+    });
+
+    // Read-only installation lifecycle audit. Soft-deleted rows are excluded so
+    // historical records do not create false alarms. Claim and publication
+    // invariants are checked without changing assignments or status history.
+    // Page through the full active installation set. A single 1,000-row
+    // request can silently miss older records and under-report integrity issues.
+    const installationRows = [];
+    let installationAuditError = null;
+    const installationPageSize = 500;
+    for (let offset = 0; ; offset += installationPageSize) {
+      const { data: page, error } = await admin
+        .from("evo_installations")
+        .select("id,customer_name,status,claimed_by,published_at,batch_id")
+        .is("deleted_at", null)
+        .order("updated_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(offset, offset + installationPageSize - 1);
+      if (error) {
+        installationAuditError = error;
+        break;
+      }
+      installationRows.push(...(page || []));
+      if (!page || page.length < installationPageSize) break;
+    }
+    if (installationAuditError) {
+      checks.push({ id: "installationIntegrity", label: "Integriteti i instalimeve", status: "fail", count: null,
+        message: "Instalimet nuk mund të kontrollohen plotësisht." });
+    } else {
+      const installations = installationRows;
+      const invalid = installations.filter(item =>
+        (["claimed", "in_progress"].includes(item.status) && !item.claimed_by) ||
+        (item.status === "available" && !!item.claimed_by) ||
+        (["claimed", "in_progress", "completed", "not_possible"].includes(item.status) && !item.published_at) ||
+        !item.batch_id
+      );
+      checks.push({
+        id: "installationIntegrity",
+        label: "Integriteti i instalimeve",
+        status: invalid.length ? "warning" : "pass",
+        count: invalid.length,
+        message: invalid.length
+          ? invalid.length + " nga " + installations.length + " instalime aktive kanë mospërputhje në caktim, publikim ose listën burimore. Asnjë e dhënë nuk u ndryshua."
+          : installations.length + " instalime aktive u kontrolluan; caktimet, publikimi dhe lidhja me listën burimore janë në përputhje.",
+        findings: invalid.slice(0, 50).map(item => ({
+          id: item.id,
+          name: item.customer_name || "Instalim pa emër",
+          issue: [
+            ["claimed", "in_progress"].includes(item.status) && !item.claimed_by ? "Status i marrë/proces pa punëtor" : "",
+            item.status === "available" && !!item.claimed_by ? "Instalim i lirë me punëtor të caktuar" : "",
+            ["claimed", "in_progress", "completed", "not_possible"].includes(item.status) && !item.published_at ? "Mungon data e publikimit" : "",
+            !item.batch_id ? "Mungon lista burimore" : ""
+          ].filter(Boolean).join("; ")
+        })),
+        findingsTruncated: invalid.length > 50
+      });
+    }
 
     const failed = checks.filter(check => check.status === "fail").length;
     const warnings = checks.filter(check => check.status === "warning").length;

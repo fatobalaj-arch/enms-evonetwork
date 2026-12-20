@@ -5,6 +5,7 @@ const vm = require("node:vm");
 
 const app = fs.readFileSync("assets/app.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
+const sw = fs.readFileSync("public-sw.js", "utf8");
 const appAssetVersion = html.split("/assets/app.js?v=")[1]?.split('"')[0];
 
 function getTodaySummarySource() {
@@ -133,7 +134,7 @@ test("login and application shell cannot be visible together and startup errors 
 });
 
 test("mobile navigation labels are compact and installation cards wrap long text", () => {
-  for (const label of ["Paneli", "Instalimet", "Raporti im", "Detyrat", "Llogaria"]) assert.ok(html.includes("<span>" + label + "</span>"));
+  for (const label of ["Paneli", "Instalimet", "Raporti im", "Intervenimet", "Llogaria"]) assert.ok(html.includes("<span>" + label + "</span>"));
   assert.ok(html.includes("#app .evo-install-list-row{") && html.includes("#evoMobileNav button span:last-child{"));
   assert.ok(html.includes(".evo-install-data-cell>b{display:block!important"));
   assert.ok(html.includes("calc(78px + env(safe-area-inset-bottom))"));
@@ -241,7 +242,7 @@ test("EVO permanently disables GPS and browser geolocation", () => {
 test("versioned static assets use cache-first while unversioned assets stay network-first", () => {
   const serviceWorker = fs.readFileSync("public-sw.js", "utf8");
   const assetHandler = serviceWorker.slice(serviceWorker.indexOf('if(url.pathname.startsWith("/assets/")'));
-  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v56";'));
+  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v58";'));
   assert.ok(assetHandler.includes('const versioned=url.searchParams.has("v");'));
   assert.ok(assetHandler.indexOf('if(versioned){') < assetHandler.indexOf('const response=await fetch(request,{cache:"no-store"});'));
   assert.ok(assetHandler.includes('if(cached)return cached;'));
@@ -255,9 +256,9 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(app.includes("setTimeout(()=>loginController.abort(),25000)"), "client must not abort before bounded server-side authentication completes");
   assert.ok(api.includes("fetch:supabaseFetch(8000)"), "username profile lookup must have a bounded deadline");
   assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
-  assert.ok(html.includes("/assets/app.js?v=123"), "changed login code must bypass stale versioned caches");
+  assert.ok(html.includes("/assets/app.js?v=126"), "changed login code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
-  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v56"'), "mobile shell cache must be invalidated with the login fix");
+  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v58"'), "mobile shell cache must be invalidated with the login fix");
 });
 
 
@@ -269,12 +270,44 @@ test("EVO administration hub preserves the existing worker page allowlist and ad
   assert.ok(app.includes('if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";'));
   assert.ok(corePanel.includes("function adminHubHtml()"));
   assert.ok(corePanel.includes('document.querySelector(\'#nav button[data-page="\' + page + \'"]\')'));
+  assert.ok(corePanel.includes("Ky modul ende nuk është i lidhur"), "unavailable admin modules must not fail silently");
   assert.ok(!corePanel.includes("evoWorkerCanOpenPage") && !corePanel.includes("evoAdminOnlyPages"), "the admin hub must not modify worker authorization rules");
   for (const page of ["workers","projects","installations","priorities","finances","materials","guidelines","buildingbook"]) {
     assert.ok(corePanel.includes('["' + page + '"'), "admin hub must retain its existing destination: " + page);
   }
 });
 
+
+test("EVO CORE installation integrity audit paginates the full active registry", () => {
+  const api = fs.readFileSync("api/evo-core.js", "utf8");
+  assert.ok(api.includes("const installationPageSize = 500;"));
+  assert.ok(api.includes(".range(offset, offset + installationPageSize - 1)"),
+    "installation audit must inspect every page instead of stopping at the first 1,000 rows");
+  assert.ok(api.includes('.order("id", { ascending: true })'),
+    "pagination must use a stable tie-breaker");
+  assert.ok(api.includes('installations.length + " instalime aktive u kontrolluan;'),
+    "audit output must disclose the full number of records inspected");
+  assert.ok(!api.includes('.limit(1000)'),
+    "the integrity audit must not silently truncate its record set");
+  assert.ok(api.includes("async function fetchAllRows(buildQuery, pageSize = 500)"),
+    "project and position registries must share a complete paginated reader");
+  assert.ok(api.includes("fetchAllRows(() => admin.from(\"projects\")"),
+    "the project registry must not silently stop at a fixed row limit");
+  assert.ok(api.includes("fetchAllRows(() => admin.from(\"work_positions\")"),
+    "the position registry must not silently stop at a fixed row limit");
+  assert.ok(api.includes('.order("id", { ascending: true })'),
+    "all paginated registry reads must have a stable unique tie-breaker");
+});
+
+test("EVO CORE command example matches an accepted allowlisted command", () => {
+  const panel = fs.readFileSync("assets/evo-core-panel.js", "utf8");
+  assert.ok(panel.includes('placeholder="p.sh. Ndrysho emrin e EVO CORE në Qendra EVO"'),
+    "the displayed example must use a supported module alias");
+  assert.ok(panel.includes('"evo core": "core"'),
+    "the displayed example's module name must be allowlisted");
+  assert.ok(panel.includes("function parseSafeCommand(raw)"),
+    "the command parser must remain deterministic and allowlisted");
+});
 
 test("EVO CORE stays read-only, admin-only and owner-bound", () => {
   const coreApi = fs.readFileSync("api/evo-core.js", "utf8");
@@ -286,4 +319,55 @@ test("EVO CORE stays read-only, admin-only and owner-bound", () => {
   assert.ok(coreApi.includes("automaticChangesAllowed: false"));
   assert.ok(!/\.from\([^)]*\)\.(insert|upsert|update|delete)\s*\(/.test(coreApi), "CORE audit must not mutate database records");
   assert.ok(app.includes('if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";'));
+});
+
+
+test("EVO CORE exposes read-only project and position registries", () => {
+  const coreApi = require("fs").readFileSync(require("path").join(__dirname, "../api/evo-core.js"), "utf8");
+  const panel = require("fs").readFileSync(require("path").join(__dirname, "../assets/evo-core-panel.js"), "utf8");
+  assert.ok(coreApi.includes('requestedView === "projects"'));
+  assert.ok(coreApi.includes('requestedView === "positions"'));
+  assert.ok(coreApi.includes('readOnly: true'));
+  assert.ok(panel.includes("evoCoreLoadProjects"));
+  assert.ok(panel.includes("evoCoreLoadPositions"));
+  assert.ok(panel.includes("Vetëm lexim"));
+  assert.ok(coreApi.includes('requestedView === "projects"'));
+  assert.ok(coreApi.includes('requestedView === "positions"'));
+  assert.ok(coreApi.includes('requestedView === "changes"'));
+  assert.ok(coreApi.includes('id: "installationIntegrity"'));
+  assert.ok(coreApi.includes('"Status i marrë/proces pa punëtor"'));
+  assert.ok(coreApi.includes('"Mungon lista burimore"'));
+});
+
+test("EVO uses one Intervenimet rubric, keeps Njoftimet separate, and offers three persistent themes", () => {
+  assert.ok(app.includes('shell("Intervenimet"'));
+  assert.ok(!app.includes("Detyrat prioritare") && !app.includes("Intervenimet prioritare"), "the retired rubric name must not appear in the worker/admin app");
+  assert.ok(app.includes("showDirectorNoticeForm") && app.includes("Njoftimet nuk u ngarkuan"), "director notices remain a separate announcement flow");
+  assert.ok(html.includes('id="evoThemeSelect"'));
+  for (const theme of ["midnight", "light", "classic"]) {
+    assert.ok(html.includes('value="' + theme + '"') || app.includes('"' + theme + '"'));
+  }
+  assert.ok(app.includes('localStorage.getItem("evo-theme")'));
+  assert.ok(app.includes('addEventListener("change",()=>applyEvoTheme(evoThemeSelect.value))'));
+});
+
+test("EVO CORE names the active intervention module once and marks the old intervention registry as historical", () => {
+  const coreApi = fs.readFileSync("api/evo-core.js", "utf8");
+  const panel = fs.readFileSync("assets/evo-core-panel.js", "utf8");
+  assert.ok(panel.includes("Regjistri i intervenimeve dhe riparimeve"));
+  assert.ok(!panel.includes("Detyrat prioritare"));
+  assert.ok(coreApi.includes('["Intervenimet aktive", "evo_priority_tasks", "priorityTasks"]'));
+  assert.ok(coreApi.includes('["Regjistri historik i intervenimeve", "evo_interventions", "interventions"]'));
+  assert.ok(!coreApi.includes('["Detyrat prioritare"'));
+});
+
+test("worker dashboard exposes project details without prices and mobile navigation uses Intervenimet", () => {
+  assert.ok(app.includes("Shiko hollësitë e projektit"));
+  assert.ok(app.includes("project.description"));
+  assert.ok(html.includes('<span>Intervenimet</span>'));
+  assert.ok(!html.includes('<span>Detyrat</span>'));
+  assert.ok(html.includes('id="evo-albanian-branding-final"'));
+  assert.ok(html.includes("#b51227"));
+  assert.ok(sw.includes("evo-shell-v58"));
+  assert.ok(html.includes("app.js?v=126"));
 });

@@ -154,7 +154,7 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{global:{fetch:e
 window.evoCoreGetSession=async()=>{const result=await db.auth.getSession();if(result.error)throw result.error;let current=result.data?.session||null;if(!current?.access_token)return null;const verified=await db.auth.getUser(current.access_token);if(!verified.error&&verified.data?.user)return current;const renewed=await db.auth.refreshSession();if(renewed.error||!renewed.data?.session?.access_token)throw new Error("Sesioni nuk u rifreskua. Dil nga EVO dhe hyr përsëri.");const checked=await db.auth.getUser(renewed.data.session.access_token);if(checked.error||!checked.data?.user)throw new Error("Sesioni nuk u verifikua pas rifreskimit. Hyr përsëri.");return renewed.data.session;};
 let session=null,profile=null,page="dashboard";
 let cache={projects:[],positions:[],historyPositions:[],prices:[],profiles:[],reports:[],items:[],intelligenceItems:[],priorityTasks:[],priorityUpdates:[],priorityWorkers:[],installations:[],installationBatches:[],installationEntries:[],installationWorkers:[],installationError:null};
-const applyEvoTheme=()=>{document.documentElement.dataset.evoTheme="midnight";document.querySelector('meta[name="theme-color"]')?.setAttribute("content","#050608");try{localStorage.setItem("evo-theme","midnight")}catch(_){}};
+const applyEvoTheme=(requested)=>{const allowed=["midnight","light","classic"];let saved=requested;try{saved=saved||localStorage.getItem("evo-theme")}catch(_){}const theme=allowed.includes(saved)?saved:"midnight";document.documentElement.dataset.evoTheme=theme;const colors={midnight:"#050608",light:"#f1f4f8",classic:"#101010"};document.querySelector('meta[name="theme-color"]')?.setAttribute("content",colors[theme]);try{localStorage.setItem("evo-theme",theme)}catch(_){}const selector=document.getElementById("evoThemeSelect");if(selector&&selector.value!==theme)selector.value=theme;return theme;};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const admin=()=>profile?.role==="admin";
@@ -169,6 +169,7 @@ $("signupform").onsubmit=async e=>{e.preventDefault();const {error}=await db.aut
 $("logout").onclick=()=>db.auth.signOut();
 $("menuBtn").onclick=()=>{const open=$("sidebar").classList.toggle("open");$("app").classList.toggle("menu-open",open);if(open){$("sidebar").scrollTop=0;document.body.style.overflow="hidden"}else{document.body.style.overflow=""}};$("app").addEventListener("click",e=>{if(e.target===$("app")&&$("app").classList.contains("menu-open")){$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow=""}});
 applyEvoTheme();
+const evoThemeSelect=$("evoThemeSelect");if(evoThemeSelect)evoThemeSelect.addEventListener("change",()=>applyEvoTheme(evoThemeSelect.value));
 $("nav").onclick=e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dataset.page)};
 const mobileNav=$("evoMobileNav");
 if(mobileNav)mobileNav.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.page)go(b.dataset.page);else if(b.id==="evoMoreNav")$("menuBtn").click()});
@@ -199,7 +200,7 @@ function renderEvoGlobalSearch(rawQuery){
   add("Pozicion",position.name||"Pozicion",position.code||position.unit||"Katalogu i pozicioneve","positions",position.id,[position.name,position.code,position.unit].join(" "));
  });
  (cache.priorityTasks||[]).forEach(task=>{
-  add("Intervenim",task.title||"Intervenim",task.location||"Detyrat prioritare","priorities",task.id,[task.title,task.location,task.description].join(" "));
+  add("Intervenim",task.title||"Intervenim",task.location||"Intervenimet","priorities",task.id,[task.title,task.location,task.description].join(" "));
  });
  const visible=results.slice(0,8);
  if(!visible.length){root.innerHTML='<div class="evo-search-empty">Nuk u gjet asnjë rezultat për “'+esc(rawQuery)+'”.</div>';root.classList.remove("hidden");return;}
@@ -238,6 +239,7 @@ function evoWorkerCanOpenPage(target){
 }
 const evoAdminOnlyPages=new Set(["core","workers","terms","finances","buildingbook","materials","guidelines","adminconfig"]);
 async function go(p,fromPop=false){
+ if(admin()&&!window.__evoAdminLabelsLoaded&&typeof window.loadEvoAdminLabels==="function"){try{await window.loadEvoAdminLabels()}catch(error){console.warn("[EVO admin labels] Konfigurimi nuk u ngarkua.",error)}}
  // Enforce role-based navigation centrally, including deep links and browser history.
  if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";
  page=p;try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
@@ -2297,7 +2299,7 @@ function directorPremiumSummaryHtml(){
    '<div class="evo-status-card done"><span class="evo-status-icon">✓</span><span><small>Raporte të aprovuara</small><b>'+approvedReports+'</b></span></div>'+
   '</div>'+
   '<div class="evo-dashboard-actions">'+
-   '<button class="evo-action-primary" type="button" onclick="go(\'priorities\')"><span>＋</span>Detyrë / intervenim</button>'+
+   '<button class="evo-action-primary" type="button" onclick="go(\'priorities\')"><span>＋</span>Hap intervenim të ri</button>'+
    '<button type="button" onclick="go(\'installations\')"><span>⌁</span>Instalimet</button>'+
    '<button type="button" onclick="go(\'reports\')"><span>▤</span>Raportet</button>'+
    '<button type="button" onclick="openEvoContractSettings()"><span>▱</span>Kontratat &amp; çmimet</button>'+
@@ -2316,7 +2318,7 @@ function directorPremiumSummaryHtml(){
   dashboardProjectsHtml()+
   '<section class="evo-dashboard-panel evo-weekly-activity"><div class="evo-panel-heading"><div><h2>Aktiviteti i raporteve · 7 ditët e fundit</h2><p>Raportet e punës të regjistruara sipas ditës</p></div><span class="evo-weekly-total">'+weeklyTotal+' raporte</span></div><div class="evo-weekly-chart">'+weeklyBars+'</div></section>'+
   monthlySummaryHtml+
-  '<section class="evo-interventions-section"><div class="evo-interventions-heading"><h2>Intervenimet prioritare</h2><button type="button" onclick="go(\'priorities\')">Të gjitha statuset⌄</button></div>'+
+  '<section class="evo-interventions-section"><div class="evo-interventions-heading"><h2>Intervenimet</h2><button type="button" onclick="go(\'priorities\')">Të gjitha statuset⌄</button></div>'+
    (rows||'<div class="evo-empty-interventions">Nuk ka intervenime të regjistruara.</div>')+
   '</section>'+
  '</section>';
@@ -2504,12 +2506,12 @@ function workerPremiumDashboardHtml(){
   return owner===myId&&date===today;
  });
  const activeProjects=(Array.isArray(cache.projects)?cache.projects:[]).filter(p=>String(p.status||"").toLowerCase()==="active").sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"sq"));
- const activeProjectsHtml='<section class="card evo-worker-active-projects" aria-labelledby="evo-worker-active-projects-title" style="margin-top:16px"><div class="row" style="justify-content:space-between;align-items:center"><h2 id="evo-worker-active-projects-title" style="margin:0">Projektet aktive</h2><span class="pill">'+activeProjects.length+' aktive</span></div><p class="small muted">Projektet e hapura shfaqen këtu vazhdimisht. Punëtorët shohin vetëm të dhënat e projektit, pa çmime dhe pa vlera financiare.</p>'+(activeProjects.length?'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px">'+activeProjects.map(project=>'<article style="padding:14px;border:1px solid var(--line);border-left:4px solid var(--green);border-radius:12px;background:rgba(255,255,255,.025)"><b style="display:block;font-size:15px">'+esc(project.name||"Projekt pa emër")+'</b>'+(project.location?'<div class="small muted" style="margin-top:5px">📍 '+esc(project.location)+'</div>':"")+(project.client_name?'<div class="small muted" style="margin-top:3px">Klienti: '+esc(project.client_name)+'</div>':"")+'<div style="margin-top:10px"><button type="button" class="primary" onclick="go(\'reports\')">Dërgo raportin</button></div></article>').join("")+'</div>':'<p class="muted">Për momentin nuk ka projekte aktive.</p>')+'</section>';
+ const activeProjectsHtml='<section class="card evo-worker-active-projects" aria-labelledby="evo-worker-active-projects-title" style="margin-top:16px"><div class="row" style="justify-content:space-between;align-items:center"><h2 id="evo-worker-active-projects-title" style="margin:0">Projektet aktive</h2><span class="pill">'+activeProjects.length+' aktive</span></div><p class="small muted">Projektet e hapura shfaqen këtu vazhdimisht. Punëtorët shohin vetëm të dhënat e projektit, pa çmime dhe pa vlera financiare.</p>'+(activeProjects.length?'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px">'+activeProjects.map(project=>'<article style="padding:14px;border:1px solid var(--line);border-left:4px solid var(--green);border-radius:12px;background:rgba(255,255,255,.025)"><b style="display:block;font-size:15px">'+esc(project.name||"Projekt pa emër")+'</b>'+(project.location?'<div class="small muted" style="margin-top:5px">📍 '+esc(project.location)+'</div>':"")+(project.client_name?'<div class="small muted" style="margin-top:3px">Klienti: '+esc(project.client_name)+'</div>':"")+(project.description?'<details style="margin-top:9px"><summary style="cursor:pointer;color:var(--red);font-weight:700">Shiko hollësitë e projektit</summary><p class="small muted" style="white-space:pre-wrap;margin:7px 0 0">' +esc(project.description)+'</p></details>':"")+'<div style="margin-top:10px"><button type="button" class="primary" onclick="go(\'reports\')">Dërgo raportin</button></div></article>').join("")+'</div>':'<p class="muted">Për momentin nuk ka projekte aktive.</p>')+'</section>';
  const tasksHtml=allTasks.map(t=>{
   const mine=t.claimed_by===myId;
   return '<article class="evo-approved-task">'+
    '<div class="evo-approved-task-main"><h3>'+esc(t.title||"Detyrë")+'</h3><div class="evo-approved-location"><span aria-hidden="true">📍</span>'+esc(t.location||"Lokacion i pacaktuar")+'</div></div>'+
-   '<p class="evo-approved-description">'+esc(t.description||"Detajet e detyrës shfaqen te rubrika e intervenimeve.")+'</p>'+
+   '<p class="evo-approved-description">'+esc(t.description||"Detajet e intervenimit shfaqen në këtë rubrikë.")+'</p>'+
    '<span class="evo-approved-status '+(mine?"inprogress":"waiting")+'">'+(mine?"Në proces":"Në pritje")+'</span>'+
    '<button class="evo-approved-task-action" type="button" onclick="go(\'priorities\')">'+(mine?"Hap detyrën":"Shiko dhe merr përsipër")+' <span aria-hidden="true">→</span></button>'+
   '</article>';
