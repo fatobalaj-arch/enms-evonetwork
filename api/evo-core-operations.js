@@ -46,14 +46,14 @@ module.exports = async function handler(req, res) {
     if (view === "installations") {
       const { data, error, count } = await db.from("evo_installations")
         .select("id,customer_name,status,claimed_by,published_at,batch_id,updated_at", { count: "exact" })
-        .is("deleted_at", null).order("updated_at", { ascending: false }).limit(limit);
+        .order("updated_at", { ascending: false }).limit(limit);
       if (error) throw error;
       return res.status(200).json({ view, readOnly: true, total: Number(count || 0), returned: (data || []).length, items: data || [] });
     }
 
     if (view === "priorities") {
       const { data, error, count } = await db.from("evo_priority_tasks")
-        .select("id,title,client_name,description,location,due_date,project_id,target_project_id,target_subproject_id,created_by,created_at,is_active,claimed_by,claimed_at,closed_at,resolution_note", { count: "exact" })
+        .select("id,title,client_name,description,location,due_date,project_id,target_project_id,target_subproject_id,created_by,created_at,is_active,claimed_by,claimed_at", { count: "exact" })
         .order("created_at", { ascending: false }).limit(limit);
       if (error) throw error;
       return res.status(200).json({ view, readOnly: true, total: Number(count || 0), returned: (data || []).length, items: data || [] });
@@ -61,7 +61,7 @@ module.exports = async function handler(req, res) {
 
     if (view === "intervention-expenses") {
       const { data: reports, error, count } = await db.from("evo_intervention_expense_reports")
-        .select("id,priority_task_id,worker_id,status,submitted_at,reviewed_at,review_note,calculated_total,contract_id", { count: "exact" })
+        .select("id,priority_task_id,worker_id,status,submitted_at,reviewed_at,review_note,calculated_total", { count: "exact" })
         .order("submitted_at", { ascending: false }).limit(limit);
       if (error) throw error;
       const ids = (reports || []).map(row => row.id);
@@ -69,10 +69,10 @@ module.exports = async function handler(req, res) {
       const workerIds = [...new Set((reports || []).map(row => row.worker_id).filter(Boolean))];
       const [itemsResult, tasksResult, workersResult] = await Promise.all([
         ids.length ? db.from("evo_intervention_expense_report_items")
-          .select("id,report_id,position_id,quantity,unit,description,contract_item_id,contract_item_code_snapshot,contract_description_snapshot,unit_price_snapshot,line_total")
+          .select("id,report_id,position_id,quantity,unit,description,unit_price_snapshot,line_total")
           .in("report_id", ids) : Promise.resolve({ data: [], error: null }),
         taskIds.length ? db.from("evo_priority_tasks")
-          .select("id,title,client_name,description,location,project_id,closed_at,created_at,resolution_note")
+          .select("id,title,client_name,description,location,project_id,created_at")
           .in("id", taskIds) : Promise.resolve({ data: [], error: null }),
         workerIds.length ? db.from("profiles").select("id,full_name").in("id", workerIds) : Promise.resolve({ data: [], error: null })
       ]);
