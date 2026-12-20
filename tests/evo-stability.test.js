@@ -391,3 +391,21 @@ test("EVO CORE operations adapter is owner-only, GET-only and strictly read-only
   assert.ok(!api.includes(".rpc("), "the adapter must not invoke database mutation functions");
   assert.ok(api.includes('.order("created_at", { ascending: false })'), "installation view must sort by the verified created_at field");
 });
+
+
+test("EVO CORE routes Albanian installation and intervention commands to owner-only read views", () => {
+  const panel = fs.readFileSync("assets/evo-core-panel.js", "utf8");
+  const api = fs.readFileSync("api/evo-core-operations.js", "utf8");
+  for (const action of ['action: "installations"', 'action: "priorities"', 'action: "expenses"']) {
+    assert.ok(panel.includes(action), "command parser must recognize " + action);
+  }
+  for (const id of ["evoCoreLoadInstallations", "evoCoreLoadPriorities", "evoCoreLoadExpenses"]) {
+    assert.ok(panel.includes(id), "panel must expose " + id);
+  }
+  assert.ok(panel.includes('fetch("/api/evo-core-operations?view=" + kind'));
+  assert.ok(api.includes('view === "installations"'));
+  assert.ok(api.includes('view === "priorities"'));
+  assert.ok(api.includes('view === "intervention-expenses"'));
+  assert.ok(api.includes("requireEvoOwner(authData.user.id, res)"));
+  assert.ok(![".insert(", ".upsert(", ".update(", ".delete("].some(op => api.includes(op)));
+});
