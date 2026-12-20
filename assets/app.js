@@ -1318,6 +1318,8 @@ async function renderFinanceManagement(){
  '<div class="row" style="gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" data-fin-tab="overview">Përmbledhja financiare</button><button type="button" data-fin-tab="contracts">Kontratat</button><button type="button" data-fin-tab="payments">Pagesat e projekteve</button><button type="button" data-fin-tab="expenses">Shpenzimet operative</button><button type="button" data-fin-tab="payroll">Pagat mujore</button><button type="button" data-fin-tab="interventions">Financat e intervenimeve</button><button type="button" data-fin-tab="expense_reports">Raportet e shpenzimeve</button></div><div id="finBody"></div>';
  const root=$("finBody");
  const selectedPayrollMonth=String(window.__evoPayrollMonth||month);
+ const requestedAbsenceWorkerId=String(window.__evoAbsenceWorkerId||"");
+ window.__evoAbsenceWorkerId=null;
  const payrollEnsureResult=financeSection==="payroll"?await db.rpc("evo_ensure_monthly_payroll",{p_month:selectedPayrollMonth+"-01"}):{error:null};
  $("finRefresh").onclick=()=>renderFinanceManagement();
  v.querySelectorAll("[data-fin-tab]").forEach(b=>{b.classList.toggle("primary",b.dataset.finTab===financeSection);b.onclick=()=>{financeSection=b.dataset.finTab;renderFinanceManagement()}});
@@ -1648,6 +1650,7 @@ async function renderFinanceManagement(){
     (workerAbsences.length?"":'<p class="muted">Nuk ka mungesa të regjistruara për këtë muaj.</p>'))+
    '</section>');
   const absenceForm=$("workerAbsenceForm");
+  if(absenceForm&&requestedAbsenceWorkerId)absenceForm.elements.worker_id.value=requestedAbsenceWorkerId;
   if(absenceForm)absenceForm.onsubmit=async ev=>{
    ev.preventDefault();const btn=ev.submitter;if(btn)btn.disabled=true;
    try{
@@ -1708,6 +1711,7 @@ async function renderFinanceManagement(){
    if(ensured.error){alert("Pagat e muajit nuk u krijuan: "+ensured.error.message);return;}
    await renderFinanceManagement();
   };
+  if(requestedAbsenceWorkerId)payrollForm.elements.worker_id.value=requestedAbsenceWorkerId;
   syncPayrollForm();
   payrollForm.onsubmit=async ev=>{
    ev.preventDefault();const btn=ev.submitter;btn.disabled=true;
@@ -3276,7 +3280,13 @@ function workerTable(){
  const inactive=workers.length-active;
  if(!workers.length){const d=cache.workerDiagnostic||{};if(d.error)return empty("Gabim gjatë leximit të listës së punëtorëve: "+esc(d.error)+". Asnjë llogari nuk është fshirë. Ky është mesazhi real i serverit.");const detail=d.profile_count!==null&&d.profile_count!==undefined?" API lexoi "+d.profile_count+" profile dhe "+(d.worker_count??0)+" punëtorë. Rolet: "+JSON.stringify(d.role_counts||{}):" API nuk dha numër diagnostik.";return empty("Nuk ka punëtorë në listën e marrë nga API."+detail+" Kjo na tregon nëse problemi është te leximi nga databaza apo te shfaqja.");}
  return '<div class="row worker-summary" style="justify-content:space-between;margin:4px 0 14px"><span class="muted">Gjithsej: <b>'+workers.length+'</b> · Aktivë: <b>'+active+'</b> · Joaktivë: <b>'+inactive+'</b></span><span class="small muted">Llogaritë ruhen edhe kur çaktivizohen.</span></div><div class="worker-table"><table><thead><tr><th>Emri dhe mbiemri</th><th>Statusi</th><th>Veprime</th></tr></thead><tbody>'+
- workers.map(x=>'<tr><td><b>'+esc(x.full_name||"—")+'</b></td><td>'+pill(x.is_active!==false)+'</td><td><div class="actions"><button onclick="editWorker(\''+x.id+'\')">Ndrysho emrin</button><button onclick="resetWorkerPassword(\''+x.id+'\')">Ndrysho fjalëkalimin</button><button onclick="toggleWorker(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Rikthe në listë":"Hiq nga lista")+'</button><button class="danger" onclick="deleteWorker(\''+x.id+'\',\''+esc(x.full_name||"Punëtori")+'\')">Çaktivizo llogarinë</button></div></td></tr>').join("")+'</tbody></table></div>';
+ workers.map(x=>'<tr><td><b>'+esc(x.full_name||"—")+'</b></td><td>'+pill(x.is_active!==false)+'</td><td><div class="actions"><button onclick="editWorker(\''+x.id+'\')">Ndrysho emrin</button>'+(x.is_active!==false?'<button onclick="openWorkerAbsences(\''+x.id+'\')">Mungesat</button>':'')+'<button onclick="resetWorkerPassword(\''+x.id+'\')">Ndrysho fjalëkalimin</button><button onclick="toggleWorker(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Rikthe në listë":"Hiq nga lista")+'</button><button class="danger" onclick="deleteWorker(\''+x.id+'\',\''+esc(x.full_name||"Punëtori")+'\')">Çaktivizo llogarinë</button></div></td></tr>').join("")+'</tbody></table></div>';
+}
+function openWorkerAbsences(workerId){
+ if(!admin())return;
+ window.__evoAbsenceWorkerId=String(workerId||"");
+ financeSection="payroll";
+ go("finances");
 }
 function shortWorkerPositionName(name){
  let s=String(name||"Pozicion").trim();
