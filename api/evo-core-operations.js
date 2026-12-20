@@ -46,7 +46,7 @@ module.exports = async function handler(req, res) {
     if (view === "installations") {
       const { data, error, count } = await db.from("evo_installations")
         .select("id,customer_name,status,claimed_by,published_at,batch_id,created_at", { count: "exact" })
-        .order("created_at", { ascending: false }).limit(limit);
+        .is("deleted_at", null).order("created_at", { ascending: false }).limit(limit);
       if (error) throw error;
       return res.status(200).json({ view, readOnly: true, total: Number(count || 0), returned: (data || []).length, items: data || [] });
     }
