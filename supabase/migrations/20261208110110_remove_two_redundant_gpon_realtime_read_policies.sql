@@ -1,0 +1,2 @@
+drop policy if exists evo_gpon_expansion_records_realtime_read on public.evo_gpon_expansion_records;
+drop policy if exists evo_gpon_report_items_realtime_read on public.evo_gpon_report_items;

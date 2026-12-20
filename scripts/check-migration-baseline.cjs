@@ -1,0 +1,30 @@
+"use strict";
+const fs = require("node:fs");
+const path = require("node:path");
+const crypto = require("node:crypto");
+const assert = require("node:assert/strict");
+
+const root = path.resolve(__dirname, "..");
+const migrationDir = path.join(root, "supabase", "migrations");
+const manifest = JSON.parse(fs.readFileSync(path.join(migrationDir, "PRODUCTION_BASELINE_MANIFEST.json"), "utf8"));
+assert.equal(manifest.live_migration_count, 272, "manifest must contain the complete production baseline");
+assert.equal(manifest.migrations.length, 272, "all live migrations must be represented");
+assert.equal(manifest.pending_migrations.length, 1, "only the reviewed additive index migration may remain pending");
+
+const entries = manifest.migrations.concat(manifest.pending_migrations);
+const expectedFiles = entries.map(x => x.version + "_" + x.name + ".sql").sort();
+const actualFiles = fs.readdirSync(migrationDir).filter(x => x.endsWith(".sql")).sort();
+assert.deepEqual(actualFiles, expectedFiles, "active migrations folder must contain exactly the live baseline plus reviewed pending migration");
+
+const versions = entries.map(x => x.version);
+assert.equal(new Set(versions).size, versions.length, "migration versions must be unique");
+for (const entry of manifest.migrations) {
+  const file = path.join(migrationDir, entry.version + "_" + entry.name + ".sql");
+  const content = fs.readFileSync(file, "utf8");
+  const checksum = crypto.createHash("md5").update(content).digest("hex");
+  assert.equal(checksum, entry.checksum, "migration content differs from manifest: " + path.basename(file));
+}
+const pending = manifest.pending_migrations[0];
+const pendingFile = path.join(migrationDir, pending.version + "_" + pending.name + ".sql");
+assert.ok(fs.statSync(pendingFile).size > 0, "reviewed pending migration must not be empty");
+process.stdout.write("PASS production migration baseline: " + manifest.migrations.length + " applied + " + manifest.pending_migrations.length + " reviewed pending\n");

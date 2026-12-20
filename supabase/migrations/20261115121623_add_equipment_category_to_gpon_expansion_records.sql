@@ -1,0 +1,1 @@
+alter table public.evo_gpon_expansion_records drop constraint if exists evo_gpon_expansion_records_category_check; alter table public.evo_gpon_expansion_records add constraint evo_gpon_expansion_records_category_check check (category = any (array['cable','joint','splice','fdb','ftb','splitter','infrastructure','equipment']::text[]));

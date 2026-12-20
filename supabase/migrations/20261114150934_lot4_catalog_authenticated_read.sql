@@ -1,0 +1,1 @@
+alter table public.lot4_ferizaj_catalog enable row level security; drop policy if exists lot4_catalog_authenticated_read on public.lot4_ferizaj_catalog; create policy lot4_catalog_authenticated_read on public.lot4_ferizaj_catalog for select to authenticated using (true);

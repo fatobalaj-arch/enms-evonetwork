@@ -1,0 +1,3 @@
+drop policy if exists evo_contract_settings_admin_realtime_read on public.evo_contract_settings;
+drop policy if exists evo_intervention_finance_admin_realtime_read on public.evo_intervention_finance;
+drop policy if exists evo_intervention_finance_items_admin_realtime_read on public.evo_intervention_finance_items;

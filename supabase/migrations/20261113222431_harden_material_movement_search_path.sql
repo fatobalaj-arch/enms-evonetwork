@@ -1,0 +1,1 @@
+alter function public.evo_apply_material_movement() set search_path = '';

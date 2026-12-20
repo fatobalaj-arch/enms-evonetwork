@@ -1,0 +1,2 @@
+drop policy if exists evo_historical_work_import_lines_admin_realtime_read on public.evo_historical_work_import_lines;
+drop policy if exists evo_historical_work_imports_admin_realtime_read on public.evo_historical_work_imports;

@@ -1,0 +1,1645 @@
+{
+  "source": "Supabase production supabase_migrations.schema_migrations, read-only export",
+  "captured_on": "2026-12-21",
+  "live_migration_count": 272,
+  "pending_migrations": [
+    {
+      "version": "20261221000100",
+      "name": "evo_missing_fk_supporting_indexes"
+    }
+  ],
+  "migrations": [
+    {
+      "version": "20261108204040",
+      "name": "retire_teams_and_vehicles",
+      "checksum": "aaad5a40a1864124185e3f51c7ea6af1",
+      "statement_count": 1
+    },
+    {
+      "version": "20261109090405",
+      "name": "allow_admin_manage_work_positions_without_gps",
+      "checksum": "06037e806cc84815d674725065bd1172",
+      "statement_count": 1
+    },
+    {
+      "version": "20261109090444",
+      "name": "fix_admin_work_position_catalog_rls",
+      "checksum": "441d251f55db1031cdeee7f08e2af012",
+      "statement_count": 1
+    },
+    {
+      "version": "20261109094755",
+      "name": "revoke_unsafe_public_table_privileges",
+      "checksum": "e8cc3f4580c343163133883cd4ce679e",
+      "statement_count": 1
+    },
+    {
+      "version": "20261109094826",
+      "name": "separate_admin_and_worker_rls_policies",
+      "checksum": "a9446f1ae92e94f2a5343c64d734dfbd",
+      "statement_count": 1
+    },
+    {
+      "version": "20261109113932",
+      "name": "restore_service_role_public_grants",
+      "checksum": "d145eccbd0e7427809f5c1188a57a546",
+      "statement_count": 1
+    },
+    {
+      "version": "20261109174445",
+      "name": "add_director_notice_worker_completion",
+      "checksum": "f7e126745d339521912e246544185ede",
+      "statement_count": 1
+    },
+    {
+      "version": "20261109211824",
+      "name": "evo_installations",
+      "checksum": "996c49e4dd83892b3238dc4f85a1d675",
+      "statement_count": 1
+    },
+    {
+      "version": "20261110080107",
+      "name": "evo_installation_deduplication",
+      "checksum": "0e2f41b2fa9c822b38ffb83480220ff6",
+      "statement_count": 1
+    },
+    {
+      "version": "20261110080113",
+      "name": "evo_installation_identity_key_required",
+      "checksum": "250807e5976769357a161b297fac4feb",
+      "statement_count": 1
+    },
+    {
+      "version": "20261110081105",
+      "name": "add_installation_modem_code",
+      "checksum": "a57dfbb34cced2778919ecd3397bef03",
+      "statement_count": 1
+    },
+    {
+      "version": "20261110161313",
+      "name": "evo_security_hardening_20261110",
+      "checksum": "bf418a906b7927fccb0e2802ebec8b29",
+      "statement_count": 1
+    },
+    {
+      "version": "20261110223125",
+      "name": "atomic_installation_history_and_publish",
+      "checksum": "5f8bb629be983d700058e408af002782",
+      "statement_count": 1
+    },
+    {
+      "version": "20261111134753",
+      "name": "evo_priority_task_exclusive_claim",
+      "checksum": "657e65a22a2a44f7320dcc4c00ffd9c8",
+      "statement_count": 1
+    },
+    {
+      "version": "20261111221951",
+      "name": "evo_performance_foreign_key_indexes_20261111",
+      "checksum": "9d46c64ae8d47a1905871b50a2bbd8b0",
+      "statement_count": 1
+    },
+    {
+      "version": "20261112161633",
+      "name": "add_director_notice_claim_tracking",
+      "checksum": "4baf618427937dcce35e1140d8bcabdb",
+      "statement_count": 1
+    },
+    {
+      "version": "20261113154918",
+      "name": "evo_priority_task_release_with_history",
+      "checksum": "2e937cc05d9dd3f0ca6e2c134abac3fc",
+      "statement_count": 1
+    },
+    {
+      "version": "20261113171611",
+      "name": "evo_professional_installation_controls",
+      "checksum": "8703e646bbb638ef6bc3875f8872924c",
+      "statement_count": 1
+    },
+    {
+      "version": "20261113174831",
+      "name": "evo_material_management_v1",
+      "checksum": "95e3d4e90a434d0d4eac7356e7adb6e9",
+      "statement_count": 1
+    },
+    {
+      "version": "20261113174840",
+      "name": "lock_down_material_movement_trigger",
+      "checksum": "0e65e72f017b3b57c81c3401653c6735",
+      "statement_count": 1
+    },
+    {
+      "version": "20261113190904",
+      "name": "fix_evo_gis_source_key_conflict_target",
+      "checksum": "5c3b88fc250226b3fe310960e88b8e33",
+      "statement_count": 1
+    },
+    {
+      "version": "20261113193735",
+      "name": "evo_google_drive_connection",
+      "checksum": "15d77e83cf48a461fcf35a7f89c0dede",
+      "statement_count": 1
+    },
+    {
+      "version": "20261113203908",
+      "name": "add_missing_fk_indexes_reliability_20261113",
+      "checksum": "39525b531619c4cee81d2e1affa83149",
+      "statement_count": 1
+    },
+    {
+      "version": "20261113203956",
+      "name": "security_revoke_unsafe_table_grants_and_optimize_gis_rls_20261113",
+      "checksum": "02a46368dc8ce2d2aa05459db94f37b3",
+      "statement_count": 1
+    },
+    {
+      "version": "20261113204009",
+      "name": "optimize_remaining_material_rls_initplans_20261113",
+      "checksum": "c4b9d2cb8a93a5ed1958b2fa4db5a248",
+      "statement_count": 1
+    },
+    {
+      "version": "20261113204106",
+      "name": "consolidate_gis_select_policy_and_restrict_anon_rpc_20261113",
+      "checksum": "70105761997db1186bd9883ae198d795",
+      "statement_count": 1
+    },
+    {
+      "version": "20261113221008",
+      "name": "installation_extra_fields_and_safe_edit",
+      "checksum": "92e603b4748494f7e3b8e26b0c550d46",
+      "statement_count": 1
+    },
+    {
+      "version": "20261113221217",
+      "name": "remove_remaining_daily_report_gps_coordinates",
+      "checksum": "215ff9e95ca8c018769b194dc546feb9",
+      "statement_count": 1
+    },
+    {
+      "version": "20261113221609",
+      "name": "remove_obsolete_installation_edit_rpc_overload",
+      "checksum": "f3e77ad7bd8202b38acde84341f09ad3",
+      "statement_count": 1
+    },
+    {
+      "version": "20261113222431",
+      "name": "harden_material_movement_search_path",
+      "checksum": "d690bdd2a8ca3de4548084dae0850a65",
+      "statement_count": 1
+    },
+    {
+      "version": "20261113224523",
+      "name": "verified_evonetwork_tariff_corrections",
+      "checksum": "cce659dc4786b05846c19da460a96cbf",
+      "statement_count": 1
+    },
+    {
+      "version": "20261114150251",
+      "name": "create_lot4_ferizaj_catalog",
+      "checksum": "d65080d499e4f5d3dc185ead946b0665",
+      "statement_count": 1
+    },
+    {
+      "version": "20261114150411",
+      "name": "add_lot4_catalog_quantity_price",
+      "checksum": "9917dced27c7930095528fa3fd1407f6",
+      "statement_count": 1
+    },
+    {
+      "version": "20261114150801",
+      "name": "lot4_catalog_unique_code_per_category",
+      "checksum": "3bee381feb18f445b5e0f02568fd4002",
+      "statement_count": 1
+    },
+    {
+      "version": "20261114150934",
+      "name": "lot4_catalog_authenticated_read",
+      "checksum": "5f29c4134c854a03bfa6f9ec91b5eb51",
+      "statement_count": 1
+    },
+    {
+      "version": "20261114151418",
+      "name": "project_collation_positions_and_price_separation",
+      "checksum": "1e5f3d5da512a5d0a8119724bfbfc74d",
+      "statement_count": 1
+    },
+    {
+      "version": "20261114151615",
+      "name": "restrict_lot4_catalog_to_admin",
+      "checksum": "9df1326ac46ee6b7cd3ab081166b73b6",
+      "statement_count": 1
+    },
+    {
+      "version": "20261114153646",
+      "name": "classify_s8_gis_splitters",
+      "checksum": "ad2bcb1c694c91e7a71fe047538246cd",
+      "statement_count": 1
+    },
+    {
+      "version": "20261114153716",
+      "name": "classify_numbered_gis_splitters",
+      "checksum": "98e2380f2a72e9f096dad9d7c34c415a",
+      "statement_count": 1
+    },
+    {
+      "version": "20261114160005",
+      "name": "grant_authenticated_materials_access_respecting_rls",
+      "checksum": "ac29344c1dd44cdf2b780ae537c963f2",
+      "statement_count": 1
+    },
+    {
+      "version": "20261114170231",
+      "name": "evo_gpon_expansion_records",
+      "checksum": "21900d21ea6701bf99507386f6de681d",
+      "statement_count": 1
+    },
+    {
+      "version": "20261114170714",
+      "name": "block_gpon_expansion_from_regular_work",
+      "checksum": "6b5152deab264bb058b711153a3d21c6",
+      "statement_count": 1
+    },
+    {
+      "version": "20261114173142",
+      "name": "20261114190000_evo_gpon_reporting_approval_finalization",
+      "checksum": "98af2e87f213d757a2ab7d647669bd9d",
+      "statement_count": 1
+    },
+    {
+      "version": "20261114173438",
+      "name": "20261114200000_gpon_collation_offered_quantities_and_prices",
+      "checksum": "e5bb5fd74c8ee0e4cd4f3101623aa1d7",
+      "statement_count": 1
+    },
+    {
+      "version": "20261114230101",
+      "name": "evo_material_management_v2_prices_allocations_returns",
+      "checksum": "14a16cfc4dc6fe5fcdcc80f34833290e",
+      "statement_count": 1
+    },
+    {
+      "version": "20261115121623",
+      "name": "add_equipment_category_to_gpon_expansion_records",
+      "checksum": "cdc895ed7e3e77a98c3a18a2e2f0778c",
+      "statement_count": 1
+    },
+    {
+      "version": "20261115142303",
+      "name": "create_evo_interventions",
+      "checksum": "20aa5f59c9323dde482d807439139721",
+      "statement_count": 1
+    },
+    {
+      "version": "20261115220750",
+      "name": "link_installation_batches_to_projects_and_track_120",
+      "checksum": "7720cf1edad53c768d8db22663e53b16",
+      "statement_count": 1
+    },
+    {
+      "version": "20261115224347",
+      "name": "replace_active_catalog_with_lot4_construction_works",
+      "checksum": "6a825dc6ca32733c5db179d0f55ff49e",
+      "statement_count": 1
+    },
+    {
+      "version": "20261116173320",
+      "name": "evo_director_notice_status_acceptance",
+      "checksum": "34bc567bdd37daeca5ff9be70cb0b4f8",
+      "statement_count": 1
+    },
+    {
+      "version": "20261116210802",
+      "name": "evo_finance_ledgers_admin_only",
+      "checksum": "fee75122cd3508c92583c53dcc052d2d",
+      "statement_count": 1
+    },
+    {
+      "version": "20261116220640",
+      "name": "atomic_intervention_report_completion",
+      "checksum": "a85a5253148b7aaceb7ff29093859fc0",
+      "statement_count": 1
+    },
+    {
+      "version": "20261116221239",
+      "name": "secure_admin_google_drive_and_archive_tables",
+      "checksum": "3376a3ecc6ad149d6d01bc4aa7944d9c",
+      "statement_count": 1
+    },
+    {
+      "version": "20261116221909",
+      "name": "replace_legacy_price_list_with_lot4_construction_professional",
+      "checksum": "da19951a5de8929cec2a304917e23eb3",
+      "statement_count": 1
+    },
+    {
+      "version": "20261116223741",
+      "name": "lock_official_work_position_prices_read_only",
+      "checksum": "93affc27d840e0aa5a9b209db4fa2ce6",
+      "statement_count": 1
+    },
+    {
+      "version": "20261117034237",
+      "name": "remove_gis_google_drive_integration",
+      "checksum": "8f8daa5bebd9c9be0ea385c5ae23432d",
+      "statement_count": 1
+    },
+    {
+      "version": "20261117174923",
+      "name": "link_priority_tasks_to_projects",
+      "checksum": "079eb6fafa4a610aa38c6d0ff1584e93",
+      "statement_count": 1
+    },
+    {
+      "version": "20261117175451",
+      "name": "admin_read_installation_closeout_sources",
+      "checksum": "37ea01679d53d7ab1809adde3bcd8023",
+      "statement_count": 1
+    },
+    {
+      "version": "20261117175527",
+      "name": "admin_read_priority_tasks_for_project_closeout",
+      "checksum": "2f05f585016b9aa39b97a33e99f7e60b",
+      "statement_count": 1
+    },
+    {
+      "version": "20261117180513",
+      "name": "evo_security_and_fk_index_hardening",
+      "checksum": "8afce92a1d8b12f1a145ee8866f73eb1",
+      "statement_count": 1
+    },
+    {
+      "version": "20261117181841",
+      "name": "move_admin_rls_helper_to_private_schema",
+      "checksum": "ab67e86dd612f660649e17c74b413eb9",
+      "statement_count": 1
+    },
+    {
+      "version": "20261117225648",
+      "name": "prevent_archiving_active_project_reports",
+      "checksum": "53a6478bcff9b6a1389bc67bd47881be",
+      "statement_count": 1
+    },
+    {
+      "version": "20261117230844",
+      "name": "auto_match_project_positions_to_contract_items",
+      "checksum": "9da82afca292cb70a37c57d4df7eceec",
+      "statement_count": 1
+    },
+    {
+      "version": "20261117232443",
+      "name": "installation_billing_42_43",
+      "checksum": "4334c1aff05cc5301ebf5eec40b5de95",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118122732",
+      "name": "secure_contract_position_trigger_and_fk_indexes_20261118",
+      "checksum": "0b85722dfb5d0d6376d92c14afb1c4aa",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118174408",
+      "name": "fix_intervention_close_and_comment_events",
+      "checksum": "b74f995e9b617afc3e25de035aeb8d6a",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118175038",
+      "name": "block_worker_financial_snapshots",
+      "checksum": "0fed1ddea70c84251d04543b0796e795",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118175750",
+      "name": "admin_only_finance_views_and_column_privileges",
+      "checksum": "20bcaa02ffcf5bbcc5979befbc5083e7",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118175854",
+      "name": "restrict_direct_finance_column_reads",
+      "checksum": "ab64ac8638e35efc90b55ee705a3d227",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118175957",
+      "name": "fix_admin_finance_view_role_check",
+      "checksum": "e99afb8f44e258a3bc9654de1526b6de",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118205327",
+      "name": "evo_global_default_contract",
+      "checksum": "35f77ce8dde33580f188cd9085685493",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118205702",
+      "name": "evo_catalog_contract_position_mapping",
+      "checksum": "5bd2196a556cb746203e5a19041dc382",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118205726",
+      "name": "evo_auto_link_report_lines_to_contract",
+      "checksum": "9b7c07ac149df01acd82bb9700c86806",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118205825",
+      "name": "evo_normalize_contract_units_for_report_link",
+      "checksum": "84c79f9f9b26cb0a9178ffd82dbec9b6",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118212853",
+      "name": "intervention_expense_reports",
+      "checksum": "ca11b15d066ee05dbffea85f79c9de94",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118212857",
+      "name": "close_intervention_without_expenses",
+      "checksum": "298bcc8e85986dfd4708041fc585c988",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118212859",
+      "name": "review_intervention_expense_reports",
+      "checksum": "6bf997b5b8081dcfb2f3b7a7297a5cb2",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118212901",
+      "name": "global_work_report_contract_link",
+      "checksum": "45a0cecf83226fb3276530148f8bb13b",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118213809",
+      "name": "intervention_client_contract_pricing",
+      "checksum": "c422e371195740653f55a3e5ac1e959e",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118214746",
+      "name": "intervention_contract_mapping_pricing",
+      "checksum": "95fc163ae098c5b678b4b565fe40fa22",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118214811",
+      "name": "intervention_review_backfill_missing_tariff",
+      "checksum": "2baa92c5363e81ac1237135ba0595427",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118214907",
+      "name": "fix_intervention_billing_generated_total",
+      "checksum": "c9339759b5d9706c589e26392f6eb588",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118215612",
+      "name": "consolidate_evo_permissive_policies",
+      "checksum": "2433edc31c3b090bc32682313f94bc2f",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118215631",
+      "name": "index_evo_contract_foreign_keys",
+      "checksum": "e7a8020f9af994b3104140e80f07431f",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118221833",
+      "name": "worker_financial_column_privileges_20261118",
+      "checksum": "9841f5b99271afd3203c30f88de60c54",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118225346",
+      "name": "revoke_unused_maintain_privileges_20261118",
+      "checksum": "4b4f69fe76aa0e6f8bd97682b2121ef4",
+      "statement_count": 1
+    },
+    {
+      "version": "20261118230001",
+      "name": "restore_worker_read_access_to_own_reports",
+      "checksum": "99503fee6e1df6bf90d8673e5a8bcb17",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119085139",
+      "name": "grant_project_number_sequence_to_authenticated",
+      "checksum": "1dc49aded7fc61cc1b97c7d0110d2194",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119085316",
+      "name": "restore_intervention_worker_access",
+      "checksum": "c41f246bc3c0401974f320aa466c0757",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119085341",
+      "name": "auto_create_finance_for_new_projects",
+      "checksum": "b708a2e0fd61b496f37cfef5ad295508",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119090829",
+      "name": "ensure_project_finance_creator_fallback",
+      "checksum": "aa621150cfdce3cd8f1f6d5d248ed79d",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119095517",
+      "name": "validate_intervention_report_units",
+      "checksum": "fe823c5902f472dccc4d210ebb810150",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119100233",
+      "name": "auto_link_gpon_lines_by_exact_contract_match_v2",
+      "checksum": "0d396013707ed18b17db67bd2e5b6cc0",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119100811",
+      "name": "harden_admin_views_and_trigger_rpc",
+      "checksum": "543b559d1ee5e2cb4d63d0d891c7dd41",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119133327",
+      "name": "harden_default_contract_rpc_search_path",
+      "checksum": "88b9677f652769a963f0089086f1390a",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119133603",
+      "name": "restore_admin_finance_view_owner_execution",
+      "checksum": "a70b04c433456c9c0343975ddfcf94cb",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119133747",
+      "name": "grant_admin_read_default_contract_setting",
+      "checksum": "a586567722a746741521c4663f4cbed2",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119133813",
+      "name": "fix_default_contract_settings_admin_rls_helper",
+      "checksum": "8e9797013c9649b935df1190000f8cf2",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119134016",
+      "name": "restore_worker_gpon_column_level_read_privileges",
+      "checksum": "7c428d25d4c681f86ab11c2fa2a3ed22",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119135326",
+      "name": "unify_aerial_flet_adss_contract_pricing",
+      "checksum": "71159bd93931b3929887bf3d434f1b72",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119135410",
+      "name": "keep_ambiguous_adss_capacity_unpriced",
+      "checksum": "26e075efbd5629326c9417a67704b195",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119135631",
+      "name": "confirm_adss_12f_aerial_contract_mapping",
+      "checksum": "54406f92fe16e88a953c64883f09dd76",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119140201",
+      "name": "expand_gpon_contract_autolinking_for_boxes_and_indoor_cable",
+      "checksum": "303051b8fa300622cbb6743565de1354",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119151949",
+      "name": "restrict_worker_work_report_item_price_visibility",
+      "checksum": "7311e9cf792ffe0c611973a5619c6936",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119152402",
+      "name": "remove_ambiguous_adss_autolink_alias",
+      "checksum": "20a6844923e798beb4d9d170373624f5",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119152541",
+      "name": "normalize_piece_unit_aliases_for_contract_linking",
+      "checksum": "f6041c9bd8683bc23afd1574ba32a29a",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119152958",
+      "name": "auto_default_report_units_and_contract_linking",
+      "checksum": "45948870b62ac678352f61b44ee0b504",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119153043",
+      "name": "contract_price_is_source_of_truth_for_new_report_lines",
+      "checksum": "eaad1b0eccaebc2e096609bb4668154d",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119153416",
+      "name": "align_priority_intervention_reports_with_contract_pricing",
+      "checksum": "f3aba18d49c97b4cf8de046077f6b902",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119154501",
+      "name": "separate_historical_kapse_flat_and_fundore_positions",
+      "checksum": "385124e0477c70d39f4531744ec3644e",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119155634",
+      "name": "link_unpriced_gpon_lines_to_project_qualification_positions",
+      "checksum": "c84e7615cd80a6b51e156ce82c280507",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119155717",
+      "name": "separate_qualification_catalog_from_contract_pricing",
+      "checksum": "b666457fe5da1a035d79c8810607fc69",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119155754",
+      "name": "complete_project_position_qualification_links",
+      "checksum": "962eb97410a949ef15389803a3a8a6cd",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119155821",
+      "name": "link_all_approved_gpon_report_lines_to_qualification_catalog",
+      "checksum": "4b9fbd171cb072f33d3aff216aae29bf",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119155904",
+      "name": "link_remaining_project_positions_to_qualification_catalog",
+      "checksum": "143aaf20e8cfcf977eb8e839e2efbfe7",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119161457",
+      "name": "auto_persist_gpon_qualification_position_links",
+      "checksum": "cf7435a0cf739a5086fc87c17507a3ee",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119161519",
+      "name": "auto_persist_work_qualification_position_links",
+      "checksum": "f547cc9ca57bfc3e7729a4a389cfc84f",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119161532",
+      "name": "auto_persist_project_qualification_links",
+      "checksum": "308a6a217194fe792d71d597f39bfcd1",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119161704",
+      "name": "evo_automatic_immutable_change_audit",
+      "checksum": "6335cc0869404a0a50924669a012694c",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119161715",
+      "name": "audit_no_request_header_capture",
+      "checksum": "7c86f28254351c5ee8635fbcc4377591",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119164433",
+      "name": "admin_policies_project_finance_and_payments",
+      "checksum": "3eacb76c74f56c2a98a9202d7a8c508e",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119165751",
+      "name": "deactivate_unused_survey_catalog_entry",
+      "checksum": "43d6206826f3491ea428c3fdac97bc5d",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119172750",
+      "name": "use_invoker_security_for_admin_report_views",
+      "checksum": "316ffccc349f4dcda557ac469dcaa3a5",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119172837",
+      "name": "restore_admin_report_view_security_definer",
+      "checksum": "31aa262588d57dfb64c46ff0b41a0cea",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119172858",
+      "name": "enforce_barrier_on_admin_gpon_view",
+      "checksum": "966c9ab9ade31f302e77fbb66b28a5c9",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119173232",
+      "name": "deactivate_archived_survey_qualification_position",
+      "checksum": "d53d6b6a531adc52db58258a9411243e",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119182701",
+      "name": "add_retry_safe_push_reminder_deliveries",
+      "checksum": "dae76f2531a1a5b03ee903502fe730e5",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119192124",
+      "name": "enforce_contract_mapping_for_report_approval",
+      "checksum": "f380e4a2404c5ef206ce5f697dee4beb",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119192952",
+      "name": "allow_active_workers_to_claim_open_interventions",
+      "checksum": "25e4d0be6721d3d53f4f59553a4a16e3",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119195515",
+      "name": "allow_included_aerial_accessories_link_to_contract_item_32",
+      "checksum": "9cf00521f257b51e197a3300eb54c813",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119201923",
+      "name": "add_worker_safe_gpon_report_items_view",
+      "checksum": "f9bf2ca720bc495f4bb1c7e6627a4378",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119225317",
+      "name": "lock_down_unused_legacy_interventions_table",
+      "checksum": "1abad2fbc9b55ba28bfb6871a2a96c83",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119225853",
+      "name": "remove_hardcoded_telekom_project_default",
+      "checksum": "df9d2f18552be62e445e64aaa587771d",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119230038",
+      "name": "revoke_public_push_delivery_table_privileges",
+      "checksum": "2d2fe617d95d563a0008cad517b3d7de",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119230506",
+      "name": "prevent_physical_project_deletion",
+      "checksum": "a1adfcf7c8e1ea2cb9049028c1cd12b6",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119230558",
+      "name": "guard_project_closeout_against_open_work",
+      "checksum": "e4d45641010cf5c258b868074fbc3387",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119230724",
+      "name": "restrict_gpon_report_item_access_to_safe_views",
+      "checksum": "dbcde8a71c0d2579b365e428649e5c8d",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119230745",
+      "name": "revoke_unused_maintenance_privileges_public_schema",
+      "checksum": "1764a04f3fcd3cece162ee51d77b5d11",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119231030",
+      "name": "create_worker_safe_project_and_report_views",
+      "checksum": "739328842a2c75f90cca917acf73178b",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119232131",
+      "name": "index_push_reminder_delivery_foreign_keys",
+      "checksum": "d052ae969a2b77c00468f09861481791",
+      "statement_count": 1
+    },
+    {
+      "version": "20261119233416",
+      "name": "protect_project_work_entry_finance",
+      "checksum": "9c78e0be38d3c509b31a9b9908823a9e",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120120356",
+      "name": "finalize_approved_gpon_quantities_and_prices",
+      "checksum": "6ef239da35f11afff39b523b5fb6360c",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120121504",
+      "name": "intervention_archive_and_fdb_piece_tariff_20261120",
+      "checksum": "073141fea9d02d3364cef6c364c0eebf",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120121558",
+      "name": "reconcile_historical_fdb_intervention_position_20261120",
+      "checksum": "a0af42fd96b13b0c239d09ff92d524a2",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120122830",
+      "name": "secure_reporting_views_with_invoker_rls_20261120",
+      "checksum": "5b1bf7e52de83e98764435109fe89cd0",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120122941",
+      "name": "restrict_contract_default_rpc_with_admin_rls_20261120",
+      "checksum": "3c1f1ee236eaa4fdca961d7a5a1d5aac",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120123001",
+      "name": "grant_admin_check_for_invoker_rpc_20261120",
+      "checksum": "0b77d058923aec85c7efdeab4652eae3",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120123035",
+      "name": "make_public_admin_helper_security_invoker_20261120",
+      "checksum": "2b230ecb116744a1bdfd00542fb1f8b8",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120123143",
+      "name": "consolidate_invoker_rls_select_policies_20261120",
+      "checksum": "d574f4ed08442ef80b7fc98b869a62d4",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120135048",
+      "name": "normalize_projects_and_relink_rahovica_reports_20261120",
+      "checksum": "3bb4a98427b98c67dc38e982355fbea8",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120135833",
+      "name": "combine_installation_positions_42_43_tariff_3950_20261120",
+      "checksum": "4e1f71ca9c6c9b9f616e910d88daca46",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120170608",
+      "name": "secure_legacy_intervention_events_service_role_only",
+      "checksum": "7c0aca29ed1ba0edb7e762b2e7eb8413",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120180534",
+      "name": "extend_audit_to_core_operational_records_20261120",
+      "checksum": "57cf4e6b6a854b60f9ec624425966df1",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120182013",
+      "name": "evo_daily_team_vehicle_planning_20261120",
+      "checksum": "1efc467671f0c39b33c7d915cb942dc9",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120182025",
+      "name": "evo_atomic_daily_team_assignment_20261120",
+      "checksum": "17349a26120166fab570a725a9185f9e",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120183203",
+      "name": "link_reports_to_daily_teams_20261120",
+      "checksum": "7105823eb1599eac38c3b7e3ee8edcbf",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120183527",
+      "name": "seed_default_evo_teams_20261120",
+      "checksum": "5137d9db4021c74dc7a84286badf769a",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120191143",
+      "name": "remove_daily_team_vehicle_planning_20261120",
+      "checksum": "0690472b468f4dd5b2a3f49f74787168",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120205111",
+      "name": "secure_work_report_item_pricing_and_finance_link",
+      "checksum": "956a960fff892e1beff7ae4669edd97b",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120210601",
+      "name": "replace_admin_report_item_definer_view_with_checked_rpc",
+      "checksum": "2a268caae535347f9641ccd8e9ea9484",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120210719",
+      "name": "move_checked_admin_report_rpc_to_private_schema",
+      "checksum": "6aa18ed46ae32f0b9ebb81c1cb91a7e3",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120213151",
+      "name": "restrict_gpon_item_worker_price_access",
+      "checksum": "c20ddfe0a4178ab958cf72cde827e4ee",
+      "statement_count": 1
+    },
+    {
+      "version": "20261120213200",
+      "name": "restrict_worker_price_column_reads",
+      "checksum": "d41d8cd98f00b204e9800998ecf8427e",
+      "statement_count": 0
+    },
+    {
+      "version": "20261120224000",
+      "name": "hide_separate_installation_component_from_work_report_catalog",
+      "checksum": "d41d8cd98f00b204e9800998ecf8427e",
+      "statement_count": 0
+    },
+    {
+      "version": "20261120225500",
+      "name": "restore_contract_installation_positions_42_43",
+      "checksum": "d41d8cd98f00b204e9800998ecf8427e",
+      "statement_count": 0
+    },
+    {
+      "version": "20261121000100",
+      "name": "gpon_aerial_accessories_link_to_cable_contract",
+      "checksum": "d41d8cd98f00b204e9800998ecf8427e",
+      "statement_count": 0
+    },
+    {
+      "version": "20261121082027",
+      "name": "project_closeout_background_state",
+      "checksum": "7e54ecf54c762fd28b83740d726ace57",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121082038",
+      "name": "project_closeout_background_source_triggers",
+      "checksum": "f166cff0e4822fd88164aa61c0fcdc53",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121082207",
+      "name": "project_closeout_complete_source_triggers",
+      "checksum": "a33fc9d45d4aadfc3206a2e293a02bce",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121120332",
+      "name": "enable_closeout_background_scheduler",
+      "checksum": "d181e4c56cff8c3b614b1c4f5d062849",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121120403",
+      "name": "schedule_evo_project_closeout_worker",
+      "checksum": "0c488d40f0c781fc58c2df96389575f0",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121121017",
+      "name": "secure_evo_closeout_cron_invocation",
+      "checksum": "696552fafb478dc252e0a7eee47cdb5f",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121121159",
+      "name": "closeout_cron_private_token_only",
+      "checksum": "241714b9ef5252dd10d75304ab852ef7",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121121427",
+      "name": "fix_closeout_dirty_tracking_for_moved_rows",
+      "checksum": "2db505cd4a19fe63408e52a1a0b48e49",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121122040",
+      "name": "grant_admin_closeout_snapshot_read",
+      "checksum": "0fc615c837d235ef3e5ce87572cf4cd2",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121122206",
+      "name": "project_closeout_schema_and_source_triggers_reproducible",
+      "checksum": "2a82ecc18ef440b59da6e995d41cb3a2",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121164158",
+      "name": "restore_project_work_entries_select_for_authenticated",
+      "checksum": "11930f41a73071443ace7b4f7d5892a3",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121164314",
+      "name": "align_authenticated_table_grants_with_existing_rls_policies",
+      "checksum": "58741cee13ed6b70bb1114404cd54ad5",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121164449",
+      "name": "revoke_anon_privileges_from_project_closeout_state",
+      "checksum": "ab20ef613940c3fc9842020a98c53795",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121164643",
+      "name": "restore_least_privilege_grants_after_rls_audit",
+      "checksum": "ae2bc44e5beb4209b82d1f98738e650c",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121164706",
+      "name": "restore_worker_safe_gpon_report_item_columns",
+      "checksum": "3d6723e19be8f1773bc3055a75f3242e",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121164718",
+      "name": "limit_worker_gpon_columns_to_safe_view_projection",
+      "checksum": "ce5814f6362422116d42cf02832794f9",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121200059",
+      "name": "import_and_activate_contract_from_excel",
+      "checksum": "779f7a7ff1efedf06d895be8bb8e54a3",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121200151",
+      "name": "sync_imported_contract_catalog_mappings",
+      "checksum": "07cadbfb7e1184de184d9e672aa918b3",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121203031",
+      "name": "historical_telekom_interventions_pdf_import",
+      "checksum": "21d6f59a87f4a81d35d2286590e8ffc6",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121210738",
+      "name": "add_worker_report_items_read_view",
+      "checksum": "c9a69e1a31f5060046f84577d4063dc3",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121210841",
+      "name": "harden_worker_report_items_view",
+      "checksum": "fa6390cc36c885322f0aff0dfae0c4af",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121210859",
+      "name": "harden_worker_report_items_view_v2",
+      "checksum": "c5913f5ad9b65bdd4341f51230bf9031",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121211122",
+      "name": "grant_admin_read_catalog_contract_mappings",
+      "checksum": "8807ca366db2c6e8361a4ce31d95c798",
+      "statement_count": 1
+    },
+    {
+      "version": "20261121211338",
+      "name": "index_historical_import_contract_fks",
+      "checksum": "11b8cd2a61319c3a972d25b13a17414f",
+      "statement_count": 1
+    },
+    {
+      "version": "20261122183954",
+      "name": "use_base_contract_for_intervention_finance",
+      "checksum": "d4ae7a38c3966edaba384998f4524629",
+      "statement_count": 1
+    },
+    {
+      "version": "20261122185212",
+      "name": "allow_intervention_fdb_legacy_tariff_approval",
+      "checksum": "25d3ab0a904474400ccc5995cc51480d",
+      "statement_count": 1
+    },
+    {
+      "version": "20261122191230",
+      "name": "project_closeout_historical_billing_sync",
+      "checksum": "35537e1b3e608e0a5aa5e0458a1b82b2",
+      "statement_count": 1
+    },
+    {
+      "version": "20261122191616",
+      "name": "evo_finance_fk_indexes",
+      "checksum": "58d353c2dd73becb97614c55b595d709",
+      "statement_count": 1
+    },
+    {
+      "version": "20261122192845",
+      "name": "evo_contract_default_future_projects_only_20261122",
+      "checksum": "96790060b69860b332ebf1c331245afe",
+      "statement_count": 1
+    },
+    {
+      "version": "20261122200056",
+      "name": "retire_erroneous_composite_installation_tariff",
+      "checksum": "dacc24013a5097dcbccf86215d9fbedd",
+      "statement_count": 1
+    },
+    {
+      "version": "20261122213109",
+      "name": "grant_admin_closeout_read_reports",
+      "checksum": "8332944fad1d8a00811b75bdf5d446c8",
+      "statement_count": 1
+    },
+    {
+      "version": "20261122213834",
+      "name": "restore_two_line_installation_billing",
+      "checksum": "19197990fae818f7c5ea758e52a2dc24",
+      "statement_count": 1
+    },
+    {
+      "version": "20261122215500",
+      "name": "sync_work_report_billing",
+      "checksum": "305632333801ba1199709b2437cba898",
+      "statement_count": 1
+    },
+    {
+      "version": "20261125175016",
+      "name": "evo_realtime_live_updates",
+      "checksum": "d1a2744b44550c8c23f6b3615a50d5ff",
+      "statement_count": 1
+    },
+    {
+      "version": "20261127190155",
+      "name": "archive_and_remove_test_installations_from_prod_20261127",
+      "checksum": "fa65ace2a2b72e742a5ef54f52388184",
+      "statement_count": 1
+    },
+    {
+      "version": "20261127211003",
+      "name": "evo_installation_cycle_full_reset",
+      "checksum": "f76e446bc6819470df6cdc65e8eb76cd",
+      "statement_count": 1
+    },
+    {
+      "version": "20261128103017",
+      "name": "optimize_realtime_rls_initplans",
+      "checksum": "691c07a6b6b8c84fde8f9dfeaf51194b",
+      "statement_count": 1
+    },
+    {
+      "version": "20261128132543",
+      "name": "remove_team_organization",
+      "checksum": "6b810f4d1ccac2ea88e3263818be9c0e",
+      "statement_count": 1
+    },
+    {
+      "version": "20261128174220",
+      "name": "20261107000200_evo_monthly_work_reset_archive",
+      "checksum": "bbc53ffe3f2dd575da8605f7f5e7c790",
+      "statement_count": 1
+    },
+    {
+      "version": "20261128174222",
+      "name": "20261107000201_push_report_reminders",
+      "checksum": "f20cfc07e621b871b54d921281d78e2f",
+      "statement_count": 1
+    },
+    {
+      "version": "20261128174224",
+      "name": "20261109000100_evo_priority_tasks",
+      "checksum": "c0ccc747a688f0bf12eef264b3c141ab",
+      "statement_count": 1
+    },
+    {
+      "version": "20261128174225",
+      "name": "20261113000100_harden_priority_task_claim_search_path",
+      "checksum": "eeb6795977b60afcd587310c01f07afa",
+      "statement_count": 1
+    },
+    {
+      "version": "20261128174227",
+      "name": "202611130002_offline_report_idempotency",
+      "checksum": "dffd0f10752994a19ae21e4ca96fc0c5",
+      "statement_count": 1
+    },
+    {
+      "version": "20261128174228",
+      "name": "20261114210000_grant_lot4_catalog_select_authenticated",
+      "checksum": "67e91d1502eac3a98f03fe69db0c519b",
+      "statement_count": 1
+    },
+    {
+      "version": "20261128175949",
+      "name": "revoke_work_report_item_price_reads_20261128",
+      "checksum": "481918336dbc29e1705d938d3854d9b3",
+      "statement_count": 1
+    },
+    {
+      "version": "20261203071941",
+      "name": "preserve_official_workbook_structure",
+      "checksum": "cd9c66711892133708bae043ce8fc422",
+      "statement_count": 1
+    },
+    {
+      "version": "20261203072242",
+      "name": "import_complete_hani_official_workbook_rows",
+      "checksum": "927ecbbf769e143040a1789b676f7ffb",
+      "statement_count": 1
+    },
+    {
+      "version": "20261205070835",
+      "name": "move_monthly_reset_definer_to_private",
+      "checksum": "43856ce32692d47b24fea79db4a077e2",
+      "statement_count": 1
+    },
+    {
+      "version": "20261206211946",
+      "name": "evo_daily_report_intelligence_20261206",
+      "checksum": "d2cce103e26c9925d882a6cfbcc0c4e2",
+      "statement_count": 1
+    },
+    {
+      "version": "20261206212109",
+      "name": "evo_daily_report_intelligence_constraints_20261206",
+      "checksum": "8b64964efe56ced65de394a322dc3cef",
+      "statement_count": 1
+    },
+    {
+      "version": "20261206213253",
+      "name": "evo_report_unit_normalization_20261206",
+      "checksum": "e2d6019cf545d224bdfdfe91599d3662",
+      "statement_count": 1
+    },
+    {
+      "version": "20261206215138",
+      "name": "evo_intervention_intelligence_20261206",
+      "checksum": "58d0ee18fd8ff97da4605661a0f82ea3",
+      "statement_count": 1
+    },
+    {
+      "version": "20261206215502",
+      "name": "evo_intervention_contract_price_guard_20261206",
+      "checksum": "d26ffcb0024d7ea1dda386cc3f9190bd",
+      "statement_count": 1
+    },
+    {
+      "version": "20261206224632",
+      "name": "evo_project_subprojects_linkage",
+      "checksum": "b395cc7dff328c24c66cf383ef343a34",
+      "statement_count": 1
+    },
+    {
+      "version": "20261207031201",
+      "name": "index_project_subproject_foreign_keys",
+      "checksum": "9764866662cb828d2ff91ac66cdd52e0",
+      "statement_count": 1
+    },
+    {
+      "version": "20261208104103",
+      "name": "evo_recurring_worker_payroll",
+      "checksum": "0cbed20634cdfa49aad73994f94cbebe",
+      "statement_count": 1
+    },
+    {
+      "version": "20261208104209",
+      "name": "evo_recurring_worker_payroll_grants",
+      "checksum": "d5c4931a6a53cd05c56f77ff849612e7",
+      "statement_count": 1
+    },
+    {
+      "version": "20261208104247",
+      "name": "evo_future_payroll_salary_updates",
+      "checksum": "b1206f02f2c0dc33882279621159ef98",
+      "statement_count": 1
+    },
+    {
+      "version": "20261208105729",
+      "name": "remove_exact_duplicate_read_policies",
+      "checksum": "c73c8004cc5ce6f9b4a23fbe27496ffb",
+      "statement_count": 1
+    },
+    {
+      "version": "20261208105747",
+      "name": "remove_redundant_admin_select_policies",
+      "checksum": "cb0046c66088d9f5c71967896b02fbba",
+      "statement_count": 1
+    },
+    {
+      "version": "20261208105853",
+      "name": "remove_duplicate_admin_realtime_read_policies",
+      "checksum": "9efaf83723f2c4f959f50c7088ca04bb",
+      "statement_count": 1
+    },
+    {
+      "version": "20261208105904",
+      "name": "remove_redundant_admin_read_policy_pairs",
+      "checksum": "cf67eeb3b1ff8d49b1a642b1b39389c6",
+      "statement_count": 1
+    },
+    {
+      "version": "20261208110110",
+      "name": "remove_two_redundant_gpon_realtime_read_policies",
+      "checksum": "fdc092dcd258df978a9082ef40d02e8a",
+      "statement_count": 1
+    },
+    {
+      "version": "20261208150440",
+      "name": "evo_private_owner_boundary_20261208",
+      "checksum": "e8c9e8eee4a3f8091845fcc27a7f23ed",
+      "statement_count": 1
+    },
+    {
+      "version": "20261209121121",
+      "name": "evo_safe_permanent_project_delete_20261209",
+      "checksum": "719068a8fa118754e0fa3cc405aec8df",
+      "statement_count": 1
+    },
+    {
+      "version": "20261209141620",
+      "name": "fix_project_delete_guard_context_202612090002",
+      "checksum": "bf9481c94bcede6c76baa1b8fcbb26d3",
+      "statement_count": 1
+    },
+    {
+      "version": "20261211104109",
+      "name": "decouple_operational_project_closure_from_legacy_kolaudim_20261210",
+      "checksum": "76d66e14597390f030eac474bdaaab36",
+      "statement_count": 1
+    },
+    {
+      "version": "20261211111523",
+      "name": "admin_delete_installation_and_hide_worker_prices_20261211",
+      "checksum": "8e5630086130b745dc48b9a93c50db13",
+      "statement_count": 1
+    },
+    {
+      "version": "20261213072318",
+      "name": "evo_worker_guidelines_slider",
+      "checksum": "f7c025d805130518c6237745ae792010",
+      "statement_count": 1
+    },
+    {
+      "version": "20261213192153",
+      "name": "revoke_excess_client_table_privileges",
+      "checksum": "1a808231e47ab067a34edfa61dd4cf3f",
+      "statement_count": 1
+    },
+    {
+      "version": "20261213192346",
+      "name": "harden_payroll_function_search_paths",
+      "checksum": "16a6a402dc2852a4b010894c6add5198",
+      "statement_count": 1
+    },
+    {
+      "version": "20261213192713",
+      "name": "restrict_private_project_finance_trigger_function",
+      "checksum": "468a93b3e29f4aff9f93a14f0cea05d3",
+      "statement_count": 1
+    },
+    {
+      "version": "20261213192822",
+      "name": "optimize_auth_rls_policy_initplans",
+      "checksum": "7aee171178f5cc1e0a79e60c49d14353",
+      "statement_count": 1
+    },
+    {
+      "version": "20261213193007",
+      "name": "harmonize_permissive_select_policies",
+      "checksum": "7a4281d2e442dffa9811ce76bc05a55f",
+      "statement_count": 1
+    },
+    {
+      "version": "20261213202528",
+      "name": "evo_monthly_payroll_closeout_20261213",
+      "checksum": "11b0c01adb1f417c2a0e00913d8c6086",
+      "statement_count": 1
+    },
+    {
+      "version": "20261213203504",
+      "name": "evo_operational_project_closure_without_legacy_kolaudim_20261213",
+      "checksum": "39f918b45b3ba547d5b91de9b8d76e68",
+      "statement_count": 1
+    },
+    {
+      "version": "20261213221108",
+      "name": "evo_work_terms_acceptance_20261213",
+      "checksum": "e8f39cd29a50cd17ee438067ce263fff",
+      "statement_count": 1
+    },
+    {
+      "version": "20261213223406",
+      "name": "evo_security_performance_hardening_20261213",
+      "checksum": "40dcce17f61c6bb23568d3d892b6be6e",
+      "statement_count": 1
+    },
+    {
+      "version": "20261213223731",
+      "name": "evo_construction_book_foundation_20261213",
+      "checksum": "d48832f2ddabfd99641e078946ec4ddd",
+      "statement_count": 1
+    },
+    {
+      "version": "20261213230242",
+      "name": "evo_annual_leave_module_foundation",
+      "checksum": "d67fb17fcf21a78ef31ba2d3be015f7a",
+      "statement_count": 1
+    },
+    {
+      "version": "20261213230419",
+      "name": "evo_annual_leave_notice_period_guard",
+      "checksum": "a1db8eb4a1c3d4910e920edde7cb8de3",
+      "statement_count": 1
+    },
+    {
+      "version": "20261214165150",
+      "name": "evo_missing_fk_indexes_leave_and_construction_books",
+      "checksum": "f017be4ea79a7eda8d04be59a9280e25",
+      "statement_count": 1
+    },
+    {
+      "version": "20261214165252",
+      "name": "evo_annual_leave_rls_policy_deduplication_v2",
+      "checksum": "b2a8fbd952a2ce399c7818127f18527c",
+      "statement_count": 1
+    },
+    {
+      "version": "20261214165516",
+      "name": "evo_kosovo_official_holidays_2026_and_fixed_dates_2027_2035",
+      "checksum": "a0903f1daa936e6f41f2be6437f7332f",
+      "statement_count": 1
+    },
+    {
+      "version": "20261214165852",
+      "name": "evo_secure_installation_claim_identity",
+      "checksum": "30631d1529599a9bb42fa535163aba09",
+      "statement_count": 1
+    },
+    {
+      "version": "20261214165926",
+      "name": "evo_annual_leave_effective_from_2027",
+      "checksum": "8c3f401dc2bef9c849eb92097a5c570e",
+      "statement_count": 1
+    },
+    {
+      "version": "20261214225653",
+      "name": "guard_payroll_by_employment_start_and_correct_future_workers",
+      "checksum": "2db0e3a40761c6207fe846394a571f2a",
+      "statement_count": 1
+    },
+    {
+      "version": "20261214225742",
+      "name": "auto_sync_approved_work_reports_to_construction_books",
+      "checksum": "064def0eaab5bb6d57c5f61f1ec9ed53",
+      "statement_count": 1
+    },
+    {
+      "version": "20261214225756",
+      "name": "fix_construction_book_generated_measurement_sync",
+      "checksum": "f21b901d1d930beefe2865f2fbe8ee4b",
+      "statement_count": 1
+    },
+    {
+      "version": "20261214225831",
+      "name": "move_payroll_guard_to_private_schema",
+      "checksum": "2e296ca93ed4f2e29ff8b82798d83307",
+      "statement_count": 1
+    },
+    {
+      "version": "20261214225853",
+      "name": "include_subproject_location_in_construction_book",
+      "checksum": "f06229c40268965840ab821e7b1d400d",
+      "statement_count": 1
+    },
+    {
+      "version": "20261214225910",
+      "name": "require_complete_worker_payroll_before_generation_and_close",
+      "checksum": "54034eab8d5b0c7d8378a90a971e0845",
+      "statement_count": 1
+    },
+    {
+      "version": "20261214225935",
+      "name": "harden_payroll_rpc_and_private_trigger_permissions",
+      "checksum": "5fe06fe1a8de5d516d96e48fb2984a40",
+      "statement_count": 1
+    },
+    {
+      "version": "20261214230133",
+      "name": "sync_approved_work_report_totals_from_billing_ledger",
+      "checksum": "5996b5958136b8279db759180c66a2cf",
+      "statement_count": 1
+    },
+    {
+      "version": "20261214230209",
+      "name": "wrap_project_delete_security_definer_in_private_schema",
+      "checksum": "88c9ad2b8f572f343a30af798fb11a88",
+      "statement_count": 1
+    },
+    {
+      "version": "20261214231212",
+      "name": "close_rls_policy_gaps_non_gps",
+      "checksum": "e8ce205cab2ee3886f2709cf720b026f",
+      "statement_count": 1
+    },
+    {
+      "version": "20261214231251",
+      "name": "consolidate_evo_rls_policies",
+      "checksum": "65ac224c65f6b101ad658ed3322785e0",
+      "statement_count": 1
+    },
+    {
+      "version": "20261214231256",
+      "name": "remove_remaining_duplicate_rls_policies",
+      "checksum": "ffdf4eff0cceb119410cb15cf0fff274",
+      "statement_count": 1
+    },
+    {
+      "version": "20261215064645",
+      "name": "evo_project_delete_construction_books_cleanup",
+      "checksum": "7f3300c463ec6df2d3e2232e1541575a",
+      "statement_count": 1
+    },
+    {
+      "version": "20261215065052",
+      "name": "evo_installations_admin_read_access",
+      "checksum": "89ec554ee45771dd0ac5125733f53d43",
+      "statement_count": 1
+    },
+    {
+      "version": "20261215095828",
+      "name": "evo_optimize_installation_read_policy_20261215",
+      "checksum": "7fe6993cb479cc8c49694f42b14a6860",
+      "statement_count": 1
+    },
+    {
+      "version": "20261215102153",
+      "name": "evo_revoke_unsafe_leave_payroll_table_privileges_20261215",
+      "checksum": "4bfe5cc77bd650217e62d7e6781d5d76",
+      "statement_count": 1
+    },
+    {
+      "version": "20261218081656",
+      "name": "fix_installation_claim_auth_context",
+      "checksum": "6f137919c8cab758c6f5759c72188a44",
+      "statement_count": 1
+    },
+    {
+      "version": "20261218175032",
+      "name": "evo_admin_config_persistence",
+      "checksum": "7b39a38e592eaddf017f6e4d3af91809",
+      "statement_count": 1
+    },
+    {
+      "version": "20261220221200",
+      "name": "evo_unassigned_report_review",
+      "checksum": "d051816582a94a699e90b4d63c95a3cd",
+      "statement_count": 1
+    },
+    {
+      "version": "20261220225030",
+      "name": "evo_worker_absence_tracking",
+      "checksum": "12a6ec464636c1af80cc7a9804b1e688",
+      "statement_count": 1
+    }
+  ]
+}
