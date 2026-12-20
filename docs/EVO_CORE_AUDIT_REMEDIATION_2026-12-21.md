@@ -81,3 +81,16 @@ This is migration-history drift, not proof that 236 migrations are missing from 
 ### Limits of this verification
 
 These checks are database snapshots, not live browser acceptance tests. The administrator and worker screens still require the director's end-to-end tests using real accounts, including login, project visibility, report submission, installations, interventions, payroll, and mobile navigation.
+
+
+### Verified missing foreign-key indexes
+
+A read-only catalog comparison identified five foreign-key columns without supporting indexes:
+
+- `evo_admin_config.updated_by`
+- `evo_admin_config_history.changed_by`
+- `evo_worker_absence_monthly_closeouts.closed_by`
+- `evo_worker_absences.created_by`
+- `evo_worker_absences.voided_by`
+
+The four affected tables are very small (16–32 kB in the observed snapshot). A separate additive migration `20261221000100_evo_missing_fk_supporting_indexes.sql` is included in this bundle, with partial indexes for nullable actor columns. It changes no rows and no authorization rules. It must be applied only after the branch is integrated and the migration history is reconciled sufficiently to avoid replaying the older pending migration files. Do not run a blanket `supabase db push` against the current drifted history.
