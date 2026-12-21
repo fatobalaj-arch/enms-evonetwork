@@ -15,7 +15,7 @@ const read = (file) => {
   return fs.readFileSync(direct, "utf8");
 };
 const app = read("assets/app.js");
-const priorityApi = read("api/priority-tasks.js");
+const priorityTaskApi = read("api/priority-tasks.js");
 assert.match(app, /function evoWorkerCanOpenPage\(target\)[\s\S]*?return \["dashboard","priorities","installations","projects","reports","annualleave"\]/,
   "workers must retain personal work areas and access the active project registry without opening admin-only pages");
 const workerProjects = section(app, "function projectTable(){", "window.deleteProjectFromAdmin");
@@ -232,7 +232,7 @@ assert.match(app, /Në shqyrtim/,
 const interventionCompletion = section(app, "function showPriorityCompletionForm(taskId){", "function shell(");
 assert.doesNotMatch(interventionCompletion, /priorityCompletionProject|project_subproject_id|target_project_id/,
   "workers must not choose the destination project or subproject when closing an intervention");
-assert.match(priorityApi, /const targetProjectId=String\(task\.target_project_id\|\|\"\"\)/,
+assert.match(priorityTaskApi, /const targetProjectId=String\(task\.target_project_id\|\|\"\"\)/,
   "intervention completion must use the project assigned by the director to the task");
 assert.match(interventionCompletion, /placeholder="Shkruaj çfarë pune u krye\.\.\."/,
   "workers must describe intervention work in the single free-text report field");
