@@ -823,4 +823,79 @@ revoke update on table public.evo_materials from authenticated;
 grant update (unit_price,updated_at) on table public.evo_materials to authenticated;
 revoke update,delete on table public.evo_material_movements from authenticated;
 
+-- The atomic intervention completion RPC must enforce the director-assigned
+-- target project and keep parsed intelligence lines consistent with contract data.
+do $
+declare
+  v_definition text;
+  v_old_target text := $old$  if v_task.claimed_by is distinct from p_worker_id then$old$;
+  v_new_target text := $new$  if v_task.target_project_id is null or v_task.target_project_id is distinct from p_project_id then
+    raise exception 'Projekti i raportit nuk përputhet me projektin e caktuar nga drejtori.';
+  end if;
+
+  if v_task.claimed_by is distinct from p_worker_id then$new$;
+  v_old_intelligence text := $old2$  v_date:=coalesce((v_now at time zone 'Europe/Belgrade')::date,v_task.due_date);$old2$;
+  v_new_intelligence text := $new2$  if v_intelligence_count>0 and exists(
+    select 1
+    from jsonb_array_elements(p_intelligence_items) as e(line)
+    left join public.work_positions wp
+      on wp.id=nullif(e.line->>'matched_position_id','')::uuid
+    left join public.evo_catalog_contract_mappings m
+      on m.catalog_item_id=wp.source_catalog_id and m.contract_id=v_project.contract_id
+    left join public.evo_contract_items ci
+      on ci.id=m.contract_item_id and ci.contract_id=v_project.contract_id
+    where e.line->>'item_type'='work'
+      and e.line->>'match_status' in ('matched','resolved')
+      and (
+        wp.id is null
+        or ci.id is null
+        or ci.id::text is distinct from e.line->>'contract_item_id'
+        or ci.unit_price is distinct from nullif(e.line->>'unit_price_snapshot','')::numeric
+        or public.evo_normalize_report_unit(ci.unit) is distinct from public.evo_normalize_report_unit(e.line->>'unit')
+        or nullif(e.line->>'quantity','') is null
+        or round((e.line->>'quantity')::numeric*ci.unit_price,2) is distinct from nullif(e.line->>'line_total','')::numeric
+        or not exists(
+          select 1
+          from jsonb_to_recordset(p_items) as x(position_id uuid,quantity numeric,unit text,description text)
+          where x.position_id=wp.id
+            and x.quantity=(e.line->>'quantity')::numeric
+            and public.evo_normalize_report_unit(x.unit)=public.evo_normalize_report_unit(ci.unit)
+        )
+      )
+  ) then
+    raise exception 'Analiza e raportit nuk përputhet me pozicionet dhe çmimet e kontratës.';
+  end if;
+
+  if v_intelligence_count>0 and exists(
+    select 1
+    from jsonb_to_recordset(p_items) as x(position_id uuid,quantity numeric,unit text,description text)
+    where not exists(
+      select 1
+      from jsonb_array_elements(p_intelligence_items) as e(line)
+      where e.line->>'item_type'='work'
+        and e.line->>'match_status' in ('matched','resolved')
+        and nullif(e.line->>'matched_position_id','')::uuid=x.position_id
+        and nullif(e.line->>'quantity','')::numeric=x.quantity
+        and public.evo_normalize_report_unit(e.line->>'unit')=public.evo_normalize_report_unit(x.unit)
+    )
+  ) then
+    raise exception 'Pozicionet e raportit nuk përputhen me analizën e EVO.';
+  end if;
+
+  v_date:=coalesce((v_now at time zone 'Europe/Belgrade')::date,v_task.due_date);$new2$;
+begin
+  select pg_catalog.pg_get_functiondef('public.evo_complete_intervention_report(uuid,uuid,uuid,text,jsonb,jsonb)'::regprocedure)
+    into v_definition;
+  if pg_catalog.position(v_old_target in v_definition)=0 then
+    raise exception 'Intervention target-project guard anchor was not found; migration stopped.';
+  end if;
+  if pg_catalog.position(v_old_intelligence in v_definition)=0 then
+    raise exception 'Intervention intelligence guard anchor was not found; migration stopped.';
+  end if;
+  v_definition:=pg_catalog.replace(v_definition,v_old_target,v_new_target);
+  v_definition:=pg_catalog.replace(v_definition,v_old_intelligence,v_new_intelligence);
+  execute v_definition;
+end
+$;
+
 commit;
