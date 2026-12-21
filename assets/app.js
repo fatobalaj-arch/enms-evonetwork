@@ -261,7 +261,7 @@ async function rows(table,order="created_at"){
   // have no direct SELECT grant for authenticated clients; worker views expose only
   // the signed-in worker's own rows and omit financial columns.
   const sourceTable=table==="work_reports"?(admin()?"evo_admin_work_reports":"evo_worker_work_reports"):table==="work_report_items"?(admin()?"evo_admin_work_report_items":"evo_worker_work_report_items"):table;
-  const columns=table==="work_report_items"&&!admin()?"id,report_id,position_id,quantity,unit,description,created_at":table==="work_reports"&&!admin()?"id,worker_id,project_id,report_date,description,status,review_note,created_at,client_submission_id,source_intervention_task_id":"*";
+  const columns=table==="work_report_items"&&!admin()?"id,report_id,position_id,quantity,unit,description,created_at":table==="work_reports"&&!admin()?"id,worker_id,project_id,report_date,description,status,created_at,client_submission_id,source_intervention_task_id":"*";
   let query=db.from(sourceTable).select(columns);
   query=query.order(order||"created_at",{ascending:order?false:true});
   query=query.order(table==="work_position_prices"?"position_id":"id",{ascending:true});
