@@ -7,12 +7,11 @@ const assert = require("node:assert/strict");
 const root = path.resolve(__dirname, "..");
 const migrationDir = path.join(root, "supabase", "migrations");
 const manifest = JSON.parse(fs.readFileSync(path.join(migrationDir, "PRODUCTION_BASELINE_MANIFEST.json"), "utf8"));
-assert.equal(manifest.live_migration_count, 272, "manifest must contain the complete production baseline");
-assert.equal(manifest.migrations.length, 272, "all live migrations must be represented");
-assert.equal(manifest.pending_migrations.length, 2, "only the reviewed additive index and intervention contract-snapshot migrations may remain pending");
+assert.equal(manifest.live_migration_count, 273, "manifest must contain the complete production baseline");
+assert.equal(manifest.migrations.length, 273, "all live migrations must be represented");
+assert.equal(manifest.pending_migrations.length, 1, "only the reviewed intervention contract-snapshot migration may remain pending");
 assert.deepEqual(manifest.pending_migrations.map(x => x.version + "_" + x.name), [
-  "20261221000100_evo_missing_fk_supporting_indexes",
-  "20261221000200_evo_intervention_expense_contract_snapshot_guard"
+  "20261221130000_evo_intervention_expense_contract_snapshot_guard"
 ], "pending migrations must remain an explicit, reviewed allowlist");
 
 const entries = manifest.migrations.concat(manifest.pending_migrations);
