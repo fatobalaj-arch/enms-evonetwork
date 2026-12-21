@@ -6,6 +6,10 @@
     {
       "version": "20261221000100",
       "name": "evo_missing_fk_supporting_indexes"
+    },
+    {
+      "version": "20261221000200",
+      "name": "evo_intervention_expense_contract_snapshot_guard"
     }
   ],
   "migrations": [
