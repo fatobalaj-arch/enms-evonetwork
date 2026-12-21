@@ -708,4 +708,119 @@ revoke select (id,report_id,position_id,position_code,position_name,category,uni
 revoke all privileges on table public.evo_gpon_report_events from anon,authenticated;
 revoke all privileges on table public.evo_gpon_finalizations from anon,authenticated;
 
+-- Material stock is changed only by immutable movements; movement prices always
+-- snapshot the catalog price and cannot be supplied/overridden by the caller.
+create or replace function public.evo_apply_material_movement()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_stock numeric(14,3);
+  v_unit text;
+  v_active boolean;
+  v_price numeric(14,4);
+  v_project_status text;
+  v_worker_role text;
+  v_worker_active boolean;
+begin
+  if not private.is_admin() then
+    raise exception 'Vetëm administratori mund të regjistrojë lëvizje të materialeve.';
+  end if;
+  select current_stock,unit,is_active,unit_price
+    into v_stock,v_unit,v_active,v_price
+    from public.evo_materials
+   where id=new.material_id
+   for update;
+  if not found then raise exception 'Materiali nuk u gjet.'; end if;
+  if not v_active then raise exception 'Materiali është joaktiv.'; end if;
+  if pg_catalog.lower(pg_catalog.btrim(v_unit))<>pg_catalog.lower(pg_catalog.btrim(new.unit)) then
+    raise exception 'Njësia nuk përputhet me katalogun e materialeve.';
+  end if;
+  if new.project_id is not null then
+    select status into v_project_status from public.projects where id=new.project_id;
+    if not found then raise exception 'Projekti nuk u gjet.'; end if;
+    if new.movement_type<>'return' and v_project_status<>'active' then
+      raise exception 'Lëvizjet e reja mund të lidhen vetëm me projekt aktiv.';
+    end if;
+  end if;
+  if new.worker_id is not null then
+    select role,is_active into v_worker_role,v_worker_active from public.profiles where id=new.worker_id;
+    if not found or v_worker_role<>'worker' then raise exception 'Përzgjedh punëtor valid.'; end if;
+    if new.movement_type='out' and v_worker_active is not true then
+      raise exception 'Materiali nuk mund t’i jepet një punëtori joaktiv.';
+    end if;
+    if new.movement_type='in' then
+      raise exception 'Për hyrje në depo nuk caktohet punëtor.';
+    end if;
+  end if;
+  -- Ignore any caller-supplied price: the movement captures the catalog price.
+  new.unit_price:=v_price;
+  if new.movement_type='out' and v_stock<new.quantity then
+    raise exception 'Stoku nuk mjafton. Gjendja aktuale: % %.',v_stock,v_unit;
+  end if;
+  if new.movement_type in ('in','return') then
+    update public.evo_materials
+       set current_stock=current_stock+new.quantity,updated_at=pg_catalog.now()
+     where id=new.material_id;
+  else
+    update public.evo_materials
+       set current_stock=current_stock-new.quantity,updated_at=pg_catalog.now()
+     where id=new.material_id;
+  end if;
+  return new;
+end;
+$;
+
+-- Create a material and its opening-stock movement in one transaction.
+create or replace function public.evo_create_material_with_opening_stock(
+  p_name text,
+  p_category text,
+  p_sku text,
+  p_unit text,
+  p_unit_price numeric,
+  p_min_stock numeric,
+  p_opening_stock numeric
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_material_id uuid;
+begin
+  if not private.is_admin() then raise exception 'Vetëm administratori mund të regjistrojë materiale.'; end if;
+  if p_name is null or pg_catalog.char_length(pg_catalog.btrim(p_name))<2 or pg_catalog.char_length(pg_catalog.btrim(p_name))>160 then
+    raise exception 'Emri i materialit duhet të ketë 2–160 karaktere.';
+  end if;
+  if p_category is null or pg_catalog.char_length(pg_catalog.btrim(p_category))<2 or pg_catalog.char_length(pg_catalog.btrim(p_category))>80 then
+    raise exception 'Kategoria duhet të ketë 2–80 karaktere.';
+  end if;
+  if p_unit is null or pg_catalog.char_length(pg_catalog.btrim(p_unit))<1 or pg_catalog.char_length(pg_catalog.btrim(p_unit))>30 then
+    raise exception 'Njësia nuk është valide.';
+  end if;
+  if p_unit_price is null or p_unit_price<0 or p_min_stock is null or p_min_stock<0 or p_opening_stock is null or p_opening_stock<0 then
+    raise exception 'Çmimi dhe sasitë nuk mund të jenë negative ose bosh.';
+  end if;
+  insert into public.evo_materials(name,category,sku,unit,unit_price,min_stock,created_by)
+  values(pg_catalog.btrim(p_name),pg_catalog.btrim(p_category),nullif(pg_catalog.btrim(coalesce(p_sku,'')),''),pg_catalog.btrim(p_unit),p_unit_price,p_min_stock,auth.uid())
+  returning id into v_material_id;
+  if p_opening_stock>0 then
+    insert into public.evo_material_movements(material_id,movement_type,quantity,unit,unit_price,note,created_by)
+    values(v_material_id,'in',p_opening_stock,pg_catalog.btrim(p_unit),p_unit_price,'Gjendja fillestare',auth.uid());
+  end if;
+  return v_material_id;
+end;
+$;
+revoke all on function public.evo_create_material_with_opening_stock(text,text,text,text,numeric,numeric,numeric) from public,anon;
+grant execute on function public.evo_create_material_with_opening_stock(text,text,text,text,numeric,numeric,numeric) to authenticated;
+
+-- Prevent direct stock edits and direct material creation outside the atomic RPC.
+revoke insert on table public.evo_materials from authenticated;
+revoke update on table public.evo_materials from authenticated;
+grant update (unit_price,updated_at) on table public.evo_materials to authenticated;
+revoke update,delete on table public.evo_material_movements from authenticated;
+
 commit;
