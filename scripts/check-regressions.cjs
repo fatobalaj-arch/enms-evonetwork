@@ -105,6 +105,8 @@ assert.match(reconcile, /where fi\.intervention_finance_id=v_finance_id[\s\S]*?a
 
 assert.equal((expenseSnapshotGuard.match(/where id = v_task\.target_project_id/gi) || []).length, 2,
   "intervention expense submission and approval must both use the director-assigned target project, not the Intervenimet inbox project");
+assert.match(expenseSnapshotGuard, /foreign key \(target_project_id\)[\s\S]*?references public\.projects\(id\)[\s\S]*?on delete restrict/i,
+  "director-assigned intervention projects must remain referentially valid and cannot be deleted while referenced");
 
 assert.match(fdbApproval, /source_intervention_task_id is not null/i,
   "the legacy FDB approval exception must be restricted to intervention-linked reports");
