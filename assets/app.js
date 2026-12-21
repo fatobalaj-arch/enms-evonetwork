@@ -1164,6 +1164,7 @@ function renderPriorityTasks(){
     +'<div style="white-space:pre-wrap">'+esc(task.description||"Pa përshkrim shtesë.")+'</div>'
     +(task.resolution_note?'<div class="notice success"><b>Shënimi i mbylljes:</b><div style="white-space:pre-wrap;margin-top:5px">'+esc(task.resolution_note)+'</div></div>':"")
     +updateHistory
+    +(!adminMode&&!closed&&task.claimed_by===profile.id?priorityExpenseFormHtml(task.id):"")
     +(!adminMode&&!closed&&!task.claimed_by?'<button type="button" data-priority-claim="true" data-task-id="'+esc(task.id)+'">Merr përsipër</button>':"")
     +(!adminMode&&!closed&&task.claimed_by&&task.claimed_by!==profile.id?'<div class="notice">E mori përsipër: '+esc(person)+'</div>':"")
     +(!adminMode&&!closed&&task.claimed_by===profile.id?'<button type="button" class="primary" data-priority-action="true" data-task-id="'+esc(task.id)+'" data-next-status="completed">Raporto punën dhe mbyll intervenimin</button>':"")
