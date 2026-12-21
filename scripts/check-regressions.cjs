@@ -791,7 +791,7 @@ assert.match(interventionContractSnapshotGuard, /drop policy if exists evo_work_
   "work report intelligence and analysis must be admin-only");
 assert.match(interventionContractSnapshotGuard, /create or replace view public\.evo_admin_work_reports[\s\S]*?private\.evo_admin_list_work_reports\(\)/,
   "admin report totals must be served through the existing guarded admin view");
-assert.match(interventionContractSnapshotGuard, /revoke select on table public\.work_reports from authenticated[\s\S]*?grant select \([\s\S]*?source_intervention_task_id\) on table public\.work_reports to authenticated/i,
+assert.match(interventionContractSnapshotGuard, /revoke select on table public\.work_reports from authenticated[\s\S]*?grant select \([\s\S]*?source_intervention_task_id\\s*\\) on table public\\.work_reports to authenticated/i,
   "workers must receive only the safe work-report columns");
 assert.match(app, /table===\"work_reports\"&&admin\(\)\?\"evo_admin_work_reports\":table/,
   "admin report cache must use the guarded view after base-table column restriction");
@@ -807,7 +807,7 @@ assert.match(app, /const reportSource=admin\(\)\?\"evo_admin_work_reports\":\"wo
   "admin intervention report details must read from the guarded admin view");
 console.log("PASS worker report price and analysis visibility guards.");
 
-assert.match(interventionContractSnapshotGuard, /grant select \([\s\S]*?status,created_at,client_submission_id,source_intervention_task_id\) on table public\.work_reports to authenticated/i,
+assert.match(interventionContractSnapshotGuard, /grant select \([\s\S]*?status,created_at,client_submission_id,source_intervention_task_id\\s*\\) on table public\\.work_reports to authenticated/i,
   "worker report grants must exclude calculated totals and internal review notes");
 assert.match(app, /const reportSource=admin\(\)\?\"evo_admin_work_reports\":\"work_reports\"/,
   "admin project report details must use the guarded view for internal review notes");
