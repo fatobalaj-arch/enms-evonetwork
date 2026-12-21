@@ -189,6 +189,19 @@ RLS lejonte punëtorët të lexonin raportet e veta të shpenzimeve dhe rreshtat
 
 **Korrigjimi në migrimin pending:** hiqen politikat e leximit për punëtorët dhe zëvendësohen me policy vetëm për administratorin. Punëtori vazhdon të dërgojë raportin përmes API-së; API-ja kthen vetëm konfirmimin dhe ID-në e raportit, jo çmime ose total. Migrimi nuk është aplikuar në Production.
 
+### 4.6 Mbrojtja e raporteve ditore dhe analizës së brendshme
+
+U verifikua se SELECT i punëtorit mbi raportin e vet përfshinte `calculated_total`, ndërsa politika e `evo_work_report_intelligence_items` lejonte leximin e snapshot-eve të çmimeve dhe lidhjeve të kontratës. Këto të dhëna nuk duhet të jenë pjesë e panelit të punëtorit.
+
+**Korrigjimi në migrimin pending dhe UI:**
+- Hiqet SELECT i përgjithshëm mbi `work_reports`; punëtorit i jepen vetëm kolonat operative pa `calculated_total`.
+- Administratori lexon totalin përmes view `evo_admin_work_reports`, i cili përdor funksionin e mbrojtur `private.evo_admin_list_work_reports()`.
+- `evo_work_report_intelligence_items` bëhet vetëm për administratorin.
+- Worker UI ngarkon vetëm fushat jo-financiare; analiza nuk ngarkohet në panelin e punëtorit.
+- Realtime i punëtorëve përjashton tabelat që përmbajnë çmime/snapshot-e. Dorëzimi i raportit vazhdon të bëjë refresh pas suksesit; ndryshimet administrative të statusit mund të kërkojnë rifreskim të panelit.
+
+Nuk ndryshohen login, rolet, faqet e lejuara, dukshmëria e projekteve ose formulari i raportimit.
+
 ## 5. Kontrata standarde për adapter
 
 Çdo adapter i ri duhet të implementojë:
