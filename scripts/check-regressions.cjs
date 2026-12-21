@@ -741,7 +741,7 @@ assert.match(app, /function priorityExpenseFormHtml\(taskId\)[\s\S]*?data-interv
   "the intervention expense form must remain wired to the expense submission handler");
 assert.match(app, /if\(expenseForm&&root\.contains\(expenseForm\)\)[\s\S]*?interventionExpenseApi\(\{task_id:expenseForm\.dataset\.taskId,items\}\)/,
   "the worker expense form must submit to the server-side intervention expense API");
-const expenseSubmitSql = read("supabase/migration_archive/2026-12-21/20261122150000_use_base_contract_for_intervention_finance.sql");
+const expenseSubmitSql = interventionContractSnapshotGuard;
 assert.match(expenseSubmitSql, /v_task\.claimed_by is distinct from p_worker_id/,
   "intervention expense submission must be restricted to the worker who claimed the task");
 assert.match(expenseSubmitSql, /if not v_task\.is_active then raise exception/,
