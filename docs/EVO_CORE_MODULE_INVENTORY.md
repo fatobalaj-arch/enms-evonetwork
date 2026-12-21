@@ -189,6 +189,20 @@ RLS lejonte punëtorët të lexonin raportet e veta të shpenzimeve dhe rreshtat
 
 **Korrigjimi në migrimin pending:** hiqen politikat e leximit për punëtorët dhe zëvendësohen me policy vetëm për administratorin. Punëtori vazhdon të dërgojë raportin përmes API-së; API-ja kthen vetëm konfirmimin dhe ID-në e raportit, jo çmime ose total. Migrimi nuk është aplikuar në Production.
 
+### 4.7 Caktimi i projektit për intervenimet
+
+Rrjedha e vjetër kërkonte që punëtori të zgjidhte projektin dhe nënprojektin kur mbyllte intervenimin. Kjo ia kalonte identifikimin e projektit punëtorit, ndonëse projekti duhet të caktohet nga drejtori.
+
+**Korrigjimi në degën e auditimit:**
+- Formulari i krijimit të intervenimit në panelin e drejtorit kërkon projekt pune aktiv me kontratë dhe nënprojekt/lokacion kur ekziston.
+- API-ja ruan `target_project_id` dhe `target_subproject_id` në detyrë dhe i verifikon para krijimit.
+- Formulari i punëtorit ka vetëm një fushë teksti për raportimin e punës së kryer.
+- Mbyllja përdor projektin dhe lokacionin e caktuar nga drejtori; punëtori nuk dërgon ID projekti.
+- Lista e intervenimeve për punëtorin nuk kthen ID-të e projektit/nënprojektit.
+- Përgjigjja e punëtorit është konfirmim i thjeshtë; klasifikimi, numri i rreshtave dhe vlera financiare mbeten të brendshme.
+
+Në snapshot-in aktual nuk ka intervenime aktive dhe 7 janë të mbyllura. Historiku nuk ndryshohet. Intervenimet e reja krijohen me lidhjen e projektit që në fillim.
+
 ### 4.6 Mbrojtja e raporteve ditore dhe analizës së brendshme
 
 U verifikua se SELECT i punëtorit mbi raportin e vet përfshinte `calculated_total`, ndërsa politika e `evo_work_report_intelligence_items` lejonte leximin e snapshot-eve të çmimeve dhe lidhjeve të kontratës. Këto të dhëna nuk duhet të jenë pjesë e panelit të punëtorit.
