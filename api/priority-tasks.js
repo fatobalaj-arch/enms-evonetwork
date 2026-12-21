@@ -31,7 +31,7 @@ module.exports=async function handler(req,res){
     const [ownResult,claimedResult]=await Promise.all([ownQuery,claimedQuery]);if(ownResult.error)throw ownResult.error;if(claimedResult.error)throw claimedResult.error;
     allUpdates=[...new Map([...(ownResult.data||[]),...(claimedResult.data||[])].map(x=>[x.id,x])).values()];
    }
-   const tasks=allTasks||[];
+   const tasks=p.role==="admin"?(allTasks||[]):(allTasks||[]).map(({target_project_id,target_subproject_id,...task})=>task);
    const updates=p.role==="admin"?(allUpdates||[]):(allUpdates||[]).filter(update=>
     update.worker_id===auth.user.id ||
     tasks.some(task=>task.id===update.task_id && task.claimed_by===update.worker_id)
@@ -81,7 +81,7 @@ module.exports=async function handler(req,res){
   }
   if(action==="close"){
    if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtorët mund ta përfundojnë intervenimin."});
-   const id=String(b.task_id||""),comment=String(b.completion_comment||"").trim(),items=Array.isArray(b.items)?b.items:[];
+   const id=String(b.task_id||""),comment=String(b.completion_comment||"").trim(),items=[];
    const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
    if(!uuid.test(id)||comment.length<3||comment.length>3000||items.length>100)return send(res,400,{error:"Shkruaj përshkrimin e punës dhe kontrollo gjatësinë e raportit."});
    const {data:interventionProject,error:interventionProjectError}=await db.from("projects").select("id,status").eq("name","Intervenimet").eq("status","active").maybeSingle();
@@ -244,7 +244,7 @@ module.exports=async function handler(req,res){
   if(action==="update_status"){
    if(p.role!=="worker")return send(res,403,{error:"Vetëm punëtori i caktuar mund ta ndryshojë statusin."});
    const id=String(b.task_id||""),next=String(b.status||""),completionComment=String(b.completion_comment||"").trim();
-   if(next==="completed")return send(res,409,{error:"Për ta mbyllur intervenimin duhet të dërgohet raporti me projektin, pozicionet dhe sasitë."});
+   if(next==="completed")return send(res,409,{error:"Për ta mbyllur intervenimin përdor formularin e raportimit të punës."});
    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)||!["accepted","in_progress"].includes(next))return send(res,400,{error:"Statusi nuk është i vlefshëm."});
    const {data:task,error:taskError}=await db.from("evo_priority_tasks").select("id,claimed_by,is_active").eq("id",id).maybeSingle();if(taskError)throw taskError;if(!task||task.claimed_by!==auth.user.id)return send(res,403,{error:"Vetëm punëtori që e ka marrë përsipër mund ta ndryshojë këtë detyrë."});
    const {data:row,error:re}=await db.from("evo_priority_task_updates").select("id,status,accepted_at,started_at,completed_at,completion_comment,updated_at").eq("task_id",id).eq("worker_id",auth.user.id).maybeSingle();if(re)throw re;if(!row)return send(res,404,{error:"Detyra nuk të është caktuar."});
