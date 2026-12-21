@@ -1205,8 +1205,27 @@ function showPriorityTaskForm(){
  if(!admin())return;const root=$("priorityTaskForm");if(!root)return;
  const interventionProject=(cache.projects||[]).find(x=>x.status==="active"&&String(x.name||"").trim().toLocaleLowerCase("sq-AL")==="intervenimet");
  if(!interventionProject){root.innerHTML='<div class="card">'+msg('Projekti aktiv "Intervenimet" nuk u gjet. Krijo ose aktivizo projektin para hapjes së intervenimit.',"error")+'</div>';return;}
- root.innerHTML='<div class="card"><h3>Intervenim i ri</h3><p class="small muted">Regjistro një ndërhyrje në rrjet, defekt, montim FDB-je ose punë tjetër që duhet të merret përsipër nga një punëtor.</p><form id="priorityTaskCreate" class="formgrid"><div class="field full"><label>Projekti</label><div class="notice">Ky intervenim lidhet automatikisht me projektin <b>Intervenimet</b>.</div></div><div class="field full"><label>Emri i klientit *</label><input name="client_name" maxlength="200" required placeholder="Emri dhe mbiemri i klientit"></div><div class="field full"><label>Titulli i intervenimit *</label><input name="title" maxlength="160" required placeholder="P.sh. Montimi i FDB-së"></div><div class="field full"><label>Lokacioni *</label><input name="location" maxlength="300" required placeholder="Fshati, rruga, FDB/ODF ose pika e defektit"></div><div class="field full"><label>Përshkrimi dhe udhëzimet *</label><textarea name="description" maxlength="4000" required placeholder="Shkruaj çfarë duhet të kryhet, materialet dhe udhëzimet..."></textarea></div><div class="field full"><div class="notice">Intervenimi shfaqet për të gjithë punëtorët. Pas riparimit, punëtori shkruan komentin dhe e mbyll intervenimin.</div><div class="row"><button class="primary" type="submit">Dërgo ndërhyrjen te punëtorët</button><button type="button" onclick="document.getElementById(\'priorityTaskForm\').innerHTML=\'\'">Anulo</button></div></div></form></div>';
- $("priorityTaskCreate").onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type="submit"]'),fd=new FormData(form);button.disabled=true;button.textContent="Duke dërguar...";try{const result=await priorityApi({action:"create",project_id:interventionProject.id,client_name:fd.get("client_name"),title:fd.get("title"),location:fd.get("location"),description:fd.get("description")});alert("Ndërhyrja iu caktua "+result.assigned+" punëtorëve. Njoftime të dërguara: "+result.sent+". Pa njoftime aktive: "+result.withoutSubscription+".");await refresh();go("priorities")}catch(error){alert(error.message||"Ndërhyrja nuk u dërgua.");button.disabled=false;button.textContent="Dërgo ndërhyrjen te punëtorët"}};
+ const activeProjects=(cache.projects||[]).filter(x=>x.status==="active"&&x.id!==interventionProject.id&&x.contract_id);
+ if(!activeProjects.length){root.innerHTML='<div class="card">'+msg("Nuk ka projekte aktive me kontratë të lidhur për caktimin e intervenimit.","error")+'</div>';return;}
+ const projectOptions='<option value="">Zgjidh projektin e punës…</option>'+activeProjects.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
+ root.innerHTML='<div class="card"><h3>Intervenim i ri</h3><p class="small muted">Regjistro një ndërhyrje në rrjet, defekt, montim FDB-je ose punë tjetër që duhet të merret përsipër nga një punëtor.</p><form id="priorityTaskCreate" class="formgrid"><div class="field full"><label>Regjistri</label><div class="notice">Intervenimi ruhet në regjistrin <b>Intervenimet</b>. Projekti i punës dhe lokacioni caktohen nga drejtori.</div></div><div class="field full"><label>Projekti i punës *</label><select name="target_project_id" id="priorityTargetProject" required>'+projectOptions+'</select></div><div class="field full"><label>Nënprojekti / lokacioni</label><select name="target_subproject_id" id="priorityTargetSubproject"><option value="">Zgjidh fillimisht projektin…</option></select></div><div class="field full"><label>Emri i klientit *</label><input name="client_name" maxlength="200" required placeholder="Emri dhe mbiemri i klientit"></div><div class="field full"><label>Titulli i intervenimit *</label><input name="title" maxlength="160" required placeholder="P.sh. Montimi i FDB-së"></div><div class="field full"><label>Lokacioni *</label><input name="location" maxlength="300" required placeholder="Fshati, rruga, FDB/ODF ose pika e defektit"></div><div class="field full"><label>Përshkrimi dhe udhëzimet *</label><textarea name="description" maxlength="4000" required placeholder="Shkruaj çfarë duhet të kryhet, materialet dhe udhëzimet..."></textarea></div><div class="field full"><div class="notice">Punëtori sheh vetëm detyrën dhe një fushë për raportimin e punës së kryer. Projekti dhe lokacioni caktohen këtu nga drejtori.</div><div class="row"><button class="primary" type="submit">Dërgo ndërhyrjen te punëtorët</button><button type="button" onclick="document.getElementById(\'priorityTaskForm\').innerHTML=\'\'">Anulo</button></div></div></form></div>';
+ const form=$("priorityTaskCreate"),projectField=form.querySelector("#priorityTargetProject"),subprojectField=form.querySelector("#priorityTargetSubproject");
+ const renderSubprojects=()=>{
+  const subs=(cache.subprojects||[]).filter(x=>x.project_id===projectField.value&&x.is_active!==false);
+  subprojectField.innerHTML='<option value="">'+(subs.length?"Zgjidh nënprojektin / lokacionin…":"Nuk ka nënprojekte për këtë projekt")+'</option>'+subs.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
+  subprojectField.disabled=!subs.length;subprojectField.required=subs.length>0;
+ };
+ projectField.addEventListener("change",renderSubprojects);
+ renderSubprojects();
+ form.onsubmit=async e=>{
+  e.preventDefault();const button=form.querySelector('button[type="submit"]'),fd=new FormData(form);
+  button.disabled=true;button.textContent="Duke dërguar...";
+  try{
+   const result=await priorityApi({action:"create",project_id:interventionProject.id,target_project_id:fd.get("target_project_id"),target_subproject_id:fd.get("target_subproject_id"),client_name:fd.get("client_name"),title:fd.get("title"),location:fd.get("location"),description:fd.get("description")});
+   alert("Ndërhyrja iu caktua "+result.assigned+" punëtorëve. Njoftime të dërguara: "+result.sent+". Pa njoftime aktive: "+result.withoutSubscription+".");
+   await refresh();go("priorities");
+  }catch(error){alert(error.message||"Ndërhyrja nuk u dërgua.");button.disabled=false;button.textContent="Dërgo ndërhyrjen te punëtorët"}
+ };
 }
 async function claimPriorityTask(taskId){
  try{
@@ -1222,52 +1241,22 @@ async function updatePriorityStatus(taskId,status,completionComment=""){await pr
 async function showPriorityCompletionForm(taskId){
  const prior=document.getElementById("priorityCompletionModal");if(prior)prior.remove();
  const task=(cache.priorityTasks||[]).find(x=>x.id===taskId);
- const activeProjects=(cache.projects||[]).filter(x=>x.status==="active"&&String(x.name||"").trim().toLocaleLowerCase("sq-AL")!=="intervenimet");
- const residential=activeProjects.find(x=>String(x.name||"").trim().toLocaleLowerCase("sq-AL")==="objektet banesore – faza 3");
- const {data:subprojects,error:subprojectLoadError}=await db.from("evo_project_subprojects").select("id,project_id,name,location_aliases").eq("is_active",true).order("name");
- if(subprojectLoadError){alert("Nënprojektet nuk u ngarkuan: "+subprojectLoadError.message);return}
- const activeSubprojects=subprojects||[];
- const isOdf=/\bodf\b/i.test([task?.title,task?.location,task?.description].filter(Boolean).join(" "));
- const normalizeProjectText=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim();
- const stopWords=new Set(["dhe","per","nga","ne","te","me","nga","projekt","pune","punet","faza","objekt","objekti"]);
- const inferProject=text=>{
-  const source=normalizeProjectText(text),tokens=new Set(source.split(/\s+/).filter(x=>x.length>2&&!stopWords.has(x)));
-  const ranked=activeProjects.map(project=>{
-   const name=normalizeProjectText(project.name),locationAliases=String(project.location||"").split(/[,;|]+/).map(normalizeProjectText).filter(x=>x.length>3),description=normalizeProjectText(project.description);
-   let score=0;
-   if(name&&source.includes(name))score+=10;
-   if(locationAliases.some(alias=>source.includes(alias)))score+=6;
-   for(const token of tokens){if(name.split(/\s+/).includes(token))score+=2;if(locationAliases.some(alias=>alias.split(/\s+/).includes(token)))score+=1.5;if(description.split(/\s+/).includes(token))score+=0.5;}
-   return {id:project.id,score};
-  }).sort((a,b)=>b.score-a.score);
-  return ranked[0]?.score>=4&&ranked[0].score-(ranked[1]?.score||0)>=2?ranked[0].id:"";
- };
- const preferred=isOdf&&residential?residential.id:inferProject([task?.title,task?.location,task?.description].filter(Boolean).join(" "))||(activeProjects.some(x=>x.id===task?.project_id)?task.project_id:"");
- const projectOptions='<option value="">Zgjidh projektin…</option>'+activeProjects.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===preferred?'selected':'')+'>'+esc(x.name)+'</option>').join("");
- const subprojectOptions=projectId=>'<option value="">Zgjidh nënprojektin / lokacionin…</option>'+activeSubprojects.filter(x=>x.project_id===projectId).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("");
+ if(!task){alert("Intervenimi nuk u gjet. Rifresko listën.");return;}
  const modal=document.createElement("div");modal.id="priorityCompletionModal";
  modal.style.cssText="position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px";
- modal.innerHTML='<section class="card" role="dialog" aria-modal="true" aria-labelledby="priorityCompletionTitle" style="width:min(620px,100%);max-height:90dvh;overflow:auto;background:var(--card,#09090d);border:2px solid var(--accent,#e21c2b);padding:20px"><h3 id="priorityCompletionTitle">Raporto punën e kryer</h3><p class="small muted">Shkruaj lirshëm çfarë u realizua. EVO e lidh raportin me projektin dhe i identifikon pozicionet e kontratës automatikisht.</p><form id="priorityCompletionForm" style="display:grid;gap:12px"><label>Projekti (EVO e propozon automatikisht)<select id="priorityCompletionProject" required>'+projectOptions+'</select></label><label>Nënprojekti / lokacioni<select id="priorityCompletionSubproject">'+subprojectOptions(preferred)+'</select></label><textarea id="priorityCompletionComment" rows="5" maxlength="3000" required minlength="3" placeholder="P.sh. Sot kemi shtrirë 180m FLET 12 fije, montuar 2 FDB dhe kryer 24 fije spajsim..." style="width:100%;box-sizing:border-box"></textarea><p class="small muted">Nuk ke nevojë të zgjedhësh pozicione, njësi apo çmime. EVO i kontrollon sipas kontratës. Çdo paqartësi dërgohet për verifikim, pa shpikur çmime.</p><div class="row" style="justify-content:flex-end;gap:10px"><button type="button" id="priorityCompletionCancel">Anulo</button><button class="primary" type="submit">Ruaj raportin dhe mbyll intervenimin</button></div></form></section>';
+ modal.innerHTML='<section class="card" role="dialog" aria-modal="true" aria-labelledby="priorityCompletionTitle" style="width:min(620px,100%);max-height:90dvh;overflow:auto;background:var(--card,#09090d);border:2px solid var(--accent,#e21c2b);padding:20px"><h3 id="priorityCompletionTitle">Raporto punën e kryer</h3><form id="priorityCompletionForm" style="display:grid;gap:12px"><label>Raporti i punës<textarea id="priorityCompletionComment" rows="6" maxlength="3000" required minlength="3" placeholder="Shkruaj çfarë pune u krye..." style="width:100%;box-sizing:border-box"></textarea></label><div class="row" style="justify-content:flex-end;gap:10px"><button type="button" id="priorityCompletionCancel">Anulo</button><button class="primary" type="submit">Dërgo raportin</button></div></form></section>';
  document.body.appendChild(modal);
- const form=modal.querySelector("#priorityCompletionForm"),field=modal.querySelector("#priorityCompletionComment"),projectField=modal.querySelector("#priorityCompletionProject"),subprojectField=modal.querySelector("#priorityCompletionSubproject"),save=form.querySelector('[type="submit"]');
+ const form=modal.querySelector("#priorityCompletionForm"),field=modal.querySelector("#priorityCompletionComment"),save=form.querySelector('[type="submit"]');
  const close=()=>modal.remove();modal.querySelector("#priorityCompletionCancel").addEventListener("click",close);modal.addEventListener("click",e=>{if(e.target===modal)close()});
- projectField.addEventListener("change",()=>{projectField.dataset.userSelected="true";subprojectField.innerHTML=subprojectOptions(projectField.value)});
- field.addEventListener("input",()=>{
-  if(projectField.dataset.userSelected!=="true"){
-   const suggestion=inferProject([task?.title,task?.location,task?.description,field.value].filter(Boolean).join(" "));
-   if(suggestion)projectField.value=suggestion;
-  }
- });
  form.addEventListener("submit",async e=>{
-  e.preventDefault();const comment=field.value.trim(),projectId=projectField.value;
-  if(comment.length<3){alert("Përshkruaj punën e kryer.");field.focus();return}
-  if(!projectId){alert("EVO nuk e identifikoi projektin. Zgjidhe projektin ku u krye puna.");projectField.focus();return}
+  e.preventDefault();const comment=field.value.trim();
+  if(comment.length<3){alert("Shkruaj raportin e punës së kryer.");field.focus();return}
   save.disabled=true;save.textContent="Po ruhet raporti...";
   try{
-   await priorityApi({action:"close",task_id:taskId,project_id:projectId,project_subproject_id:subprojectField.value,completion_comment:comment,items:[]});
+   await priorityApi({action:"close",task_id:taskId,completion_comment:comment,items:[]});
    alert("Raporti u ruajt dhe intervenimi u mbyll me sukses.");
    close();await refresh();
-  }catch(error){save.disabled=false;save.textContent="Ruaj raportin dhe mbyll intervenimin";alert(error.message||"Raporti nuk u ruajt; intervenimi mbetet i hapur.")}
+  }catch(error){save.disabled=false;save.textContent="Dërgo raportin";alert(error.message||"Raporti nuk u ruajt; kontakto drejtorin.")}
  });
  field.focus();
 }
