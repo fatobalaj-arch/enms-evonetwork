@@ -56,7 +56,7 @@ const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/inde
 const interventionSection = app.slice(app.indexOf("async function renderProjectInterventions("));
 const interventionReportFields = interventionSection.match(/const reportFields=admin\(\)\?"([^"]+)":"([^"]+)"/);
 assert.ok(interventionReportFields, "intervention report query must explicitly separate admin and worker fields");
-assert.match(interventionReportFields[1], /calculated_total/, "admin intervention view may load financial totals");
+assert.equal(interventionReportFields[1], "*", "admin intervention queries must use the guarded view projection, including when its columns evolve");
 assert.doesNotMatch(interventionReportFields[2], /calculated_total/, "worker intervention view must not request financial totals");
 assert.match(closeoutWorker, /String\(c\.item_code\|\|\"\"\)\.trim\(\)===exactItemCode/,
   "legacy intervention closeout must resolve the exact contract item code, including decimal suffixes such as 31.3");
