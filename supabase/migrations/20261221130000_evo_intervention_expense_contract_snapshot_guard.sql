@@ -2,6 +2,28 @@
 -- Approval must never silently re-price an older report using the project's current contract.
 begin;
 
+-- Keep the director-assigned destination project referentially valid.
+do $constraint$
+begin
+  if not exists (
+    select 1
+    from pg_constraint
+    where conrelid = 'public.evo_priority_tasks'::regclass
+      and conname = 'evo_priority_tasks_target_project_id_fkey'
+  ) then
+    alter table public.evo_priority_tasks
+      add constraint evo_priority_tasks_target_project_id_fkey
+      foreign key (target_project_id)
+      references public.projects(id)
+      on delete restrict
+      not valid;
+  end if;
+end;
+$constraint$;
+
+alter table public.evo_priority_tasks
+  validate constraint evo_priority_tasks_target_project_id_fkey;
+
 create or replace function public.evo_submit_priority_intervention_expense_report(
   p_task_id uuid,
   p_worker_id uuid,
