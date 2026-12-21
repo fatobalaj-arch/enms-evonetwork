@@ -888,7 +888,7 @@ html, body, #app{max-width:100%;overflow-x:hidden!important}
 /* EVO base shell — one source of truth for page background and watermark. */
 body{margin:0;min-height:100vh;min-width:320px;width:100%;max-width:100%;overflow-x:hidden;scroll-padding-top:calc(76px + var(--evo-safe-top));background:var(--bg);color:var(--text);font:15px Inter,system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.5;letter-spacing:-.01em;position:relative;display:block!important}
 body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:1;background:radial-gradient(ellipse at 50% 45%,rgba(120,0,12,.22),transparent 60%),linear-gradient(180deg,#020203,#090507 55%,#020203)}
-body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Cg%20fill%3D%22%23d71920%22%3E%3Cpath%20d%3D%22M247%20205%20194%20168%2090%2091l24%2084%2057%2061-96-39%2037%2077%20111%2048-88-5%2055%2066%2066-34%2066%2034%2055-66-88%205%20111-48%2037-77-96%2039%2057-61%2024-84-104%2077-53%2037Z%22%2F%3E%3Cpath%20d%3D%22M245%20210c-15-31-35-53-61-69l-22-13%205%2031%2029%2026-36-7%2018%2028%2053%2024-17%2025%2024%2023-5%2094-36%2054%2054-20%205-58%205%2058%2054%2020-36-54-5-94%2024-23-17-25%2053-24%2018-28-36%207%2029-26%205-31-22%2013c-26%2016-46%2038-61%2069Z%22%2F%3E%3Cpath%20d%3D%22M183%20142c-16-26-38-40-68-42%209%2012%2014%2024%2014%2037-17-7-33-7-49%200%2017%205%2028%2015%2034%2029%2017%208%2037%207%2060-3l9-21Zm146%200c16-26%2038-40%2068-42-9%2012-14%2024-14%2037%2017-7%2033-7%2049%200-17%205-28%2015-34%2029-17%208-37%207-60-3l-9-21Z%22%2F%3E%3Cpath%20d%3D%22M242%20376%20198%20435l58-24%2058%2024-44-59-14-29-14%2029Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27360%27 height=%27200%27 viewBox=%270 0 360 200%27%3E%3Cg transform=%27rotate(-24 180 100)%27 fill=%27%23e3263d%27 fill-opacity=%270.22%27 font-family=%27Arial,sans-serif%27 font-size=%2728%27 font-weight=%27900%27%3E%3Ctext x=%27-20%27 y=%2755%27%3EEvoNetwork%3C/text%3E%3Ctext x=%27160%27 y=%27145%27%3EEvoNetwork%3C/text%3E%3C/g%3E%3C/svg%3E");background-repeat:no-repeat,repeat;background-position:center,center;background-size:min(72vw,760px),360px 200px;opacity:.11;filter:drop-shadow(0 0 18px rgba(215,25,32,.12)}
+body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27360%27 height=%27200%27 viewBox=%270 0 360 200%27%3E%3Cg transform=%27rotate(-24 180 100)%27 fill=%27%23e3263d%27 fill-opacity=%270.22%27 font-family=%27Arial,sans-serif%27 font-size=%2728%27 font-weight=%27900%27%3E%3Ctext x=%27-20%27 y=%2755%27%3EEvoNetwork%3C/text%3E%3Ctext x=%27160%27 y=%27145%27%3EEvoNetwork%3C/text%3E%3C/g%3E%3C/svg%3E");background-repeat:repeat;background-position:center;background-size:360px 200px;opacity:.11;filter:drop-shadow(0 0 18px rgba(215,25,32,.12)}
 html[data-evo-theme="light"] body::before{background:radial-gradient(ellipse at 10% 0%,rgba(55,128,190,.12),transparent 42%),linear-gradient(145deg,#f7f9fc,#e9eff6)}
 html[data-evo-theme="light"] body::after{opacity:.035;filter:grayscale(1)}
 @media(max-width:850px){body::after{background-size:min(94vw,560px) auto,280px 156px;background-position:center 54%,center}}
@@ -2425,7 +2425,7 @@ body{background-image:none!important}
 
 
 
-<link rel="stylesheet" href="/assets/evo-one.css?v=20">
+<link rel="stylesheet" href="/assets/evo-one.css?v=21">
 <style id="evo-auth-visibility-final">
 /* One screen at a time: auth while signed out, app after verified sign-in. */
 body:has(#auth:not(.hidden)) #app{display:none!important;visibility:hidden!important;pointer-events:none!important}
@@ -2502,8 +2502,12 @@ body:has(#app:not(.hidden)) #auth{display:none!important;visibility:hidden!impor
   #app .evo-header-brand-copy>b{font-size:clamp(14px,3.8vw,18px)!important}
 }
 </style>
+<style id="evo-no-eagle">/* Final authoritative removal: all eagle/flag watermark layers and eagle images, including legacy pseudo-elements. */
+#evo-eagle-watermark,#evo-flag-watermark,[id*="eagle-watermark"],[id*="flag-watermark"],.evo-header-eagle,.evo-login-eagle,.brand-mark{display:none!important;visibility:hidden!important;background:none!important;background-image:none!important;filter:none!important;opacity:0!important;width:0!important;height:0!important;min-width:0!important;min-height:0!important;flex:0 0 0!important;content:none!important}
+body::after,body::before{background-image:none!important}
+#app,.app,#auth,.auth{background-image:none!important}
+</style>
 </head><body>
-<div id="evo-flag-watermark" aria-hidden="true"></div>
 <div id="auth" class="auth evo-auth-shell">
  <main class="authbox evo-auth-card">
   <section class="evo-terms-section" aria-label="Kushtet e punës">
@@ -2511,7 +2515,6 @@ body:has(#app:not(.hidden)) #auth{display:none!important;visibility:hidden!impor
     <div class="evo-login-brand">
      <span class="evo-login-brand-mark" aria-hidden="true">✦</span>
      <span class="evo-login-brand-name"><b><em>Evo</em>Network</b><small>EVONETWORK 05</small></span>
-     <span class="evo-login-eagle" aria-hidden="true"></span>
     </div>
     <h1>KUSHTET E PUNËS</h1>
     <p>RREGULLORE E BRENDSHME E PUNËS</p>
@@ -2644,7 +2647,7 @@ body:has(#app:not(.hidden)) #auth{display:none!important;visibility:hidden!impor
     <div class="evo-header-left">
      <button class="mobilemenu" id="menuBtn" type="button" aria-label="Hap menynë">☰</button>
      
-     <span class="evo-header-eagle" role="img" aria-label="Shqiponja shqiptare"></span><span class="evo-header-brand-copy"><b>EvoNetwork</b><small><em>By: Fatos Balaj</em></small></span>
+     <span class="evo-header-brand-copy"><b>EvoNetwork</b><small><em>By: Fatos Balaj</em></small></span>
     </div>
     <div class="evo-global-search"><span class="evo-global-search-icon" aria-hidden="true">⌕</span><input id="evoGlobalSearch" type="search" placeholder="Kërko në EVO: instalim, projekt, pozicion, punëtor…" autocomplete="off" aria-label="Kërko në EVO"><div id="evoGlobalSearchResults" class="evo-global-search-results hidden" role="listbox" aria-label="Rezultatet e kërkimit"></div></div>
     <!-- Removed oversized legacy center branding; compact header identity is on the left. -->
