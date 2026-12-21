@@ -249,15 +249,21 @@ module.exports=async function(req,res){
    if(!isAdmin)return res.status(403).json({error:"Vetëm administratori mund të verifikojë pozicionet."});
    const itemId=String(body.item_id||""),positionId=String(body.position_id||"");
    if(!UUID.test(itemId)||!UUID.test(positionId))return res.status(400).json({error:"Pozicioni ose evidenca nuk është valide."});
-   const {data:item,error:itemErr}=await admin.from("evo_gpon_report_items").select("id,report_id,position_id,position_code,position_name,category,unit,quantity").eq("id",itemId).maybeSingle();
+   const {data:item,error:itemErr}=await admin.from("evo_gpon_report_items").select("id,report_id,position_id,position_code,position_name,category,unit,quantity,contract_item_id,unit_price").eq("id",itemId).maybeSingle();
    if(itemErr||!item)return res.status(404).json({error:"Evidenca nuk u gjet."});
    const {data:report,error:reportErr}=await admin.from("evo_gpon_reports").select("id,project_id,status").eq("id",item.report_id).eq("project_id",project.id).maybeSingle();
    if(reportErr||!report)return res.status(404).json({error:"Raporti nuk i përket këtij projekti."});
    if(!["submitted","returned"].includes(report.status))return res.status(409).json({error:"Pozicioni nuk mund të ndryshohet pas aprovimit."});
-   const {data:position,error:positionErr}=await admin.from("project_positions").select("id,code,name,category,unit").eq("id",positionId).eq("project_id",project.id).eq("is_active",true).maybeSingle();
+   const {data:position,error:positionErr}=await admin.from("project_positions").select("id,code,name,category,unit,contract_item_id").eq("id",positionId).eq("project_id",project.id).eq("is_active",true).maybeSingle();
    if(positionErr||!position)return res.status(404).json({error:"Pozicioni i zgjedhur nuk është në katalogun e Rahovicës."});
-   const before={position_id:item.position_id,position_code:item.position_code,position_name:item.position_name,category:item.category,unit:item.unit};
-   const after={position_id:position.id,position_code:position.code,position_name:position.name,category:position.category,unit:position.unit};
+   let contractItemId=null,unitPrice=null;
+   if(position.contract_item_id&&project.contract_id){
+    const {data:contractItem,error:contractItemError}=await admin.from("evo_contract_items").select("id,unit_price").eq("id",position.contract_item_id).eq("contract_id",project.contract_id).maybeSingle();
+    if(contractItemError)return res.status(500).json({error:"Çmimi i kontratës nuk u lexua."});
+    if(contractItem){contractItemId=contractItem.id;unitPrice=Number(contractItem.unit_price);}
+   }
+   const before={position_id:item.position_id,position_code:item.position_code,position_name:item.position_name,category:item.category,unit:item.unit,contract_item_id:item.contract_item_id,unit_price:item.unit_price};
+   const after={position_id:position.id,position_code:position.code,position_name:position.name,category:position.category,unit:position.unit,contract_item_id:contractItemId,unit_price:unitPrice};
    const {error:updateErr}=await admin.from("evo_gpon_report_items").update(after).eq("id",item.id).eq("report_id",report.id);
    if(updateErr)return res.status(500).json({error:"Korrigjimi nuk u ruajt: "+updateErr.message});
    const {error:eventErr}=await admin.from("evo_gpon_report_events").insert({report_id:report.id,actor_id:a.user.id,action:"position_verified",note:"Pozicioni u verifikua dhe u korrigjua: "+item.position_name+" → "+position.name,payload:{item_id:item.id,before,after,quantity:item.quantity}});
