@@ -877,3 +877,12 @@ assert.match(interventionContractSnapshotGuard, /create trigger evo_worker_prior
 assert.match(interventionContractSnapshotGuard, /alter publication supabase_realtime add table public\.evo_worker_report_status_feed[\s\S]*?alter publication supabase_realtime add table public\.evo_worker_priority_task_feed/,
   "safe feed tables must be published for realtime refresh");
 console.log("PASS intervention target project realtime boundary.");
+
+const workerReportGrant = (interventionContractSnapshotGuard.match(/grant select \([\s\S]*?\) on table public\.work_reports to authenticated/i) || [""])[0];
+assert.doesNotMatch(workerReportGrant, /calculated_total|review_note|reviewed_by|reviewed_at/,
+  "worker base-table report grants must exclude financial totals and internal review metadata");
+assert.match(interventionContractSnapshotGuard, /insert into public\.evo_worker_report_status_feed[\s\S]*?from public\.work_reports/,
+  "existing worker report rows must seed the safe realtime feed");
+assert.match(interventionContractSnapshotGuard, /insert into public\.evo_worker_priority_task_feed[\s\S]*?from public\.evo_priority_tasks/,
+  "existing intervention tasks must seed the safe realtime feed");
+console.log("PASS worker report column minimization and realtime feed backfill.");
