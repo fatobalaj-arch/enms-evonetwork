@@ -102,10 +102,8 @@ assert.match(migration, /source_intervention_task_id is not null/,
 assert.match(reconcile, /where fi\.intervention_finance_id=v_finance_id[\s\S]*?and fi\.position_id=v_contract_position_id/,
   "historical FDB reconciliation must verify the official contract-priced position before moving the line");
 
-assert.match(expenseSnapshotGuard, /where id = v_task\.target_project_id/i,
-  "intervention expense pricing must use the director-assigned target project, not the Intervenimet inbox project");
-assert.match(expenseSnapshotGuard, /where id = v_task\.target_project_id/i,
-  "intervention expense approval must post billing to the assigned target project");
+assert.equal((expenseSnapshotGuard.match(/where id = v_task\.target_project_id/gi) || []).length, 2,
+  "intervention expense submission and approval must both use the director-assigned target project, not the Intervenimet inbox project");
 
 assert.match(fdbApproval, /source_intervention_task_id is not null/i,
   "the legacy FDB approval exception must be restricted to intervention-linked reports");
