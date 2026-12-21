@@ -67,6 +67,7 @@ const reportApi = read("api/reports.js");
 const migration = read("supabase/migrations/20261120121504_intervention_archive_and_fdb_piece_tariff.sql");
 const reconcile = read("supabase/migrations/20261120121558_reconcile_historical_fdb_intervention_position.sql");
 const fdbApproval = read("supabase/migrations/20261122195000_allow_intervention_fdb_legacy_tariff_approval.sql");
+const expenseSnapshotGuard = read("supabase/migrations/20261221130000_evo_intervention_expense_contract_snapshot_guard.sql");
 
 function section(source, start, end) {
   const a = source.indexOf(start);
@@ -100,6 +101,11 @@ assert.match(migration, /source_intervention_task_id is not null/,
   "legacy FDB exception must be limited to intervention archive rows");
 assert.match(reconcile, /where fi\.intervention_finance_id=v_finance_id[\s\S]*?and fi\.position_id=v_contract_position_id/,
   "historical FDB reconciliation must verify the official contract-priced position before moving the line");
+
+assert.match(expenseSnapshotGuard, /where id = v_task\.target_project_id/i,
+  "intervention expense pricing must use the director-assigned target project, not the Intervenimet inbox project");
+assert.match(expenseSnapshotGuard, /where id = v_task\.target_project_id/i,
+  "intervention expense approval must post billing to the assigned target project");
 
 assert.match(fdbApproval, /source_intervention_task_id is not null/i,
   "the legacy FDB approval exception must be restricted to intervention-linked reports");
