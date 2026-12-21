@@ -770,3 +770,25 @@ assert.match(interventionContractSnapshotGuard, /drop policy if exists evo_inter
 assert.match(interventionContractSnapshotGuard, /drop policy if exists evo_intervention_expense_report_items_realtime_read[\s\S]*?create policy evo_intervention_expense_report_items_admin_read[\s\S]*?using \(private\.is_admin\(\)\)/,
   "workers must not have direct row access to intervention expense line prices");
 console.log("PASS intervention expense price visibility regression guards.");
+
+
+// Worker report access must not expose analysis or financial totals.
+assert.match(interventionContractSnapshotGuard, /drop policy if exists evo_work_report_intelligence_items_read[\s\S]*?create policy evo_work_report_intelligence_items_admin_read[\s\S]*?using \(private\.is_admin\(\)\)/,
+  "work report intelligence and analysis must be admin-only");
+assert.match(interventionContractSnapshotGuard, /create or replace view public\.evo_admin_work_reports[\s\S]*?private\.evo_admin_list_work_reports\(\)/,
+  "admin report totals must be served through the existing guarded admin view");
+assert.match(interventionContractSnapshotGuard, /revoke select on table public\.work_reports from authenticated[\s\S]*?grant select \([\s\S]*?project_subproject_id\) on table public\.work_reports to authenticated/i,
+  "workers must receive only the safe work-report columns");
+assert.match(app, /table===\"work_reports\"&&admin\(\)\?\"evo_admin_work_reports\":table/,
+  "admin report cache must use the guarded view after base-table column restriction");
+assert.match(app, /table===\"work_reports\"&&!admin\(\)\?\"id,worker_id,project_id,project_subproject_id,report_date,description,status,review_note,created_at,client_submission_id,source_intervention_task_id\"/,
+  "worker report cache must request only non-financial columns");
+assert.match(app, /admin\(\)\?rows\(\"evo_work_report_intelligence_items\"\):Promise\.resolve\(\[\]\)/,
+  "workers must not load internal report analysis");
+assert.match(app, /const workerRealtimeTables=\[/,
+  "worker realtime subscriptions must use a separate safe table allowlist");
+assert.match(app, /const tables=admin\(\)\?\[\.\.\.workerRealtimeTables,\.\.\.adminRealtimeTables\]:workerRealtimeTables/,
+  "financial and analysis realtime tables must be admin-only");
+assert.match(app, /const reportSource=admin\(\)\?\"evo_admin_work_reports\":\"work_reports\"/,
+  "admin intervention report details must read from the guarded admin view");
+console.log("PASS worker report price and analysis visibility guards.");
