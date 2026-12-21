@@ -22,7 +22,7 @@ Qëllimi: inventar i plotë dhe plan i numëruar për auditimin modul pas moduli
 | 10 | Instalimet | batch, publikimi, marrja përsipër, statusi, historia | Në auditim |
 | 11 | Detyrat prioritare | publikimi nga drejtori, njoftimet, përgjegjësia | Të mbetet burim i veçantë |
 | 12 | Intervenimet | krijimi, claim atomik, lirimi, përfundimi, statuset, historia | Në auditim të thellë |
-| 13 | Shpenzimet e intervenimeve | formulari i punëtorit, kontrata snapshot, projekti i caktuar, review, billing idempotent | Gjetjet në korrigjim; migrimi pending |
+| 13 | Shpenzimet e intervenimeve | formulari i punëtorit, kontrata snapshot, projekti i caktuar, review, billing idempotent | Migrimi i aplikuar; verifikimi pas migrimit |
 | 14 | GPON | raportet, sasitë, finalizimi, historiku | Në auditim |
 | 15 | Materialet | katalogu, hyrjet, daljet, lëvizjet | Në auditim |
 | 16 | Pozicionet dhe katalogu | kodet, njësitë, aktivizimi, burimi autoritativ | Në auditim |
@@ -39,7 +39,7 @@ Qëllimi: inventar i plotë dhe plan i numëruar për auditimin modul pas moduli
 | 27 | Privatësia dhe lejet e shfletuesit | lejet e panevojshme, ruajtja e të dhënave dhe kufijtë e privatësisë; lokacioni i punëtorëve mbetet i çaktivizuar sipas vendimit | Në auditim |
 | 28 | Backup dhe rikuperimi | eksporti, enkriptimi, checksum, email, restore rehearsal | Backup i suksesshëm; restore ende i paprovuar |
 | 29 | Konfigurimi administrativ | konfigurimi, revision, histori, audit | Në auditim |
-| 30 | Supabase struktura | tabelat, relacionet, funksionet, RLS, grants, indekset, migrimet | 72 tabela publike të inventarizuara |
+| 30 | Supabase struktura | tabelat, relacionet, funksionet, RLS, grants, indekset, migrimet | 74 tabela publike të inventarizuara |
 | 31 | API dhe Edge Functions | validimi, JWT, service role, gabimet, timeout, idempotency | Në auditim |
 | 32 | Frontend, JavaScript dhe CSS | inicializimi, renderimi, navigimi, responsive, ruajtja | Në auditim |
 | 33 | GitHub, Vercel dhe CI/CD | branch, PR, workflow, env, preview isolation, Production | Kontroll i pjesshëm i kryer |
@@ -133,16 +133,18 @@ Qëllimi: inventar i plotë dhe plan i numëruar për auditimin modul pas moduli
 - `evo_director_daily_reports`
 - `evo_director_daily_report_status`
 - `evo_daily_report_opens`
+- `evo_worker_report_status_feed`
+- `evo_worker_priority_task_feed`
 
 **Shënim për burimet e intervenimeve:** `evo_priority_tasks` është burimi aktiv i faqes `priorities`, e cila në navigim paraqitet si “Intervenimet”. `evo_interventions` dhe `evo_intervention_events` janë tabela të trashëguara pa rreshta në snapshot-in aktual. Në navigimin aktual nuk ka faqe të dytë të veçantë me emrin “Detyrat prioritare”; nëse kjo duhet të jetë rrjedhë e ndarë nga intervenimet, kërkon vendim funksional para çdo ndarjeje. Nuk fshihen dhe nuk bashkohen tabela pa analizë të plotë të historikut.
 
 ## 3. Gjetjet e verifikuara në Production
 
-1. **RLS:** 72/72 tabela publike kanë RLS aktive.
+1. **RLS:** 74/74 tabela publike kanë RLS aktive.
 2. **Tabelat pa politika RLS:** dy tabela administrative nuk kanë policy, por privilegjet e lexuara janë vetëm për `postgres` dhe `service_role`; kjo është e qëllimshme dhe nuk zgjerohet me policy të përgjithshme.
 3. **SECURITY DEFINER:** katër paralajmërime u kontrolluan në trupat e funksioneve. Claim-i i instalimit verifikon identitetin/rolin e punëtorit; funksionet e mungesave kërkojnë `private.is_admin()`. Nuk u bë ndryshim.
 4. **Indekset:** 82 indekse shfaqen pa përdorim në statistikat aktuale. Nuk fshihen pa analizë. Pesë indekset e foreign-key janë tashmë në Production.
-5. **Migrimet:** Supabase kthen 273 migrime të aplikuara. Pesë indekset janë regjistruar me versionin `20261221124556` dhe emrin `20261221000100_evo_missing_fk_supporting_indexes`. Manifesti i degës së auditimit harmonizohet me ledger-in real.
+5. **Migrimet:** Supabase kthen 274 migrime të aplikuara. Pesë indekset janë regjistruar me versionin `20261221124556` dhe emrin `20261221000100_evo_missing_fk_supporting_indexes`. Manifesti i degës së auditimit harmonizohet me ledger-in real.
 6. **Intervenimet:** snapshot-i aktual ka 7 detyra të mbyllura dhe 0 aktive. Tabela e vjetër `evo_interventions` ka 0 rreshta.
 7. **Shpenzimet e intervenimeve:** ekziston një raport i aprovuar me `contract_id` null dhe një rresht pa `contract_item_id`/kod/përshkrim snapshot. Çmimi i ruajtur nuk është zero. Raporti nuk ndryshohet automatikisht.
 8. **Mungesat:** cron-i ditor i mbylljes mujore është aktiv dhe ekzekutimi i fundit i kontrolluar përfundoi me sukses. Snapshot-i aktual ka 0 mungesa dhe 0 rreshta pagash; testimi me të dhëna reale mbetet i hapur.
@@ -158,7 +160,7 @@ Qëllimi: inventar i plotë dhe plan i numëruar për auditimin modul pas moduli
 18. **Finance overview:** lexon `evo_billing_entries` dhe agregaton burimet e aprovuara të raporteve, instalimeve, GPON, importeve historike dhe intervenimeve. Pesë rreshtat zero në `evo_project_finance` janë placeholder-a të qëllimshëm; UI i shënon si vlera në pritje, jo si kontrata të konfirmuara.
 19. **Intervenimet:** 7 rreshta financash, 2 me total zero; kjo mund të jetë intervenim i mbyllur pa shpenzim të dorëzuar. Nuk plotësohen automatikisht.
 20. **Kujtesat dhe backup:** konfigurimi i kujtesës 18:00 dhe backup-i i 1 dhjetorit janë verifikuar; restore rehearsal mbetet i hapur.
-21. **Çmimet e shpenzimeve të intervenimeve:** RLS aktualisht lejonte punëtorin të lexonte totalin e raportit dhe snapshot-et e çmimeve të rreshtave të veta. Formulari i punëtorit përdor API server-side dhe nuk ka nevojë për këtë SELECT; migrimi pending i kufizon këto dy tabela te administratori.
+21. **Çmimet e shpenzimeve të intervenimeve:** RLS aktualisht lejonte punëtorin të lexonte totalin e raportit dhe snapshot-et e çmimeve të rreshtave të veta. Formulari i punëtorit përdor API server-side dhe nuk ka nevojë për këtë SELECT; migrimi i aplikuar i kufizon këto dy tabela te administratori.
 
 ## 4. Gjetjet konkrete të intervenimeve
 
@@ -187,7 +189,7 @@ Finance overview kishte një UUID të ngurtë për pozicionin 32.0 dhe i përjas
 
 RLS lejonte punëtorët të lexonin raportet e veta të shpenzimeve dhe rreshtat përkatës, ku ruhen `calculated_total`, `unit_price_snapshot` dhe të dhëna të kontratës. Formulari i punëtorit dërgon raportin përmes API-së server-side; në kodin aktual nuk ka ekran që kërkon SELECT të drejtpërdrejtë të këtyre tabelave.
 
-**Korrigjimi në migrimin pending:** hiqen politikat e leximit për punëtorët dhe zëvendësohen me policy vetëm për administratorin. Punëtori vazhdon të dërgojë raportin përmes API-së; API-ja kthen vetëm konfirmimin dhe ID-në e raportit, jo çmime ose total. Migrimi nuk është aplikuar në Production.
+**Korrigjimi i aplikuar:** u hoqën politikat e leximit për punëtorët dhe zëvendësohen me policy vetëm për administratorin. Punëtori vazhdon të dërgojë raportin përmes API-së; API-ja kthen vetëm konfirmimin dhe ID-në e raportit, jo çmime ose total. Migrimi është aplikuar në Production si `20261221134506_evo_intervention_expense_contract_snapshot_guard`.
 
 ### 4.7 Caktimi i projektit për intervenimet
 
@@ -207,7 +209,7 @@ Në snapshot-in aktual nuk ka intervenime aktive dhe 7 janë të mbyllura. Histo
 
 Kontrolli i funksionit të shpenzimeve zbuloi se ai përdorte `evo_priority_tasks.project_id`, që është projekti i kutisë së intervenimeve, në vend të `target_project_id`, që drejtori cakton si projekt real të punës. Kjo mund ta lidhte raportin me kontratën e gabuar dhe të postonte faturimin në projektin e gabuar.
 
-**Korrigjimi në migrimin pending:**
+**Korrigjimi i aplikuar:**
 - Dërgimi dhe aprovimi i shpenzimeve lexojnë të dy `target_project_id`.
 - Shtohet foreign key `target_project_id → projects.id` me `ON DELETE RESTRICT`, që projekti i referuar të mos fshihet dhe të mos mbetet lidhje e varur.
 - Shtohen regression guards për të dy funksionet dhe integritetin e referencës.
@@ -215,13 +217,13 @@ Kontrolli i funksionit të shpenzimeve zbuloi se ai përdorte `evo_priority_task
 
 Në snapshot-in aktual ka 7 intervenime të mbyllura: 4 kanë projekt destinacion të lidhur dhe 3 historike nuk kanë `target_project_id`. Nuk u bë lidhje e hamendësuar; raportet e tyre financiare, nëse paraqiten për aprovim, duhet të mbeten për verifikim manual. U verifikuan 0 referenca të prishura për projektet/nënprojektet ekzistuese.
 
-Ky korrigjim është vetëm në degën e auditimit; migrimi nuk është aplikuar në Production.
+Ky korrigjim është aplikuar në Production përmes migrimit `20261221134506`.
 
 ### 4.6 Mbrojtja e raporteve ditore dhe analizës së brendshme
 
 U verifikua se SELECT i punëtorit mbi raportin e vet përfshinte `calculated_total`, ndërsa politika e `evo_work_report_intelligence_items` lejonte leximin e snapshot-eve të çmimeve dhe lidhjeve të kontratës. Këto të dhëna nuk duhet të jenë pjesë e panelit të punëtorit.
 
-**Korrigjimi në migrimin pending dhe UI:**
+**Korrigjimi i aplikuar në migrim dhe UI:**
 - Hiqet SELECT i përgjithshëm mbi `work_reports`; punëtorit i jepen vetëm kolonat operative pa `calculated_total`.
 - Administratori lexon totalin përmes view `evo_admin_work_reports`, i cili përdor funksionin e mbrojtur `private.evo_admin_list_work_reports()`.
 - `evo_work_report_intelligence_items` bëhet vetëm për administratorin.
@@ -271,7 +273,7 @@ Asnjë adapter nuk lejohet të pranojë SQL, emra tabelash ose emra funksionesh 
 
 - PR #262 është bashkuar në `main`; Production aktualisht është READY në commit `06618cd`.
 - PR #263 mban korrigjimet e para të auditimit; nuk është bashkuar.
-- Migrimi i ri i snapshot-it të kontratës është pending dhe nuk është aplikuar në Supabase Production.
+- Migrimi i snapshot-it të kontratës është aplikuar në Supabase Production si version `20261221134506`.
 - Preview branch është izoluar me URL/keys sentinel; nuk ka deployment preview të krijuar në momentin e kontrollit.
 - Branch protection, leaked-password protection dhe restore rehearsal mbeten pika të jashtme/manuale.
 
