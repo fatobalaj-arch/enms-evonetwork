@@ -1,0 +1,1 @@
+revoke all on function public.evo_apply_material_movement() from public, anon, authenticated;

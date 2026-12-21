@@ -1,5 +1,4 @@
--- Keep the admin report-items view invoker-secure while hiding the
--- SECURITY DEFINER function from the exposed public API schema.
+
 create or replace function private.evo_admin_list_work_report_items()
 returns setof public.work_report_items
 language plpgsql

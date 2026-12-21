@@ -74,29 +74,39 @@ for (const relative of ownerProtectedRoutes) {
   }
 }
 
-const ownerMigrationPath = path.join(root, "supabase/migrations/20261208150440_evo_private_owner_boundary_20261208.sql");
+const migrationDir = path.join(root, "supabase", "migrations");
+const ownerMigrationPath = path.join(migrationDir, "20261208150440_evo_private_owner_boundary_20261208.sql");
 if (!fs.existsSync(ownerMigrationPath)) {
   console.error("SECURITY GUARD: owner-boundary migration is missing.");
   failures++;
 } else {
-  const migration = fs.readFileSync(ownerMigrationPath, "utf8");
-  if (!migration.includes("grant usage on schema private to authenticated, service_role;")) {
+  const ownerMigration = fs.readFileSync(ownerMigrationPath, "utf8");
+  const migrationSql = fs.readdirSync(migrationDir)
+    .filter(name => name.endsWith(".sql"))
+    .sort()
+    .map(name => fs.readFileSync(path.join(migrationDir, name), "utf8"))
+    .join("\n");
+
+  // The private-schema USAGE grant and the public reset wrapper were introduced
+  // by separate production migrations; inspect the complete canonical baseline.
+  if (!/grant usage on schema private to authenticated\s*;/i.test(migrationSql)) {
     console.error("SECURITY GUARD: authenticated callers need explicit, narrow USAGE on the private schema for invoker wrappers.");
     failures++;
   }
-  const publicAdminStart = migration.indexOf("create or replace function public.is_admin()");
-  const publicAdminEnd = migration.indexOf("revoke all on function public.is_admin()", publicAdminStart);
+
+  const publicAdminStart = ownerMigration.indexOf("create or replace function public.is_admin()");
+  const publicAdminEnd = ownerMigration.indexOf("revoke all on function public.is_admin()", publicAdminStart);
   const publicAdmin = publicAdminStart >= 0 && publicAdminEnd > publicAdminStart
-    ? migration.slice(publicAdminStart, publicAdminEnd) : "";
+    ? ownerMigration.slice(publicAdminStart, publicAdminEnd) : "";
   if (/security definer/i.test(publicAdmin) || !publicAdmin.includes("select private.is_admin();")) {
     console.error("SECURITY GUARD: public.is_admin must remain SECURITY INVOKER and delegate to the private owner gate.");
     failures++;
   }
 
-  const resetStart = migration.indexOf("create or replace function public.evo_reset_work_reports(");
-  const resetEnd = migration.indexOf("revoke all on function public.evo_reset_work_reports(text)", resetStart);
+  const resetStart = migrationSql.lastIndexOf("create or replace function public.evo_reset_work_reports(");
+  const resetEnd = migrationSql.indexOf("revoke all on function public.evo_reset_work_reports(text)", resetStart);
   const resetWrapper = resetStart >= 0 && resetEnd > resetStart
-    ? migration.slice(resetStart, resetEnd) : "";
+    ? migrationSql.slice(resetStart, resetEnd) : "";
   if (/security definer/i.test(resetWrapper) || !resetWrapper.includes("select private.evo_reset_work_reports(p_period_label);")) {
     console.error("SECURITY GUARD: public report-reset RPC must delegate to the private owner-gated function.");
     failures++;

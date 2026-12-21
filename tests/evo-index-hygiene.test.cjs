@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const migrationPath = path.join(__dirname, "../supabase/migrations/20261216000100_remove_redundant_exact_indexes.sql");
+const migrationPath = path.join(__dirname, "../supabase/migration_archive/2026-12-21/20261216000100_remove_redundant_exact_indexes.sql");
 const sql = fs.readFileSync(migrationPath, "utf8");
 assert.match(sql, /DROP INDEX IF EXISTS public\.evo_contract_items_contract_idx;/);
 assert.match(sql, /DROP INDEX IF EXISTS public\.evo_work_report_intelligence_report_idx;/);

@@ -1,4 +1,4 @@
--- Move contract-default RPC to caller privileges; enforce admin writes with RLS.
+-- Move contract-default RPC to caller privileges; enforce its admin writes with RLS.
 grant select, insert, update on table public.evo_contract_settings to authenticated;
 grant insert on table public.evo_contract_default_history to authenticated;
 

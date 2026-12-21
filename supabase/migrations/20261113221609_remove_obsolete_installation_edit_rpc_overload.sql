@@ -1,0 +1,1 @@
+drop function if exists public.evo_admin_edit_installation(uuid, uuid, text, text, text, text, text, text, text, text);

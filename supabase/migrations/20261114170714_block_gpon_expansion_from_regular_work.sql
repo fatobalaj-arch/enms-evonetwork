@@ -1,3 +1,4 @@
+
 create or replace function public.block_gpon_expansion_from_regular_work()
 returns trigger
 language plpgsql

@@ -1,4 +1,4 @@
--- Consolidate permissive SELECT policies after invoker-RLS hardening.
+-- Consolidate permissive SELECT policies after the invoker-RLS hardening.
 drop policy if exists evo_contract_settings_admin_read on public.evo_contract_settings;
 
 drop policy if exists project_work_entries_worker_select on public.project_work_entries;

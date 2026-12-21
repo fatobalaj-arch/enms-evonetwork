@@ -1,3 +1,4 @@
+
 create table public.evo_gpon_expansion_records (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.projects(id) on delete restrict,

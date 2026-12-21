@@ -1,0 +1,1 @@
+grant select on table public.lot4_ferizaj_catalog to authenticated;

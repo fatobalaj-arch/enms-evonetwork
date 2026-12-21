@@ -1,5 +1,4 @@
--- Keep the admin report-items view invoker-secure while allowing the
--- administrator to read financial columns through a narrowly checked RPC.
+
 create or replace function public.evo_admin_list_work_report_items()
 returns setof public.work_report_items
 language plpgsql

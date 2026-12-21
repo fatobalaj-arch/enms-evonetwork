@@ -1,6 +1,6 @@
 "use strict";
 const fs = require("node:fs");
-const sql = fs.readFileSync("supabase/migrations/20261220233000_evo_worker_absence_tracking.sql", "utf8");
+const sql = fs.readFileSync("supabase/migrations/20261220225030_evo_worker_absence_tracking.sql", "utf8");
 const app = fs.readFileSync("assets/app.js", "utf8");
 const checks = [
   ["absence rate is fixed at EUR 50", /deduction_amount numeric\(14,2\) not null default 50\.00 check \(deduction_amount = 50\.00\)/.test(sql)],

@@ -17,7 +17,6 @@ declare
   v_description text;
   v_contract_unit text;
   v_price numeric;
-  v_status text;
 begin
   if tg_table_name = 'work_reports' then
     v_report_id := new.id;
@@ -123,12 +122,12 @@ begin
 
   v_report_id:=new.report_id;
   select r.status,r.project_id,p.contract_id
-    into v_status,v_project_id,v_contract_id
+    into v_item_code,v_project_id,v_contract_id
     from public.work_reports r
     join public.projects p on p.id=r.project_id
    where r.id=v_report_id;
 
-  if v_status is distinct from 'approved' then
+  if v_item_code is distinct from 'approved' then
     update public.evo_billing_entries
        set billing_status='void',voided_at=coalesce(voided_at,now())
      where source_module='work_report'

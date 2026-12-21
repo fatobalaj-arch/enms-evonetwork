@@ -1,7 +1,3 @@
--- Protect worker report prices and expose the contract link only through the admin view.
--- Workers keep read access to their own report-item quantities/descriptions, but not
--- contract_item_id or unit_price. The admin view runs with its owner privileges and
--- is guarded by private.is_admin().
 
 create or replace view public.evo_admin_work_report_items
 with (security_barrier = true, security_invoker = false)

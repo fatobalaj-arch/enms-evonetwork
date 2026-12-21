@@ -1,7 +1,5 @@
 begin;
 create schema if not exists private;
-revoke all on schema private from public, anon;
-grant usage on schema private to authenticated, service_role;
 
 -- Capture the single active administrator as the immutable EVO owner at migration time.
 -- Abort rather than guessing if the owner boundary is ambiguous.
@@ -102,13 +100,6 @@ begin
 end; $$;
 revoke all on function private.evo_reset_work_reports(text) from public, anon;
 grant execute on function private.evo_reset_work_reports(text) to authenticated, service_role;
-
--- Preserve the public RPC contract while routing every call through the owner gate.
-create or replace function public.evo_reset_work_reports(p_period_label text) returns jsonb
-language sql set search_path = ''
-as $$ select private.evo_reset_work_reports(p_period_label); $$;
-revoke all on function public.evo_reset_work_reports(text) from public, anon;
-grant execute on function public.evo_reset_work_reports(text) to authenticated;
 
 create or replace function private.evo_audit_privileged_mutation() returns trigger
 language plpgsql security definer set search_path = ''

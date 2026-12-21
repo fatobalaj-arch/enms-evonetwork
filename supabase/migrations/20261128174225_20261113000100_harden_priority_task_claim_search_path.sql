@@ -1,0 +1,1 @@
+begin; alter function public.claim_evo_priority_task(uuid,uuid) set search_path=''; commit;

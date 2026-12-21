@@ -1,6 +1,6 @@
 -- Keep the monthly reset RPC name stable for the EVO admin UI while
 -- moving its SECURITY DEFINER implementation out of the exposed public schema.
--- The underlying function validates auth.uid() against an active admin.
+-- The underlying function already validates auth.uid() against an active admin.
 begin;
 
 alter function public.evo_reset_work_reports(text) set schema private;

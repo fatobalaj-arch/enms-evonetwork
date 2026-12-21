@@ -1,3 +1,4 @@
+
 -- Retire the erroneous composite installation tariff while preserving ledger audit history.
 -- Restore contract position 42.0 to its original standalone LOT 4 scope and tariff.
 update public.evo_contract_items
@@ -7,7 +8,7 @@ where item_code = '42.0'
   and unit = 'konsumator'
   and contract_id = 'b97a7973-c01f-41d0-a372-0d261b4022b3';
 
--- Retire composite postings from active finance; keep void records as immutable audit history.
+-- Remove composite installation postings from active finance; retain void ledger rows for audit.
 update public.evo_billing_entries
 set billing_status = 'void',
     voided_at = coalesce(voided_at, now())
@@ -15,9 +16,11 @@ where source_module = 'installation'
   and source_line_key = '42.0+43.0'
   and billing_status = 'posted';
 
+-- Prevent future installations from recreating the retired composite billing line.
 drop trigger if exists trg_evo_sync_installation_billing on public.evo_installations;
 drop function if exists public.evo_sync_installation_billing();
 
+-- Mark the affected project's closeout snapshot stale so it is recalculated without the retired tariff.
 update public.evo_project_closeout_state s
 set status = 'pending',
     updated_at = now()

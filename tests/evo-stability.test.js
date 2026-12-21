@@ -212,7 +212,7 @@ test("worker daily reports are free-text first and do not require catalog positi
 
 test("daily report API enforces Indoor residential-only restrictions while worker UI stays free-text", () => {
   const reportsApi = fs.readFileSync("api/reports.js", "utf8");
-  const intelligenceMigration = fs.readFileSync("supabase/migrations/20261206211946_evo_daily_report_intelligence_20261206.sql", "utf8");
+  const intelligenceMigration = fs.readFileSync("supabase/migration_archive/2026-12-21/20261206211946_evo_daily_report_intelligence_20261206.sql", "utf8");
   assert.ok(reportsApi.includes('const residentialIndoorCatalogIds = new Set(['));
   assert.ok(reportsApi.includes('projectId !== residentialProjectId && ('));
   assert.ok(reportsApi.includes('cleanItems.some(item =>'));

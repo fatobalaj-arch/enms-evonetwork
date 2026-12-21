@@ -1,3 +1,4 @@
+
 create or replace function public.evo_finalize_gpon_report_approval()
 returns trigger
 language plpgsql
@@ -25,6 +26,9 @@ after update of status on public.evo_gpon_reports
 for each row
 execute function public.evo_finalize_gpon_report_approval();
 
+-- Repair already-approved historical rows only from their recorded quantities
+-- and contract-derived unit_price snapshots. Accessory rows deliberately retain
+-- NULL price because contract item 32.0 is priced per metre, not per accessory.
 update public.evo_gpon_report_items i
    set approved_quantity = coalesce(i.approved_quantity, i.quantity),
        approved_unit_price = coalesce(i.approved_unit_price, i.unit_price)
