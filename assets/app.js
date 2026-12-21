@@ -2820,8 +2820,9 @@ async function render(){
 
 let gponExpansionRecords=[];
 async function renderProjectDailyReports(projectId,root){
+ const reportSource=admin()?"evo_admin_work_reports":"work_reports";
  const reportFields=admin()?"id,worker_id,project_id,project_subproject_id,report_date,description,status,review_note,created_at":"id,worker_id,project_id,project_subproject_id,report_date,description,status,created_at";
- const {data:reports,error}=await db.from("work_reports").select(reportFields).eq("project_id",projectId).is("source_intervention_task_id",null).order("report_date",{ascending:false}).order("created_at",{ascending:false});
+ const {data:reports,error}=await db.from(reportSource).select(reportFields).eq("project_id",projectId).is("source_intervention_task_id",null).order("report_date",{ascending:false}).order("created_at",{ascending:false});
  if(error)throw error;
  const list=reports||[],ids=list.map(x=>x.id);
   const {data:subprojects,error:subprojectError}=await db.from("evo_project_subprojects").select("id,name").eq("project_id",projectId);
