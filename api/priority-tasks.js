@@ -114,7 +114,7 @@ module.exports=async function handler(req,res){
    }else{
     const {data:linkedContract,error:linkedContractError}=await db.from("evo_contracts").select("id,status").eq("id",targetProject.contract_id).maybeSingle();
     if(linkedContractError)throw linkedContractError;
-    if(!linkedContract||linkedContract.status!=="active")return send(res,409,{error:"Kontrata e projektit nuk është aktive; EVO nuk mund të caktojë çmime."});
+    if(!linkedContract||linkedContract.status!=="active")return send(res,409,{error:"Intervenimi nuk mund të mbyllet ende. Kontakto drejtorin."});
     const {data:catalogPositions,error:catalogError}=await db.from("work_positions")
      .select("id,name,category,unit,is_active,source_catalog_id,code");
     if(catalogError)throw catalogError;
@@ -193,7 +193,7 @@ module.exports=async function handler(req,res){
     p_task_id:id,p_worker_id:auth.user.id,p_project_id:targetProject.id,p_comment:comment,
     p_items:cleanItems,p_intelligence_items:intelligenceRows
    });
-   if(completionError){console.error("[EVO intervention completion]",completionError.message);return send(res,409,{error:completionError.message||"Raporti financiar nuk u ruajt."})}
+   if(completionError){console.error("[EVO intervention completion]",completionError.message);return send(res,409,{error:"Raporti nuk u ruajt. Kontakto drejtorin."})}
    if(!completion?.ok)return send(res,409,{error:"Databaza nuk e konfirmoi raportin dhe mbylljen."});
    let notified=0;
    if(!completion.duplicate_prevented&&process.env.VAPID_PUBLIC_KEY&&process.env.VAPID_PRIVATE_KEY&&process.env.VAPID_SUBJECT){
