@@ -301,23 +301,33 @@ module.exports=async function(req,res){
    const id=String(body.report_id||"");if(!UUID.test(id))return res.status(400).json({error:"Raporti nuk është valid."});
    const status=body.status==="approved"?"approved":body.status==="returned"?"returned":null;
    if(!status)return res.status(400).json({error:"Zgjedh aprovim ose kthim për korrigjim."});
-   const {data:r,error:rr}=await admin.from("evo_gpon_reports").select("id,status").eq("id",id).eq("project_id",project.id).maybeSingle();
+   const {data:r,error:rr}=await admin.from("evo_gpon_reports").select("id,status,location,project_subproject_id").eq("id",id).eq("project_id",project.id).maybeSingle();
    if(rr||!r)return res.status(404).json({error:"Raporti nuk u gjet."});
    if(r.status==="approved")return res.status(409).json({error:"Raporti është aprovuar dhe nuk mund të ndryshohet."});
     if(!["submitted","returned"].includes(r.status))return res.status(409).json({error:"Vetëm raportet në pritje ose të kthyera mund të shqyrtohen."});
     if(status==="returned"&&!String(body.note||"").trim())return res.status(400).json({error:"Shkruaj arsyen e kthimit."});
     if(status==="approved"){
      const items=Array.isArray(body.items)?body.items:[];
-     const {data:storedItems,error:storedErr}=await admin.from("evo_gpon_report_items").select("id").eq("report_id",id);
+     const {data:storedItems,error:storedErr}=await admin.from("evo_gpon_report_items").select("id,unit_price,contract_item_id,offered_quantity").eq("report_id",id);
      if(storedErr)return res.status(500).json({error:"Pozicionet e raportit nuk u lexuan."});
-     const storedIds=new Set((storedItems||[]).map(x=>x.id));
+     const storedById=new Map((storedItems||[]).map(x=>[x.id,x]));
+     const storedIds=new Set(storedById.keys());
      const incomingIds=items.map(x=>String(x.id||""));
      if(!storedIds.size||incomingIds.length!==storedIds.size||new Set(incomingIds).size!==incomingIds.length||incomingIds.some(x=>!UUID.test(x)||!storedIds.has(x)))return res.status(400).json({error:"Për aprovim duhet të dërgohen të gjitha pozicionet e raportit, pa përsëritje."});
+     const {data:activeSubprojects,error:activeSubprojectError}=await admin.from("evo_project_subprojects").select("id").eq("project_id",project.id).eq("is_active",true);
+     if(activeSubprojectError)return res.status(500).json({error:"Lokacionet e projektit nuk u verifikuan."});
+     if((activeSubprojects||[]).length&&!r.project_subproject_id)return res.status(409).json({error:"Cakto nënprojektin/lokacionin para aprovimit."});
+     if(!String(r.location||"").trim()&&!r.project_subproject_id)return res.status(409).json({error:"Cakto lokacionin para aprovimit."});
      for(const item of items){
-      const update={approved_quantity:Number(item.approved_quantity),offered_quantity:item.offered_quantity===""||item.offered_quantity==null?null:Number(item.offered_quantity),approved_unit_price:item.approved_unit_price===""||item.approved_unit_price==null?null:Number(item.approved_unit_price)};
-     if(!Number.isFinite(update.approved_quantity)||update.approved_quantity<0||update.approved_quantity>100000000||(update.offered_quantity!==null&&(!Number.isFinite(update.offered_quantity)||update.offered_quantity<0))||(update.approved_unit_price!==null&&(!Number.isFinite(update.approved_unit_price)||update.approved_unit_price<0)))return res.status(400).json({error:"Sasia ose çmimi i aprovuar nuk është valid."});
-     const {error}=await admin.from("evo_gpon_report_items").update(update).eq("id",item.id).eq("report_id",id);if(error)return res.status(500).json({error:"Ndryshimi i pozicionit dështoi."});
-    }
+      const stored=storedById.get(String(item.id));
+      const approvedQuantity=Number(item.approved_quantity);
+      const offeredQuantity=item.offered_quantity===""||item.offered_quantity==null?null:Number(item.offered_quantity);
+      if(!stored.contract_item_id||stored.unit_price==null||!Number.isFinite(Number(stored.unit_price)))return res.status(409).json({error:"Një ose më shumë pozicione nuk janë lidhur me çmimin e kontratës. Verifiko pozicionet para aprovimit."});
+      if(!Number.isFinite(approvedQuantity)||approvedQuantity<0||approvedQuantity>100000000||(offeredQuantity!==null&&(!Number.isFinite(offeredQuantity)||offeredQuantity<0)))return res.status(400).json({error:"Sasia e aprovuar nuk është valide."});
+      const update={approved_quantity:approvedQuantity,approved_unit_price:Number(stored.unit_price)};
+      if(offeredQuantity!==null)update.offered_quantity=offeredQuantity;
+      const {error}=await admin.from("evo_gpon_report_items").update(update).eq("id",item.id).eq("report_id",id);if(error)return res.status(500).json({error:"Ndryshimi i pozicionit dështoi."});
+     }
    }
    const {error:up}=await admin.from("evo_gpon_reports").update({status,reviewed_by:a.user.id,reviewed_at:new Date().toISOString(),review_note:String(body.note||"").slice(0,2000),updated_at:new Date().toISOString()}).eq("id",id);
    if(up)return res.status(500).json({error:"Statusi i raportit nuk u ruajt."});
@@ -337,6 +347,7 @@ module.exports=async function(req,res){
     admin.from("project_positions").select("code,name,category,unit").eq("project_id",project.id).eq("is_active",true).order("sort_order")
    ]);
    if(itemsErr||catalogErr)return res.status(500).json({error:"Pozicionet ose katalogu nuk u lexuan."});
+   if((items||[]).some(x=>Number(x.approved_quantity??x.quantity)>0&&(!x.contract_item_id||x.unit_price==null)))return res.status(409).json({error:"Kolaudimi nuk mund të krijohet: ka pozicione të aprovuara pa lidhje me çmimin e kontratës."});
    const grouped=new Map();
    const positionKey=(name,category,unit)=>[normalizeText(name),normalizeText(category),normalizeUnit(unit)].join("|");
    for(const x of items||[]){
