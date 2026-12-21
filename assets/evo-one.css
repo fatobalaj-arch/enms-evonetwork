@@ -1292,3 +1292,6 @@ body:has(#auth.evo-auth-shell:not(.hidden)) #evo-flag-watermark{display:none!imp
   #app>.main{padding-bottom:0!important}
   #app .content{padding-bottom:calc(105px + env(safe-area-inset-bottom))!important}
 }
+
+/* EVO branding cleanup: remove decorative eagle graphics from login and app chrome. */
+#evo-eagle-watermark,#evo-flag-watermark,#app .evo-header-eagle,#auth .evo-login-eagle{display:none!important;visibility:hidden!important;background-image:none!important;filter:none!important;opacity:0!important;width:0!important;height:0!important;flex:0 0 0!important}
