@@ -798,3 +798,17 @@ assert.match(interventionContractSnapshotGuard, /grant select \([\s\S]*?status,c
 assert.match(app, /const reportSource=admin\(\)\?\"evo_admin_work_reports\":\"work_reports\"/,
   "admin project report details must use the guarded view for internal review notes");
 console.log("PASS worker report notes and finance field isolation.");
+
+
+// Worker-facing submit responses must not expose internal classification or prices.
+assert.match(priorityApi, /const closeResponse=\{[\s\S]*?ok:true,closed:true,[\s\S]*?report_id:completion\.report_id,[\s\S]*?already_closed:!!completion\.duplicate_prevented/,
+  "intervention close must return only a generic completion receipt to workers");
+assert.doesNotMatch(priorityApi, /classification_status:intelligenceRows|intelligence_line_count:|billable_line_count:|calculated_total:completion\.calculated_total/,
+  "intervention close response must not disclose analysis counts or totals");
+assert.doesNotMatch(reportsApi, /classification_status\s*:|intelligence_lines\s*:|notifications_sent\s*:/,
+  "daily report submission must not return internal classification details to workers");
+assert.doesNotMatch(app, /result\.classification_status|EVO po analizon raportin/,
+  "worker intervention UI must not expose internal report classification");
+assert.match(app, /alert\("Raporti u ruajt dhe intervenimi u mbyll me sukses\."\)/,
+  "worker intervention close must show only a generic success confirmation");
+console.log("PASS worker-facing report response privacy guards.");
