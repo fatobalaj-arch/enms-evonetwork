@@ -111,6 +111,7 @@ test("EVO header uses the compact approved identity and refreshes shell caches",
   assert.ok(html.includes('evo-header-brand-copy"><b>EvoNetwork</b><small><em>By: Fatos Balaj</em></small></span>'));
   assert.ok(!html.includes("evo-header-eagle") && !html.includes("evo-login-eagle"), "EVO must not render eagle graphics in the header or login");
   assert.ok(html.includes("EvoNetwork") && html.includes("evo-no-eagle"), "text branding must remain after removing eagle graphics");
+  assert.ok(html.includes("body::after,body::before{background-image:none!important}") && html.includes("[id*=\"flag-watermark\"]"), "all background watermark pseudo-elements and flag/eagle layers must be suppressed");
   assert.ok(appAssetVersion && html.includes("/assets/app.js?v="+appAssetVersion));
   const sw = fs.readFileSync("public-sw.js", "utf8");
   assert.match(sw,/const CACHE_NAME="evo-shell-v[0-9]+"/);
