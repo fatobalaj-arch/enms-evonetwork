@@ -24,7 +24,7 @@ Qëllimi: inventar i plotë dhe plan i numëruar për auditimin modul pas moduli
 | 12 | Intervenimet | krijimi, claim atomik, lirimi, përfundimi, statuset, historia | Në auditim të thellë |
 | 13 | Shpenzimet e intervenimeve | formulari i punëtorit, kontrata snapshot, projekti i caktuar, review, billing idempotent | Gjetjet në korrigjim; migrimi pending |
 | 14 | GPON | raportet, sasitë, finalizimi, historiku | Gjetje kritike në korrigjim; formulari i punëtorit dhe API-ja po kufizohen |
-| 15 | Materialet | katalogu, hyrjet, daljet, lëvizjet | Në auditim |
+| 15 | Materialet | katalogu, hyrjet, daljet, lëvizjet | Admin-only; 0 materiale/0 lëvizje në Production; hardening pending |
 | 16 | Pozicionet dhe katalogu | kodet, njësitë, aktivizimi, burimi autoritativ | Në auditim |
 | 17 | Kontratat | kontrata aktive, versionet, historiku, lidhja me projektin | Zonë kritike; pa ndryshim çmimesh |
 | 18 | Financat e projekteve | të hyrat, shpenzimet, pagesat, snapshot-et | Kërkon rakordim |
@@ -167,6 +167,7 @@ Qëllimi: inventar i plotë dhe plan i numëruar për auditimin modul pas moduli
 22. **GPON – lidhja e projektit:** Production nuk ka projekt aktiv me emrin e saktë `Rahovica`; të katër raportet GPON ekzistuese janë të lidhura me projektin aktiv `Objektet banesore – Faza 3` (4 raporte, 4 rreshta pozicionesh). API-ja kërkonte emrin e saktë `Rahovica`, prandaj moduli mund të dështonte në hapje. Dega e auditimit e zgjidh projektin nga lidhja ekzistuese e raporteve; asnjë raport historik nuk zhvendoset.
 23. **GPON – privatësia:** punëtori kishte SELECT direkt në raportet GPON dhe historikun e tyre; kishte gjithashtu SELECT në disa kolona të pozicioneve. API-ja kthente lokacion/nënprojekt, pozicione dhe të dhëna të rishikimit. Migrimi pending i bën tabelat burimore API-only dhe shton feed të sigurt realtime.
 24. **GPON – rrjedha e punës:** formulari i punëtorit kishte datë, lokacion, nënprojekt dhe pozicione të strukturuara. Dega e auditimit e kthen në një fushë teksti; administratori cakton lokacionin/nënprojektin, shton dhe klasifikon pozicionet, lidh çdo pozicion me artikullin e kontratës dhe aprovon sasitë. Çmimi merret nga snapshot-i i kontratës dhe nuk ndryshohet manualisht; aprovimi/finalizimi bllokohet kur mungon lidhja ose çmimi.
+25. **Materialet/depoja:** Production ka 0 materiale dhe 0 lëvizje; moduli është admin-only dhe nuk ndryshohet qasja e punëtorëve. Trigger-i verifikon materialin aktiv, njësinë, stokun dhe administratorin, por pranonte çmim jo-zero të dërguar nga klienti dhe tabela lejonte UPDATE të drejtpërdrejtë të `current_stock`. Formulari i krijimit bënte dy shkrime të ndara (material + hyrje fillestare), duke rrezikuar rekord të pjesshëm. Migrimi pending e merr çmimin vetëm nga katalogu, kufizon UPDATE te çmimi/updated_at, ndalon INSERT direkt dhe përdor RPC atomike për materialin me stok fillestar. Lëvizjet historike nuk ndryshohen.
 
 ## 4. Gjetjet konkrete të intervenimeve
 
