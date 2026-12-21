@@ -860,6 +860,18 @@ console.log("PASS worker free-text-only report API and admin-only project select
 
 assert.doesNotMatch(app, /const workerRealtimeTables=\[[^\]]*evo_priority_tasks/,
   "worker realtime must not expose intervention target-project identifiers");
-assert.match(app, /const adminRealtimeTables=\[\"evo_priority_tasks\"/,
-  "director realtime may refresh target-project assignment details");
+assert.match(app, /const workerRealtimeTables=\[[^\]]*evo_worker_report_status_feed[^\]]*evo_worker_priority_task_feed/,
+  "workers must refresh through price-free report and intervention status feeds");
+assert.doesNotMatch(app, /const adminRealtimeTables=\[[^\]]*evo_priority_tasks/,
+  "direct task rows must not be used as a realtime payload for target-project identifiers");
+assert.doesNotMatch(app, /const workerRealtimeTables=\[[^\]]*(work_reports|work_report_items|evo_priority_tasks)/,
+  "workers must not subscribe directly to tables containing internal report or target-project fields");
+assert.match(interventionContractSnapshotGuard, /create table if not exists public\.evo_worker_report_status_feed[\s\S]*?create table if not exists public\.evo_worker_priority_task_feed/,
+  "safe realtime feed tables must exist for reports and intervention tasks");
+assert.match(interventionContractSnapshotGuard, /create trigger evo_worker_report_status_feed_sync[\s\S]*?on public\.work_reports[\s\S]*?create trigger evo_worker_report_status_feed_item_touch[\s\S]*?on public\.work_report_items/,
+  "report and report-item changes must refresh the safe worker report feed");
+assert.match(interventionContractSnapshotGuard, /create trigger evo_worker_priority_task_feed_sync[\s\S]*?on public\.evo_priority_tasks/,
+  "intervention task changes must refresh the safe worker task feed");
+assert.match(interventionContractSnapshotGuard, /alter publication supabase_realtime add table public\.evo_worker_report_status_feed[\s\S]*?alter publication supabase_realtime add table public\.evo_worker_priority_task_feed/,
+  "safe feed tables must be published for realtime refresh");
 console.log("PASS intervention target project realtime boundary.");
