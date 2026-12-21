@@ -886,3 +886,50 @@ assert.match(interventionContractSnapshotGuard, /insert into public\.evo_worker_
 assert.match(interventionContractSnapshotGuard, /insert into public\.evo_worker_priority_task_feed[\s\S]*?from public\.evo_priority_tasks/,
   "existing intervention tasks must seed the safe realtime feed");
 console.log("PASS worker report column minimization and realtime feed backfill.");
+
+
+// GPON: workers submit only free text; project/location, items, prices and review stay admin-side.
+const gponReportsApi = read("api/gpon/reports.js");
+const gponPageStart = app.indexOf("async function renderGponPage");
+const gponWorkerFormStart = app.indexOf('if(!admin()){', gponPageStart);
+const gponWorkerFormEnd = app.indexOf('}else{', gponWorkerFormStart);
+const gponWorkerForm = app.slice(gponWorkerFormStart, gponWorkerFormEnd);
+assert.match(gponReportsApi, /if\(!isAdmin\)\{[\s\S]*?select\("id,report_date,description,status,submitted_at"\)[\s\S]*?finalization:null,positions:\[\],subprojects:\[\]/,
+  "GPON worker list must return only own safe report fields and no items, locations, positions or finalization");
+assert.match(gponReportsApi, /const requestedProjectId=isAdmin\?String\(body\.project_id\|\|req\.query\?\.project_id\|\|""\):""/,
+  "GPON workers must not choose the project through the API");
+assert.match(gponReportsApi, /if\(!isAdmin\)\{[\s\S]*?project_subproject_id:null,report_date:reportDate,location:null,[\s\S]*?description,status:"submitted"/,
+  "GPON worker submissions must be free text with server-assigned date and no worker-selected location");
+assert.match(gponReportsApi, /if\(action==="assign_location"\)[\s\S]*?if\(!isAdmin\)/,
+  "GPON location and subproject assignment must be admin-only");
+assert.match(gponReportsApi, /if\(action==="add_item"\)[\s\S]*?if\(!isAdmin\)/,
+  "GPON position creation must be admin-only");
+assert.match(gponReportsApi, /contract_item_id:contractItemId,unit_price:unitPrice/,
+  "GPON positions must snapshot the mapped contract item and its price");
+assert.match(gponReportsApi, /stored\.contract_item_id\|\|stored\.unit_price==null/,
+  "GPON approval must reject positions without a verified contract price");
+assert.match(gponReportsApi, /approved_unit_price:Number\(stored\.unit_price\)/,
+  "GPON approved price must come from the stored contract snapshot, not manual input");
+assert.match(gponReportsApi, /approved_quantity\?\?x\.quantity\)>0&&\(!x\.contract_item_id\|\|x\.unit_price==null\)/,
+  "GPON finalization must reject approved quantities without contract mapping and price");
+assert.match(gponWorkerForm, /textarea name="description"/,
+  "GPON worker form must contain one free-text report field");
+assert.doesNotMatch(gponWorkerForm, /gponItemRows|gponAddItem|project_subproject_id|name="location"|name="report_date"/,
+  "GPON worker form must not expose project, subproject, location, date or position selectors");
+assert.match(app, /Raportet e mia[\s\S]*?r\.description/,
+  "GPON workers may see only their own raw report and status");
+assert.match(app, /data-gpon-assign-location/,
+  "GPON admin must be able to assign the report location and subproject");
+assert.match(app, /data-gpon-add-item/,
+  "GPON admin must be able to add positions after reviewing worker text");
+assert.doesNotMatch(app, /data-gpon-edit-price/,
+  "GPON contract prices must be read-only in the admin report editor");
+assert.match(app, /data-gpon-edit-approved/,
+  "GPON approval must submit the actual approved-quantity inputs");
+assert.match(interventionContractSnapshotGuard, /create table if not exists public\.evo_worker_gpon_report_feed[\s\S]*?create trigger evo_worker_gpon_report_feed_sync[\s\S]*?on public\.evo_gpon_reports[\s\S]*?create trigger evo_worker_gpon_report_feed_item_touch[\s\S]*?on public\.evo_gpon_report_items/,
+  "GPON realtime must use a safe report status feed");
+assert.match(interventionContractSnapshotGuard, /revoke all privileges on table public\.evo_gpon_reports from anon,authenticated[\s\S]*?revoke all privileges on table public\.evo_gpon_report_events from anon,authenticated[\s\S]*?revoke all privileges on table public\.evo_gpon_finalizations from anon,authenticated/,
+  "GPON source reports, events and finalization must be API-only");
+assert.match(app, /evo_worker_gpon_report_feed/,
+  "worker realtime must subscribe to the safe GPON report feed");
+console.log("PASS GPON worker privacy, admin review, contract pricing and safe realtime.");
