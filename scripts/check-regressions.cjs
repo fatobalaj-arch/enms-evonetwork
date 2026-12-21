@@ -716,7 +716,7 @@ console.log("PASS login/session bootstrap and role authorization regression guar
 
 
 // Intervention expense approvals must use the contract snapshot saved at submission.
-const interventionContractSnapshotGuard = read("supabase/migrations/20261221000200_evo_intervention_expense_contract_snapshot_guard.sql");
+const interventionContractSnapshotGuard = read("supabase/migrations/20261221130000_evo_intervention_expense_contract_snapshot_guard.sql");
 assert.match(interventionContractSnapshotGuard, /if v_report\.contract_id is null[\s\S]*?status = 'review_required'/,
   "legacy intervention expense reports without a saved contract must be held for manual review");
 const interventionExpenseReviewFunction = section(interventionContractSnapshotGuard, "create or replace function public.evo_review_intervention_expense_report", "revoke all on function public.evo_review_intervention_expense_report");
