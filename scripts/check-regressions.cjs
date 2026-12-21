@@ -719,15 +719,16 @@ console.log("PASS login/session bootstrap and role authorization regression guar
 const interventionContractSnapshotGuard = read("supabase/migrations/20261221000200_evo_intervention_expense_contract_snapshot_guard.sql");
 assert.match(interventionContractSnapshotGuard, /if v_report\.contract_id is null[\s\S]*?status = 'review_required'/,
   "legacy intervention expense reports without a saved contract must be held for manual review");
-assert.match(interventionContractSnapshotGuard, /m\.contract_id = v_report\.contract_id/,
+const interventionExpenseReviewFunction = section(interventionContractSnapshotGuard, "create or replace function public.evo_review_intervention_expense_report", "revoke all on function public.evo_review_intervention_expense_report");
+assert.match(interventionExpenseReviewFunction, /m\.contract_id = v_report\.contract_id/,
   "intervention expense resolution must use the contract saved on the report");
-assert.match(interventionContractSnapshotGuard, /ci\.contract_id = v_report\.contract_id/,
+assert.match(interventionExpenseReviewFunction, /ci\.contract_id = v_report\.contract_id/,
   "resolved contract items must belong to the report's saved contract");
-assert.doesNotMatch(interventionContractSnapshotGuard, /v_project\.contract_id/,
+assert.doesNotMatch(interventionExpenseReviewFunction, /v_project\.contract_id/,
   "intervention expense approval must never fall back to the project's current contract");
-assert.match(interventionContractSnapshotGuard, /i\.contract_item_code_snapshot/,
+assert.match(interventionExpenseReviewFunction, /i\.contract_item_code_snapshot/,
   "billing must use the contract item code captured on the submitted report line");
-assert.match(interventionContractSnapshotGuard, /i\.contract_description_snapshot/,
+assert.match(interventionExpenseReviewFunction, /i\.contract_description_snapshot/,
   "billing must use the description captured on the submitted report line");
 assert.match(interventionContractSnapshotGuard, /on conflict \(source_module,source_record_id,source_line_key\) do nothing/i,
   "intervention expense billing must remain idempotent by report line");
@@ -744,6 +745,6 @@ assert.match(app, /if\(expenseForm&&root\.contains\(expenseForm\)\)[\s\S]*?inter
 const expenseSubmitSql = interventionContractSnapshotGuard;
 assert.match(expenseSubmitSql, /v_task\.claimed_by is distinct from p_worker_id/,
   "intervention expense submission must be restricted to the worker who claimed the task");
-assert.match(expenseSubmitSql, /if not v_task\.is_active then raise exception/,
+assert.match(expenseSubmitSql, /if not v_task\.is_active then\s+raise exception/,
   "intervention expenses must be submitted before the task is closed");
 console.log("PASS intervention expense submission access and ownership regression guards.");
