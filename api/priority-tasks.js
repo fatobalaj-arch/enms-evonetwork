@@ -222,13 +222,10 @@ module.exports=async function handler(req,res){
    }
    const closeResponse={
     ok:true,closed:true,
-    classification_status:intelligenceRows.length?(completion.classification_status||classificationStatus):classificationStatus,
-    intelligence_line_count:completion.intelligence_line_count??intelligenceRows.length,
-    billable_line_count:completion.billable_line_count??cleanItems.length,
-    report_id:completion.report_id,duplicate_prevented:!!completion.duplicate_prevented,
-    notified,already_closed:!!completion.duplicate_prevented
+    report_id:completion.report_id,
+    duplicate_prevented:!!completion.duplicate_prevented,
+    already_closed:!!completion.duplicate_prevented
    };
-   if(p.role==="admin"){closeResponse.finance_report_created=true;closeResponse.calculated_total=completion.calculated_total;}
    return send(res,200,closeResponse);
   }
   if(action==="claim"){
