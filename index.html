@@ -2458,6 +2458,49 @@ body:has(#app:not(.hidden)) #auth{display:none!important;visibility:hidden!impor
 #app .evo-worker-active-projects article{border-left-color:#e21c2b!important}
 #app .evo-worker-active-projects details summary{color:#f04456}
 #evoMobileNav button[data-page="priorities"] span:last-child{font-size:11px}
+
+/* EVO visual-shell closeout: one restrained shell across admin and worker pages.
+   Legacy theme rules above are retained for rollback; these final rules are authoritative. */
+#app #evo-eagle-watermark,
+#app #evo-flag-watermark,
+#app .evo-header-eagle,
+#app .evo-header-branding .evo-header-eagle{
+  display:none!important;
+  visibility:hidden!important;
+  background-image:none!important;
+  filter:none!important;
+  opacity:0!important;
+}
+#app,.app,#auth,.auth{
+  background-image:none!important;
+}
+#app .card,
+#app .authbox,
+#app .evo-report-modal-panel,
+#auth .authbox{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+#app .evo-header-left{
+  display:flex!important;
+  align-items:center!important;
+  gap:10px!important;
+  min-width:0!important;
+}
+#app .evo-header-brand-copy{
+  display:flex!important;
+  flex-direction:column!important;
+  min-width:0!important;
+}
+#app .evo-header-brand-copy>b{
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+}
+@media(max-width:850px){
+  #app .evo-header-left{gap:7px!important}
+  #app .evo-header-brand-copy>b{font-size:clamp(14px,3.8vw,18px)!important}
+}
 </style>
 </head><body>
 <div id="evo-flag-watermark" aria-hidden="true"></div>
