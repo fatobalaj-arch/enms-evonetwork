@@ -2,7 +2,14 @@
   "source": "Supabase production supabase_migrations.schema_migrations, read-only export",
   "captured_on": "2026-12-21",
   "live_migration_count": 274,
-  "pending_migrations": [],
+  "pending_migrations": [
+    {
+      "version": "20261221150000",
+      "name": "evo_priority_project_fk_and_feed_policy_perf",
+      "checksum": "41f2f0ea73782b12a84001cfc03166bc",
+      "statement_count": 3
+    }
+  ],
   "migrations": [
     {
       "version": "20261108204040",
