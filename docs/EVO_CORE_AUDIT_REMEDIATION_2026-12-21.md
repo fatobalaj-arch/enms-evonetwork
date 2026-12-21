@@ -128,3 +128,8 @@ The follow-up branch adds an additive migration that:
 - Preserves idempotent billing by source report line.
 
 The migration is pending and has **not** been applied to Supabase Production. Existing approved reports, prices, contract assignments and worker access are unchanged. The migration-baseline allowlist and regression checks are updated to include this second pending migration.
+
+
+### Intervention expense form reachability — follow-up finding
+
+The worker expense-form renderer existed, and the submit handler/API/RPC were implemented, but the renderer had no call site in the intervention detail view. The worker therefore could not reach the optional expense-report workflow from the UI. The follow-up branch now renders the form only inside the active intervention detail for the worker who currently owns the claim. The existing server-side claim ownership, active-task and idempotency checks remain authoritative. A regression guard verifies the renderer call site and backend ownership checks.
