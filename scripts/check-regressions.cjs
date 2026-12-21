@@ -242,8 +242,8 @@ assert.match(interventionCompletion, /items:\[\]/,
   "free-text intervention completion must leave contract-line extraction to the server");
 assert.match(interventionCompletion, /action:"close"/,
   "intervention completion must use the server-side contract calculation and close action");
-assert.match(interventionCompletion, /objektet banesore – faza 3/,
-  "ODF work must default to the residential buildings phase 3 project");
+assert.doesNotMatch(interventionCompletion, /objektet banesore – faza 3|target_project_id|target_subproject_id/,
+  "worker completion must not expose a project-specific default or selector");
 console.log("PASS worker dashboard and finance access regression guards (shared interventions, refresh loading, worker finance redirect, admin finance guard, claim and completion controls).");
 
 const legacyEventsSecurity = read("supabase/migrations/20261120170608_secure_legacy_intervention_events_service_role_only.sql");
