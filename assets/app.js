@@ -1393,9 +1393,11 @@ async function renderFinanceManagement(){
   if(contractPlanItemsResult.error)throw contractPlanItemsResult.error;
   const liveProjectPositions=projectPositionsResult.data||[];
   const liveProjectPositionPrices=new Map((contractPlanItemsResult.data||[]).map(x=>[x.id,Number(x.unit_price)]));
-  const accessoryContractResult=await db.from("evo_contract_items").select("item_code,unit,unit_price").eq("id","a40660b1-d9f6-461a-b1a1-9b201d3d577a").maybeSingle();
+  const isTelekomLot4Contract=contract?.contract_code==="TK-LOT4-FERIZAJ";
+  const accessoryContractResult=isTelekomLot4Contract?await db.from("evo_contract_items").select("item_code,unit,unit_price,description").eq("contract_id",contract.id).eq("item_code","32.0").ilike("description","%pajisje ankoruese%").maybeSingle():{data:null,error:null};
   const accessoryContractItem=accessoryContractResult.data||null;
-  const accessoryContractRate=accessoryContractItem&&Number.isFinite(Number(accessoryContractItem.unit_price))?eur(accessoryContractItem.unit_price)+"/"+(accessoryContractItem.unit==="metër"?"m":esc(accessoryContractItem.unit))+" · poz. "+esc(accessoryContractItem.item_code):"Përfshihet në çmimin e kabllos ajrore";
+  const hasTelekomAccessoryRule=isTelekomLot4Contract&&!!accessoryContractItem;
+  const accessoryContractRate=hasTelekomAccessoryRule&&Number.isFinite(Number(accessoryContractItem.unit_price))?eur(accessoryContractItem.unit_price)+"/"+(accessoryContractItem.unit==="metër"?"m":esc(accessoryContractItem.unit))+" · poz. "+esc(accessoryContractItem.item_code):"Kërkon verifikim të kontratës";
   const approvedGponReports=gponReports.filter(r=>r.status==="approved");
   const approvedGponIds=new Set(approvedGponReports.map(r=>r.id));
   const approvedGponItems=gponItems.filter(x=>approvedGponIds.has(x.report_id));
@@ -1405,7 +1407,7 @@ async function renderFinanceManagement(){
   // Kapse FLAT, fundore dhe pajisjet ankoruese janë evidencë e materialit të implementuar,
   // jo pozicione të veçanta të faturueshme. Mos i paraqit si mungesë çmimi dhe mos i faturo dy herë:
   // pozicioni 32.0 i kontratës përfshin pajisjet ankoruese në çmimin e kabllos ajrore.
-  const isGponImplementedAccessory=x=>/^(fundore|kapse flat|pajisje ankoruese adss|pajisje ankoruese për flet)$/i.test(String(x.position_name||"").trim());
+  const isGponImplementedAccessory=x=>hasTelekomAccessoryRule&&/^(fundore|kapse flat|pajisje ankoruese adss|pajisje ankoruese për flet)$/i.test(String(x.position_name||"").trim());
   const implementedGponAccessories=approvedGponItems.filter(isGponImplementedAccessory);
   const contractReviewGponItems=approvedGponItems.filter(x=>!isGponImplementedAccessory(x));
   const pricedGponItems=contractReviewGponItems.filter(x=>!!x.contract_item_id&&gponPrice(x)!==null&&Number.isFinite(gponPrice(x)));
@@ -1417,7 +1419,7 @@ async function renderFinanceManagement(){
   const approved=cache.reports.filter(r=>r.status==="approved"&&!r.source_intervention_task_id);
   const approvedIds=new Set(approved.map(r=>r.id));
   const approvedItems=cache.items.filter(x=>approvedIds.has(x.report_id)&&!linkedSourceIds.has(x.id));
-  const isMaterialEvidenceOnlyWorkItem=x=>{const name=String(cache.positions.find(p=>p.id===x.position_id)?.name||x.description||"").trim();return /^1x8,\s*sc\/upc$/i.test(name)||/^sc\/upc\s*-\s*sc\/apc,\s*\d+\s*m$/i.test(name)};
+  const isMaterialEvidenceOnlyWorkItem=x=>{if(!hasTelekomAccessoryRule)return false;const name=String(cache.positions.find(p=>p.id===x.position_id)?.name||x.description||"").trim();return /^1x8,\s*sc\/upc$/i.test(name)||/^sc\/upc\s*-\s*sc\/apc,\s*\d+\s*m$/i.test(name)};
   const financeApprovedItems=approvedItems.filter(x=>!isMaterialEvidenceOnlyWorkItem(x));
   const billedWorkLineIds=new Set(workReportBilling.map(x=>x.source_line_key));
   const priced=workReportBilling;
