@@ -16,7 +16,7 @@ Qëllimi: inventar i plotë dhe plan i numëruar për auditimin modul pas moduli
 | 4 | Paneli i drejtorit | navigimi, kartat, statistikat, veprimet administrative | Në auditim |
 | 5 | Paneli i punëtorit | formulari i vetëm i raportit, qasja dhe rrjedha ekzistuese | Pa ndryshime të paautorizuara |
 | 6 | Projektet | krijim, aktivizim, arkivim, dukshmëri, lidhje me kontrata | Në auditim |
-| 7 | Punëtorët dhe ekipet | profile, status, caktime, lidhje me raporte | Në auditim |
+| 7 | Punëtorët dhe profilet | profile, status, caktime, lidhje me raporte; pa tabelë aktive të veçantë për ekipe/automjete në skemën aktuale | Në auditim |
 | 8 | Raportet ditore | ruajtja, dublikatat, korrigjimi, aprovimi, historiku | Në auditim |
 | 9 | Inteligjenca e raporteve | klasifikimi, pozicionet, pasiguria, review manual | Në auditim |
 | 10 | Instalimet | batch, publikimi, marrja përsipër, statusi, historia | Në auditim |
@@ -36,7 +36,7 @@ Qëllimi: inventar i plotë dhe plan i numëruar për auditimin modul pas moduli
 | 24 | Mbyllja e projekteve | validimi, raportet e hapura, kontrata, evidenca | Në auditim |
 | 25 | Njoftimet ditore | kujtesat, prioritetet dhe dërgimi | Konfigurimi i kujtesës 18:00 verifikuar |
 | 26 | Push subscriptions | abonimet, dërgesat, dështimet, idempotency | Në auditim |
-| 27 | GPS dhe pëlqimi | pëlqimi, orari, token hash, ruajtja dhe qasja | Pa ndryshime; kontroll privatësie |
+| 27 | Privatësia dhe lejet e shfletuesit | lejet e panevojshme, ruajtja e të dhënave dhe kufijtë e privatësisë; lokacioni i punëtorëve mbetet i çaktivizuar sipas vendimit | Në auditim |
 | 28 | Backup dhe rikuperimi | eksporti, enkriptimi, checksum, email, restore rehearsal | Backup i suksesshëm; restore ende i paprovuar |
 | 29 | Konfigurimi administrativ | konfigurimi, revision, histori, audit | Në auditim |
 | 30 | Supabase struktura | tabelat, relacionet, funksionet, RLS, grants, indekset, migrimet | 72 tabela publike të inventarizuara |
@@ -134,7 +134,7 @@ Qëllimi: inventar i plotë dhe plan i numëruar për auditimin modul pas moduli
 - `evo_director_daily_report_status`
 - `evo_daily_report_opens`
 
-**Shënim për burimet e intervenimeve:** `evo_priority_tasks` është burimi aktiv i rrjedhës së intervenimeve që kontrolluam. `evo_interventions` dhe `evo_intervention_events` janë tabela të trashëguara pa rreshta në snapshot-in aktual. Nuk fshihen dhe nuk bashkohen pa analizë të plotë të historikut.
+**Shënim për burimet e intervenimeve:** `evo_priority_tasks` është burimi aktiv i faqes `priorities`, e cila në navigim paraqitet si “Intervenimet”. `evo_interventions` dhe `evo_intervention_events` janë tabela të trashëguara pa rreshta në snapshot-in aktual. Në navigimin aktual nuk ka faqe të dytë të veçantë me emrin “Detyrat prioritare”; nëse kjo duhet të jetë rrjedhë e ndarë nga intervenimet, kërkon vendim funksional para çdo ndarjeje. Nuk fshihen dhe nuk bashkohen tabela pa analizë të plotë të historikut.
 
 ## 3. Gjetjet e verifikuara në Production
 
@@ -151,6 +151,13 @@ Qëllimi: inventar i plotë dhe plan i numëruar për auditimin modul pas moduli
 11. **Auth:** leaked-password protection raportohet si WARN; organizata Supabase është në planin Free dhe konfigurimi kërkon plan më të lartë. Nuk ndryshohet nga SQL.
 12. **GitHub:** dega `main` nuk ka branch protection të konfirmuar/aktivizuar për required status checks. Lidhja aktuale nuk ekspozon veprimet administrative për ta ndryshuar.
 13. **Production:** commit-i `06618cd` është publikuar dhe deployment-i Vercel është READY. Ky është publikim ekzistues, jo publikim i auditimit të ri.
+14. **Katalogu i kontratës:** kontrata aktive `TK-LOT4-FERIZAJ` ka 67 pozicione dhe 67 lidhje katalogu. Kërkesa e mëparshme për 65 pozicione thelbësore duhet rakorduar; dy pozicionet shtesë nuk fshihen pa miratim.
+15. **Katalogu i punës:** 254 pozicione pune; 93 kanë burim katalogu pa mapping të kësaj kontrate dhe 94 nuk kanë burim katalogu. Këto nuk faturohen automatikisht; pozicionet e raportuara pa mapping shfaqen për review.
+16. **Raportet e aprovuara pa faturim:** 8 raporte të aprovuara; 3 pa rreshta faturimi. Njëri nuk ka rreshta pune, dy përmbajnë aksesorë SC/UPC pa mapping kontraktual. Finance overview i paraqet si të palidhura; nuk u krijua faturim i hamendësuar.
+17. **Pozicionet historike Rahovica:** 121 nga 193 pozicione kanë `contract_item_id` null, por janë në projektin e arkivuar pa `project_work_entries`, raporte pune ose raporte GPON. Importi historik ka 34 rreshta të faturueshëm me mapping; katalogu bosh nuk u ndryshua.
+18. **Finance overview:** lexon `evo_billing_entries` dhe agregaton burimet e aprovuara të raporteve, instalimeve, GPON, importeve historike dhe intervenimeve. Pesë rreshtat zero në `evo_project_finance` janë placeholder-a të qëllimshëm; UI i shënon si vlera në pritje, jo si kontrata të konfirmuara.
+19. **Intervenimet:** 7 rreshta financash, 2 me total zero; kjo mund të jetë intervenim i mbyllur pa shpenzim të dorëzuar. Nuk plotësohen automatikisht.
+20. **Kujtesat dhe backup:** konfigurimi i kujtesës 18:00 dhe backup-i i 1 dhjetorit janë verifikuar; restore rehearsal mbetet i hapur.
 
 ## 4. Gjetjet konkrete të intervenimeve
 
@@ -168,6 +175,12 @@ Funksioni i formularit dhe handler-i ekzistonin, por formulari nuk thirrej në d
 Dërgimi duhet të kryhet nga punëtori përgjegjës para mbylljes. Formulari është opsional; mbyllja e intervenimit nuk duhet të varet nga dërgimi i shpenzimeve.
 
 **Korrigjimi në degën e auditimit:** kontrolli i statusit aktiv rikthehet në RPC-në e dërgimit, për të mos lejuar dërgim të ri pas mbylljes.
+
+### 4.4 Rregulli i aksesorëve i lidhur me kontratën
+
+Finance overview kishte një UUID të ngurtë për pozicionin 32.0 dhe i përjashtonte aksesorët nga faturimi pa kontrolluar kontratën e zgjedhur. Kjo mund të bartte rregullin e Telekom LOT4 te një kontratë tjetër.
+
+**Korrigjimi në degën e auditimit:** pozicioni 32.0 zgjidhet brenda kontratës aktive dhe rregulli i përfshirjes zbatohet vetëm kur kontrata është `TK-LOT4-FERIZAJ` dhe pozicioni përputhet. Për kontrata të tjera aksesorët nuk përjashtohen automatikisht; shfaqen për mapping/review derisa të konfirmohet rregulli i ri.
 
 ## 5. Kontrata standarde për adapter
 
