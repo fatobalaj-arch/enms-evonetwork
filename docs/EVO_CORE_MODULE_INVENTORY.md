@@ -46,7 +46,7 @@ Qëllimi: inventar i plotë dhe plan i numëruar për auditimin modul pas moduli
 | 34 | Integriteti i të dhënave | dublikatat, referencat e humbura, historiku, importet | Në auditim |
 | 35 | Testet dhe release gate | syntax, regressions, stability, E2E, restore, Production smoke | Testimi real i pronarit mbetet në fund |
 
-## 2. Inventari i 72 tabelave publike
+## 2. Inventari i 74 tabelave publike
 
 ### Identiteti, punëtorët dhe administrimi
 - `profiles`
