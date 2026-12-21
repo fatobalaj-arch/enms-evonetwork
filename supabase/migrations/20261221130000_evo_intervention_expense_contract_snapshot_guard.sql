@@ -898,4 +898,60 @@ begin
 end
 $;
 
+-- A contract cannot become the default for new projects until every contract
+-- item has one unique catalog mapping.
+create or replace function public.evo_set_default_contract(
+  p_contract_id uuid,
+  p_note text default null
+)
+returns jsonb
+language plpgsql
+set search_path = ''
+as $
+declare
+  v_old uuid;
+  v_item_count integer;
+  v_mapping_count integer;
+  v_mapped_item_count integer;
+begin
+  if not public.is_admin() then
+    raise exception 'Vetëm administratori mund të ndryshojë kontratën aktive.';
+  end if;
+  if not exists (
+    select 1 from public.evo_contracts
+    where id=p_contract_id
+      and status='active'
+      and category='Punët ndërtimore dhe profesionale'
+  ) then
+    raise exception 'Kontrata e zgjedhur nuk është aktive ose nuk është e kategorisë së lejuar.';
+  end if;
+  select count(*) into v_item_count
+    from public.evo_contract_items where contract_id=p_contract_id;
+  select count(*),count(distinct contract_item_id)
+    into v_mapping_count,v_mapped_item_count
+    from public.evo_catalog_contract_mappings where contract_id=p_contract_id;
+  if v_item_count=0 or v_mapping_count<>v_item_count or v_mapped_item_count<>v_item_count then
+    raise exception 'Kontrata nuk mund të aktivizohet si parazgjedhje: çdo pozicion duhet të ketë një lidhje unike me katalogun.';
+  end if;
+  select default_contract_id into v_old
+    from public.evo_contract_settings where singleton=true for update;
+  insert into public.evo_contract_settings(singleton,default_contract_id,updated_by,updated_at)
+  values(true,p_contract_id,auth.uid(),pg_catalog.now())
+  on conflict(singleton) do update
+    set default_contract_id=excluded.default_contract_id,
+        updated_by=excluded.updated_by,
+        updated_at=excluded.updated_at;
+  if v_old is distinct from p_contract_id then
+    insert into public.evo_contract_default_history(old_contract_id,new_contract_id,changed_by,note)
+    values(v_old,p_contract_id,auth.uid(),nullif(pg_catalog.btrim(p_note),''));
+  end if;
+  return pg_catalog.jsonb_build_object(
+    'success',true,
+    'default_contract_id',p_contract_id,
+    'previous_default_contract_id',v_old,
+    'applies_to','new_projects_only'
+  );
+end;
+$;
+
 commit;
