@@ -93,7 +93,7 @@ A read-only catalog comparison identified five foreign-key columns without suppo
 - `evo_worker_absences.created_by`
 - `evo_worker_absences.voided_by`
 
-The four affected tables are very small (16–32 kB in the observed snapshot). A separate additive migration `20261221000100_evo_missing_fk_supporting_indexes.sql` is included in this bundle, with partial indexes for nullable actor columns. It changes no rows and no authorization rules. It must be applied only after the branch is integrated and the migration history is reconciled sufficiently to avoid replaying the older pending migration files. Do not run a blanket `supabase db push` against the current drifted history.
+The four affected tables are very small (16–32 kB in the observed snapshot). The additive index migration is already applied in Production. Supabase recorded it as version `20261221124556`, name `20261221000100_evo_missing_fk_supporting_indexes`; all five index names were verified in `pg_indexes`. The repository file is normalized to that exact ledger version/name. Do not reapply the old filename or run a blanket `supabase db push` against the current history.
 
 
 ### Worker GPS / browser geolocation – intentionally disabled
@@ -108,10 +108,10 @@ The active migration folder has been rebuilt from the exact SQL statements store
 
 - **273** canonical files match the live production versions and names.
 - Four ledger rows with no stored SQL statements are represented as empty no-op migration files.
-- The reviewed pending migrations are `20261221000100_evo_missing_fk_supporting_indexes.sql` and `20261221130000_evo_intervention_expense_contract_snapshot_guard.sql`.
+- The single reviewed pending migration is `20261221130000_evo_intervention_expense_contract_snapshot_guard.sql`.
 - The previous **108** repository migration files were moved byte-for-byte to `supabase/migration_archive/2026-12-21/`; no legacy SQL was deleted.
 - `supabase/migrations/PRODUCTION_BASELINE_MANIFEST.json` records the live version/name/checksum for every canonical migration.
-- `scripts/check-migration-baseline.cjs` verifies the active folder contains exactly the 272 live migrations plus the one explicitly allowlisted pending migration and that every applied file matches its manifest checksum.
+- `scripts/check-migration-baseline.cjs` verifies the active folder contains exactly the 273 live migrations plus the one explicitly allowlisted pending migration and that every applied file matches its manifest checksum.
 
 This is a source-of-truth reconciliation, not a replay of historical SQL. The old files remain archived for review. After merge, a controlled migration-list check should confirm the baseline is recognized as applied and that only the one explicitly reviewed migration is pending before applying it. Do not use any migration push if the CLI reports additional pending files or version drift.
 
