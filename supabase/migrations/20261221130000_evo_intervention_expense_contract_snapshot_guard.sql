@@ -385,4 +385,20 @@ $function$;
 revoke all on function public.evo_review_intervention_expense_report(uuid,uuid,text,text) from public,anon,authenticated;
 grant execute on function public.evo_review_intervention_expense_report(uuid,uuid,text,text) to service_role;
 
+-- Workers submit expense reports through the authenticated server API; they do not
+-- need direct SELECT access to internal price snapshots or calculated totals.
+drop policy if exists evo_intervention_expense_reports_realtime_read
+  on public.evo_intervention_expense_reports;
+create policy evo_intervention_expense_reports_admin_read
+  on public.evo_intervention_expense_reports
+  for select to authenticated
+  using (private.is_admin());
+
+drop policy if exists evo_intervention_expense_report_items_realtime_read
+  on public.evo_intervention_expense_report_items;
+create policy evo_intervention_expense_report_items_admin_read
+  on public.evo_intervention_expense_report_items
+  for select to authenticated
+  using (private.is_admin());
+
 commit;
