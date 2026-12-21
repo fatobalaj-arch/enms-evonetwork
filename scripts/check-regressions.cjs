@@ -68,7 +68,7 @@ const reportApi = read("api/reports.js");
 const migration = read("supabase/migrations/20261120121504_intervention_archive_and_fdb_piece_tariff.sql");
 const reconcile = read("supabase/migrations/20261120121558_reconcile_historical_fdb_intervention_position.sql");
 const fdbApproval = read("supabase/migrations/20261122195000_allow_intervention_fdb_legacy_tariff_approval.sql");
-const expenseSnapshotGuard = read("supabase/migrations/20261221130000_evo_intervention_expense_contract_snapshot_guard.sql");
+const expenseSnapshotGuard = read("supabase/migrations/20261221134506_evo_intervention_expense_contract_snapshot_guard.sql");
 
 function section(source, start, end) {
   const a = source.indexOf(start);
@@ -730,7 +730,7 @@ console.log("PASS login/session bootstrap and role authorization regression guar
 
 
 // Intervention expense approvals must use the contract snapshot saved at submission.
-const interventionContractSnapshotGuard = read("supabase/migrations/20261221130000_evo_intervention_expense_contract_snapshot_guard.sql");
+const interventionContractSnapshotGuard = read("supabase/migrations/20261221134506_evo_intervention_expense_contract_snapshot_guard.sql");
 assert.match(interventionContractSnapshotGuard, /if v_report\.contract_id is null[\s\S]*?status = 'review_required'/,
   "legacy intervention expense reports without a saved contract must be held for manual review");
 const interventionExpenseReviewFunction = section(interventionContractSnapshotGuard, "create or replace function public.evo_review_intervention_expense_report", "revoke all on function public.evo_review_intervention_expense_report");
