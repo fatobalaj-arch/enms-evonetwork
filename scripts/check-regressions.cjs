@@ -886,3 +886,14 @@ assert.match(interventionContractSnapshotGuard, /insert into public\.evo_worker_
 assert.match(interventionContractSnapshotGuard, /insert into public\.evo_worker_priority_task_feed[\s\S]*?from public\.evo_priority_tasks/,
   "existing intervention tasks must seed the safe realtime feed");
 console.log("PASS worker report column minimization and realtime feed backfill.");
+
+
+// Post-release Supabase advisor remediations: index the project FK and avoid per-row auth calls.
+const advisorMigration = read("supabase/migrations/20261221150000_evo_priority_project_fk_and_feed_policy_perf.sql");
+assert.match(advisorMigration, /create index if not exists evo_priority_tasks_target_project_id_idx[\\s\\S]*?on public\\.evo_priority_tasks\\(target_project_id\\)/i,
+  "priority task target_project_id foreign key must have a supporting index");
+assert.match(advisorMigration, /worker_id = \\(select auth\\.uid\\(\\)\\)[\\s\\S]*?\\(select private\\.is_admin\\(\\)\\)/i,
+  "worker report feed policy must evaluate auth identity once per query");
+assert.match(advisorMigration, /claimed_by = \\(select auth\\.uid\\(\\)\\)[\\s\\S]*?\\(select private\\.is_admin\\(\\)\\)/i,
+  "worker priority feed policy must evaluate auth identity once per query");
+console.log("PASS Supabase advisor performance remediations.");
