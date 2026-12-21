@@ -623,14 +623,7 @@ async function submitHandler(req, res) {
 
     return res.status(201).json({
       ok: true,
-      report_id: report.id,
-      classification_status: parsedIntelligenceLines.length
-        ? (parsedIntelligenceLines.some(line => line.match_status !== "matched") ? "review" : "classified")
-        : "manual",
-      intelligence_lines: parsedIntelligenceLines.length,
-      notifications_sent: pushSent,
-      notifications_failed: pushFailed,
-      directors_without_subscription: directorsWithoutSubscription
+      report_id: report.id
     });
   } catch (error) {
     console.error("[ENMS report submit unexpected]", { message: error?.message, stack: error?.stack });
