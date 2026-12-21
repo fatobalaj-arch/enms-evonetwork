@@ -15,7 +15,7 @@ const read = (file) => {
   return fs.readFileSync(direct, "utf8");
 };
 const app = read("assets/app.js");
-const workerReportMigration = read("supabase/migrations/20261221193500_evo_worker_report_read_rpc.sql");
+const workerReportMigration = read("supabase/migrations/20261221193623_evo_worker_report_read_rpc.sql");
 assert.match(workerReportMigration, /create or replace function private\.evo_worker_list_work_reports\(\)[\s\S]*?security definer[\s\S]*?set search_path to ''/i,
   "worker report reads must use a hardened SECURITY DEFINER function with an empty search path");
 assert.match(workerReportMigration, /p\.role = 'worker'[\s\S]*?p\.is_active is true[\s\S]*?r\.worker_id = v_worker_id/i,
