@@ -158,6 +158,7 @@ Qëllimi: inventar i plotë dhe plan i numëruar për auditimin modul pas moduli
 18. **Finance overview:** lexon `evo_billing_entries` dhe agregaton burimet e aprovuara të raporteve, instalimeve, GPON, importeve historike dhe intervenimeve. Pesë rreshtat zero në `evo_project_finance` janë placeholder-a të qëllimshëm; UI i shënon si vlera në pritje, jo si kontrata të konfirmuara.
 19. **Intervenimet:** 7 rreshta financash, 2 me total zero; kjo mund të jetë intervenim i mbyllur pa shpenzim të dorëzuar. Nuk plotësohen automatikisht.
 20. **Kujtesat dhe backup:** konfigurimi i kujtesës 18:00 dhe backup-i i 1 dhjetorit janë verifikuar; restore rehearsal mbetet i hapur.
+21. **Çmimet e shpenzimeve të intervenimeve:** RLS aktualisht lejonte punëtorin të lexonte totalin e raportit dhe snapshot-et e çmimeve të rreshtave të veta. Formulari i punëtorit përdor API server-side dhe nuk ka nevojë për këtë SELECT; migrimi pending i kufizon këto dy tabela te administratori.
 
 ## 4. Gjetjet konkrete të intervenimeve
 
@@ -181,6 +182,12 @@ Dërgimi duhet të kryhet nga punëtori përgjegjës para mbylljes. Formulari ë
 Finance overview kishte një UUID të ngurtë për pozicionin 32.0 dhe i përjashtonte aksesorët nga faturimi pa kontrolluar kontratën e zgjedhur. Kjo mund të bartte rregullin e Telekom LOT4 te një kontratë tjetër.
 
 **Korrigjimi në degën e auditimit:** pozicioni 32.0 zgjidhet brenda kontratës aktive dhe rregulli i përfshirjes zbatohet vetëm kur kontrata është `TK-LOT4-FERIZAJ` dhe pozicioni përputhet. Për kontrata të tjera aksesorët nuk përjashtohen automatikisht; shfaqen për mapping/review derisa të konfirmohet rregulli i ri.
+
+### 4.5 Çmimet e raporteve të shpenzimeve të dukshme për punëtorin
+
+RLS lejonte punëtorët të lexonin raportet e veta të shpenzimeve dhe rreshtat përkatës, ku ruhen `calculated_total`, `unit_price_snapshot` dhe të dhëna të kontratës. Formulari i punëtorit dërgon raportin përmes API-së server-side; në kodin aktual nuk ka ekran që kërkon SELECT të drejtpërdrejtë të këtyre tabelave.
+
+**Korrigjimi në migrimin pending:** hiqen politikat e leximit për punëtorët dhe zëvendësohen me policy vetëm për administratorin. Punëtori vazhdon të dërgojë raportin përmes API-së; API-ja kthen vetëm konfirmimin dhe ID-në e raportit, jo çmime ose total. Migrimi nuk është aplikuar në Production.
 
 ## 5. Kontrata standarde për adapter
 
