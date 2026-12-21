@@ -933,3 +933,11 @@ assert.match(interventionContractSnapshotGuard, /revoke all privileges on table 
 assert.match(app, /evo_worker_gpon_report_feed/,
   "worker realtime must subscribe to the safe GPON report feed");
 console.log("PASS GPON worker privacy, admin review, contract pricing and safe realtime.");
+
+assert.doesNotMatch(app, /const workerRealtimeTables=\[[^\]]*(evo_gpon_reports|evo_gpon_report_items)/,
+  "workers must not subscribe directly to GPON source rows");
+assert.doesNotMatch(app, /const adminRealtimeTables=\[[^\]]*evo_gpon_report_items/,
+  "GPON source tables must refresh through the safe feed, not raw item payloads");
+assert.match(interventionContractSnapshotGuard, /revoke all privileges on table public\.evo_gpon_reports from anon,authenticated[\s\S]*?revoke all privileges on table public\.evo_gpon_report_items from anon,authenticated[\s\S]*?revoke all privileges on table public\.evo_gpon_report_events from anon,authenticated[\s\S]*?revoke all privileges on table public\.evo_gpon_finalizations from anon,authenticated/,
+  "GPON source and audit tables must be API-only for authenticated users");
+console.log("PASS GPON source-table privilege and realtime boundaries.");
