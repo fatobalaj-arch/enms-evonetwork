@@ -23,7 +23,7 @@ Qëllimi: inventar i plotë dhe plan i numëruar për auditimin modul pas moduli
 | 11 | Detyrat prioritare | publikimi nga drejtori, njoftimet, përgjegjësia | Të mbetet burim i veçantë |
 | 12 | Intervenimet | krijimi, claim atomik, lirimi, përfundimi, statuset, historia | Në auditim të thellë |
 | 13 | Shpenzimet e intervenimeve | formulari i punëtorit, kontrata snapshot, projekti i caktuar, review, billing idempotent | Gjetjet në korrigjim; migrimi pending |
-| 14 | GPON | raportet, sasitë, finalizimi, historiku | Në auditim |
+| 14 | GPON | raportet, sasitë, finalizimi, historiku | Gjetje kritike në korrigjim; formulari i punëtorit dhe API-ja po kufizohen |
 | 15 | Materialet | katalogu, hyrjet, daljet, lëvizjet | Në auditim |
 | 16 | Pozicionet dhe katalogu | kodet, njësitë, aktivizimi, burimi autoritativ | Në auditim |
 | 17 | Kontratat | kontrata aktive, versionet, historiku, lidhja me projektin | Zonë kritike; pa ndryshim çmimesh |
@@ -134,6 +134,11 @@ Qëllimi: inventar i plotë dhe plan i numëruar për auditimin modul pas moduli
 - `evo_director_daily_report_status`
 - `evo_daily_report_opens`
 
+### Tabelat e reja në migrimin pending (ende jo në Production)
+- `evo_worker_report_status_feed` — ruan rifreskimin realtime të raporteve pa ekspozuar shënime/financa.
+- `evo_worker_priority_task_feed` — rifreskon intervenimet pa dërguar ID të projektit/nënprojektit.
+- `evo_worker_gpon_report_feed` — rifreskon statusin GPON pa ekspozuar lokacion, pozicione, çmime ose histori administrative.
+
 **Shënim për burimet e intervenimeve:** `evo_priority_tasks` është burimi aktiv i faqes `priorities`, e cila në navigim paraqitet si “Intervenimet”. `evo_interventions` dhe `evo_intervention_events` janë tabela të trashëguara pa rreshta në snapshot-in aktual. Në navigimin aktual nuk ka faqe të dytë të veçantë me emrin “Detyrat prioritare”; nëse kjo duhet të jetë rrjedhë e ndarë nga intervenimet, kërkon vendim funksional para çdo ndarjeje. Nuk fshihen dhe nuk bashkohen tabela pa analizë të plotë të historikut.
 
 ## 3. Gjetjet e verifikuara në Production
@@ -159,6 +164,9 @@ Qëllimi: inventar i plotë dhe plan i numëruar për auditimin modul pas moduli
 19. **Intervenimet:** 7 rreshta financash, 2 me total zero; kjo mund të jetë intervenim i mbyllur pa shpenzim të dorëzuar. Nuk plotësohen automatikisht.
 20. **Kujtesat dhe backup:** konfigurimi i kujtesës 18:00 dhe backup-i i 1 dhjetorit janë verifikuar; restore rehearsal mbetet i hapur.
 21. **Çmimet e shpenzimeve të intervenimeve:** RLS aktualisht lejonte punëtorin të lexonte totalin e raportit dhe snapshot-et e çmimeve të rreshtave të veta. Formulari i punëtorit përdor API server-side dhe nuk ka nevojë për këtë SELECT; migrimi pending i kufizon këto dy tabela te administratori.
+22. **GPON – lidhja e projektit:** Production nuk ka projekt aktiv me emrin e saktë `Rahovica`; të katër raportet GPON ekzistuese janë të lidhura me projektin aktiv `Objektet banesore – Faza 3` (4 raporte, 4 rreshta pozicionesh). API-ja kërkonte emrin e saktë `Rahovica`, prandaj moduli mund të dështonte në hapje. Dega e auditimit e zgjidh projektin nga lidhja ekzistuese e raporteve; asnjë raport historik nuk zhvendoset.
+23. **GPON – privatësia:** punëtori kishte SELECT direkt në raportet GPON dhe historikun e tyre; kishte gjithashtu SELECT në disa kolona të pozicioneve. API-ja kthente lokacion/nënprojekt, pozicione dhe të dhëna të rishikimit. Migrimi pending i bën tabelat burimore API-only dhe shton feed të sigurt realtime.
+24. **GPON – rrjedha e punës:** formulari i punëtorit kishte datë, lokacion, nënprojekt dhe pozicione të strukturuara. Dega e auditimit e kthen në një fushë teksti; administratori cakton lokacionin/nënprojektin, shton dhe klasifikon pozicionet, lidh çdo pozicion me artikullin e kontratës dhe aprovon sasitë. Çmimi merret nga snapshot-i i kontratës dhe nuk ndryshohet manualisht; aprovimi/finalizimi bllokohet kur mungon lidhja ose çmimi.
 
 ## 4. Gjetjet konkrete të intervenimeve
 
@@ -276,3 +284,15 @@ Asnjë adapter nuk lejohet të pranojë SQL, emra tabelash ose emra funksionesh 
 - Branch protection, leaked-password protection dhe restore rehearsal mbeten pika të jashtme/manuale.
 
 Ky inventar është burimi i rendit të auditimit. Gjetjet e reja shtohen me numër në vazhdim; nuk fshihen gjetjet e mëparshme dhe nuk shënohet asnjë modul si i përfunduar pa kontrollin e kodit, databazës dhe testit përkatës.
+
+
+## 5. Korrigjimet GPON në degën e auditimit
+
+- Punëtori dërgon vetëm tekst të lirë; API-ja cakton datën dhe projektin nga lidhjet ekzistuese. ID projekti, lokacioni, nënprojekti, pozicionet, çmimet dhe shënimet e review nuk kthehen te punëtori.
+- Lista e punëtorit përmban vetëm raportet e veta, datën, tekstin dhe statusin.
+- Administratori cakton lokacionin/nënprojektin dhe shton pozicione pas shqyrtimit të tekstit.
+- Klasifikimi lidh pozicionin me `project_positions.contract_item_id` dhe çmimin nga kontrata aktive e projektit. Ndryshimi i emërtimit/njësisë e heq lidhjen e vjetër derisa të riklasifikohet.
+- Çmimi shfaqet vetëm për administratorin dhe është read-only; aprovimi vendos `approved_unit_price` nga snapshot-i `unit_price` i kontratës.
+- Aprovimi kërkon lokacion/nënprojekt dhe lidhje/çmim kontraktual për çdo pozicion; kolaudimi final bllokohet nëse ka pozicione të aprovuara pa mapping/çmim.
+- Realtime përdor `evo_worker_gpon_report_feed`; tabelat burimore GPON dhe historiku nuk lexohen drejtpërdrejt nga punëtorët.
+- Të gjitha këto janë në një migrim pending; nuk janë aplikuar në Supabase Production dhe nuk janë publikuar.
