@@ -71,6 +71,7 @@ async function optionsHandler(req, res) {
     if (profileError || !profile || profile.is_active === false || !["admin", "worker"].includes(profile.role)) {
       return res.status(403).json({ error: "Llogaria nuk është aktive ose nuk ka leje për raportim." });
     }
+    if (profile.role !== "admin") return res.status(403).json({ error: "Kjo listë është vetëm për administratorin." });
     if (profile.role === "admin" && !requireEvoOwner(authData.user.id, res)) return;
 
     const [projectsResult, positionsResult, subprojectsResult] = await Promise.all([
@@ -141,12 +142,13 @@ async function submitHandler(req, res) {
     if (profile.role === "admin" && !requireEvoOwner(authData.user.id, res)) return;
 
     const body = req.body || {};
-    let projectId = String(body.project_id || "");
-    let projectSubprojectId = String(body.project_subproject_id || "");
+    const isWorker = profile.role === "worker";
+    let projectId = isWorker ? "" : String(body.project_id || "");
+    let projectSubprojectId = isWorker ? "" : String(body.project_subproject_id || "");
     const reportDate = String(body.report_date || "");
     const description = String(body.description || "").slice(0, 5000);
     const clientSubmissionId = String(body.client_submission_id || "");
-    const items = body.items;
+    const items = isWorker ? [] : body.items;
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientSubmissionId)) {
       return res.status(400).json({ error: "Identifikuesi i raportit nuk është i vlefshëm." });
     }
@@ -414,10 +416,7 @@ async function submitHandler(req, res) {
       }
       return res.status(201).json({
         ok: true,
-        report_id: freeReport.id,
-        classification_status: !parsedIntelligenceLines.length ? "unparsed" : parsedIntelligenceLines.some(line => line.match_status !== "matched") ? "review" : "classified",
-        intelligence_lines: parsedIntelligenceLines.length,
-        notifications_sent: notificationsSent
+        report_id: freeReport.id
       });
     }
 
@@ -626,14 +625,7 @@ async function submitHandler(req, res) {
 
     return res.status(201).json({
       ok: true,
-      report_id: report.id,
-      classification_status: parsedIntelligenceLines.length
-        ? (parsedIntelligenceLines.some(line => line.match_status !== "matched") ? "review" : "classified")
-        : "manual",
-      intelligence_lines: parsedIntelligenceLines.length,
-      notifications_sent: pushSent,
-      notifications_failed: pushFailed,
-      directors_without_subscription: directorsWithoutSubscription
+      report_id: report.id
     });
   } catch (error) {
     console.error("[ENMS report submit unexpected]", { message: error?.message, stack: error?.stack });

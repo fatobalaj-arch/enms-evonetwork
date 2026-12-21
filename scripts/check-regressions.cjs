@@ -15,6 +15,7 @@ const read = (file) => {
   return fs.readFileSync(direct, "utf8");
 };
 const app = read("assets/app.js");
+const priorityTaskApi = read("api/priority-tasks.js");
 assert.match(app, /function evoWorkerCanOpenPage\(target\)[\s\S]*?return \["dashboard","priorities","installations","projects","reports","annualleave"\]/,
   "workers must retain personal work areas and access the active project registry without opening admin-only pages");
 const workerProjects = section(app, "function projectTable(){", "window.deleteProjectFromAdmin");
@@ -52,9 +53,10 @@ assert.match(index, /#app\[data-role="worker"\] #evoMobileNav\{grid-template-col
   "the worker mobile navigation must allocate a slot for Projects");
 
 const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
-const interventionReportFields = app.match(/const reportFields=admin\(\)\?"([^"]+)":"([^"]+)"/);
+const interventionSection = app.slice(app.indexOf("async function renderProjectInterventions("));
+const interventionReportFields = interventionSection.match(/const reportFields=admin\(\)\?"([^"]+)":"([^"]+)"/);
 assert.ok(interventionReportFields, "intervention report query must explicitly separate admin and worker fields");
-assert.match(interventionReportFields[1], /calculated_total/, "admin intervention view may load financial totals");
+assert.equal(interventionReportFields[1], "*", "admin intervention queries must use the guarded view projection, including when its columns evolve");
 assert.doesNotMatch(interventionReportFields[2], /calculated_total/, "worker intervention view must not request financial totals");
 assert.match(closeoutWorker, /String\(c\.item_code\|\|\"\"\)\.trim\(\)===exactItemCode/,
   "legacy intervention closeout must resolve the exact contract item code, including decimal suffixes such as 31.3");
@@ -66,6 +68,7 @@ const reportApi = read("api/reports.js");
 const migration = read("supabase/migrations/20261120121504_intervention_archive_and_fdb_piece_tariff.sql");
 const reconcile = read("supabase/migrations/20261120121558_reconcile_historical_fdb_intervention_position.sql");
 const fdbApproval = read("supabase/migrations/20261122195000_allow_intervention_fdb_legacy_tariff_approval.sql");
+const expenseSnapshotGuard = read("supabase/migrations/20261221130000_evo_intervention_expense_contract_snapshot_guard.sql");
 
 function section(source, start, end) {
   const a = source.indexOf(start);
@@ -99,6 +102,11 @@ assert.match(migration, /source_intervention_task_id is not null/,
   "legacy FDB exception must be limited to intervention archive rows");
 assert.match(reconcile, /where fi\.intervention_finance_id=v_finance_id[\s\S]*?and fi\.position_id=v_contract_position_id/,
   "historical FDB reconciliation must verify the official contract-priced position before moving the line");
+
+assert.equal((expenseSnapshotGuard.match(/where id = v_task\.target_project_id/gi) || []).length, 2,
+  "intervention expense submission and approval must both use the director-assigned target project, not the Intervenimet inbox project");
+assert.match(expenseSnapshotGuard, /foreign key \(target_project_id\)[\s\S]*?references public\.projects\(id\)[\s\S]*?on delete restrict/i,
+  "director-assigned intervention projects must remain referentially valid and cannot be deleted while referenced");
 
 assert.match(fdbApproval, /source_intervention_task_id is not null/i,
   "the legacy FDB approval exception must be restricted to intervention-linked reports");
@@ -222,18 +230,20 @@ assert.match(app, /interventionFinanceApproved/,
 assert.match(app, /Në shqyrtim/,
   "intervention finance rows awaiting approval must be visibly marked for review");
 const interventionCompletion = section(app, "function showPriorityCompletionForm(taskId){", "function shell(");
-assert.match(interventionCompletion, /priorityCompletionProject/,
-  "intervention completion must select or infer a real destination project");
-assert.match(interventionCompletion, /Shkruaj lirshëm/,
-  "workers must describe intervention work naturally without selecting contract positions");
+assert.doesNotMatch(interventionCompletion, /priorityCompletionProject|project_subproject_id|target_project_id/,
+  "workers must not choose the destination project or subproject when closing an intervention");
+assert.match(priorityTaskApi, /const targetProjectId=String\(task\.target_project_id\|\|\"\"\)/,
+  "intervention completion must use the project assigned by the director to the task");
+assert.match(interventionCompletion, /placeholder="Shkruaj çfarë pune u krye\.\.\."/,
+  "workers must describe intervention work in the single free-text report field");
 assert.doesNotMatch(interventionCompletion, /priorityCompletionItems|positionOptions|interventionItemRow/,
   "intervention completion must not force manual catalogue-position selection");
 assert.match(interventionCompletion, /items:\[\]/,
   "free-text intervention completion must leave contract-line extraction to the server");
 assert.match(interventionCompletion, /action:"close"/,
   "intervention completion must use the server-side contract calculation and close action");
-assert.match(interventionCompletion, /objektet banesore – faza 3/,
-  "ODF work must default to the residential buildings phase 3 project");
+assert.doesNotMatch(interventionCompletion, /objektet banesore – faza 3|target_project_id|target_subproject_id/,
+  "worker completion must not expose a project-specific default or selector");
 console.log("PASS worker dashboard and finance access regression guards (shared interventions, refresh loading, worker finance redirect, admin finance guard, claim and completion controls).");
 
 const legacyEventsSecurity = read("supabase/migrations/20261120170608_secure_legacy_intervention_events_service_role_only.sql");
@@ -477,8 +487,10 @@ assert.ok(projectInterventionView.includes('return linkedReportTaskIds.has(task.
   "completed intervention tasks must appear under the project selected by the worker");
 assert.ok(projectInterventionView.includes('isInterventionInbox&&report&&report.project_id!==projectId'),
   "completed interventions routed to a real project must not remain duplicated in the generic intervention inbox");
-assert.ok(app.includes('locationAliases=String(project.location||"").split(/[,;|]+/)'),
-  "worker completion project inference must recognize individual comma-separated subproject locations");
+assert.match(priorityTaskApi, /const targetProjectId=String\(b\.target_project_id\|\|\"\"\)/,
+  "the director must assign the destination project before workers complete an intervention");
+assert.match(priorityTaskApi, /target_project_id:targetProject\.id,target_subproject_id:targetSubprojectId\|\|null/,
+  "the director-assigned project and subproject must be saved on the intervention task");
 console.log("PASS intervention-to-project linkage and sublocation inference regression guards.");
 
 
@@ -662,10 +674,12 @@ console.log("PASS dashboard project-open recovery regression guards.\n");
 // Worker financial privacy regression guards.
 assert.match(app, /admin\(\)\?db\.from\("evo_material_movements"\)[\s\S]*?Promise\.resolve\(\{data:\[\],error:null\}\)/,
   "project material movements and unit prices must be admin-only");
-assert.match(app, /alert\(admin\(\)\?"Raporti u ruajt dhe intervenimi u mbyll\./,
-  "worker completion confirmation must not show contract totals");
-assert.match(priorityApi, /if\(p\.role==="admin"\)\{closeResponse\.finance_report_created=true;closeResponse\.calculated_total=completion\.calculated_total;\}/,
-  "only admins may receive intervention financial totals from the close API");
+assert.match(interventionCompletion, /alert\("Raporti u ruajt dhe intervenimi u mbyll me sukses\."\)/,
+  "worker completion confirmation must remain a plain success message without financial totals");
+assert.doesNotMatch(interventionCompletion, /calculated_total|eur\(/i,
+  "worker completion UI must not display contract totals");
+assert.doesNotMatch(priorityApi, /closeResponse\.calculated_total|closeResponse\.finance_report_created/,
+  "the intervention close API must not return internal financial totals or analysis metadata");
 assert.match(dailyReports, /db\.from\("work_report_items"\)\.select\("report_id,position_id,quantity,unit,description"\)/,
   "worker project reports must use a price-free projection");
 assert.match(dailyReports, /if\(admin\(\)\)root\.insertAdjacentHTML\("beforeend"/,
@@ -713,3 +727,162 @@ assert.match(app, /if\(session\?\.access_token!==s\.access_token\)return/,
 assert.match(app, /evoWorkerCanOpenPage\(p\)/,
   "worker deep links and history navigation must be restricted by the central page allowlist");
 console.log("PASS login/session bootstrap and role authorization regression guards.");
+
+
+// Intervention expense approvals must use the contract snapshot saved at submission.
+const interventionContractSnapshotGuard = read("supabase/migrations/20261221130000_evo_intervention_expense_contract_snapshot_guard.sql");
+assert.match(interventionContractSnapshotGuard, /if v_report\.contract_id is null[\s\S]*?status = 'review_required'/,
+  "legacy intervention expense reports without a saved contract must be held for manual review");
+const interventionExpenseReviewFunction = section(interventionContractSnapshotGuard, "create or replace function public.evo_review_intervention_expense_report", "revoke all on function public.evo_review_intervention_expense_report");
+assert.match(interventionExpenseReviewFunction, /m\.contract_id = v_report\.contract_id/,
+  "intervention expense resolution must use the contract saved on the report");
+assert.match(interventionExpenseReviewFunction, /ci\.contract_id = v_report\.contract_id/,
+  "resolved contract items must belong to the report's saved contract");
+assert.doesNotMatch(interventionExpenseReviewFunction, /v_project\.contract_id/,
+  "intervention expense approval must never fall back to the project's current contract");
+assert.match(interventionExpenseReviewFunction, /i\.contract_item_code_snapshot/,
+  "billing must use the contract item code captured on the submitted report line");
+assert.match(interventionExpenseReviewFunction, /i\.contract_description_snapshot/,
+  "billing must use the description captured on the submitted report line");
+assert.match(interventionContractSnapshotGuard, /on conflict \(source_module,source_record_id,source_line_key\) do nothing/i,
+  "intervention expense billing must remain idempotent by report line");
+console.log("PASS intervention expense contract-snapshot regression guards.");
+
+
+// The worker expense form must be reachable only by the active intervention claimant.
+assert.match(app, /!adminMode&&!closed&&task\.claimed_by===profile\.id\?priorityExpenseFormHtml\(task\.id\)/,
+  "the assigned worker must be able to submit optional intervention expenses before closing the task");
+assert.match(app, /function priorityExpenseFormHtml\(taskId\)[\s\S]*?data-intervention-expense-form=/,
+  "the intervention expense form must remain wired to the expense submission handler");
+assert.match(app, /if\(expenseForm&&root\.contains\(expenseForm\)\)[\s\S]*?interventionExpenseApi\(\{task_id:expenseForm\.dataset\.taskId,items\}\)/,
+  "the worker expense form must submit to the server-side intervention expense API");
+const expenseSubmitSql = interventionContractSnapshotGuard;
+assert.match(expenseSubmitSql, /v_task\.claimed_by is distinct from p_worker_id/,
+  "intervention expense submission must be restricted to the worker who claimed the task");
+assert.match(expenseSubmitSql, /if not v_task\.is_active then\s+raise exception/,
+  "intervention expenses must be submitted before the task is closed");
+console.log("PASS intervention expense submission access and ownership regression guards.");
+
+
+// Contract-specific included-accessory rules must never leak into a different contract.
+assert.doesNotMatch(app, /a40660b1-d9f6-461a-b1a1-9b201d3d577a/,
+  "the finance overview must not hardcode a contract-item UUID");
+assert.match(app, /contract\?\.contract_code===\"TK-LOT4-FERIZAJ\"/,
+  "the Telekom LOT4 accessory-inclusion rule must be explicitly scoped to its contract");
+assert.match(app, /\.eq\(\"contract_id\",contract\.id\)\.eq\(\"item_code\",\"32\.0\"\)/,
+  "the included accessory rate must be resolved within the selected contract");
+assert.match(app, /hasTelekomAccessoryRule&&\//,
+  "the GPON accessory exclusion must apply only when the selected contract confirms the rule");
+assert.match(app, /if\(!hasTelekomAccessoryRule\)return false/,
+  "material-evidence exclusions must not be reused for another contract without confirmation");
+console.log("PASS contract-scoped accessory and material evidence rules.");
+
+
+// Intervention expense price snapshots and totals must remain admin-only.
+assert.match(interventionContractSnapshotGuard, /drop policy if exists evo_intervention_expense_reports_realtime_read[\s\S]*?create policy evo_intervention_expense_reports_admin_read[\s\S]*?using \(private\.is_admin\(\)\)/,
+  "workers must not have direct row access to intervention expense totals");
+assert.match(interventionContractSnapshotGuard, /drop policy if exists evo_intervention_expense_report_items_realtime_read[\s\S]*?create policy evo_intervention_expense_report_items_admin_read[\s\S]*?using \(private\.is_admin\(\)\)/,
+  "workers must not have direct row access to intervention expense line prices");
+console.log("PASS intervention expense price visibility regression guards.");
+
+
+// Worker report access must not expose analysis or financial totals.
+assert.match(interventionContractSnapshotGuard, /drop policy if exists evo_work_report_intelligence_items_read[\s\S]*?create policy evo_work_report_intelligence_items_admin_read[\s\S]*?using \(private\.is_admin\(\)\)/,
+  "work report intelligence and analysis must be admin-only");
+assert.match(interventionContractSnapshotGuard, /create or replace view public\.evo_admin_work_reports[\s\S]*?private\.evo_admin_list_work_reports\(\)/,
+  "admin report totals must be served through the existing guarded admin view");
+assert.match(interventionContractSnapshotGuard, /revoke select on table public\.work_reports from authenticated[\s\S]*?grant select \([\s\S]*?source_intervention_task_id\s*\) on table public\.work_reports to authenticated/i,
+  "workers must receive only the safe work-report columns");
+assert.match(app, /table===\"work_reports\"&&admin\(\)\?\"evo_admin_work_reports\":table/,
+  "admin report cache must use the guarded view after base-table column restriction");
+assert.match(app, /table===\"work_reports\"&&!admin\(\)\?\"id,worker_id,project_id,report_date,description,status,created_at,client_submission_id,source_intervention_task_id\"/,
+  "worker report cache must request only non-financial columns");
+assert.match(app, /admin\(\)\?rows\(\"evo_work_report_intelligence_items\"\):Promise\.resolve\(\[\]\)/,
+  "workers must not load internal report analysis");
+assert.match(app, /const workerRealtimeTables=\[/,
+  "worker realtime subscriptions must use a separate safe table allowlist");
+assert.match(app, /const tables=admin\(\)\?\[\.\.\.workerRealtimeTables,\.\.\.adminRealtimeTables\]:workerRealtimeTables/,
+  "financial and analysis realtime tables must be admin-only");
+assert.match(app, /const reportSource=admin\(\)\?\"evo_admin_work_reports\":\"work_reports\"/,
+  "admin intervention report details must read from the guarded admin view");
+console.log("PASS worker report price and analysis visibility guards.");
+
+assert.match(interventionContractSnapshotGuard, /grant select \([\s\S]*?status,\s*created_at,\s*client_submission_id,\s*source_intervention_task_id\s*\) on table public\.work_reports to authenticated/i,
+  "worker report grants must exclude calculated totals and internal review notes");
+assert.match(app, /const reportSource=admin\(\)\?\"evo_admin_work_reports\":\"work_reports\"/,
+  "admin project report details must use the guarded view for internal review notes");
+console.log("PASS worker report notes and finance field isolation.");
+
+
+// Worker-facing submit responses must not expose internal classification or prices.
+assert.match(priorityApi, /const closeResponse=\{[\s\S]*?ok:true,closed:true,[\s\S]*?report_id:completion\.report_id,[\s\S]*?already_closed:!!completion\.duplicate_prevented/,
+  "intervention close must return only a generic completion receipt to workers");
+assert.doesNotMatch(priorityApi, /classification_status:intelligenceRows|intelligence_line_count:|billable_line_count:|calculated_total:completion\.calculated_total/,
+  "intervention close response must not disclose analysis counts or totals");
+assert.doesNotMatch(reportsApi, /classification_status\s*:|intelligence_lines\s*:|notifications_sent\s*:/,
+  "daily report submission must not return internal classification details to workers");
+assert.doesNotMatch(app, /result\.classification_status|EVO po analizon raportin/,
+  "worker intervention UI must not expose internal report classification");
+assert.match(app, /alert\("Raporti u ruajt dhe intervenimi u mbyll me sukses\."\)/,
+  "worker intervention close must show only a generic success confirmation");
+console.log("PASS worker-facing report response privacy guards.");
+
+
+// Intervention project ownership stays with the director; workers submit one text field.
+const interventionCloseAction = (priorityApi.split('if(action==="close"){')[1] || "").split('\n  }')[0] || "";
+assert.match(priorityApi, /target_project_id:targetProject\.id,target_subproject_id:targetSubprojectId\|\|null/,
+  "director-created interventions must persist the target project and subproject");
+assert.match(priorityApi, /const targetProjectId=String\(task\.target_project_id\|\|""\)/,
+  "worker completion must use the director-assigned project");
+assert.doesNotMatch(interventionCloseAction, /b\.project_id|b\.project_subproject_id/,
+  "worker completion must not accept project or subproject selection");
+assert.match(priorityApi, /map\(\(\{target_project_id,target_subproject_id,\.\.\.task\}\)=>task\)/,
+  "target project identifiers must be omitted from worker task-list responses");
+assert.match(app, /name="target_project_id"/,
+  "director task creation must include target project assignment");
+assert.match(app, /name="target_subproject_id"/,
+  "director task creation must include target subproject assignment");
+assert.doesNotMatch(app, /priorityCompletionProject|priorityCompletionSubproject/,
+  "worker completion modal must not contain project or subproject selectors");
+assert.match(app, /priorityApi\(\{action:"close",task_id:taskId,completion_comment:comment,items:\[\]\}\)/,
+  "worker completion must submit only the report text and task identity");
+assert.match(app, /id="priorityCompletionComment"/,
+  "worker completion must retain one report text field");
+console.log("PASS director-owned intervention project assignment and one-field worker close flow.");
+
+
+// Worker daily reports are server-side free text only; project selection stays administrative.
+assert.match(reportsApi, /const isWorker = profile\.role === "worker"[\s\S]*?let projectId = isWorker \? "" : String\(body\.project_id \|\| ""\)[\s\S]*?let projectSubprojectId = isWorker \? "" : String\(body\.project_subproject_id \|\| ""\)[\s\S]*?const items = isWorker \? \[\] : body\.items/,
+  "worker report API must ignore submitted project IDs, subprojects and structured positions");
+assert.match(reportsApi, /if \(profile\.role !== "admin"\) return res\.status\(403\)\.json\(\{ error: "Kjo listë është vetëm për administratorin\." \}\)/,
+  "project and position options endpoint must be admin-only");
+assert.doesNotMatch(reportsApi, /classification_status\s*:|intelligence_lines\s*:|notifications_sent\s*:/,
+  "worker report submission responses must not disclose analysis or notification internals");
+console.log("PASS worker free-text-only report API and admin-only project selection.");
+
+assert.doesNotMatch(app, /const workerRealtimeTables=\[[^\]]*evo_priority_tasks/,
+  "worker realtime must not expose intervention target-project identifiers");
+assert.match(app, /const workerRealtimeTables=\[[^\]]*evo_worker_report_status_feed[^\]]*evo_worker_priority_task_feed/,
+  "workers must refresh through price-free report and intervention status feeds");
+assert.doesNotMatch(app, /const adminRealtimeTables=\[[^\]]*evo_priority_tasks/,
+  "direct task rows must not be used as a realtime payload for target-project identifiers");
+assert.doesNotMatch(app, /const workerRealtimeTables=\[[^\]]*(work_reports|work_report_items|evo_priority_tasks)/,
+  "workers must not subscribe directly to tables containing internal report or target-project fields");
+assert.match(interventionContractSnapshotGuard, /create table if not exists public\.evo_worker_report_status_feed[\s\S]*?create table if not exists public\.evo_worker_priority_task_feed/,
+  "safe realtime feed tables must exist for reports and intervention tasks");
+assert.match(interventionContractSnapshotGuard, /create trigger evo_worker_report_status_feed_sync[\s\S]*?on public\.work_reports[\s\S]*?create trigger evo_worker_report_status_feed_item_touch[\s\S]*?on public\.work_report_items/,
+  "report and report-item changes must refresh the safe worker report feed");
+assert.match(interventionContractSnapshotGuard, /create trigger evo_worker_priority_task_feed_sync[\s\S]*?on public\.evo_priority_tasks/,
+  "intervention task changes must refresh the safe worker task feed");
+assert.match(interventionContractSnapshotGuard, /alter publication supabase_realtime add table public\.evo_worker_report_status_feed[\s\S]*?alter publication supabase_realtime add table public\.evo_worker_priority_task_feed/,
+  "safe feed tables must be published for realtime refresh");
+console.log("PASS intervention target project realtime boundary.");
+
+const workerReportGrant = (interventionContractSnapshotGuard.match(/grant select \([\s\S]*?\) on table public\.work_reports to authenticated/i) || [""])[0];
+assert.doesNotMatch(workerReportGrant, /calculated_total|review_note|reviewed_by|reviewed_at/,
+  "worker base-table report grants must exclude financial totals and internal review metadata");
+assert.match(interventionContractSnapshotGuard, /insert into public\.evo_worker_report_status_feed[\s\S]*?from public\.work_reports/,
+  "existing worker report rows must seed the safe realtime feed");
+assert.match(interventionContractSnapshotGuard, /insert into public\.evo_worker_priority_task_feed[\s\S]*?from public\.evo_priority_tasks/,
+  "existing intervention tasks must seed the safe realtime feed");
+console.log("PASS worker report column minimization and realtime feed backfill.");

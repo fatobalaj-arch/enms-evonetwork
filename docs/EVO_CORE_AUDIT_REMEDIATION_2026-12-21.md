@@ -93,7 +93,7 @@ A read-only catalog comparison identified five foreign-key columns without suppo
 - `evo_worker_absences.created_by`
 - `evo_worker_absences.voided_by`
 
-The four affected tables are very small (16–32 kB in the observed snapshot). A separate additive migration `20261221000100_evo_missing_fk_supporting_indexes.sql` is included in this bundle, with partial indexes for nullable actor columns. It changes no rows and no authorization rules. It must be applied only after the branch is integrated and the migration history is reconciled sufficiently to avoid replaying the older pending migration files. Do not run a blanket `supabase db push` against the current drifted history.
+The four affected tables are very small (16–32 kB in the observed snapshot). The additive index migration is already applied in Production. Supabase recorded it as version `20261221124556`, name `20261221000100_evo_missing_fk_supporting_indexes`; all five index names were verified in `pg_indexes`. The repository file is normalized to that exact ledger version/name. Do not reapply the old filename or run a blanket `supabase db push` against the current history.
 
 
 ### Worker GPS / browser geolocation – intentionally disabled
@@ -106,11 +106,31 @@ This is treated as an intentional invariant, not a defect. No GPS capture, locat
 
 The active migration folder has been rebuilt from the exact SQL statements stored in the live Supabase supabase_migrations.schema_migrations ledger:
 
-- **272** canonical files match the live production versions and names.
+- **273** canonical files match the live production versions and names.
 - Four ledger rows with no stored SQL statements are represented as empty no-op migration files.
-- The single reviewed pending migration is `20261221000100_evo_missing_fk_supporting_indexes.sql`.
+- The single reviewed pending migration is `20261221130000_evo_intervention_expense_contract_snapshot_guard.sql`.
 - The previous **108** repository migration files were moved byte-for-byte to `supabase/migration_archive/2026-12-21/`; no legacy SQL was deleted.
 - `supabase/migrations/PRODUCTION_BASELINE_MANIFEST.json` records the live version/name/checksum for every canonical migration.
-- `scripts/check-migration-baseline.cjs` verifies the active folder contains exactly the 272 live migrations plus the one reviewed pending migration and that every applied file matches its manifest checksum.
+- `scripts/check-migration-baseline.cjs` verifies the active folder contains exactly the 273 live migrations plus the one explicitly allowlisted pending migration and that every applied file matches its manifest checksum.
 
-This is a source-of-truth reconciliation, not a replay of historical SQL. The old files remain archived for review. After merge, a controlled migration-list check should confirm the baseline is recognized as applied and that only the five-index migration is pending before applying it. Do not use any migration push if the CLI reports additional pending files or version drift.
+This is a source-of-truth reconciliation, not a replay of historical SQL. The old files remain archived for review. After merge, a controlled migration-list check should confirm the baseline is recognized as applied and that only the one explicitly reviewed migration is pending before applying it. Do not use any migration push if the CLI reports additional pending files or version drift.
+
+
+## Intervention expense contract snapshot guard — 2026-12-21
+
+A read-only source audit found that the intervention expense submission stores `contract_id` and per-line contract item snapshots, but the approval RPC previously resolved mappings and billing entries from the project's current contract. If a project contract changed between submission and approval, the historical report could be reviewed against a different contract.
+
+The follow-up branch adds an additive migration that:
+- Uses only `evo_intervention_expense_reports.contract_id` captured at submission.
+- Uses saved `contract_item_id`, item-code, description and unit-price snapshots for billing.
+- Resolves a legacy line without a saved contract-item ID only when one exact mapping exists within the report's saved contract.
+- Sends reports without a saved contract, or with ambiguous/mismatched lines, to `review_required`; it never substitutes the current project contract.
+- Preserves idempotent billing by source report line.
+- Restores the server-side rule that the optional expense report must be submitted by the claiming worker before the intervention is closed.
+
+The migration is pending and has **not** been applied to Supabase Production. Existing approved reports, prices, contract assignments and worker access are unchanged. The migration-baseline allowlist and regression checks are updated to include this second pending migration.
+
+
+### Intervention expense form reachability — follow-up finding
+
+The worker expense-form renderer existed, and the submit handler/API/RPC were implemented, but the renderer had no call site in the intervention detail view. The worker therefore could not reach the optional expense-report workflow from the UI. The follow-up branch now renders the form only inside the active intervention detail for the worker who currently owns the claim. The existing server-side claim ownership, active-task and idempotency checks remain authoritative. A regression guard verifies the renderer call site and backend ownership checks.
