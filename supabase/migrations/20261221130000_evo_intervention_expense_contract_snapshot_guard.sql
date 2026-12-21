@@ -452,4 +452,140 @@ grant select (
   client_submission_id,source_intervention_task_id,project_subproject_id
 ) on table public.work_reports to authenticated;
 
+-- Safe realtime feeds preserve the existing worker refresh behavior without
+-- publishing report prices, internal notes, or intervention target project IDs.
+create table if not exists public.evo_worker_report_status_feed (
+  report_id uuid primary key references public.work_reports(id) on delete cascade,
+  worker_id uuid not null,
+  status text,
+  report_date date,
+  updated_at timestamptz not null default now()
+);
+create index if not exists evo_worker_report_status_feed_worker_idx
+  on public.evo_worker_report_status_feed(worker_id,updated_at desc);
+alter table public.evo_worker_report_status_feed enable row level security;
+drop policy if exists evo_worker_report_status_feed_read on public.evo_worker_report_status_feed;
+create policy evo_worker_report_status_feed_read
+  on public.evo_worker_report_status_feed
+  for select to authenticated
+  using (worker_id=auth.uid() or private.is_admin());
+revoke all on table public.evo_worker_report_status_feed from anon,authenticated;
+grant select on table public.evo_worker_report_status_feed to authenticated;
+
+create table if not exists public.evo_worker_priority_task_feed (
+  task_id uuid primary key references public.evo_priority_tasks(id) on delete cascade,
+  is_active boolean not null default true,
+  claimed_by uuid,
+  updated_at timestamptz not null default now()
+);
+alter table public.evo_worker_priority_task_feed enable row level security;
+drop policy if exists evo_worker_priority_task_feed_read on public.evo_worker_priority_task_feed;
+create policy evo_worker_priority_task_feed_read
+  on public.evo_worker_priority_task_feed
+  for select to authenticated
+  using (is_active or claimed_by=auth.uid() or private.is_admin());
+revoke all on table public.evo_worker_priority_task_feed from anon,authenticated;
+grant select on table public.evo_worker_priority_task_feed to authenticated;
+
+create or replace function private.evo_sync_worker_report_status_feed()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if tg_op='DELETE' then
+    delete from public.evo_worker_report_status_feed where report_id=old.id;
+    return old;
+  end if;
+  insert into public.evo_worker_report_status_feed(report_id,worker_id,status,report_date,updated_at)
+  values(new.id,new.worker_id,new.status,new.report_date,pg_catalog.clock_timestamp())
+  on conflict(report_id) do update set
+    worker_id=excluded.worker_id,status=excluded.status,
+    report_date=excluded.report_date,updated_at=excluded.updated_at;
+  return new;
+end;
+$;
+revoke all on function private.evo_sync_worker_report_status_feed() from public,anon,authenticated;
+
+create or replace function private.evo_touch_worker_report_status_feed_from_item()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_old_report_id uuid;
+  v_new_report_id uuid;
+begin
+  if tg_op='DELETE' then
+    v_old_report_id:=old.report_id;
+  elsif tg_op='UPDATE' then
+    v_old_report_id:=old.report_id;
+    v_new_report_id:=new.report_id;
+  else
+    v_new_report_id:=new.report_id;
+  end if;
+  if v_old_report_id is not null then
+    update public.evo_worker_report_status_feed
+       set updated_at=pg_catalog.clock_timestamp()
+     where report_id=v_old_report_id;
+  end if;
+  if v_new_report_id is not null and v_new_report_id is distinct from v_old_report_id then
+    update public.evo_worker_report_status_feed
+       set updated_at=pg_catalog.clock_timestamp()
+     where report_id=v_new_report_id;
+  end if;
+  if tg_op='DELETE' then return old; end if;
+  return new;
+end;
+$;
+revoke all on function private.evo_touch_worker_report_status_feed_from_item() from public,anon,authenticated;
+
+create or replace function private.evo_sync_worker_priority_task_feed()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if tg_op='DELETE' then
+    delete from public.evo_worker_priority_task_feed where task_id=old.id;
+    return old;
+  end if;
+  insert into public.evo_worker_priority_task_feed(task_id,is_active,claimed_by,updated_at)
+  values(new.id,new.is_active,new.claimed_by,pg_catalog.clock_timestamp())
+  on conflict(task_id) do update set
+    is_active=excluded.is_active,claimed_by=excluded.claimed_by,updated_at=excluded.updated_at;
+  return new;
+end;
+$;
+revoke all on function private.evo_sync_worker_priority_task_feed() from public,anon,authenticated;
+
+drop trigger if exists evo_worker_report_status_feed_sync on public.work_reports;
+create trigger evo_worker_report_status_feed_sync
+  after insert or update or delete on public.work_reports
+  for each row execute function private.evo_sync_worker_report_status_feed();
+drop trigger if exists evo_worker_report_status_feed_item_touch on public.work_report_items;
+create trigger evo_worker_report_status_feed_item_touch
+  after insert or update or delete on public.work_report_items
+  for each row execute function private.evo_touch_worker_report_status_feed_from_item();
+drop trigger if exists evo_worker_priority_task_feed_sync on public.evo_priority_tasks;
+create trigger evo_worker_priority_task_feed_sync
+  after insert or update or delete on public.evo_priority_tasks
+  for each row execute function private.evo_sync_worker_priority_task_feed();
+
+do $
+begin
+  if exists(select 1 from pg_catalog.pg_publication where pubname='supabase_realtime') then
+    if not exists(select 1 from pg_catalog.pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='evo_worker_report_status_feed') then
+      execute 'alter publication supabase_realtime add table public.evo_worker_report_status_feed';
+    end if;
+    if not exists(select 1 from pg_catalog.pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='evo_worker_priority_task_feed') then
+      execute 'alter publication supabase_realtime add table public.evo_worker_priority_task_feed';
+    end if;
+  end if;
+end
+$;
+
 commit;
