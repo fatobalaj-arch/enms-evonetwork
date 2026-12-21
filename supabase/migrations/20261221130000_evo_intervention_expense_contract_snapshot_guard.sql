@@ -32,7 +32,7 @@ create or replace function public.evo_submit_priority_intervention_expense_repor
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_task public.evo_priority_tasks%rowtype;
   v_project public.projects%rowtype;
@@ -144,7 +144,7 @@ begin
 
   return jsonb_build_object('ok',true,'report_id',v_report_id,'duplicate_prevented',false);
 end;
-$;
+$$;
 
 revoke all on function public.evo_submit_priority_intervention_expense_report(uuid,uuid,jsonb) from public, anon, authenticated;
 grant execute on function public.evo_submit_priority_intervention_expense_report(uuid,uuid,jsonb) to service_role;
@@ -492,7 +492,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if tg_op='DELETE' then
     delete from public.evo_worker_report_status_feed where report_id=old.id;
@@ -505,7 +505,7 @@ begin
     report_date=excluded.report_date,updated_at=excluded.updated_at;
   return new;
 end;
-$;
+$$;
 revoke all on function private.evo_sync_worker_report_status_feed() from public,anon,authenticated;
 
 create or replace function private.evo_touch_worker_report_status_feed_from_item()
@@ -513,7 +513,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_old_report_id uuid;
   v_new_report_id uuid;
@@ -539,7 +539,7 @@ begin
   if tg_op='DELETE' then return old; end if;
   return new;
 end;
-$;
+$$;
 revoke all on function private.evo_touch_worker_report_status_feed_from_item() from public,anon,authenticated;
 
 create or replace function private.evo_sync_worker_priority_task_feed()
@@ -547,7 +547,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if tg_op='DELETE' then
     delete from public.evo_worker_priority_task_feed where task_id=old.id;
@@ -559,7 +559,7 @@ begin
     is_active=excluded.is_active,claimed_by=excluded.claimed_by,updated_at=excluded.updated_at;
   return new;
 end;
-$;
+$$;
 revoke all on function private.evo_sync_worker_priority_task_feed() from public,anon,authenticated;
 
 -- Seed the feeds so later line-item/task updates always produce a safe event.
@@ -589,7 +589,7 @@ create trigger evo_worker_priority_task_feed_sync
   after insert or update or delete on public.evo_priority_tasks
   for each row execute function private.evo_sync_worker_priority_task_feed();
 
-do $
+do $$
 begin
   if exists(select 1 from pg_catalog.pg_publication where pubname='supabase_realtime') then
     if not exists(select 1 from pg_catalog.pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='evo_worker_report_status_feed') then
@@ -600,6 +600,6 @@ begin
     end if;
   end if;
 end
-$;
+$$;
 
 commit;
