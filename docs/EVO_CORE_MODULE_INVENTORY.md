@@ -212,6 +212,8 @@ U verifikua se SELECT i punëtorit mbi raportin e vet përfshinte `calculated_to
 - Administratori lexon totalin përmes view `evo_admin_work_reports`, i cili përdor funksionin e mbrojtur `private.evo_admin_list_work_reports()`.
 - `evo_work_report_intelligence_items` bëhet vetëm për administratorin.
 - Worker UI ngarkon vetëm fushat jo-financiare; analiza nuk ngarkohet në panelin e punëtorit.
+- API-ja e raportit injoron `project_id`, `project_subproject_id` dhe `items` të dërguara nga punëtori; projekti/lokacioni nxirren vetëm nga teksti, ndërsa rastet e paqarta ruhen për administratorin.
+- Endpoint-i që kthen listën e projekteve/pozicioneve është vetëm për administratorin; përgjigjet e dorëzimit nuk kthejnë status klasifikimi, numra rreshtash ose njoftime.
 - Realtime i punëtorëve përjashton tabelat që përmbajnë çmime/snapshot-e. Dorëzimi i raportit vazhdon të bëjë refresh pas suksesit; ndryshimet administrative të statusit mund të kërkojnë rifreskim të panelit.
 
 Nuk ndryshohen login, rolet, faqet e lejuara, dukshmëria e projekteve ose formulari i raportimit.
