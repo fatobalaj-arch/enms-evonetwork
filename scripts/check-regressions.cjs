@@ -16,6 +16,12 @@ const read = (file) => {
 };
 const app = read("assets/app.js");
 const sharedRowsReader = section(app, "async function rows(table", "function clearEvoRealtime");
+const projectReportReaders = section(app, "async function renderProjectDailyReports", "async function openGponExpansion");
+assert.match(projectReportReaders, /admin\(\)\?"evo_admin_work_reports":"evo_worker_work_reports"/,
+  "project report detail must use the worker-safe report view outside administrator sessions");
+assert.match(projectReportReaders, /db\.from\("evo_worker_work_report_items"\)/,
+  "project report detail must use the worker-safe report-item view outside administrator sessions");
+
 assert.match(sharedRowsReader, /table==="work_reports"\?\(admin\(\)\?"evo_admin_work_reports":"evo_worker_work_reports"\)/,
   "shared report reads must use the admin or worker-safe report view, never the base table");
 assert.match(sharedRowsReader, /table==="work_report_items"\?\(admin\(\)\?"evo_admin_work_report_items":"evo_worker_work_report_items"\)/,
