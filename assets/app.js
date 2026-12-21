@@ -2808,7 +2808,7 @@ async function render(){
 let gponExpansionRecords=[];
 async function renderProjectDailyReports(projectId,root){
  const reportSource=admin()?"evo_admin_work_reports":"work_reports";
- const reportFields=admin()?"id,worker_id,project_id,project_subproject_id,report_date,description,status,review_note,created_at,calculated_total":"id,worker_id,project_id,report_date,description,status,created_at";
+ const reportFields=admin()?"*":"id,worker_id,project_id,report_date,description,status,created_at";
  const {data:reports,error}=await db.from(reportSource).select(reportFields).eq("project_id",projectId).is("source_intervention_task_id",null).order("report_date",{ascending:false}).order("created_at",{ascending:false});
  if(error)throw error;
  const list=reports||[],ids=list.map(x=>x.id);
@@ -2847,7 +2847,7 @@ async function renderProjectInterventions(projectId,root){
  try{
   const taskResult=await priorityApi({action:"list"});
   const reportSource=admin()?"evo_admin_work_reports":"work_reports";
-  const reportFields=admin()?"id,worker_id,project_id,project_subproject_id,source_intervention_task_id,status,report_date,description,calculated_total,review_note":"id,worker_id,project_id,source_intervention_task_id,status,report_date,description";
+  const reportFields=admin()?"*":"id,worker_id,project_id,source_intervention_task_id,status,report_date,description";
   const {data:reportRows,error:reportError}=await db.from(reportSource).select(reportFields).eq("project_id",projectId).not("source_intervention_task_id","is",null);
   if(reportError)throw reportError;
   const reportByTaskId=new Map((reportRows||[]).map(x=>[x.source_intervention_task_id,x]));
