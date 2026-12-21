@@ -487,8 +487,10 @@ assert.ok(projectInterventionView.includes('return linkedReportTaskIds.has(task.
   "completed intervention tasks must appear under the project selected by the worker");
 assert.ok(projectInterventionView.includes('isInterventionInbox&&report&&report.project_id!==projectId'),
   "completed interventions routed to a real project must not remain duplicated in the generic intervention inbox");
-assert.ok(app.includes('locationAliases=String(project.location||"").split(/[,;|]+/)'),
-  "worker completion project inference must recognize individual comma-separated subproject locations");
+assert.match(priorityTaskApi, /const targetProjectId=String\(b\.target_project_id\|\|\"\"\)/,
+  "the director must assign the destination project before workers complete an intervention");
+assert.match(priorityTaskApi, /target_project_id:targetProject\.id,target_subproject_id:targetSubprojectId\|\|null/,
+  "the director-assigned project and subproject must be saved on the intervention task");
 console.log("PASS intervention-to-project linkage and sublocation inference regression guards.");
 
 
