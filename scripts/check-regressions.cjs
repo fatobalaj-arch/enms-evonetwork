@@ -982,3 +982,11 @@ assert.doesNotMatch(priorityTaskApi, /\.from\("work_position_prices"\)|\.from\("
 assert.doesNotMatch(app, /\.from\("work_position_prices"\)|\.from\("project_position_prices"\)|\.from\("lot4_ferizaj_catalog"\)/,
   "worker/admin UI must not load legacy price tables or the legacy priced catalog directly");
 console.log("PASS contract catalog integrity and director-assigned intervention project enforcement.");
+
+
+// Contract switching: only fully mapped contracts can become the default for new projects.
+assert.match(expenseSnapshotGuard, /v_item_count=0 or v_mapping_count<>v_item_count or v_mapped_item_count<>v_item_count/,
+  "default contract switch must require a complete one-to-one catalog mapping");
+assert.match(expenseSnapshotGuard, /applies_to','new_projects_only'/,
+  "changing the default contract must not silently rewrite existing project history");
+console.log("PASS contract default-switch mapping gate and historical project boundary.");
