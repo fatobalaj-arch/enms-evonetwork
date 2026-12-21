@@ -812,3 +812,26 @@ assert.doesNotMatch(app, /result\.classification_status|EVO po analizon raportin
 assert.match(app, /alert\("Raporti u ruajt dhe intervenimi u mbyll me sukses\."\)/,
   "worker intervention close must show only a generic success confirmation");
 console.log("PASS worker-facing report response privacy guards.");
+
+
+// Intervention project ownership stays with the director; workers submit one text field.
+const interventionCloseAction = (priorityApi.split('if(action==="close"){')[1] || "").split('\n  }')[0] || "";
+assert.match(priorityApi, /target_project_id:targetProject\.id,target_subproject_id:targetSubprojectId\|\|null/,
+  "director-created interventions must persist the target project and subproject");
+assert.match(priorityApi, /const targetProjectId=String\(task\.target_project_id\|\|""\)/,
+  "worker completion must use the director-assigned project");
+assert.doesNotMatch(interventionCloseAction, /b\.project_id|b\.project_subproject_id/,
+  "worker completion must not accept project or subproject selection");
+assert.match(priorityApi, /map\(\(\{target_project_id,target_subproject_id,\.\.\.task\}\)=>task\)/,
+  "target project identifiers must be omitted from worker task-list responses");
+assert.match(app, /name="target_project_id"/,
+  "director task creation must include target project assignment");
+assert.match(app, /name="target_subproject_id"/,
+  "director task creation must include target subproject assignment");
+assert.doesNotMatch(app, /priorityCompletionProject|priorityCompletionSubproject/,
+  "worker completion modal must not contain project or subproject selectors");
+assert.match(app, /priorityApi\(\{action:"close",task_id:taskId,completion_comment:comment,items:\[\]\}\)/,
+  "worker completion must submit only the report text and task identity");
+assert.match(app, /id="priorityCompletionComment"/,
+  "worker completion must retain one report text field");
+console.log("PASS director-owned intervention project assignment and one-field worker close flow.");
