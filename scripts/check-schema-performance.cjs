@@ -2,7 +2,7 @@
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
 
-const migration = fs.readFileSync("supabase/migrations/20261221000100_evo_missing_fk_supporting_indexes.sql", "utf8");
+const migration = fs.readFileSync("supabase/migrations/20261221124556_20261221000100_evo_missing_fk_supporting_indexes.sql", "utf8");
 const expected = [
   ["admin config updated_by", /evo_admin_config_updated_by_idx[\s\S]*?on public\.evo_admin_config\(updated_by\)/i],
   ["admin config history changed_by", /evo_admin_config_history_changed_by_idx[\s\S]*?on public\.evo_admin_config_history\(changed_by\)/i],
