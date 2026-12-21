@@ -1262,16 +1262,10 @@ async function showPriorityCompletionForm(taskId){
   e.preventDefault();const comment=field.value.trim(),projectId=projectField.value;
   if(comment.length<3){alert("Përshkruaj punën e kryer.");field.focus();return}
   if(!projectId){alert("EVO nuk e identifikoi projektin. Zgjidhe projektin ku u krye puna.");projectField.focus();return}
-  save.disabled=true;save.textContent="EVO po analizon raportin...";
+  save.disabled=true;save.textContent="Po ruhet raporti...";
   try{
-   const result=await priorityApi({action:"close",task_id:taskId,project_id:projectId,project_subproject_id:subprojectField.value,completion_comment:comment,items:[]});
-   if(result.classification_status==="review"){
-    alert("Intervenimi u mbyll dhe raporti u ruajt. Disa rreshta kërkojnë verifikim të kontratës; vlera përfundimtare nuk është llogaritur ende.");
-   }else if(result.classification_status==="unparsed"){
-    alert("Raporti u ruajt për shqyrtim. EVO nuk identifikoi pozicione të mjaftueshme për llogaritje.");
-   }else{
-    alert(admin()?"Raporti u ruajt dhe intervenimi u mbyll. Vlera sipas kontratës: "+Number(result.calculated_total||0).toFixed(2)+" €":"Raporti u ruajt dhe intervenimi u mbyll me sukses.");
-   }
+   await priorityApi({action:"close",task_id:taskId,project_id:projectId,project_subproject_id:subprojectField.value,completion_comment:comment,items:[]});
+   alert("Raporti u ruajt dhe intervenimi u mbyll me sukses.");
    close();await refresh();
   }catch(error){save.disabled=false;save.textContent="Ruaj raportin dhe mbyll intervenimin";alert(error.message||"Raporti nuk u ruajt; intervenimi mbetet i hapur.")}
  });
