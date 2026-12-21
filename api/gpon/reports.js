@@ -183,6 +183,68 @@ module.exports=async function(req,res){
    await admin.from("evo_gpon_report_events").insert({report_id:r.id,actor_id:a.user.id,action:"submitted",note:"Raporti u dorëzua."});
    return res.status(201).json({ok:true,report_id:r.id});
   }
+  if(action==="assign_location"){
+   if(!isAdmin)return res.status(403).json({error:"Vetëm administratori mund të caktojë lokacionin."});
+   const reportId=String(body.report_id||""),location=String(body.location||"").trim().slice(0,200),projectSubprojectId=String(body.project_subproject_id||"");
+   if(!UUID.test(reportId))return res.status(400).json({error:"Raporti nuk është valid."});
+   if(!location&&!projectSubprojectId)return res.status(400).json({error:"Cakto lokacionin ose nënprojektin."});
+   const {data:finalized,error:finalErr}=await admin.from("evo_gpon_finalizations").select("id").eq("project_id",project.id).maybeSingle();
+   if(finalErr)return res.status(500).json({error:"Statusi i kolaudimit nuk u verifikua."});
+   if(finalized)return res.status(409).json({error:"Pas kolaudimit final lokacioni nuk mund të ndryshohet."});
+   const {data:report,error:reportErr}=await admin.from("evo_gpon_reports").select("id,project_id,status,location,project_subproject_id").eq("id",reportId).eq("project_id",project.id).maybeSingle();
+   if(reportErr||!report)return res.status(404).json({error:"Raporti nuk u gjet."});
+   if(!["submitted","returned"].includes(report.status))return res.status(409).json({error:"Lokacioni nuk mund të ndryshohet pas aprovimit."});
+   const {data:subprojects,error:subprojectError}=await admin.from("evo_project_subprojects").select("id").eq("project_id",project.id).eq("is_active",true);
+   if(subprojectError)return res.status(500).json({error:"Lokacionet nuk u lexuan."});
+   if((subprojects||[]).length&&!projectSubprojectId)return res.status(400).json({error:"Cakto nënprojektin/lokacionin për këtë raport."});
+   if(projectSubprojectId&&(!UUID.test(projectSubprojectId)||!(subprojects||[]).some(x=>x.id===projectSubprojectId)))return res.status(400).json({error:"Nënprojekti nuk i përket projektit GPON."});
+   const before={location:report.location,project_subproject_id:report.project_subproject_id};
+   const after={location:location||null,project_subproject_id:projectSubprojectId||null,updated_at:new Date().toISOString()};
+   const {error:updateError}=await admin.from("evo_gpon_reports").update(after).eq("id",report.id);
+   if(updateError)return res.status(500).json({error:"Lokacioni nuk u ruajt."});
+   const {error:eventError}=await admin.from("evo_gpon_report_events").insert({report_id:report.id,actor_id:a.user.id,action:"location_assigned",note:"Administratori caktoi lokacionin dhe nënprojektin.",payload:{before,after}});
+   if(eventError)console.error("[EVO GPON location audit]",eventError.message);
+   return res.status(200).json({ok:true,report_id:report.id,location:after.location,project_subproject_id:after.project_subproject_id});
+  }
+  if(action==="add_item"){
+   if(!isAdmin)return res.status(403).json({error:"Vetëm administratori mund të shtojë pozicione."});
+   const reportId=String(body.report_id||""),positionId=String(body.position_id||""),customName=String(body.position_name||"").trim();
+   const quantity=Number(body.quantity);
+   if(!UUID.test(reportId)||!Number.isFinite(quantity)||quantity<=0||quantity>100000000)return res.status(400).json({error:"Kontrollo raportin dhe sasinë."});
+   const {data:finalized,error:finalErr}=await admin.from("evo_gpon_finalizations").select("id").eq("project_id",project.id).maybeSingle();
+   if(finalErr)return res.status(500).json({error:"Statusi i kolaudimit nuk u verifikua."});
+   if(finalized)return res.status(409).json({error:"Pas kolaudimit final nuk mund të shtohen pozicione."});
+   const {data:report,error:reportErr}=await admin.from("evo_gpon_reports").select("id,project_id,status").eq("id",reportId).eq("project_id",project.id).maybeSingle();
+   if(reportErr||!report)return res.status(404).json({error:"Raporti nuk u gjet."});
+   if(!["submitted","returned"].includes(report.status))return res.status(409).json({error:"Pozicione të reja mund të shtohen vetëm para aprovimit."});
+   let position=null,positionName="",positionCode=null,category="",unit="",contractItemId=null,unitPrice=null;
+   if(positionId){
+    if(!UUID.test(positionId))return res.status(400).json({error:"Pozicioni i zgjedhur nuk është valid."});
+    const {data:catalogPosition,error:catalogError}=await admin.from("project_positions").select("id,code,name,category,unit,contract_item_id").eq("id",positionId).eq("project_id",project.id).eq("is_active",true).maybeSingle();
+    if(catalogError||!catalogPosition)return res.status(404).json({error:"Pozicioni nuk gjendet në katalogun aktiv të projektit."});
+    position=catalogPosition;positionName=position.name;positionCode=position.code;category=position.category||"";unit=position.unit||"";
+    if(position.contract_item_id&&project.contract_id){
+     const {data:contractItem,error:contractItemError}=await admin.from("evo_contract_items").select("id,unit_price").eq("id",position.contract_item_id).eq("contract_id",project.contract_id).maybeSingle();
+     if(contractItemError)return res.status(500).json({error:"Çmimi i kontratës nuk u lexua."});
+     if(contractItem){contractItemId=contractItem.id;unitPrice=Number(contractItem.unit_price);}
+    }
+   }else{
+    const canonical=canonicalGponItem(customName,String(body.category||""),String(body.unit||""));
+    positionName=canonical.position_name;category=canonical.category||"";unit=canonical.unit||"";
+    if(!positionName||!unit)return res.status(400).json({error:"Zgjidh pozicionin ose plotëso emërtimin dhe njësinë."});
+   }
+   if(!positionName||positionName.length>180||!unit||unit.length>30)return res.status(400).json({error:"Emërtimi ose njësia nuk është valide."});
+   const {data:existingItems,error:existingError}=await admin.from("evo_gpon_report_items").select("id,position_id,position_name,unit").eq("report_id",report.id);
+   if(existingError)return res.status(500).json({error:"Pozicionet ekzistuese nuk u lexuan."});
+   const duplicate=(existingItems||[]).some(x=>(positionId&&x.position_id===positionId)||(normalizeText(x.position_name)===normalizeText(positionName)&&normalizeUnit(x.unit)===normalizeUnit(unit)));
+   if(duplicate)return res.status(409).json({error:"Ky pozicion ekziston në raport. Ndrysho rreshtin ekzistues në vend të dublimit."});
+   const itemPayload={report_id:report.id,position_id:position?.id||null,position_code:positionCode,position_name:positionName,category:category||null,unit,quantity,unit_price:unitPrice,contract_item_id:contractItemId,approved_quantity:null,approved_unit_price:null,offered_quantity:null,note:String(body.note||"").trim().slice(0,1000)||null};
+   const {data:item,error:itemError}=await admin.from("evo_gpon_report_items").insert(itemPayload).select("*").single();
+   if(itemError||!item)return res.status(500).json({error:"Pozicioni nuk u shtua në raport."});
+   const {error:eventError}=await admin.from("evo_gpon_report_events").insert({report_id:report.id,actor_id:a.user.id,action:"item_added",note:"Administratori shtoi pozicionin: "+positionName,payload:{item_id:item.id,item:itemPayload}});
+   if(eventError)console.error("[EVO GPON item audit]",eventError.message);
+   return res.status(201).json({ok:true,item});
+  }
   if(action==="classify"){
    if(!isAdmin)return res.status(403).json({error:"Vetëm administratori mund të verifikojë pozicionet."});
    const itemId=String(body.item_id||""),positionId=String(body.position_id||"");
