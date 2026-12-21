@@ -1,24 +1,175 @@
-# EVO CORE — Inventari i moduleve dhe adapterëve
+# EVO CORE — Inventari i plotë i moduleve dhe strukturës
 
-Bazuar në kodin e degës `main` (baseline `126a58a9aa6f70df5a561bcc11f01cdf54f3a1e9`). Ky dokument është inventar teknik, jo pretendim se të gjitha modulet janë integruar plotësisht.
+Auditimi: 2026-12-21  
+Depoja kanonike: `fatobalaj-arch/enms-evonetwork`  
+Baza e kodit: `main` — commit Production `06618cd`  
+Degë korrigjimesh: `audit/evo-core-full-remediation-followup-20261221`  
+Qëllimi: inventar i plotë dhe plan i numëruar për auditimin modul pas moduli. Ky dokument dallon qartë gjendjen e verifikuar nga pikat që presin testim praktik.
 
-## Gjendja e shtresave ekzistuese
+## 1. Inventari i moduleve
 
-| Moduli / burimi | Implementimi ekzistues | Gjendja për EVO CORE |
-|---|---|---|
-| Autorizimi i drejtorit | `lib/evo-owner-auth.cjs`, `api/evo-core.js` | Kontroll server-side; duhet ripërdorur nga çdo adapter |
-| Shëndeti i sistemit | `lib/evo-core.cjs`, `api/evo-core.js` | Audit read-only ekziston; zgjerim me rezultate të strukturuara |
-| Konfigurimi i menusë | `api/admin-config.js`, `lib/evo-admin-config.cjs` | Write i kufizuar, revision + histori; nuk është CRUD biznesi |
-| Inteligjenca e raporteve | `lib/evo-intelligence.cjs`, `assets/evo-report-intelligence.js`, `api/reports.js` | Normalizim, përputhje konservative dhe review; jo motor universal komandash |
-| Raportet GPON | `api/gpon/reports.js` | Adapter read-only dhe komandat e shkrimit duhen specifikuar veçmas |
-| Instalimet | `api/installations.js` | Cikël ekzistues claim/status/history; CORE duhet të lexojë dhe të thërrasë vetëm kontrata të miratuara |
-| Intervenimet / detyrat prioritare | `api/priority-tasks.js`, `api/intervention-expenses.js` | Burime të ndara; duhet model i përbashkët analitik pa bashkuar të dhënat |
-| Punëtorët | `api/workers/manage.js` | Të dhënat sensitive; vetëm kontrolle diagnostike për drejtorin, asnjë ndryshim kredencialesh automatik |
-| Financat / kontratat / pagat | tabelat e përdorura nga `api/evo-core.js` dhe `api/reports.js` | Zonë kritike; read-only reconciliation së pari, çdo shkrim me aprovim të dyfishtë |
-| Mbyllja e projektit | `supabase/functions/evo-project-closeout-worker/index.ts` | Worker ekzistues; kërkon kontratë të qartë për dry-run, ekzekutim dhe verifikim |
-| Backup / rikuperimi | `.github/workflows/evo-monthly-backup.yml`, `RECOVERY/` | Workflow ekziston; duhet provë reale e restore para se të quhet i verifikuar |
+| Nr. | Moduli | Fusha kryesore e auditimit | Gjendja |
+|---:|---|---|---|
+| 1 | EVO CORE / motori qendror | inicializimi, health checks, komandat, logimi, raporti i auditimit | Në auditim |
+| 2 | Autentikimi | login, logout, rikthimi i sesionit, token refresh, reset password | Ruajtja e qasjes është kusht |
+| 3 | Autorizimet dhe pronësia | role admin/worker, owner boundary, JWT, API/RPC, RLS | Kontroll read-only i kryer pjesërisht |
+| 4 | Paneli i drejtorit | navigimi, kartat, statistikat, veprimet administrative | Në auditim |
+| 5 | Paneli i punëtorit | formulari i vetëm i raportit, qasja dhe rrjedha ekzistuese | Pa ndryshime të paautorizuara |
+| 6 | Projektet | krijim, aktivizim, arkivim, dukshmëri, lidhje me kontrata | Në auditim |
+| 7 | Punëtorët dhe ekipet | profile, status, caktime, lidhje me raporte | Në auditim |
+| 8 | Raportet ditore | ruajtja, dublikatat, korrigjimi, aprovimi, historiku | Në auditim |
+| 9 | Inteligjenca e raporteve | klasifikimi, pozicionet, pasiguria, review manual | Në auditim |
+| 10 | Instalimet | batch, publikimi, marrja përsipër, statusi, historia | Në auditim |
+| 11 | Detyrat prioritare | publikimi nga drejtori, njoftimet, përgjegjësia | Të mbetet burim i veçantë |
+| 12 | Intervenimet | krijimi, claim atomik, lirimi, përfundimi, statuset, historia | Në auditim të thellë |
+| 13 | Shpenzimet e intervenimeve | formulari i punëtorit, kontrata snapshot, review, billing idempotent | Dy gjetje të identifikuara |
+| 14 | GPON | raportet, sasitë, finalizimi, historiku | Në auditim |
+| 15 | Materialet | katalogu, hyrjet, daljet, lëvizjet | Në auditim |
+| 16 | Pozicionet dhe katalogu | kodet, njësitë, aktivizimi, burimi autoritativ | Në auditim |
+| 17 | Kontratat | kontrata aktive, versionet, historiku, lidhja me projektin | Zonë kritike; pa ndryshim çmimesh |
+| 18 | Financat e projekteve | të hyrat, shpenzimet, pagesat, snapshot-et | Kërkon rakordim |
+| 19 | Faturimi | pozicionet e kontratës, burimi, unikësia dhe anti-duplicate | Në auditim |
+| 20 | Pagat | paga bazë, shtesat, zbritjet, pagesat, korrigjimet | Në auditim |
+| 21 | Mungesat | regjistrimi, arsyeja, 50 EUR, mbyllja mujore më datën 5 | Logjika teknike e verifikuar; test praktik i hapur |
+| 22 | Pushimet vjetore | parametrat, festat, kërkesat dhe aprovimet | Në auditim |
+| 23 | Libri Ndërtimor | gjenerimi, pozicionet, lidhja me raportet dhe eksporti | Në auditim |
+| 24 | Mbyllja e projekteve | validimi, raportet e hapura, kontrata, evidenca | Në auditim |
+| 25 | Njoftimet ditore | kujtesat, prioritetet dhe dërgimi | Konfigurimi i kujtesës 18:00 verifikuar |
+| 26 | Push subscriptions | abonimet, dërgesat, dështimet, idempotency | Në auditim |
+| 27 | GPS dhe pëlqimi | pëlqimi, orari, token hash, ruajtja dhe qasja | Pa ndryshime; kontroll privatësie |
+| 28 | Backup dhe rikuperimi | eksporti, enkriptimi, checksum, email, restore rehearsal | Backup i suksesshëm; restore ende i paprovuar |
+| 29 | Konfigurimi administrativ | konfigurimi, revision, histori, audit | Në auditim |
+| 30 | Supabase struktura | tabelat, relacionet, funksionet, RLS, grants, indekset, migrimet | 72 tabela publike të inventarizuara |
+| 31 | API dhe Edge Functions | validimi, JWT, service role, gabimet, timeout, idempotency | Në auditim |
+| 32 | Frontend, JavaScript dhe CSS | inicializimi, renderimi, navigimi, responsive, ruajtja | Në auditim |
+| 33 | GitHub, Vercel dhe CI/CD | branch, PR, workflow, env, preview isolation, Production | Kontroll i pjesshëm i kryer |
+| 34 | Integriteti i të dhënave | dublikatat, referencat e humbura, historiku, importet | Në auditim |
+| 35 | Testet dhe release gate | syntax, regressions, stability, E2E, restore, Production smoke | Testimi real i pronarit mbetet në fund |
 
-## Kontrata standarde për adapter
+## 2. Inventari i 72 tabelave publike
+
+### Identiteti, punëtorët dhe administrimi
+- `profiles`
+- `evo_worker_guidelines`
+- `evo_work_terms_acceptances`
+- `evo_worker_salary_settings`
+- `evo_annual_leave_settings`
+- `evo_annual_leave_holidays`
+- `evo_annual_leave_requests`
+- `evo_worker_absences`
+- `evo_worker_absence_monthly_closeouts`
+- `evo_admin_config`
+- `evo_admin_config_history`
+- `evo_change_audit`
+
+### Projekte, pozicione dhe raporte ditore
+- `projects`
+- `project_positions`
+- `project_position_prices`
+- `project_work_entries`
+- `work_positions`
+- `work_position_prices`
+- `positions`
+- `work_reports`
+- `work_report_items`
+- `evo_project_text_reports`
+- `evo_project_text_report_items`
+- `evo_work_report_intelligence_items`
+- `evo_historical_work_imports`
+- `evo_historical_work_import_lines`
+- `evo_project_subprojects`
+- `work_reports_archive`
+
+### Instalimet dhe detyrat/intervenimet
+- `evo_installation_batches`
+- `evo_installations`
+- `evo_installation_entries`
+- `evo_installation_events`
+- `evo_priority_tasks`
+- `evo_priority_task_updates`
+- `evo_priority_task_events`
+- `evo_interventions`
+- `evo_intervention_events`
+- `evo_intervention_expense_reports`
+- `evo_intervention_expense_report_items`
+- `evo_intervention_finance`
+- `evo_intervention_finance_items`
+
+### GPON dhe materialet
+- `evo_gpon_expansion_records`
+- `evo_gpon_reports`
+- `evo_gpon_report_items`
+- `evo_gpon_report_events`
+- `evo_gpon_finalizations`
+- `evo_gpon_finalization_items`
+- `evo_materials`
+- `evo_material_movements`
+- `lot4_ferizaj_catalog`
+
+### Kontratat, financat dhe mbyllja e projekteve
+- `evo_contracts`
+- `evo_contract_items`
+- `evo_catalog_contract_mappings`
+- `evo_contract_settings`
+- `evo_contract_default_history`
+- `evo_billing_entries`
+- `evo_project_finance`
+- `evo_project_payments`
+- `evo_operating_expenses`
+- `evo_project_closeout_mappings`
+- `evo_project_closeout_state`
+- `evo_construction_books`
+- `evo_construction_book_entries`
+
+### Pagat dhe raportimi financiar i punëtorëve
+- `evo_worker_payroll`
+- `evo_worker_payroll_closeouts`
+- `evo_worker_payroll_correction_audit`
+
+### Njoftimet dhe monitorimi
+- `push_subscriptions`
+- `push_reminder_runs`
+- `push_reminder_deliveries`
+- `evo_director_daily_reports`
+- `evo_director_daily_report_status`
+- `evo_daily_report_opens`
+
+**Shënim për burimet e intervenimeve:** `evo_priority_tasks` është burimi aktiv i rrjedhës së intervenimeve që kontrolluam. `evo_interventions` dhe `evo_intervention_events` janë tabela të trashëguara pa rreshta në snapshot-in aktual. Nuk fshihen dhe nuk bashkohen pa analizë të plotë të historikut.
+
+## 3. Gjetjet e verifikuara në Production
+
+1. **RLS:** 72/72 tabela publike kanë RLS aktive.
+2. **Tabelat pa politika RLS:** dy tabela administrative nuk kanë policy, por privilegjet e lexuara janë vetëm për `postgres` dhe `service_role`; kjo është e qëllimshme dhe nuk zgjerohet me policy të përgjithshme.
+3. **SECURITY DEFINER:** katër paralajmërime u kontrolluan në trupat e funksioneve. Claim-i i instalimit verifikon identitetin/rolin e punëtorit; funksionet e mungesave kërkojnë `private.is_admin()`. Nuk u bë ndryshim.
+4. **Indekset:** 82 indekse shfaqen pa përdorim në statistikat aktuale. Nuk fshihen pa analizë. Pesë indekset e foreign-key janë tashmë në Production.
+5. **Migrimet:** Supabase kthen 273 migrime të aplikuara. Pesë indekset janë regjistruar me versionin `20261221124556` dhe emrin `20261221000100_evo_missing_fk_supporting_indexes`. Manifesti i degës së auditimit harmonizohet me ledger-in real.
+6. **Intervenimet:** snapshot-i aktual ka 7 detyra të mbyllura dhe 0 aktive. Tabela e vjetër `evo_interventions` ka 0 rreshta.
+7. **Shpenzimet e intervenimeve:** ekziston një raport i aprovuar me `contract_id` null dhe një rresht pa `contract_item_id`/kod/përshkrim snapshot. Çmimi i ruajtur nuk është zero. Raporti nuk ndryshohet automatikisht.
+8. **Mungesat:** cron-i ditor i mbylljes mujore është aktiv dhe ekzekutimi i fundit i kontrolluar përfundoi me sukses. Snapshot-i aktual ka 0 mungesa dhe 0 rreshta pagash; testimi me të dhëna reale mbetet i hapur.
+9. **Kujtesat:** Vercel ka dy orare UTC për dërgimin 18:00 lokal dhe retry 19:00 lokal, me regjistrim idempotent. Variablat e nevojshme janë të konfiguruara në Production.
+10. **Backup:** run `46557728307` i datës 2026-12-01 përfundoi SUCCESS. Verifikimi i sekreteve, eksporti, enkriptimi, artifact dhe dërgimi i email-it përfunduan SUCCESS. Restore rehearsal mbetet i paprovuar.
+11. **Auth:** leaked-password protection raportohet si WARN; organizata Supabase është në planin Free dhe konfigurimi kërkon plan më të lartë. Nuk ndryshohet nga SQL.
+12. **GitHub:** dega `main` nuk ka branch protection të konfirmuar/aktivizuar për required status checks. Lidhja aktuale nuk ekspozon veprimet administrative për ta ndryshuar.
+13. **Production:** commit-i `06618cd` është publikuar dhe deployment-i Vercel është READY. Ky është publikim ekzistues, jo publikim i auditimit të ri.
+
+## 4. Gjetjet konkrete të intervenimeve
+
+### 4.1 Kontrata historike në aprovimin financiar
+Funksioni aktual i aprovimit përdorte kontratën aktuale të projektit, ndërsa raporti ruan kontratën në momentin e dorëzimit. Kjo mund të lidhë një raport të vjetër me kontratë të re.
+
+**Korrigjimi në degën e auditimit:** aprovimi përdor kontratën dhe snapshot-et e raportit; raportet legacy pa kontratë ose me lidhje të paqarta mbeten `review_required`. Nuk ndryshohen raportet e aprovuara.
+
+### 4.2 Formulari i shpenzimeve nuk kishte call-site në UI
+Funksioni i formularit dhe handler-i ekzistonin, por formulari nuk thirrej në detajet e intervenimit. Punëtori nuk mund ta arrinte rrjedhën nga ndërfaqja.
+
+**Korrigjimi në degën e auditimit:** formulari shfaqet në detajet e intervenimit vetëm për punëtorin që e ka marrë përsipër; kontrolli server-side i pronësisë mbetet autoritativ.
+
+### 4.3 Mbyllja dhe dërgimi i shpenzimeve
+Dërgimi duhet të kryhet nga punëtori përgjegjës para mbylljes. Formulari është opsional; mbyllja e intervenimit nuk duhet të varet nga dërgimi i shpenzimeve.
+
+**Korrigjimi në degën e auditimit:** kontrolli i statusit aktiv rikthehet në RPC-në e dërgimit, për të mos lejuar dërgim të ri pas mbylljes.
+
+## 5. Kontrata standarde për adapter
 
 Çdo adapter i ri duhet të implementojë:
 1. `describe()`: emri, versioni, aftësitë dhe burimi autoritativ.
@@ -31,21 +182,34 @@ Bazuar në kodin e degës `main` (baseline `126a58a9aa6f70df5a561bcc11f01cdf54f3
 
 Asnjë adapter nuk lejohet të pranojë SQL, emra tabelash ose emra funksionesh arbitrare nga teksti i përdoruesit.
 
-## Prioriteti i zbatimit
+## 6. Renditja e punës pas inventarit
 
-1. **Command Gateway read-only** — qëllimi, entiteti, filtrat, periudha dhe përgjigjja nga burimi i vërtetë; pyetje të paqarta kërkojnë sqarim.
-2. **Read adapters** — projekte, punëtorë, raporte, instalime, intervenime, kontrata, katalog, financa dhe paga.
-3. **Reconciliation** — raporte kundrejt kontratave, sasi kundrejt raporteve të aprovuara, lidhje projektesh, dublikime me ID burimore.
-4. **Plan/approval/execute** — vetëm për operacione me kontratë të përcaktuar dhe test rollback.
-5. **Dashboard dhe alarme** — vetëm me intervale të kufizuara që nuk rrisin faturimin.
+1. Mbyllja e auditimit të moduleve dhe dokumentimi i çdo gjetjeje me rëndësi, rrezik dhe varësi.
+2. Korrigjimi i gjetjeve të sigurta në një degë të vetme.
+3. Testet automatike dhe kontrolli i regresionit pas çdo grupi korrigjimesh.
+4. Harmonizimi i migrimeve me ledger-in real Supabase; asnjë `db push` masiv.
+5. Verifikimi i RLS, grants, funksioneve, API-ve, Edge Functions dhe cron jobs.
+6. Kontrolli i preview-ve me Supabase/cron/push të çaktivizuar; preview nuk lidhet me Production.
+7. Një PR i vetëm përfundimtar, një bashkim në `main`, pastaj një publikim Production.
+8. Pas publikimit: kontrolli i health, runtime errors dhe smoke tests.
+9. Testimi praktik nga pronari me llogari admin dhe worker.
 
-## Kufizime të ruajtura
-- Nuk shtohet AI API, abonim, shërbim apo infrastrukturë me pagesë.
-- Nuk krijohet degë testuese Supabase dhe nuk bëhen shkrime në databazën Production.
-- Nuk ndryshohen login, role, RLS, dukshmëria e projekteve, çmimet, kontratat, raportet e aprovuara apo pagat.
+## 7. Kufizime që nuk shkelen
+
+- Nuk ndryshohet login, roli, autorizimi, page allowlist, dukshmëria e projekteve ose rrjedha e punëtorëve pa miratim të veçantë.
+- Nuk fshihen të dhëna historike, raporte të aprovuara, pozicione, çmime ose kontrata.
+- Nuk krijohet degë testuese Supabase dhe nuk kryhen shkrime eksperimentale në databazën Production.
 - Nuk rikthehet planifikimi ditor i ekipeve ose automjeteve.
-- Nuk ndryshohet rrjedha ekzistuese e raportimit ditor.
-- PR #254 mbetet draft; Production nuk preket.
+- Nuk ndryshohet formulari i vetëm i raportimit ditor të punëtorit.
+- Nuk bëhet publikim tjetër në Production para përfundimit të auditimit dhe korrigjimeve.
+- Testimin praktik përfundimtar e kryen pronari; nuk shënohet E2E si i përfunduar pa prova reale.
 
-## Kriteri për të kaluar në implementim
-Për secilin domain duhet të dokumentohen endpoint-i burimor, metoda HTTP, kontrollet e autorizimit, fushat e lexueshme/shkrueshme, invariants, idempotency, event/audit, testet dhe mënyra e rikthimit. Nëse mungon njëra, adapteri mbetet read-only.
+## 8. Gjendja e release-it
+
+- PR #262 është bashkuar në `main`; Production aktualisht është READY në commit `06618cd`.
+- PR #263 mban korrigjimet e para të auditimit; nuk është bashkuar.
+- Migrimi i ri i snapshot-it të kontratës është pending dhe nuk është aplikuar në Supabase Production.
+- Preview branch është izoluar me URL/keys sentinel; nuk ka deployment preview të krijuar në momentin e kontrollit.
+- Branch protection, leaked-password protection dhe restore rehearsal mbeten pika të jashtme/manuale.
+
+Ky inventar është burimi i rendit të auditimit. Gjetjet e reja shtohen me numër në vazhdim; nuk fshihen gjetjet e mëparshme dhe nuk shënohet asnjë modul si i përfunduar pa kontrollin e kodit, databazës dhe testit përkatës.
