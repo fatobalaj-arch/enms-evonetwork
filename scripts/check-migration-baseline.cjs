@@ -7,8 +7,8 @@ const assert = require("node:assert/strict");
 const root = path.resolve(__dirname, "..");
 const migrationDir = path.join(root, "supabase", "migrations");
 const manifest = JSON.parse(fs.readFileSync(path.join(migrationDir, "PRODUCTION_BASELINE_MANIFEST.json"), "utf8"));
-assert.equal(manifest.live_migration_count, 274, "manifest must contain the complete production baseline");
-assert.equal(manifest.migrations.length, 274, "all live migrations must be represented");
+assert.equal(manifest.live_migration_count, 275, "manifest must contain the complete production baseline");
+assert.equal(manifest.migrations.length, 275, "all live migrations must be represented");
 assert.equal(manifest.pending_migrations.length, 0, "no migration may remain pending after the controlled release");
 
 const entries = manifest.migrations;

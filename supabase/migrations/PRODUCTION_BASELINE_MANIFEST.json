@@ -1,7 +1,7 @@
 {
   "source": "Supabase production supabase_migrations.schema_migrations, read-only export",
   "captured_on": "2026-12-21",
-  "live_migration_count": 274,
+  "live_migration_count": 275,
   "pending_migrations": [],
   "migrations": [
     {
@@ -1646,6 +1646,12 @@
       "version": "20261221134506",
       "name": "evo_intervention_expense_contract_snapshot_guard",
       "checksum": "a70ac710fcc246124d780d62c4c51356",
+      "statement_count": 1
+    },
+    {
+      "version": "20261221193623",
+      "name": "evo_worker_report_read_rpc",
+      "checksum": "9097f660c9312f6b017ff0bce84fd1c4",
       "statement_count": 1
     }
   ],

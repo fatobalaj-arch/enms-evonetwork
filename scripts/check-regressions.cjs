@@ -15,6 +15,32 @@ const read = (file) => {
   return fs.readFileSync(direct, "utf8");
 };
 const app = read("assets/app.js");
+const workerReportMigration = read("supabase/migrations/20261221193623_evo_worker_report_read_rpc.sql");
+assert.match(workerReportMigration, /create or replace function private\.evo_worker_list_work_reports\(\)[\s\S]*?security definer[\s\S]*?set search_path to ''/i,
+  "worker report reads must use a hardened SECURITY DEFINER function with an empty search path");
+assert.match(workerReportMigration, /p\.role = 'worker'[\s\S]*?p\.is_active is true[\s\S]*?r\.worker_id = v_worker_id/i,
+  "worker report reads must require an active worker and filter by the authenticated user ID");
+assert.match(workerReportMigration, /create or replace view public\.evo_worker_work_reports[\s\S]*?security_invoker = true[\s\S]*?from private\.evo_worker_list_work_reports\(\)/i,
+  "the worker-safe view must invoke the checked function without direct base-table privileges");
+assert.match(workerReportMigration, /revoke all on function private\.evo_worker_list_work_reports\(\) from public[\s\S]*?from anon[\s\S]*?grant execute on function private\.evo_worker_list_work_reports\(\) to authenticated/i,
+  "worker report RPC execution must be restricted to authenticated sessions");
+assert.doesNotMatch(workerReportMigration, /grant\s+select\s+on\s+(?:table\s+)?public\.work_reports/i,
+  "worker report access must not grant direct SELECT on the base report table");
+const sharedRowsReader = section(app, "async function rows(table", "function clearEvoRealtime");
+const projectReportReaders = section(app, "async function renderProjectDailyReports", "async function openGponExpansion");
+assert.doesNotMatch(projectReportReaders, /db\.from\("work_reports"\)|db\.from\("work_report_items"\)/,
+  "project report detail must never query raw report tables");
+assert.match(projectReportReaders, /admin\(\)\?"evo_admin_work_reports":"evo_worker_work_reports"/,
+  "project report detail must use the worker-safe report view outside administrator sessions");
+assert.match(projectReportReaders, /db\.from\("evo_worker_work_report_items"\)/,
+  "project report detail must use the worker-safe report-item view outside administrator sessions");
+
+assert.match(sharedRowsReader, /table==="work_reports"\?\(admin\(\)\?"evo_admin_work_reports":"evo_worker_work_reports"\)/,
+  "shared report reads must use the admin or worker-safe report view, never the base table");
+assert.match(sharedRowsReader, /table==="work_report_items"\?\(admin\(\)\?"evo_admin_work_report_items":"evo_worker_work_report_items"\)/,
+  "shared report-item reads must use role-scoped views, never the base table");
+assert.doesNotMatch(sharedRowsReader, /db\.from\(table\)/,
+  "shared report reads must not fall back to raw base tables");
 const priorityTaskApi = read("api/priority-tasks.js");
 assert.match(app, /function evoWorkerCanOpenPage\(target\)[\s\S]*?return \["dashboard","priorities","installations","projects","reports","annualleave"\]/,
   "workers must retain personal work areas and access the active project registry without opening admin-only pages");
@@ -680,7 +706,7 @@ assert.doesNotMatch(interventionCompletion, /calculated_total|eur\(/i,
   "worker completion UI must not display contract totals");
 assert.doesNotMatch(priorityApi, /closeResponse\.calculated_total|closeResponse\.finance_report_created/,
   "the intervention close API must not return internal financial totals or analysis metadata");
-assert.match(dailyReports, /db\.from\("work_report_items"\)\.select\("report_id,position_id,quantity,unit,description"\)/,
+assert.match(dailyReports, /db\.from\("evo_worker_work_report_items"\)\.select\("report_id,position_id,quantity,unit,description"\)/,
   "worker project reports must use a price-free projection");
 assert.match(dailyReports, /if\(admin\(\)\)root\.insertAdjacentHTML\("beforeend"/,
   "approved project value summary must be admin-only");
@@ -793,7 +819,7 @@ assert.match(interventionContractSnapshotGuard, /create or replace view public\.
   "admin report totals must be served through the existing guarded admin view");
 assert.match(interventionContractSnapshotGuard, /revoke select on table public\.work_reports from authenticated[\s\S]*?grant select \([\s\S]*?source_intervention_task_id\s*\) on table public\.work_reports to authenticated/i,
   "workers must receive only the safe work-report columns");
-assert.match(app, /table===\"work_reports\"&&admin\(\)\?\"evo_admin_work_reports\":table/,
+assert.match(app, /table===\"work_reports\"\?\(admin\(\)\?\"evo_admin_work_reports\":\"evo_worker_work_reports\"\)/,
   "admin report cache must use the guarded view after base-table column restriction");
 assert.match(app, /table===\"work_reports\"&&!admin\(\)\?\"id,worker_id,project_id,report_date,description,status,created_at,client_submission_id,source_intervention_task_id\"/,
   "worker report cache must request only non-financial columns");
@@ -803,13 +829,13 @@ assert.match(app, /const workerRealtimeTables=\[/,
   "worker realtime subscriptions must use a separate safe table allowlist");
 assert.match(app, /const tables=admin\(\)\?\[\.\.\.workerRealtimeTables,\.\.\.adminRealtimeTables\]:workerRealtimeTables/,
   "financial and analysis realtime tables must be admin-only");
-assert.match(app, /const reportSource=admin\(\)\?\"evo_admin_work_reports\":\"work_reports\"/,
+assert.match(app, /const reportSource=admin\(\)\?\"evo_admin_work_reports\":\"evo_worker_work_reports\"/,
   "admin intervention report details must read from the guarded admin view");
 console.log("PASS worker report price and analysis visibility guards.");
 
 assert.match(interventionContractSnapshotGuard, /grant select \([\s\S]*?status,\s*created_at,\s*client_submission_id,\s*source_intervention_task_id\s*\) on table public\.work_reports to authenticated/i,
   "worker report grants must exclude calculated totals and internal review notes");
-assert.match(app, /const reportSource=admin\(\)\?\"evo_admin_work_reports\":\"work_reports\"/,
+assert.match(app, /const reportSource=admin\(\)\?\"evo_admin_work_reports\":\"evo_worker_work_reports\"/,
   "admin project report details must use the guarded view for internal review notes");
 console.log("PASS worker report notes and finance field isolation.");
 

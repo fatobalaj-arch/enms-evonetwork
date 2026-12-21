@@ -257,7 +257,10 @@ window.addEventListener("popstate",event=>{const target=event.state?.evoPage;if(
 async function rows(table,order="created_at"){
  const all=[],pageSize=500,maxPages=100;
  for(let pageIndex=0;pageIndex<maxPages;pageIndex++){
-  const sourceTable=table==="work_report_items"&&admin()?"evo_admin_work_report_items":table==="work_reports"&&admin()?"evo_admin_work_reports":table;
+  // Route report reads through role-scoped views. Base report tables intentionally
+  // have no direct SELECT grant for authenticated clients; worker views expose only
+  // the signed-in worker's own rows and omit financial columns.
+  const sourceTable=table==="work_reports"?(admin()?"evo_admin_work_reports":"evo_worker_work_reports"):table==="work_report_items"?(admin()?"evo_admin_work_report_items":"evo_worker_work_report_items"):table;
   const columns=table==="work_report_items"&&!admin()?"id,report_id,position_id,quantity,unit,description,created_at":table==="work_reports"&&!admin()?"id,worker_id,project_id,report_date,description,status,created_at,client_submission_id,source_intervention_task_id":"*";
   let query=db.from(sourceTable).select(columns);
   query=query.order(order||"created_at",{ascending:order?false:true});
@@ -2820,7 +2823,7 @@ async function render(){
 
 let gponExpansionRecords=[];
 async function renderProjectDailyReports(projectId,root){
- const reportSource=admin()?"evo_admin_work_reports":"work_reports";
+ const reportSource=admin()?"evo_admin_work_reports":"evo_worker_work_reports";
  const reportFields=admin()?"*":"id,worker_id,project_id,report_date,description,status,created_at";
  const {data:reports,error}=await db.from(reportSource).select(reportFields).eq("project_id",projectId).is("source_intervention_task_id",null).order("report_date",{ascending:false}).order("created_at",{ascending:false});
  if(error)throw error;
@@ -2831,7 +2834,7 @@ async function renderProjectDailyReports(projectId,root){
  let items=[],positions=[];
  if(ids.length){
   const [ir,pr]=await Promise.all([
-   (admin()?db.from("evo_admin_work_report_items").select("report_id,position_id,quantity,unit,description,unit_price"):db.from("work_report_items").select("report_id,position_id,quantity,unit,description")).in("report_id",ids),
+   (admin()?db.from("evo_admin_work_report_items").select("report_id,position_id,quantity,unit,description,unit_price"):db.from("evo_worker_work_report_items").select("report_id,position_id,quantity,unit,description")).in("report_id",ids),
    db.from("work_positions").select("id,name,unit")
   ]);
   if(ir.error)throw ir.error;if(pr.error)throw pr.error;
@@ -2859,7 +2862,7 @@ async function renderProjectDailyReports(projectId,root){
 async function renderProjectInterventions(projectId,root){
  try{
   const taskResult=await priorityApi({action:"list"});
-  const reportSource=admin()?"evo_admin_work_reports":"work_reports";
+  const reportSource=admin()?"evo_admin_work_reports":"evo_worker_work_reports";
   const reportFields=admin()?"*":"id,worker_id,project_id,source_intervention_task_id,status,report_date,description";
   const {data:reportRows,error:reportError}=await db.from(reportSource).select(reportFields).eq("project_id",projectId).not("source_intervention_task_id","is",null);
   if(reportError)throw reportError;
