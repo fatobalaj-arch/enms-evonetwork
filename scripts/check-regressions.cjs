@@ -52,7 +52,8 @@ assert.match(index, /#app\[data-role="worker"\] #evoMobileNav\{grid-template-col
   "the worker mobile navigation must allocate a slot for Projects");
 
 const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
-const interventionReportFields = app.match(/const reportFields=admin\(\)\?"([^"]+)":"([^"]+)"/);
+const interventionSection = app.slice(app.indexOf("async function renderProjectInterventions("));
+const interventionReportFields = interventionSection.match(/const reportFields=admin\(\)\?"([^"]+)":"([^"]+)"/);
 assert.ok(interventionReportFields, "intervention report query must explicitly separate admin and worker fields");
 assert.match(interventionReportFields[1], /calculated_total/, "admin intervention view may load financial totals");
 assert.doesNotMatch(interventionReportFields[2], /calculated_total/, "worker intervention view must not request financial totals");
