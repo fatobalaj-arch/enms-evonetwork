@@ -449,7 +449,7 @@ revoke select on table public.work_reports from authenticated;
 revoke select (calculated_total) on table public.work_reports from authenticated;
 grant select (
   id,worker_id,project_id,report_date,description,status,created_at,
-  client_submission_id,source_intervention_task_id,project_subproject_id
+  client_submission_id,source_intervention_task_id
 ) on table public.work_reports to authenticated;
 
 -- Safe realtime feeds preserve the existing worker refresh behavior without
