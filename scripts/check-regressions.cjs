@@ -818,13 +818,13 @@ assert.match(app, /const workerRealtimeTables=\[/,
   "worker realtime subscriptions must use a separate safe table allowlist");
 assert.match(app, /const tables=admin\(\)\?\[\.\.\.workerRealtimeTables,\.\.\.adminRealtimeTables\]:workerRealtimeTables/,
   "financial and analysis realtime tables must be admin-only");
-assert.match(app, /const reportSource=admin\(\)\?\"evo_admin_work_reports\":\"work_reports\"/,
+assert.match(app, /const reportSource=admin\(\)\?\"evo_admin_work_reports\":\"evo_worker_work_reports\"/,
   "admin intervention report details must read from the guarded admin view");
 console.log("PASS worker report price and analysis visibility guards.");
 
 assert.match(interventionContractSnapshotGuard, /grant select \([\s\S]*?status,\s*created_at,\s*client_submission_id,\s*source_intervention_task_id\s*\) on table public\.work_reports to authenticated/i,
   "worker report grants must exclude calculated totals and internal review notes");
-assert.match(app, /const reportSource=admin\(\)\?\"evo_admin_work_reports\":\"work_reports\"/,
+assert.match(app, /const reportSource=admin\(\)\?\"evo_admin_work_reports\":\"evo_worker_work_reports\"/,
   "admin project report details must use the guarded view for internal review notes");
 console.log("PASS worker report notes and finance field isolation.");
 
