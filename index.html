@@ -2502,7 +2502,11 @@ body:has(#app:not(.hidden)) #auth{display:none!important;visibility:hidden!impor
   #app .evo-header-brand-copy>b{font-size:clamp(14px,3.8vw,18px)!important}
 }
 </style>
-<style id="evo-no-eagle">#evo-eagle-watermark,#evo-flag-watermark,.evo-header-eagle,.evo-login-eagle{display:none!important;visibility:hidden!important;background-image:none!important;filter:none!important;opacity:0!important;width:0!important;height:0!important;flex:0 0 0!important}</style>
+<style id="evo-no-eagle">/* Final authoritative removal: all eagle/flag watermark layers and eagle images, including legacy pseudo-elements. */
+#evo-eagle-watermark,#evo-flag-watermark,[id*="eagle-watermark"],[id*="flag-watermark"],.evo-header-eagle,.evo-login-eagle,.brand-mark{display:none!important;visibility:hidden!important;background:none!important;background-image:none!important;filter:none!important;opacity:0!important;width:0!important;height:0!important;min-width:0!important;min-height:0!important;flex:0 0 0!important;content:none!important}
+body::after,body::before{background-image:none!important}
+#app,.app,#auth,.auth{background-image:none!important}
+</style>
 </head><body>
 <div id="auth" class="auth evo-auth-shell">
  <main class="authbox evo-auth-card">
