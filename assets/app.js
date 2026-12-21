@@ -1162,8 +1162,12 @@ function renderPriorityTasks(){
     return '<div class="evo-intervention-history-item"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+esc(worker?.full_name||"Punëtor")+'</b><span class="small muted">'+esc(statusLabel(update))+(when?' · '+esc(new Date(when).toLocaleString("sq-AL")):"")+'</span></div>'+(update.completion_comment?'<div style="white-space:pre-wrap;margin-top:5px">'+esc(update.completion_comment)+'</div>':"")+'</div>';
    }).join("")+'</div>':"";
    const detailId="intervention-detail-"+task.id;
+   const targetProjectName=(cache.projects||[]).find(x=>x.id===task.target_project_id)?.name||"Pa caktuar";
+   const targetSubprojectName=(cache.subprojects||[]).find(x=>x.id===task.target_subproject_id)?.name||"Pa caktuar";
+   const targetAssignment=adminMode?'<div class="small muted"><b>Projekti i punës:</b> '+esc(targetProjectName)+' · <b>Lokacioni:</b> '+esc(targetSubprojectName)+'</div>':"";
    const details='<div class="evo-intervention-detail" id="'+esc(detailId)+'" hidden style="padding:13px;border-top:1px solid var(--line);background:rgba(127,127,127,.045);display:none;gap:10px">'
     +'<div style="white-space:pre-wrap">'+esc(task.description||"Pa përshkrim shtesë.")+'</div>'
+    +targetAssignment
     +(task.resolution_note?'<div class="notice success"><b>Shënimi i mbylljes:</b><div style="white-space:pre-wrap;margin-top:5px">'+esc(task.resolution_note)+'</div></div>':"")
     +updateHistory
     +(!adminMode&&!closed&&task.claimed_by===profile.id?priorityExpenseFormHtml(task.id):"")
