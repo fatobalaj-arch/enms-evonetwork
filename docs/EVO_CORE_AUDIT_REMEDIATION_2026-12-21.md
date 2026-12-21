@@ -106,14 +106,14 @@ This is treated as an intentional invariant, not a defect. No GPS capture, locat
 
 The active migration folder has been rebuilt from the exact SQL statements stored in the live Supabase supabase_migrations.schema_migrations ledger:
 
-- **273** canonical files match the live production versions and names.
+- **274** canonical files match the live production versions and names.
 - Four ledger rows with no stored SQL statements are represented as empty no-op migration files.
-- The single reviewed pending migration is `20261221130000_evo_intervention_expense_contract_snapshot_guard.sql`.
+- The intervention expense contract-snapshot migration was applied as version `20261221134506` with name `evo_intervention_expense_contract_snapshot_guard`.
 - The previous **108** repository migration files were moved byte-for-byte to `supabase/migration_archive/2026-12-21/`; no legacy SQL was deleted.
 - `supabase/migrations/PRODUCTION_BASELINE_MANIFEST.json` records the live version/name/checksum for every canonical migration.
-- `scripts/check-migration-baseline.cjs` verifies the active folder contains exactly the 273 live migrations plus the one explicitly allowlisted pending migration and that every applied file matches its manifest checksum.
+- `scripts/check-migration-baseline.cjs` verifies that the active folder contains exactly the 274 applied migrations and no pending files, and that every applied file matches its manifest checksum.
 
-This is a source-of-truth reconciliation, not a replay of historical SQL. The old files remain archived for review. After merge, a controlled migration-list check should confirm the baseline is recognized as applied and that only the one explicitly reviewed migration is pending before applying it. Do not use any migration push if the CLI reports additional pending files or version drift.
+This is a source-of-truth reconciliation, not a replay of historical SQL. The old files remain archived for review. The live migration ledger was checked after applying the reviewed migration; no other pending migration remains.
 
 
 ## Intervention expense contract snapshot guard — 2026-12-21
@@ -128,7 +128,7 @@ The follow-up branch adds an additive migration that:
 - Preserves idempotent billing by source report line.
 - Restores the server-side rule that the optional expense report must be submitted by the claiming worker before the intervention is closed.
 
-The migration is pending and has **not** been applied to Supabase Production. Existing approved reports, prices, contract assignments and worker access are unchanged. The migration-baseline allowlist and regression checks are updated to include this second pending migration.
+The migration was applied to Supabase Production as version `20261221134506`. Existing approved reports, prices, contract assignments and worker access were not rewritten. The applied migration is represented in the canonical baseline manifest and regression checks.
 
 
 ### Intervention expense form reachability — follow-up finding
