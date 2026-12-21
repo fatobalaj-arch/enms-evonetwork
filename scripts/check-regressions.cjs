@@ -732,3 +732,18 @@ assert.match(interventionContractSnapshotGuard, /i\.contract_description_snapsho
 assert.match(interventionContractSnapshotGuard, /on conflict \(source_module,source_record_id,source_line_key\) do nothing/i,
   "intervention expense billing must remain idempotent by report line");
 console.log("PASS intervention expense contract-snapshot regression guards.");
+
+
+// The worker expense form must be reachable only by the active intervention claimant.
+assert.match(app, /!adminMode&&!closed&&task\.claimed_by===profile\.id\?priorityExpenseFormHtml\(task\.id\)/,
+  "the assigned worker must be able to submit optional intervention expenses before closing the task");
+assert.match(app, /function priorityExpenseFormHtml\(taskId\)[\s\S]*?data-intervention-expense-form=/,
+  "the intervention expense form must remain wired to the expense submission handler");
+assert.match(app, /if\(expenseForm&&root\.contains\(expenseForm\)\)[\s\S]*?interventionExpenseApi\(\{task_id:expenseForm\.dataset\.taskId,items\}\)/,
+  "the worker expense form must submit to the server-side intervention expense API");
+const expenseSubmitSql = read("supabase/migration_archive/2026-12-21/20261122150000_use_base_contract_for_intervention_finance.sql");
+assert.match(expenseSubmitSql, /v_task\.claimed_by is distinct from p_worker_id/,
+  "intervention expense submission must be restricted to the worker who claimed the task");
+assert.match(expenseSubmitSql, /if not v_task\.is_active then raise exception/,
+  "intervention expenses must be submitted before the task is closed");
+console.log("PASS intervention expense submission access and ownership regression guards.");
