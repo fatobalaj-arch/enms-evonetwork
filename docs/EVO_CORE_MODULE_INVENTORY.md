@@ -213,6 +213,8 @@ Kontrolli i funksionit të shpenzimeve zbuloi se ai përdorte `evo_priority_task
 - Shtohen regression guards për të dy funksionet dhe integritetin e referencës.
 - Kontrolli read-only në Production gjeti 4 detyra të lidhura me projekt dhe 0 referenca të prishura.
 
+Në snapshot-in aktual ka 7 intervenime të mbyllura: 4 kanë projekt destinacion të lidhur dhe 3 historike nuk kanë `target_project_id`. Nuk u bë lidhje e hamendësuar; raportet e tyre financiare, nëse paraqiten për aprovim, duhet të mbeten për verifikim manual. U verifikuan 0 referenca të prishura për projektet/nënprojektet ekzistuese.
+
 Ky korrigjim është vetëm në degën e auditimit; migrimi nuk është aplikuar në Production.
 
 ### 4.6 Mbrojtja e raporteve ditore dhe analizës së brendshme
