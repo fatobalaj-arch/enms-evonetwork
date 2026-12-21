@@ -886,10 +886,10 @@ declare
 begin
   select pg_catalog.pg_get_functiondef('public.evo_complete_intervention_report(uuid,uuid,uuid,text,jsonb,jsonb)'::regprocedure)
     into v_definition;
-  if pg_catalog.position(v_old_target in v_definition)=0 then
+  if pg_catalog.strpos(v_definition,v_old_target)=0 then
     raise exception 'Intervention target-project guard anchor was not found; migration stopped.';
   end if;
-  if pg_catalog.position(v_old_intelligence in v_definition)=0 then
+  if pg_catalog.strpos(v_definition,v_old_intelligence)=0 then
     raise exception 'Intervention intelligence guard anchor was not found; migration stopped.';
   end if;
   v_definition:=pg_catalog.replace(v_definition,v_old_target,v_new_target);
