@@ -228,7 +228,7 @@ U verifikua se SELECT i punëtorit mbi raportin e vet përfshinte `calculated_to
 - Worker UI ngarkon vetëm fushat jo-financiare; analiza nuk ngarkohet në panelin e punëtorit.
 - API-ja e raportit injoron `project_id`, `project_subproject_id` dhe `items` të dërguara nga punëtori; projekti/lokacioni nxirren vetëm nga teksti, ndërsa rastet e paqarta ruhen për administratorin.
 - Endpoint-i që kthen listën e projekteve/pozicioneve është vetëm për administratorin; përgjigjet e dorëzimit nuk kthejnë status klasifikimi, numra rreshtash ose njoftime.
-- Realtime i punëtorëve përjashton tabelat që përmbajnë çmime/snapshot-e. Dorëzimi i raportit vazhdon të bëjë refresh pas suksesit; ndryshimet administrative të statusit mund të kërkojnë rifreskim të panelit.
+- Realtime i punëtorëve përjashton tabelat që përmbajnë çmime/snapshot-e dhe përdor feed të veçantë me fusha të sigurta. Trigger-at e raporteve, rreshtave dhe intervenimeve e përditësojnë feed-in, kështu ruhet rifreskimi automatik pa ekspozuar çmime, shënime të brendshme ose ID të projektit.
 
 Nuk ndryshohen login, rolet, faqet e lejuara, dukshmëria e projekteve ose formulari i raportimit.
 
