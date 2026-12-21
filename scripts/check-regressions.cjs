@@ -964,3 +964,21 @@ assert.match(interventionContractSnapshotGuard, /create or replace function publ
 assert.match(interventionContractSnapshotGuard, /if new\.project_id is not null[\s\S]*?if new\.worker_id is not null[\s\S]*?new\.unit_price:=v_price/,
   "material movement trigger must validate project/worker and overwrite submitted price");
 console.log("PASS materials admin-only access, stock integrity and atomic opening stock.");
+
+
+// Contract/catalog integrity: new financial paths must never fall back to legacy price tables.
+assert.match(expenseSnapshotGuard, /v_task\.target_project_id is null or v_task\.target_project_id is distinct from p_project_id/,
+  "intervention completion must enforce the director-assigned target project");
+assert.match(expenseSnapshotGuard, /ci\.unit_price is distinct from nullif\(e\.line->>'unit_price_snapshot'/,
+  "intervention intelligence snapshots must match the exact contract item price");
+assert.match(expenseSnapshotGuard, /Pozicionet e raportit nuk përputhen me analizën e EVO/,
+  "billable intervention positions must match the internal analysis lines");
+assert.match(priorityTaskApi, /p_project_id:targetProject\.id/,
+  "intervention completion must send the server-resolved director-assigned project");
+assert.doesNotMatch(reportApi, /\.from\("work_position_prices"\)|\.from\("project_position_prices"\)/,
+  "daily report finance must not use legacy price tables");
+assert.doesNotMatch(priorityTaskApi, /\.from\("work_position_prices"\)|\.from\("project_position_prices"\)/,
+  "intervention finance must not use legacy price tables");
+assert.doesNotMatch(app, /\.from\("work_position_prices"\)|\.from\("project_position_prices"\)|\.from\("lot4_ferizaj_catalog"\)/,
+  "worker/admin UI must not load legacy price tables or the legacy priced catalog directly");
+console.log("PASS contract catalog integrity and director-assigned intervention project enforcement.");
