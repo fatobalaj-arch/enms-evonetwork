@@ -15,6 +15,17 @@ const read = (file) => {
   return fs.readFileSync(direct, "utf8");
 };
 const app = read("assets/app.js");
+const workerReportMigration = read("supabase/migrations/20261221193500_evo_worker_report_read_rpc.sql");
+assert.match(workerReportMigration, /create or replace function private\.evo_worker_list_work_reports\(\)[\s\S]*?security definer[\s\S]*?set search_path to ''/i,
+  "worker report reads must use a hardened SECURITY DEFINER function with an empty search path");
+assert.match(workerReportMigration, /p\.role = 'worker'[\s\S]*?p\.is_active is true[\s\S]*?r\.worker_id = v_worker_id/i,
+  "worker report reads must require an active worker and filter by the authenticated user ID");
+assert.match(workerReportMigration, /create or replace view public\.evo_worker_work_reports[\s\S]*?security_invoker = true[\s\S]*?from private\.evo_worker_list_work_reports\(\)/i,
+  "the worker-safe view must invoke the checked function without direct base-table privileges");
+assert.match(workerReportMigration, /revoke all on function private\.evo_worker_list_work_reports\(\) from public[\s\S]*?from anon[\s\S]*?grant execute on function private\.evo_worker_list_work_reports\(\) to authenticated/i,
+  "worker report RPC execution must be restricted to authenticated sessions");
+assert.doesNotMatch(workerReportMigration, /grant\s+select\s+on\s+(?:table\s+)?public\.work_reports/i,
+  "worker report access must not grant direct SELECT on the base report table");
 const sharedRowsReader = section(app, "async function rows(table", "function clearEvoRealtime");
 const projectReportReaders = section(app, "async function renderProjectDailyReports", "async function openGponExpansion");
 assert.doesNotMatch(projectReportReaders, /db\.from\("work_reports"\)|db\.from\("work_report_items"\)/,
