@@ -17,6 +17,8 @@ const read = (file) => {
 const app = read("assets/app.js");
 const sharedRowsReader = section(app, "async function rows(table", "function clearEvoRealtime");
 const projectReportReaders = section(app, "async function renderProjectDailyReports", "async function openGponExpansion");
+assert.doesNotMatch(projectReportReaders, /db\.from\("work_reports"\)|db\.from\("work_report_items"\)/,
+  "project report detail must never query raw report tables");
 assert.match(projectReportReaders, /admin\(\)\?"evo_admin_work_reports":"evo_worker_work_reports"/,
   "project report detail must use the worker-safe report view outside administrator sessions");
 assert.match(projectReportReaders, /db\.from\("evo_worker_work_report_items"\)/,
