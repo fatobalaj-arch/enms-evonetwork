@@ -941,3 +941,26 @@ assert.doesNotMatch(app, /const adminRealtimeTables=\[[^\]]*evo_gpon_report_item
 assert.match(interventionContractSnapshotGuard, /revoke all privileges on table public\.evo_gpon_reports from anon,authenticated[\s\S]*?revoke all privileges on table public\.evo_gpon_report_items from anon,authenticated[\s\S]*?revoke all privileges on table public\.evo_gpon_report_events from anon,authenticated[\s\S]*?revoke all privileges on table public\.evo_gpon_finalizations from anon,authenticated/,
   "GPON source and audit tables must be API-only for authenticated users");
 console.log("PASS GPON source-table privilege and realtime boundaries.");
+
+
+// Materials: preserve admin-only stock control and make price snapshots/creation atomic.
+const materialManagement = app.slice(app.indexOf("async function renderMaterialManagement"), app.indexOf("// Bridge legacy inline HTML handlers", app.indexOf("async function renderMaterialManagement")));
+assert.match(materialManagement, /if\(!admin\(\)\)\{v\.innerHTML=msg\("Nuk keni leje për këtë faqe\."/,
+  "material inventory must remain admin-only");
+assert.match(materialManagement, /db\.rpc\("evo_create_material_with_opening_stock"/,
+  "material creation and opening stock must use one atomic RPC");
+assert.doesNotMatch(materialManagement, /db\.from\("evo_materials"\)\.insert/,
+  "material UI must not split material creation from opening stock");
+assert.doesNotMatch(materialManagement, /unit_price:Number\(m\?\.unit_price\|\|0\)/,
+  "material movement UI must not submit a caller-controlled price snapshot");
+assert.match(materialManagement, /materialWorkerSelect\.disabled=inbound/,
+  "stock receipt must not assign a worker");
+assert.match(interventionContractSnapshotGuard, /new\.unit_price:=v_price/,
+  "material movement price must always snapshot the catalog price");
+assert.match(interventionContractSnapshotGuard, /revoke insert on table public\.evo_materials from authenticated[\s\S]*?revoke update on table public\.evo_materials from authenticated[\s\S]*?grant update \(unit_price,updated_at\) on table public\.evo_materials to authenticated/,
+  "direct material creation and stock mutation must be restricted");
+assert.match(interventionContractSnapshotGuard, /create or replace function public\.evo_create_material_with_opening_stock[\s\S]*?insert into public\.evo_material_movements[\s\S]*?return v_material_id/,
+  "opening stock must be committed atomically with the material record");
+assert.match(interventionContractSnapshotGuard, /if new\.project_id is not null[\s\S]*?if new\.worker_id is not null[\s\S]*?new\.unit_price:=v_price/,
+  "material movement trigger must validate project/worker and overwrite submitted price");
+console.log("PASS materials admin-only access, stock integrity and atomic opening stock.");
