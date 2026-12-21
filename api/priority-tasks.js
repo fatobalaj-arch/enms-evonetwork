@@ -43,12 +43,22 @@ module.exports=async function handler(req,res){
   if(action==="create"){
    if(p.role!=="admin")return send(res,403,{error:"Vetëm administratori mund të krijojë detyra."});
    const title=String(b.title||"").trim(),clientName=String(b.client_name||"").trim(),description=String(b.description||"").trim(),location=String(b.location||"").trim();
+   const targetProjectId=String(b.target_project_id||""),targetSubprojectId=String(b.target_subproject_id||"");
+   const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
    if(title.length<2||title.length>160||clientName.length<2||clientName.length>200||location.length<3||location.length>300||description.length<5||description.length>4000)return send(res,400,{error:"Plotëso titullin, lokacionin dhe detajet teknike."});
+   if(!uuid.test(targetProjectId))return send(res,400,{error:"Drejtori duhet ta lidhë intervenimin me një projekt aktiv."});
    const {data:project,error:projectError}=await db.from("projects").select("id,status").eq("name","Intervenimet").eq("status","active").maybeSingle();if(projectError)throw projectError;if(!project)return send(res,409,{error:'Projekti aktiv "Intervenimet" nuk u gjet.'});
+   const {data:targetProject,error:targetProjectError}=await db.from("projects").select("id,status,contract_id").eq("id",targetProjectId).eq("status","active").maybeSingle();if(targetProjectError)throw targetProjectError;
+   if(!targetProject||targetProject.id===project.id||!targetProject.contract_id)return send(res,409,{error:"Zgjidh një projekt pune aktiv me kontratë të lidhur."});
+   const {data:linkedContract,error:linkedContractError}=await db.from("evo_contracts").select("id,status").eq("id",targetProject.contract_id).maybeSingle();if(linkedContractError)throw linkedContractError;
+   if(!linkedContract||linkedContract.status!=="active")return send(res,409,{error:"Kontrata e projektit të zgjedhur nuk është aktive."});
+   const {data:targetSubprojects,error:targetSubprojectsError}=await db.from("evo_project_subprojects").select("id").eq("project_id",targetProject.id).eq("is_active",true);if(targetSubprojectsError)throw targetSubprojectsError;
+   if((targetSubprojects||[]).length&&!targetSubprojectId)return send(res,400,{error:"Drejtori duhet ta caktojë nënprojektin/lokacionin."});
+   if(targetSubprojectId&&!(targetSubprojects||[]).some(x=>x.id===targetSubprojectId))return send(res,400,{error:"Nënprojekti nuk i përket projektit të zgjedhur."});
    const {data:workers,error:we}=await db.from("profiles").select("id").eq("role","worker").eq("is_active",true);if(we)throw we;
    if(!workers?.length)return send(res,409,{error:"Nuk ka punëtorë aktivë."});
    const due=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-   const {data:task,error:ce}=await db.from("evo_priority_tasks").insert({title,client_name:clientName,description,location,project_id:project.id,due_date:due,created_by:auth.user.id}).select("*").single();if(ce||!task)throw ce||new Error("Detyra nuk u krijua.");
+   const {data:task,error:ce}=await db.from("evo_priority_tasks").insert({title,client_name:clientName,description,location,project_id:project.id,target_project_id:targetProject.id,target_subproject_id:targetSubprojectId||null,due_date:due,created_by:auth.user.id}).select("*").single();if(ce||!task)throw ce||new Error("Detyra nuk u krijua.");
    const {error:ae2}=await db.from("evo_priority_task_updates").insert(workers.map(w=>({task_id:task.id,worker_id:w.id,status:"new"})));
    if(ae2){await db.from("evo_priority_tasks").delete().eq("id",task.id);throw ae2}
    let sent=0,failed=0,withoutSubscription=workers.length;
