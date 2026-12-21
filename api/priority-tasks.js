@@ -87,38 +87,21 @@ module.exports=async function handler(req,res){
    const {data:interventionProject,error:interventionProjectError}=await db.from("projects").select("id,status").eq("name","Intervenimet").eq("status","active").maybeSingle();
    if(interventionProjectError)throw interventionProjectError;
    if(!interventionProject)return send(res,409,{error:'Projekti aktiv "Intervenimet" nuk u gjet.'});
-   const targetProjectId=String(b.project_id||"");
-   if(!uuid.test(targetProjectId))return send(res,400,{error:"EVO nuk e identifikoi projektin. Zgjidhe projektin përkatës."});
-   const {data:targetProject,error:targetProjectError}=await db.from("projects").select("id,name,status,contract_id").eq("id",targetProjectId).eq("status","active").maybeSingle();
-   if(targetProjectError)throw targetProjectError;
-   if(!targetProject||targetProject.id===interventionProject.id||!targetProject.contract_id)return send(res,409,{error:"Projekti i zgjedhur nuk është aktiv ose nuk ka kontratë të lidhur."});
-   const {data:task,error:taskError}=await db.from("evo_priority_tasks").select("id,project_id,claimed_by,is_active,title,location,description").eq("id",id).maybeSingle();
+   const {data:task,error:taskError}=await db.from("evo_priority_tasks").select("id,project_id,target_project_id,target_subproject_id,claimed_by,is_active,title,location,description").eq("id",id).maybeSingle();
    if(taskError)throw taskError;
    if(!task||task.claimed_by!==auth.user.id)return send(res,403,{error:"Vetëm punëtori përgjegjës mund ta mbyllë intervenimin."});
-   if(task.project_id!==interventionProject.id)return send(res,409,{error:'Intervenimi duhet të mbetet në projektin "Intervenimet".'});
-
-   let targetSubprojectId=String(b.project_subproject_id||"");
-   const {data:targetSubprojects,error:subprojectError}=await db.from("evo_project_subprojects")
-    .select("id,name,location_aliases").eq("project_id",targetProject.id).eq("is_active",true);
-   if(subprojectError)throw subprojectError;
+   if(task.project_id!==interventionProject.id)return send(res,409,{error:"Intervenimi nuk është në regjistrin e duhur."});
+   const targetProjectId=String(task.target_project_id||"");
+   if(!uuid.test(targetProjectId))return send(res,409,{error:"Ky intervenim ende nuk është lidhur me projekt nga drejtori. Kontakto drejtorin."});
+   const {data:targetProject,error:targetProjectError}=await db.from("projects").select("id,name,status,contract_id").eq("id",targetProjectId).eq("status","active").maybeSingle();
+   if(targetProjectError)throw targetProjectError;
+   if(!targetProject||targetProject.id===interventionProject.id||!targetProject.contract_id)return send(res,409,{error:"Projekti i caktuar për intervenimin nuk është aktiv ose nuk ka kontratë të lidhur. Kontakto drejtorin."});
+   const targetSubprojectId=String(task.target_subproject_id||"");
    if(targetSubprojectId){
-    if(!uuid.test(targetSubprojectId)||!(targetSubprojects||[]).some(x=>x.id===targetSubprojectId))
-     return send(res,400,{error:"Nënprojekti nuk i përket projektit të zgjedhur."});
-   }else if((targetSubprojects||[]).length){
-    const source=[task.title,task.location,task.description,comment].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
-    const matches=(targetSubprojects||[]).filter(sub=>[sub.name,...(sub.location_aliases||[])].some(alias=>{
-     const key=String(alias||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
-     return key.length>=3&&source.includes(key);
-    }));
-    const unique=[...new Map(matches.map(x=>[x.id,x])).values()];
-    if(unique.length===1)targetSubprojectId=unique[0].id;
-    else return send(res,400,{error:unique.length>1?"Raporti përmend disa nënprojekte. Zgjidhe lokacionin e saktë.":"Zgjidhe nënprojektin/lokacionin ku u krye intervenimi."});
+    const {data:targetSubproject,error:targetSubprojectError}=await db.from("evo_project_subprojects").select("id").eq("id",targetSubprojectId).eq("project_id",targetProject.id).maybeSingle();
+    if(targetSubprojectError)throw targetSubprojectError;
+    if(!targetSubproject)return send(res,409,{error:"Lokacioni i caktuar nuk është i vlefshëm. Kontakto drejtorin."});
    }
-   const {error:targetLinkError}=await db.from("evo_priority_tasks").update({
-    target_project_id:targetProject.id,target_subproject_id:targetSubprojectId||null,updated_at:new Date().toISOString()
-   }).eq("id",id);
-   if(targetLinkError)throw targetLinkError;
-
    let cleanItems=[];
    let intelligenceRows=[];
    let classificationStatus="manual";
