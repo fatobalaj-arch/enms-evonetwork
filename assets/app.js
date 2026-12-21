@@ -2862,7 +2862,7 @@ async function renderProjectDailyReports(projectId,root){
 async function renderProjectInterventions(projectId,root){
  try{
   const taskResult=await priorityApi({action:"list"});
-  const reportSource=admin()?"evo_admin_work_reports":"work_reports";
+  const reportSource=admin()?"evo_admin_work_reports":"evo_worker_work_reports";
   const reportFields=admin()?"*":"id,worker_id,project_id,source_intervention_task_id,status,report_date,description";
   const {data:reportRows,error:reportError}=await db.from(reportSource).select(reportFields).eq("project_id",projectId).not("source_intervention_task_id","is",null);
   if(reportError)throw reportError;
