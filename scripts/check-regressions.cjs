@@ -232,8 +232,8 @@ assert.doesNotMatch(interventionCompletion, /priorityCompletionProject|project_s
   "workers must not choose the destination project or subproject when closing an intervention");
 assert.match(priorityApi, /const targetProjectId=String\(task\.target_project_id\|\|\"\"\)/,
   "intervention completion must use the project assigned by the director to the task");
-assert.match(interventionCompletion, /Shkruaj lirshëm/,
-  "workers must describe intervention work naturally without selecting contract positions");
+assert.match(interventionCompletion, /placeholder="Shkruaj çfarë pune u krye\.\.\."/,
+  "workers must describe intervention work in the single free-text report field");
 assert.doesNotMatch(interventionCompletion, /priorityCompletionItems|positionOptions|interventionItemRow/,
   "intervention completion must not force manual catalogue-position selection");
 assert.match(interventionCompletion, /items:\[\]/,
