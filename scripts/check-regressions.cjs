@@ -695,7 +695,7 @@ assert.doesNotMatch(interventionCompletion, /calculated_total|eur\(/i,
   "worker completion UI must not display contract totals");
 assert.doesNotMatch(priorityApi, /closeResponse\.calculated_total|closeResponse\.finance_report_created/,
   "the intervention close API must not return internal financial totals or analysis metadata");
-assert.match(dailyReports, /db\.from\("work_report_items"\)\.select\("report_id,position_id,quantity,unit,description"\)/,
+assert.match(dailyReports, /db\.from\("evo_worker_work_report_items"\)\.select\("report_id,position_id,quantity,unit,description"\)/,
   "worker project reports must use a price-free projection");
 assert.match(dailyReports, /if\(admin\(\)\)root\.insertAdjacentHTML\("beforeend"/,
   "approved project value summary must be admin-only");
