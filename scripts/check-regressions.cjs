@@ -808,7 +808,7 @@ assert.match(interventionContractSnapshotGuard, /create or replace view public\.
   "admin report totals must be served through the existing guarded admin view");
 assert.match(interventionContractSnapshotGuard, /revoke select on table public\.work_reports from authenticated[\s\S]*?grant select \([\s\S]*?source_intervention_task_id\s*\) on table public\.work_reports to authenticated/i,
   "workers must receive only the safe work-report columns");
-assert.match(app, /table===\"work_reports\"&&admin\(\)\?\"evo_admin_work_reports\":table/,
+assert.match(app, /table===\"work_reports\"\?\(admin\(\)\?\"evo_admin_work_reports\":\"evo_worker_work_reports\"\)/,
   "admin report cache must use the guarded view after base-table column restriction");
 assert.match(app, /table===\"work_reports\"&&!admin\(\)\?\"id,worker_id,project_id,report_date,description,status,created_at,client_submission_id,source_intervention_task_id\"/,
   "worker report cache must request only non-financial columns");
