@@ -288,8 +288,8 @@ function setupEvoRealtime(){
  if(!owner||!profile||!navigator.onLine)return;
  if(window.__evoRealtimeUser===owner&&window.__evoRealtimeChannel)return;
  clearEvoRealtime();
- const workerRealtimeTables=["projects","work_positions","evo_worker_guidelines","profiles","evo_priority_task_updates","evo_installations","evo_installation_events","evo_installation_batches","evo_gpon_reports","evo_gpon_expansion_records"];
- const adminRealtimeTables=["evo_priority_tasks","evo_work_report_intelligence_items","evo_gpon_report_items","evo_contracts","evo_contract_items","evo_contract_settings","evo_project_finance","evo_intervention_finance","evo_intervention_finance_items","evo_intervention_expense_reports","evo_intervention_expense_report_items"];
+ const workerRealtimeTables=["projects","work_positions","evo_worker_guidelines","profiles","evo_priority_task_updates","evo_worker_report_status_feed","evo_worker_priority_task_feed","evo_installations","evo_installation_events","evo_installation_batches","evo_gpon_reports","evo_gpon_expansion_records"];
+ const adminRealtimeTables=["evo_work_report_intelligence_items","evo_gpon_report_items","evo_contracts","evo_contract_items","evo_contract_settings","evo_project_finance","evo_intervention_finance","evo_intervention_finance_items","evo_intervention_expense_reports","evo_intervention_expense_report_items"];
  const tables=admin()?[...workerRealtimeTables,...adminRealtimeTables]:workerRealtimeTables;
  const scheduleRefresh=()=>{
   if(!navigator.onLine)return;
