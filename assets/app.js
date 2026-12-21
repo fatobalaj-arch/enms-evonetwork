@@ -1970,6 +1970,28 @@ v.insertAdjacentHTML("beforeend",html);
    };
   }
   if(admin()){
+   document.querySelectorAll("[data-gpon-add-position]").forEach(select=>select.onchange=()=>{
+    const reportId=select.dataset.gponAddPosition,option=select.selectedOptions[0],card=select.closest("article");
+    const unit=card.querySelector('[data-gpon-add-unit="'+reportId+'"]'),category=card.querySelector('[data-gpon-add-category="'+reportId+'"]'),custom=card.querySelector('[data-gpon-add-custom-name="'+reportId+'"]');
+    if(option?.value){if(unit)unit.value=option.dataset.unit||"";if(category)category.value=option.dataset.category||"";if(custom)custom.value="";}
+   });
+   document.querySelectorAll("[data-gpon-add-custom-name]").forEach(input=>input.oninput=()=>{
+    if(input.value.trim()){const reportId=input.dataset.gponAddCustomName,select=input.closest("article").querySelector('[data-gpon-add-position="'+reportId+'"]');if(select)select.value="";}
+   });
+   document.querySelectorAll("[data-gpon-assign-location]").forEach(b=>b.onclick=async()=>{
+    const reportId=b.dataset.gponAssignLocation,card=b.closest("article"),location=card.querySelector('[data-gpon-location="'+reportId+'"]')?.value.trim()||"",projectSubprojectId=card.querySelector('[data-gpon-subproject="'+reportId+'"]')?.value||"";
+    b.disabled=true;
+    try{await gponApi({action:"assign_location",report_id:reportId,location,project_subproject_id:projectSubprojectId});await renderGponPage();}
+    catch(e){alert(e.message);b.disabled=false;}
+   });
+   document.querySelectorAll("[data-gpon-add-item]").forEach(b=>b.onclick=async()=>{
+    const reportId=b.dataset.gponAddItem,card=b.closest("article"),select=card.querySelector('[data-gpon-add-position="'+reportId+'"]'),positionId=select?.value||"",positionName=card.querySelector('[data-gpon-add-custom-name="'+reportId+'"]')?.value.trim()||"",quantity=Number(card.querySelector('[data-gpon-add-quantity="'+reportId+'"]')?.value),unit=card.querySelector('[data-gpon-add-unit="'+reportId+'"]')?.value.trim()||"",category=card.querySelector('[data-gpon-add-category="'+reportId+'"]')?.value.trim()||"";
+    if(!positionId&&!positionName){alert("Zgjidh një pozicion nga kontrata ose shkruaj emërtimin.");return;}
+    if(!Number.isFinite(quantity)||quantity<=0){alert("Shkruaj sasinë e pozicionit.");return;}
+    b.disabled=true;
+    try{await gponApi({action:"add_item",report_id:reportId,position_id:positionId||null,position_name:positionName,quantity,unit,category});await renderGponPage();}
+    catch(e){alert(e.message);b.disabled=false;}
+   });
    document.querySelectorAll("[data-gpon-edit-item]").forEach(b=>b.onclick=async()=>{
     const id=b.dataset.gponEditItem;
     const get=key=>document.querySelector('[data-gpon-edit-'+key+'="'+id+'"]')?.value??"";
