@@ -792,3 +792,9 @@ assert.match(app, /const tables=admin\(\)\?\[\.\.\.workerRealtimeTables,\.\.\.ad
 assert.match(app, /const reportSource=admin\(\)\?\"evo_admin_work_reports\":\"work_reports\"/,
   "admin intervention report details must read from the guarded admin view");
 console.log("PASS worker report price and analysis visibility guards.");
+
+assert.match(interventionContractSnapshotGuard, /grant select \([\s\S]*?status,created_at,client_submission_id,source_intervention_task_id,project_subproject_id\) on table public\.work_reports to authenticated/i,
+  "worker report grants must exclude calculated totals and internal review notes");
+assert.match(app, /const reportSource=admin\(\)\?\"evo_admin_work_reports\":\"work_reports\"/,
+  "admin project report details must use the guarded view for internal review notes");
+console.log("PASS worker report notes and finance field isolation.");
