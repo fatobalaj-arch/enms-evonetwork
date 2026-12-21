@@ -401,4 +401,34 @@ create policy evo_intervention_expense_report_items_admin_read
   for select to authenticated
   using (private.is_admin());
 
+-- Internal report intelligence contains contract IDs and unit-price snapshots.
+-- Workers submit the source report; analysis and reconciliation remain admin-only.
+drop policy if exists evo_work_report_intelligence_items_read
+  on public.evo_work_report_intelligence_items;
+create policy evo_work_report_intelligence_items_admin_read
+  on public.evo_work_report_intelligence_items
+  for select to authenticated
+  using (private.is_admin());
+
+-- Preserve the existing admin-only SECURITY DEFINER view and add the subproject
+-- field required by the admin report list before removing table-wide SELECT.
+create or replace view public.evo_admin_work_reports
+with (security_barrier=true,security_invoker=true)
+as
+select id,worker_id,project_id,report_date,description,status,reviewed_by,reviewed_at,
+       review_note,created_at,client_submission_id,source_intervention_task_id,
+       calculated_total,project_subproject_id
+from private.evo_admin_list_work_reports();
+
+grant select on public.evo_admin_work_reports to authenticated;
+
+-- Workers may read their own report fields, but never the calculated financial total.
+revoke select on table public.work_reports from authenticated;
+revoke select (calculated_total) on table public.work_reports from authenticated;
+grant select (
+  id,worker_id,project_id,report_date,description,status,reviewed_by,reviewed_at,
+  review_note,created_at,client_submission_id,source_intervention_task_id,
+  project_subproject_id
+) on table public.work_reports to authenticated;
+
 commit;
