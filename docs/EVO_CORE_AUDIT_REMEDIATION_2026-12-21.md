@@ -126,6 +126,7 @@ The follow-up branch adds an additive migration that:
 - Resolves a legacy line without a saved contract-item ID only when one exact mapping exists within the report's saved contract.
 - Sends reports without a saved contract, or with ambiguous/mismatched lines, to `review_required`; it never substitutes the current project contract.
 - Preserves idempotent billing by source report line.
+- Restores the server-side rule that the optional expense report must be submitted by the claiming worker before the intervention is closed.
 
 The migration is pending and has **not** been applied to Supabase Production. Existing approved reports, prices, contract assignments and worker access are unchanged. The migration-baseline allowlist and regression checks are updated to include this second pending migration.
 
