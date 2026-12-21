@@ -2823,7 +2823,7 @@ async function render(){
 
 let gponExpansionRecords=[];
 async function renderProjectDailyReports(projectId,root){
- const reportSource=admin()?"evo_admin_work_reports":"work_reports";
+ const reportSource=admin()?"evo_admin_work_reports":"evo_worker_work_reports";
  const reportFields=admin()?"*":"id,worker_id,project_id,report_date,description,status,created_at";
  const {data:reports,error}=await db.from(reportSource).select(reportFields).eq("project_id",projectId).is("source_intervention_task_id",null).order("report_date",{ascending:false}).order("created_at",{ascending:false});
  if(error)throw error;
@@ -2834,7 +2834,7 @@ async function renderProjectDailyReports(projectId,root){
  let items=[],positions=[];
  if(ids.length){
   const [ir,pr]=await Promise.all([
-   (admin()?db.from("evo_admin_work_report_items").select("report_id,position_id,quantity,unit,description,unit_price"):db.from("work_report_items").select("report_id,position_id,quantity,unit,description")).in("report_id",ids),
+   (admin()?db.from("evo_admin_work_report_items").select("report_id,position_id,quantity,unit,description,unit_price"):db.from("evo_worker_work_report_items").select("report_id,position_id,quantity,unit,description")).in("report_id",ids),
    db.from("work_positions").select("id,name,unit")
   ]);
   if(ir.error)throw ir.error;if(pr.error)throw pr.error;
