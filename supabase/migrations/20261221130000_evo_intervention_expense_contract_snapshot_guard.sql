@@ -562,6 +562,20 @@ end;
 $;
 revoke all on function private.evo_sync_worker_priority_task_feed() from public,anon,authenticated;
 
+-- Seed the feeds so later line-item/task updates always produce a safe event.
+insert into public.evo_worker_report_status_feed(report_id,worker_id,status,report_date,updated_at)
+select id,worker_id,status,report_date,pg_catalog.clock_timestamp()
+from public.work_reports
+on conflict(report_id) do update set
+  worker_id=excluded.worker_id,status=excluded.status,
+  report_date=excluded.report_date,updated_at=excluded.updated_at;
+
+insert into public.evo_worker_priority_task_feed(task_id,is_active,claimed_by,updated_at)
+select id,is_active,claimed_by,pg_catalog.clock_timestamp()
+from public.evo_priority_tasks
+on conflict(task_id) do update set
+  is_active=excluded.is_active,claimed_by=excluded.claimed_by,updated_at=excluded.updated_at;
+
 drop trigger if exists evo_worker_report_status_feed_sync on public.work_reports;
 create trigger evo_worker_report_status_feed_sync
   after insert or update or delete on public.work_reports
