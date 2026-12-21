@@ -25,8 +25,8 @@ Qëllimi: inventar i plotë dhe plan i numëruar për auditimin modul pas moduli
 | 13 | Shpenzimet e intervenimeve | formulari i punëtorit, kontrata snapshot, projekti i caktuar, review, billing idempotent | Gjetjet në korrigjim; migrimi pending |
 | 14 | GPON | raportet, sasitë, finalizimi, historiku | Gjetje kritike në korrigjim; formulari i punëtorit dhe API-ja po kufizohen |
 | 15 | Materialet | katalogu, hyrjet, daljet, lëvizjet | Admin-only; 0 materiale/0 lëvizje në Production; hardening pending |
-| 16 | Pozicionet dhe katalogu | kodet, njësitë, aktivizimi, burimi autoritativ | Në auditim |
-| 17 | Kontratat | kontrata aktive, versionet, historiku, lidhja me projektin | Zonë kritike; pa ndryshim çmimesh |
+| 16 | Pozicionet dhe katalogu | kodet, njësitë, aktivizimi, burimi autoritativ | 66/66 pozicione aktive të mapuara, pa dublikime; mospërputhja 65/66/67 e hapur |
+| 17 | Kontratat | kontrata aktive, versionet, historiku, lidhja me projektin | 67/67 mapping; ndërrimi i parazgjedhur prek vetëm projekte të reja; mungon UI për menaxhim/ri-caktim |
 | 18 | Financat e projekteve | të hyrat, shpenzimet, pagesat, snapshot-et | Kërkon rakordim |
 | 19 | Faturimi | pozicionet e kontratës, burimi, unikësia dhe anti-duplicate | Në auditim |
 | 20 | Pagat | paga bazë, shtesat, zbritjet, pagesat, korrigjimet | Në auditim |
@@ -171,6 +171,7 @@ Qëllimi: inventar i plotë dhe plan i numëruar për auditimin modul pas moduli
 26. **Katalogu dhe çmimet e kontratës:** 4 projektet aktive kanë kontratë aktive të lidhur. Katalogu i punës ka 66 pozicione aktive; të 66 kanë burim katalogu dhe lidhje unike me kontratën aktive, pa dublikime të emrit/njësisë. Kontrata ka 67 pozicione dhe 67 mapping-e unike; një pozicion i kontratës nuk është aktiv në katalogun e punës. Nuk aktivizohet automatikisht, sepse kërkesa historike për numrin 65 nuk përputhet me gjendjen 66/67 dhe nuk ka autorizim për të ndryshuar katalogun/kontratën.
 27. **Katalogët legacy:** `work_position_prices`, `project_position_prices`, `lot4_ferizaj_catalog` dhe `evo_contract_items` janë të mbrojtura me RLS admin-only; nuk përdoren drejtpërdrejt nga UI-ja e punëtorit. 121 rreshtat legacy të pakontraktuar mbeten të fshehur dhe nuk fshihen. `positions` është katalog kualifikimi pa çmime, jo listë kontraktuale; ruhet për lidhjet e kualifikimit.
 28. **Financat e intervenimeve:** RPC-ja përdor mapping-un `evo_catalog_contract_mappings` dhe çmimet e `evo_contract_items`, jo tabelat legacy. Migrimi pending shton kontroll që projekti i raportit të jetë saktësisht projekti i caktuar nga drejtori dhe që rreshtat e analizës të përputhen me artikullin, njësinë dhe çmimin e snapshot-it kontraktual.
+29. **Menaxhimi i kontratave:** ekziston RPC `evo_set_default_contract`, por ndërrimi i kontratës parazgjedhje prek vetëm projektet e reja; projektet ekzistuese ruajnë kontratën e tyre për të mos ndryshuar historikun. Nuk ka modul/UI në aplikacion për importimin e kontratës, hartëzimin e pozicioneve ose ri-caktimin e kontratës për projektet ekzistuese. Migrimi pending e bën ndërrimin e parazgjedhjes të pamundur nëse nuk ka mapping unik për çdo pozicion kontraktual. Aktualisht ekziston vetëm një kontratë aktive; kontratë e re dhe vendimi për projektet që do të kalojnë në të kërkojnë dokumentin dhe udhëzimin e drejtorit.
 
 ## 4. Gjetjet konkrete të intervenimeve
 
