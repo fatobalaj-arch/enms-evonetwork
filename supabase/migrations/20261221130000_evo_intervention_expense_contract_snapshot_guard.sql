@@ -41,11 +41,11 @@ begin
   if not v_task.is_active then
     raise exception 'Intervenimi është mbyllur; raporti i shpenzimeve duhet të dërgohet para mbylljes.';
   end if;
-  if v_task.project_id is null then
-    raise exception 'Intervenimi nuk është lidhur me projekt. Raporti financiar nuk mund të llogaritet.';
+  if v_task.target_project_id is null then
+    raise exception 'Intervenimi nuk është lidhur me projektin e punës nga drejtori. Raporti financiar nuk mund të llogaritet.';
   end if;
 
-  select * into v_project from public.projects where id = v_task.project_id;
+  select * into v_project from public.projects where id = v_task.target_project_id;
   if not found or v_project.contract_id is null then
     raise exception 'Projekti nuk ka kontratë të lidhur.';
   end if;
@@ -201,7 +201,7 @@ begin
 
   select * into v_project
   from public.projects
-  where id = v_task.project_id;
+  where id = v_task.target_project_id;
 
   if v_task.id is null or v_project.id is null then
     update public.evo_intervention_expense_reports
