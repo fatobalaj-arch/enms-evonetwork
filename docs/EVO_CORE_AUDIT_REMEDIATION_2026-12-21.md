@@ -108,9 +108,23 @@ The active migration folder has been rebuilt from the exact SQL statements store
 
 - **272** canonical files match the live production versions and names.
 - Four ledger rows with no stored SQL statements are represented as empty no-op migration files.
-- The single reviewed pending migration is `20261221000100_evo_missing_fk_supporting_indexes.sql`.
+- The reviewed pending migrations are `20261221000100_evo_missing_fk_supporting_indexes.sql` and `20261221000200_evo_intervention_expense_contract_snapshot_guard.sql`.
 - The previous **108** repository migration files were moved byte-for-byte to `supabase/migration_archive/2026-12-21/`; no legacy SQL was deleted.
 - `supabase/migrations/PRODUCTION_BASELINE_MANIFEST.json` records the live version/name/checksum for every canonical migration.
-- `scripts/check-migration-baseline.cjs` verifies the active folder contains exactly the 272 live migrations plus the one reviewed pending migration and that every applied file matches its manifest checksum.
+- `scripts/check-migration-baseline.cjs` verifies the active folder contains exactly the 272 live migrations plus the two explicitly allowlisted pending migrations and that every applied file matches its manifest checksum.
 
-This is a source-of-truth reconciliation, not a replay of historical SQL. The old files remain archived for review. After merge, a controlled migration-list check should confirm the baseline is recognized as applied and that only the five-index migration is pending before applying it. Do not use any migration push if the CLI reports additional pending files or version drift.
+This is a source-of-truth reconciliation, not a replay of historical SQL. The old files remain archived for review. After merge, a controlled migration-list check should confirm the baseline is recognized as applied and that only the two explicitly reviewed migrations are pending before applying either one. Do not use any migration push if the CLI reports additional pending files or version drift.
+
+
+## Intervention expense contract snapshot guard — 2026-12-21
+
+A read-only source audit found that the intervention expense submission stores `contract_id` and per-line contract item snapshots, but the approval RPC previously resolved mappings and billing entries from the project's current contract. If a project contract changed between submission and approval, the historical report could be reviewed against a different contract.
+
+The follow-up branch adds an additive migration that:
+- Uses only `evo_intervention_expense_reports.contract_id` captured at submission.
+- Uses saved `contract_item_id`, item-code, description and unit-price snapshots for billing.
+- Resolves a legacy line without a saved contract-item ID only when one exact mapping exists within the report's saved contract.
+- Sends reports without a saved contract, or with ambiguous/mismatched lines, to `review_required`; it never substitutes the current project contract.
+- Preserves idempotent billing by source report line.
+
+The migration is pending and has **not** been applied to Supabase Production. Existing approved reports, prices, contract assignments and worker access are unchanged. The migration-baseline allowlist and regression checks are updated to include this second pending migration.
