@@ -14,7 +14,7 @@ assert.equal(manifest.pending_migrations.length, 0, "no migration may remain pen
 const entries = manifest.migrations;
 const expectedFiles = entries.map(x => x.version + "_" + x.name + ".sql").sort();
 const actualFiles = fs.readdirSync(migrationDir).filter(x => x.endsWith(".sql")).sort();
-assert.deepEqual(actualFiles, expectedFiles, "active migrations folder must contain exactly the live baseline plus reviewed pending migration");
+assert.deepEqual(actualFiles, expectedFiles, "active migrations folder must contain exactly the complete applied production baseline");
 
 const archiveDir = path.join(root, "supabase", "migration_archive", "2026-12-21");
 const archivedFiles = fs.readdirSync(archiveDir).filter(x => x.endsWith(".sql"));
