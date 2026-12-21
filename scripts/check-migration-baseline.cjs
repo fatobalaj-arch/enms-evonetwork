@@ -7,14 +7,11 @@ const assert = require("node:assert/strict");
 const root = path.resolve(__dirname, "..");
 const migrationDir = path.join(root, "supabase", "migrations");
 const manifest = JSON.parse(fs.readFileSync(path.join(migrationDir, "PRODUCTION_BASELINE_MANIFEST.json"), "utf8"));
-assert.equal(manifest.live_migration_count, 273, "manifest must contain the complete production baseline");
-assert.equal(manifest.migrations.length, 273, "all live migrations must be represented");
-assert.equal(manifest.pending_migrations.length, 1, "only the reviewed intervention contract-snapshot migration may remain pending");
-assert.deepEqual(manifest.pending_migrations.map(x => x.version + "_" + x.name), [
-  "20261221130000_evo_intervention_expense_contract_snapshot_guard"
-], "pending migrations must remain an explicit, reviewed allowlist");
+assert.equal(manifest.live_migration_count, 274, "manifest must contain the complete production baseline");
+assert.equal(manifest.migrations.length, 274, "all live migrations must be represented");
+assert.equal(manifest.pending_migrations.length, 0, "no migration may remain pending after the controlled release");
 
-const entries = manifest.migrations.concat(manifest.pending_migrations);
+const entries = manifest.migrations;
 const expectedFiles = entries.map(x => x.version + "_" + x.name + ".sql").sort();
 const actualFiles = fs.readdirSync(migrationDir).filter(x => x.endsWith(".sql")).sort();
 assert.deepEqual(actualFiles, expectedFiles, "active migrations folder must contain exactly the live baseline plus reviewed pending migration");
@@ -31,8 +28,4 @@ for (const entry of manifest.migrations) {
   const checksum = crypto.createHash("md5").update(content).digest("hex");
   assert.equal(checksum, entry.checksum, "migration content differs from manifest: " + path.basename(file));
 }
-for (const pending of manifest.pending_migrations) {
-  const pendingFile = path.join(migrationDir, pending.version + "_" + pending.name + ".sql");
-  assert.ok(fs.statSync(pendingFile).size > 0, "reviewed pending migration must not be empty: " + path.basename(pendingFile));
-}
-process.stdout.write("PASS production migration baseline: " + manifest.migrations.length + " applied + " + manifest.pending_migrations.length + " reviewed pending\n");
+process.stdout.write("PASS production migration baseline: " + manifest.migrations.length + " applied + 0 pending\n");
