@@ -846,3 +846,9 @@ assert.match(reportsApi, /if \(profile\.role !== "admin"\) return res\.status\(4
 assert.doesNotMatch(reportsApi, /classification_status\s*:|intelligence_lines\s*:|notifications_sent\s*:/,
   "worker report submission responses must not disclose analysis or notification internals");
 console.log("PASS worker free-text-only report API and admin-only project selection.");
+
+assert.doesNotMatch(app, /const workerRealtimeTables=\[[^\]]*evo_priority_tasks/,
+  "worker realtime must not expose intervention target-project identifiers");
+assert.match(app, /const adminRealtimeTables=\[\"evo_priority_tasks\"/,
+  "director realtime may refresh target-project assignment details");
+console.log("PASS intervention target project realtime boundary.");
