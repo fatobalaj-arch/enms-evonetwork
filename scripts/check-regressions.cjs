@@ -762,3 +762,11 @@ assert.match(app, /hasTelekomAccessoryRule&&\//,
 assert.match(app, /if\(!hasTelekomAccessoryRule\)return false/,
   "material-evidence exclusions must not be reused for another contract without confirmation");
 console.log("PASS contract-scoped accessory and material evidence rules.");
+
+
+// Intervention expense price snapshots and totals must remain admin-only.
+assert.match(interventionContractSnapshotGuard, /drop policy if exists evo_intervention_expense_reports_realtime_read[\s\S]*?create policy evo_intervention_expense_reports_admin_read[\s\S]*?using \(private\.is_admin\(\)\)/,
+  "workers must not have direct row access to intervention expense totals");
+assert.match(interventionContractSnapshotGuard, /drop policy if exists evo_intervention_expense_report_items_realtime_read[\s\S]*?create policy evo_intervention_expense_report_items_admin_read[\s\S]*?using \(private\.is_admin\(\)\)/,
+  "workers must not have direct row access to intervention expense line prices");
+console.log("PASS intervention expense price visibility regression guards.");
