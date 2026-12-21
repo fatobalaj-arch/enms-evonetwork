@@ -15,6 +15,13 @@ const read = (file) => {
   return fs.readFileSync(direct, "utf8");
 };
 const app = read("assets/app.js");
+const sharedRowsReader = section(app, "async function rows(table", "function clearEvoRealtime");
+assert.match(sharedRowsReader, /table==="work_reports"\?\(admin\(\)\?"evo_admin_work_reports":"evo_worker_work_reports"\)/,
+  "shared report reads must use the admin or worker-safe report view, never the base table");
+assert.match(sharedRowsReader, /table==="work_report_items"\?\(admin\(\)\?"evo_admin_work_report_items":"evo_worker_work_report_items"\)/,
+  "shared report-item reads must use role-scoped views, never the base table");
+assert.doesNotMatch(sharedRowsReader, /db\.from\(table\)/,
+  "shared report reads must not fall back to raw base tables");
 const priorityTaskApi = read("api/priority-tasks.js");
 assert.match(app, /function evoWorkerCanOpenPage\(target\)[\s\S]*?return \["dashboard","priorities","installations","projects","reports","annualleave"\]/,
   "workers must retain personal work areas and access the active project registry without opening admin-only pages");
