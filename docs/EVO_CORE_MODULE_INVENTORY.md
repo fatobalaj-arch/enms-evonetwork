@@ -22,7 +22,7 @@ Qëllimi: inventar i plotë dhe plan i numëruar për auditimin modul pas moduli
 | 10 | Instalimet | batch, publikimi, marrja përsipër, statusi, historia | Në auditim |
 | 11 | Detyrat prioritare | publikimi nga drejtori, njoftimet, përgjegjësia | Të mbetet burim i veçantë |
 | 12 | Intervenimet | krijimi, claim atomik, lirimi, përfundimi, statuset, historia | Në auditim të thellë |
-| 13 | Shpenzimet e intervenimeve | formulari i punëtorit, kontrata snapshot, review, billing idempotent | Dy gjetje të identifikuara |
+| 13 | Shpenzimet e intervenimeve | formulari i punëtorit, kontrata snapshot, projekti i caktuar, review, billing idempotent | Gjetjet në korrigjim; migrimi pending |
 | 14 | GPON | raportet, sasitë, finalizimi, historiku | Në auditim |
 | 15 | Materialet | katalogu, hyrjet, daljet, lëvizjet | Në auditim |
 | 16 | Pozicionet dhe katalogu | kodet, njësitë, aktivizimi, burimi autoritativ | Në auditim |
@@ -202,6 +202,18 @@ Rrjedha e vjetër kërkonte që punëtori të zgjidhte projektin dhe nënprojekt
 - Përgjigjja e punëtorit është konfirmim i thjeshtë; klasifikimi, numri i rreshtave dhe vlera financiare mbeten të brendshme.
 
 Në snapshot-in aktual nuk ka intervenime aktive dhe 7 janë të mbyllura. Historiku nuk ndryshohet. Intervenimet e reja krijohen me lidhjen e projektit që në fillim.
+
+### 4.8 Projekti i saktë në faturimin e shpenzimeve
+
+Kontrolli i funksionit të shpenzimeve zbuloi se ai përdorte `evo_priority_tasks.project_id`, që është projekti i kutisë së intervenimeve, në vend të `target_project_id`, që drejtori cakton si projekt real të punës. Kjo mund ta lidhte raportin me kontratën e gabuar dhe të postonte faturimin në projektin e gabuar.
+
+**Korrigjimi në migrimin pending:**
+- Dërgimi dhe aprovimi i shpenzimeve lexojnë të dy `target_project_id`.
+- Shtohet foreign key `target_project_id → projects.id` me `ON DELETE RESTRICT`, që projekti i referuar të mos fshihet dhe të mos mbetet lidhje e varur.
+- Shtohen regression guards për të dy funksionet dhe integritetin e referencës.
+- Kontrolli read-only në Production gjeti 4 detyra të lidhura me projekt dhe 0 referenca të prishura.
+
+Ky korrigjim është vetëm në degën e auditimit; migrimi nuk është aplikuar në Production.
 
 ### 4.6 Mbrojtja e raporteve ditore dhe analizës së brendshme
 
