@@ -793,7 +793,7 @@ assert.match(interventionContractSnapshotGuard, /revoke select on table public\.
   "workers must receive only the safe work-report columns");
 assert.match(app, /table===\"work_reports\"&&admin\(\)\?\"evo_admin_work_reports\":table/,
   "admin report cache must use the guarded view after base-table column restriction");
-assert.match(app, /table===\"work_reports\"&&!admin\(\)\?\"id,worker_id,project_id,project_subproject_id,report_date,description,status,review_note,created_at,client_submission_id,source_intervention_task_id\"/,
+assert.match(app, /table===\"work_reports\"&&!admin\(\)\?\"id,worker_id,project_id,project_subproject_id,report_date,description,status,created_at,client_submission_id,source_intervention_task_id\"/,
   "worker report cache must request only non-financial columns");
 assert.match(app, /admin\(\)\?rows\(\"evo_work_report_intelligence_items\"\):Promise\.resolve\(\[\]\)/,
   "workers must not load internal report analysis");
