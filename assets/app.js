@@ -257,8 +257,8 @@ window.addEventListener("popstate",event=>{const target=event.state?.evoPage;if(
 async function rows(table,order="created_at"){
  const all=[],pageSize=500,maxPages=100;
  for(let pageIndex=0;pageIndex<maxPages;pageIndex++){
-  const sourceTable=table==="work_report_items"&&admin()?"evo_admin_work_report_items":table;
-  const columns=table==="work_report_items"&&!admin()?"id,report_id,position_id,quantity,unit,description,created_at":"*";
+  const sourceTable=table==="work_report_items"&&admin()?"evo_admin_work_report_items":table==="work_reports"&&admin()?"evo_admin_work_reports":table;
+  const columns=table==="work_report_items"&&!admin()?"id,report_id,position_id,quantity,unit,description,created_at":table==="work_reports"&&!admin()?"id,worker_id,project_id,project_subproject_id,report_date,description,status,review_note,created_at,client_submission_id,source_intervention_task_id":"*";
   let query=db.from(sourceTable).select(columns);
   query=query.order(order||"created_at",{ascending:order?false:true});
   query=query.order(table==="work_position_prices"?"position_id":"id",{ascending:true});
@@ -288,7 +288,9 @@ function setupEvoRealtime(){
  if(!owner||!profile||!navigator.onLine)return;
  if(window.__evoRealtimeUser===owner&&window.__evoRealtimeChannel)return;
  clearEvoRealtime();
- const tables=["projects","work_positions","work_reports","work_report_items","evo_work_report_intelligence_items","evo_worker_guidelines","profiles","evo_priority_tasks","evo_priority_task_updates","evo_installations","evo_installation_events","evo_installation_batches","evo_gpon_reports","evo_gpon_report_items","evo_gpon_expansion_records","evo_contracts","evo_contract_items","evo_contract_settings","evo_project_finance","evo_intervention_finance","evo_intervention_finance_items","evo_intervention_expense_reports","evo_intervention_expense_report_items"];
+ const workerRealtimeTables=["projects","work_positions","evo_worker_guidelines","profiles","evo_priority_tasks","evo_priority_task_updates","evo_installations","evo_installation_events","evo_installation_batches","evo_gpon_reports","evo_gpon_expansion_records"];
+ const adminRealtimeTables=["evo_work_report_intelligence_items","evo_gpon_report_items","evo_contracts","evo_contract_items","evo_contract_settings","evo_project_finance","evo_intervention_finance","evo_intervention_finance_items","evo_intervention_expense_reports","evo_intervention_expense_report_items"];
+ const tables=admin()?[...workerRealtimeTables,...adminRealtimeTables]:workerRealtimeTables;
  const scheduleRefresh=()=>{
   if(!navigator.onLine)return;
   if(window.__evoRealtimeTimer)clearTimeout(window.__evoRealtimeTimer);
@@ -315,7 +317,7 @@ async function refresh(){
   // Ngarko të dhënat bazë të panelit veçmas nga katalogu opsional.
   // Një problem te katalogu nuk duhet t'i kthejë projektet/raportet në zero.
   const baseResults=await Promise.allSettled([
-   rows("projects"),rows("work_positions","name"),rows("work_reports","created_at"),rows("work_report_items"),rows("evo_work_report_intelligence_items"),
+   rows("projects"),rows("work_positions","name"),rows("work_reports","created_at"),rows("work_report_items"),admin()?rows("evo_work_report_intelligence_items"):Promise.resolve([]),
    admin()?rows("evo_project_subprojects","name"):Promise.resolve([])
   ]);
   const [projectsResult,positionsResult,reportsResult,itemsResult,intelligenceResult,subprojectsResult]=baseResults;
@@ -2855,8 +2857,9 @@ async function renderProjectDailyReports(projectId,root){
 async function renderProjectInterventions(projectId,root){
  try{
   const taskResult=await priorityApi({action:"list"});
+  const reportSource=admin()?"evo_admin_work_reports":"work_reports";
   const reportFields=admin()?"id,worker_id,project_id,project_subproject_id,source_intervention_task_id,status,report_date,description,calculated_total,review_note":"id,worker_id,project_id,project_subproject_id,source_intervention_task_id,status,report_date,description,review_note";
-  const {data:reportRows,error:reportError}=await db.from("work_reports").select(reportFields).eq("project_id",projectId).not("source_intervention_task_id","is",null);
+  const {data:reportRows,error:reportError}=await db.from(reportSource).select(reportFields).eq("project_id",projectId).not("source_intervention_task_id","is",null);
   if(reportError)throw reportError;
   const reportByTaskId=new Map((reportRows||[]).map(x=>[x.source_intervention_task_id,x]));
   const linkedReportTaskIds=new Set(reportByTaskId.keys());
