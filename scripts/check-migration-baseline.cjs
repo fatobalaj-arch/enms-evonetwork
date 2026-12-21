@@ -14,7 +14,7 @@ assert.equal(manifest.pending_migrations.length, 1, "exactly one reviewed follow
 const entries = manifest.migrations.concat(manifest.pending_migrations);
 const expectedFiles = entries.map(x => x.version + "_" + x.name + ".sql").sort();
 const actualFiles = fs.readdirSync(migrationDir).filter(x => x.endsWith(".sql")).sort();
-assert.deepEqual(actualFiles, expectedFiles, "active migrations folder must contain exactly the complete applied production baseline");
+assert.deepEqual(actualFiles, expectedFiles, "active migrations folder must contain exactly the applied baseline plus reviewed pending migration");
 
 const archiveDir = path.join(root, "supabase", "migration_archive", "2026-12-21");
 const archivedFiles = fs.readdirSync(archiveDir).filter(x => x.endsWith(".sql"));
@@ -22,10 +22,10 @@ assert.equal(archivedFiles.length, 108, "all previous repository migration files
 
 const versions = entries.map(x => x.version);
 assert.equal(new Set(versions).size, versions.length, "migration versions must be unique");
-for (const entry of manifest.migrations) {
+for (const entry of entries) {
   const file = path.join(migrationDir, entry.version + "_" + entry.name + ".sql");
   const content = fs.readFileSync(file, "utf8");
   const checksum = crypto.createHash("md5").update(content).digest("hex");
   assert.equal(checksum, entry.checksum, "migration content differs from manifest: " + path.basename(file));
 }
-process.stdout.write("PASS production migration baseline: " + manifest.migrations.length + " applied + 0 pending\n");
+process.stdout.write("PASS production migration baseline: " + manifest.migrations.length + " applied + " + manifest.pending_migrations.length + " reviewed pending\n");
