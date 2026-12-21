@@ -258,7 +258,7 @@ async function rows(table,order="created_at"){
  const all=[],pageSize=500,maxPages=100;
  for(let pageIndex=0;pageIndex<maxPages;pageIndex++){
   const sourceTable=table==="work_report_items"&&admin()?"evo_admin_work_report_items":table==="work_reports"&&admin()?"evo_admin_work_reports":table;
-  const columns=table==="work_report_items"&&!admin()?"id,report_id,position_id,quantity,unit,description,created_at":table==="work_reports"&&!admin()?"id,worker_id,project_id,project_subproject_id,report_date,description,status,created_at,client_submission_id,source_intervention_task_id":"*";
+  const columns=table==="work_report_items"&&!admin()?"id,report_id,position_id,quantity,unit,description,created_at":table==="work_reports"&&!admin()?"id,worker_id,project_id,report_date,description,status,created_at,client_submission_id,source_intervention_task_id":"*";
   let query=db.from(sourceTable).select(columns);
   query=query.order(order||"created_at",{ascending:order?false:true});
   query=query.order(table==="work_position_prices"?"position_id":"id",{ascending:true});
@@ -2808,7 +2808,7 @@ async function render(){
 let gponExpansionRecords=[];
 async function renderProjectDailyReports(projectId,root){
  const reportSource=admin()?"evo_admin_work_reports":"work_reports";
- const reportFields=admin()?"id,worker_id,project_id,project_subproject_id,report_date,description,status,review_note,created_at,calculated_total":"id,worker_id,project_id,project_subproject_id,report_date,description,status,created_at";
+ const reportFields=admin()?"id,worker_id,project_id,project_subproject_id,report_date,description,status,review_note,created_at,calculated_total":"id,worker_id,project_id,report_date,description,status,created_at";
  const {data:reports,error}=await db.from(reportSource).select(reportFields).eq("project_id",projectId).is("source_intervention_task_id",null).order("report_date",{ascending:false}).order("created_at",{ascending:false});
  if(error)throw error;
  const list=reports||[],ids=list.map(x=>x.id);
