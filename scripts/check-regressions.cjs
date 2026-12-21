@@ -674,8 +674,10 @@ console.log("PASS dashboard project-open recovery regression guards.\n");
 // Worker financial privacy regression guards.
 assert.match(app, /admin\(\)\?db\.from\("evo_material_movements"\)[\s\S]*?Promise\.resolve\(\{data:\[\],error:null\}\)/,
   "project material movements and unit prices must be admin-only");
-assert.match(app, /alert\(admin\(\)\?"Raporti u ruajt dhe intervenimi u mbyll\./,
-  "worker completion confirmation must not show contract totals");
+assert.match(interventionCompletion, /alert\("Raporti u ruajt dhe intervenimi u mbyll me sukses\."\)/,
+  "worker completion confirmation must remain a plain success message without financial totals");
+assert.doesNotMatch(interventionCompletion, /calculated_total|eur\(/i,
+  "worker completion UI must not display contract totals");
 assert.doesNotMatch(priorityApi, /closeResponse\.calculated_total|closeResponse\.finance_report_created/,
   "the intervention close API must not return internal financial totals or analysis metadata");
 assert.match(dailyReports, /db\.from\("work_report_items"\)\.select\("report_id,position_id,quantity,unit,description"\)/,
