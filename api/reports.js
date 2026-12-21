@@ -414,10 +414,7 @@ async function submitHandler(req, res) {
       }
       return res.status(201).json({
         ok: true,
-        report_id: freeReport.id,
-        classification_status: !parsedIntelligenceLines.length ? "unparsed" : parsedIntelligenceLines.some(line => line.match_status !== "matched") ? "review" : "classified",
-        intelligence_lines: parsedIntelligenceLines.length,
-        notifications_sent: notificationsSent
+        report_id: freeReport.id
       });
     }
 
