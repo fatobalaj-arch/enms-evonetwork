@@ -602,4 +602,110 @@ begin
 end
 $;
 
+-- GPON reports and review history are API-only; workers receive a safe status feed.
+create table if not exists public.evo_worker_gpon_report_feed (
+  report_id uuid primary key references public.evo_gpon_reports(id) on delete cascade,
+  worker_id uuid not null,
+  status text,
+  report_date date,
+  updated_at timestamptz not null default now()
+);
+create index if not exists evo_worker_gpon_report_feed_worker_idx
+  on public.evo_worker_gpon_report_feed(worker_id,updated_at desc);
+alter table public.evo_worker_gpon_report_feed enable row level security;
+drop policy if exists evo_worker_gpon_report_feed_read on public.evo_worker_gpon_report_feed;
+create policy evo_worker_gpon_report_feed_read
+  on public.evo_worker_gpon_report_feed
+  for select to authenticated
+  using (worker_id=auth.uid() or private.is_admin());
+revoke all on table public.evo_worker_gpon_report_feed from anon,authenticated;
+grant select on table public.evo_worker_gpon_report_feed to authenticated;
+
+create or replace function private.evo_sync_worker_gpon_report_feed()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if tg_op='DELETE' then
+    delete from public.evo_worker_gpon_report_feed where report_id=old.id;
+    return old;
+  end if;
+  insert into public.evo_worker_gpon_report_feed(report_id,worker_id,status,report_date,updated_at)
+  values(new.id,new.submitted_by,new.status,new.report_date,pg_catalog.clock_timestamp())
+  on conflict(report_id) do update set
+    worker_id=excluded.worker_id,status=excluded.status,
+    report_date=excluded.report_date,updated_at=excluded.updated_at;
+  return new;
+end;
+$;
+revoke all on function private.evo_sync_worker_gpon_report_feed() from public,anon,authenticated;
+
+create or replace function private.evo_touch_worker_gpon_report_feed_from_item()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_old_report_id uuid;
+  v_new_report_id uuid;
+begin
+  if tg_op='DELETE' then
+    v_old_report_id:=old.report_id;
+  elsif tg_op='UPDATE' then
+    v_old_report_id:=old.report_id;
+    v_new_report_id:=new.report_id;
+  else
+    v_new_report_id:=new.report_id;
+  end if;
+  if v_old_report_id is not null then
+    update public.evo_worker_gpon_report_feed
+       set updated_at=pg_catalog.clock_timestamp()
+     where report_id=v_old_report_id;
+  end if;
+  if v_new_report_id is not null and v_new_report_id is distinct from v_old_report_id then
+    update public.evo_worker_gpon_report_feed
+       set updated_at=pg_catalog.clock_timestamp()
+     where report_id=v_new_report_id;
+  end if;
+  if tg_op='DELETE' then return old; end if;
+  return new;
+end;
+$;
+revoke all on function private.evo_touch_worker_gpon_report_feed_from_item() from public,anon,authenticated;
+
+insert into public.evo_worker_gpon_report_feed(report_id,worker_id,status,report_date,updated_at)
+select id,submitted_by,status,report_date,pg_catalog.clock_timestamp()
+from public.evo_gpon_reports
+on conflict(report_id) do update set
+  worker_id=excluded.worker_id,status=excluded.status,
+  report_date=excluded.report_date,updated_at=excluded.updated_at;
+
+drop trigger if exists evo_worker_gpon_report_feed_sync on public.evo_gpon_reports;
+create trigger evo_worker_gpon_report_feed_sync
+  after insert or update or delete on public.evo_gpon_reports
+  for each row execute function private.evo_sync_worker_gpon_report_feed();
+drop trigger if exists evo_worker_gpon_report_feed_item_touch on public.evo_gpon_report_items;
+create trigger evo_worker_gpon_report_feed_item_touch
+  after insert or update or delete on public.evo_gpon_report_items
+  for each row execute function private.evo_touch_worker_gpon_report_feed_from_item();
+
+do $
+begin
+  if exists(select 1 from pg_catalog.pg_publication where pubname='supabase_realtime') then
+    if not exists(select 1 from pg_catalog.pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='evo_worker_gpon_report_feed') then
+      execute 'alter publication supabase_realtime add table public.evo_worker_gpon_report_feed';
+    end if;
+  end if;
+end
+$;
+
+revoke all privileges on table public.evo_gpon_reports from anon,authenticated;
+revoke all privileges on table public.evo_gpon_report_items from anon,authenticated;
+revoke select (id,report_id,position_id,position_code,position_name,category,unit,quantity,approved_quantity,offered_quantity,note,source_report_item_id,created_at) on table public.evo_gpon_report_items from authenticated;
+revoke all privileges on table public.evo_gpon_report_events from anon,authenticated;
+revoke all privileges on table public.evo_gpon_finalizations from anon,authenticated;
+
 commit;
