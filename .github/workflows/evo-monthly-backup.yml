@@ -1,9 +1,6 @@
 name: EVO monthly Supabase database backup
 
 on:
-  push:
-    branches:
-      - "fix/evo-core-safe-report-read-routing-20261221"
   schedule:
     - cron: "15 0 1 * *"
   workflow_dispatch:
