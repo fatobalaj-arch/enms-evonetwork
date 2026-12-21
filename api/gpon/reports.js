@@ -71,31 +71,64 @@ module.exports=async function(req,res){
   if(pe||!profile||profile.is_active===false||!["admin","worker"].includes(profile.role))return res.status(403).json({error:"Llogaria nuk ka leje."});
    if(profile.role==="admin"&&!requireEvoOwner(a.user.id,res))return;
   const isAdmin=profile.role==="admin",body=req.body||{},action=String(body.action||"");
-  const requestedProjectId=String(body.project_id||req.query?.project_id||"");
-  const projectQuery=UUID.test(requestedProjectId)
-   ?admin.from("projects").select("id,name,status").eq("id",requestedProjectId).eq("status","active").maybeSingle()
-   :admin.from("projects").select("id,name,status").eq("name","Rahovica").eq("status","active").maybeSingle();
-  const {data:project,error:prErr}=await projectQuery;
-  if(prErr||!project)return res.status(404).json({error:"Projekti Rahovica – Zgjerimi GPON nuk u gjet."});
+  const requestedProjectId=isAdmin?String(body.project_id||req.query?.project_id||""):"";
+  let project=null,prErr=null;
+  if(UUID.test(requestedProjectId)){
+   const result=await admin.from("projects").select("id,name,status,contract_id").eq("id",requestedProjectId).eq("status","active").maybeSingle();
+   project=result.data;prErr=result.error;
+  }else{
+   const {data:linkedReports,error:linkedReportsError}=await admin.from("evo_gpon_reports").select("project_id").not("project_id","is",null).limit(1000);
+   if(linkedReportsError)prErr=linkedReportsError;
+   else{
+    const linkedProjectIds=[...new Set((linkedReports||[]).map(x=>x.project_id).filter(Boolean))];
+    if(linkedProjectIds.length===1){
+     const result=await admin.from("projects").select("id,name,status,contract_id").eq("id",linkedProjectIds[0]).eq("status","active").maybeSingle();
+     project=result.data;prErr=result.error;
+    }else if(linkedProjectIds.length>1){
+     return res.status(409).json({error:isAdmin?"Raportet GPON janë të lidhura me disa projekte. Zgjidh projektin administrativisht.":"Moduli GPON kërkon verifikim nga drejtori."});
+    }else{
+     const result=await admin.from("projects").select("id,name,status,contract_id").eq("name","Rahovica").eq("status","active").maybeSingle();
+     project=result.data;prErr=result.error;
+    }
+   }
+  }
+  if(prErr||!project)return res.status(404).json({error:isAdmin?"Projekti aktiv i raporteve GPON nuk u gjet.":"Moduli GPON nuk është gati. Kontakto drejtorin."});
   if(action==="list"){
-   let q=admin.from("evo_gpon_reports").select("*,evo_gpon_report_items(*)").eq("project_id",project.id).order("report_date",{ascending:false}).order("submitted_at",{ascending:false});
-   if(!isAdmin)q=q.eq("submitted_by",a.user.id);
-   const [{data:reports,error},{data:finalization},{data:positions}] = await Promise.all([q,admin.from("evo_gpon_finalizations").select("id,finalized_at,report_count").eq("project_id",project.id).maybeSingle(),admin.from("project_positions").select("id,code,name,category,unit,planned_quantity").eq("project_id",project.id).eq("is_active",true).order("sort_order")]);
+   if(!isAdmin){
+    const {data:reports,error}=await admin.from("evo_gpon_reports").select("id,report_date,description,status,submitted_at").eq("project_id",project.id).eq("submitted_by",a.user.id).order("report_date",{ascending:false}).order("submitted_at",{ascending:false});
+    if(error)return res.status(500).json({error:"Raportet nuk u lexuan. Kontakto drejtorin."});
+    return res.status(200).json({ok:true,reports:reports||[],finalization:null,positions:[],subprojects:[]});
+   }
+   const [{data:reports,error},{data:finalization},{data:positions}] = await Promise.all([
+    admin.from("evo_gpon_reports").select("*,evo_gpon_report_items(*)").eq("project_id",project.id).order("report_date",{ascending:false}).order("submitted_at",{ascending:false}),
+    admin.from("evo_gpon_finalizations").select("id,finalized_at,report_count").eq("project_id",project.id).maybeSingle(),
+    admin.from("project_positions").select("id,code,name,category,unit,planned_quantity,contract_item_id").eq("project_id",project.id).eq("is_active",true).order("sort_order")
+   ]);
    if(error)return res.status(500).json({error:"Raportet nuk u lexuan."});
    const {data:subprojects,error:subprojectError}=await admin.from("evo_project_subprojects").select("id,project_id,name,location_aliases").eq("project_id",project.id).eq("is_active",true).order("name");
-   if(subprojectError)return res.status(500).json({error:"Nënprojektet e Rahovicës nuk u lexuan."});
-   const visibleReports=isAdmin?(reports||[]):(reports||[]).map(report=>({
-    ...report,
-    evo_gpon_report_items:(report.evo_gpon_report_items||[]).map(({unit_price,approved_unit_price,...item})=>item)
-   }));
-   return res.status(200).json({ok:true,reports:visibleReports,finalization:finalization||null,positions:positions||[],subprojects:subprojects||[]});
+   if(subprojectError)return res.status(500).json({error:"Nënprojektet e projektit GPON nuk u lexuan."});
+   return res.status(200).json({ok:true,reports:reports||[],finalization:finalization||null,positions:positions||[],subprojects:subprojects||[],project:{id:project.id,name:project.name}});
   }
   if(action==="submit"){
    if(project.status!=="active")return res.status(409).json({error:"Projekti GPON nuk është aktiv dhe nuk pranon raporte të reja."});
    const {data:finalized,error:finalizedErr}=await admin.from("evo_gpon_finalizations").select("id").eq("project_id",project.id).maybeSingle();
    if(finalizedErr)return res.status(500).json({error:"Statusi i kolaudimit nuk u verifikua."});
    if(finalized)return res.status(409).json({error:"Projekti është kolauduar përfundimisht dhe nuk pranon raporte të reja."});
-   if(!Array.isArray(body.items)||!body.items.length||body.items.length>100)return res.status(400).json({error:"Raporti duhet të ketë 1–100 pozicione."});
+   if(!isAdmin){
+    const description=String(body.description||"").trim();
+    if(description.length<5||description.length>3000)return res.status(400).json({error:"Shkruaj raportin e punës së realizuar."});
+    const reportDate=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    const {data:report,error:reportError}=await admin.from("evo_gpon_reports").insert({
+     project_id:project.id,project_subproject_id:null,report_date:reportDate,location:null,
+     submitted_by:a.user.id,submitter_name:profile.full_name||a.user.email||"Punëtor",
+     description,status:"submitted"
+    }).select("id").single();
+    if(reportError||!report)return res.status(500).json({error:"Raporti nuk u ruajt. Kontakto drejtorin."});
+    const {error:eventError}=await admin.from("evo_gpon_report_events").insert({report_id:report.id,actor_id:a.user.id,action:"submitted",note:"Raporti u dorëzua."});
+    if(eventError)console.error("[EVO GPON report event]",eventError.message);
+    return res.status(201).json({ok:true,report_id:report.id});
+   }
+   if(!Array.isArray(body.items)||!body.items.length||body.items.length>100)return res.status(400).json({error:"Raporti administrativ duhet të ketë 1–100 pozicione."});
    const reportDate=String(body.report_date||"");
    const parsedDate=new Date(reportDate+"T00:00:00Z");
    if(!/^\d{4}-\d{2}-\d{2}$/.test(reportDate)||!Number.isFinite(parsedDate.getTime())||parsedDate.toISOString().slice(0,10)!==reportDate)return res.status(400).json({error:"Data nuk është valide."});
