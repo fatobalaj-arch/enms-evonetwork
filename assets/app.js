@@ -1166,8 +1166,7 @@ function renderPriorityTasks(){
    }).join("")+'</div>':"";
    const detailId="intervention-detail-"+task.id;
    const targetProjectName=(cache.projects||[]).find(x=>x.id===task.target_project_id)?.name||"Pa caktuar";
-   const targetSubprojectName=(cache.subprojects||[]).find(x=>x.id===task.target_subproject_id)?.name||"Pa caktuar";
-   const targetAssignment=adminMode?'<div class="small muted"><b>Projekti i punës:</b> '+esc(targetProjectName)+' · <b>Lokacioni:</b> '+esc(targetSubprojectName)+'</div>':"";
+   const targetAssignment=adminMode?'<div class="small muted"><b>Projekti:</b> '+esc(targetProjectName)+' · <b>Lokacioni:</b> '+esc(task.location||"—")+'</div>':"";
    const details='<div class="evo-intervention-detail" id="'+esc(detailId)+'" hidden style="padding:13px;border-top:1px solid var(--line);background:rgba(127,127,127,.045);display:none;gap:10px">'
     +'<div style="white-space:pre-wrap">'+esc(task.description||"Pa përshkrim shtesë.")+'</div>'
     +targetAssignment
