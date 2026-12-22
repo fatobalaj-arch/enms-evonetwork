@@ -76,7 +76,7 @@
     if(qtyUnit==="m"){
       // Field reports commonly say "testuar gypat ekzistues"; map only when
       // the duct diameter identifies the contract's permeability-test tier.
-      if(has(/\\b(test|testuar|testimi|kontroll)\\w*\\b/)&&has(/\\b(gypat|gypave|gyp|kanalizim)\\b/)){
+      if(has(/\b(test|testuar|testimi|kontroll)\w*\b/)&&has(/\b(gypat|gypave|gyp|kanalizim)\b/)){
         const dia=diameter(all);
         if(dia&&dia<=70)return "26.1";
         if(dia&&dia>70)return "26.2";
