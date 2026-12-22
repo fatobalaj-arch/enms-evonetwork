@@ -408,7 +408,7 @@ test("worker dashboard exposes project details without prices and mobile navigat
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
   assert.ok(html.includes("#b51227"));
   assert.ok(sw.includes("evo-shell-v59"));
-  assert.ok(html.includes("app.js?v=129"));
+  assert.ok(html.includes("app.js?v=130"));
 });
 
 
