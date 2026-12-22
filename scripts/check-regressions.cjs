@@ -567,8 +567,8 @@ assert.doesNotMatch(app, /priorityTargetSubproject|reportSubproject_|filterRepor
   "new intervention and daily-report workflows must not require a subproject selector");
 assert.match(app, /<b>Lokacioni:<\/b> '\+esc\(task\.location\|\|"—"\)/,
   "intervention details must display the plain-text location on the selected project");
-assert.match(dailyReportManagementApi, /project_subproject_id:null/,
-  "project assignment must clear any legacy location reference without deleting its historical record");
+assert.match(dailyReportManagementApi, /project_subproject_id:report\.project_id===projectId\?report\.project_subproject_id:null/,
+  "project reassignment must preserve a valid legacy location only when the project stays the same");
 assert.doesNotMatch(dailyReportManagementApi, /evo_project_subprojects/,
   "project assignment must not query or require the legacy subproject catalogue");
 assert.match(dailyReportAssignmentMigration, /alter column project_id drop not null/i,
