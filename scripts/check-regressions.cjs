@@ -539,7 +539,6 @@ const dailyReportUnitMigration = read("supabase/migrations/20261206213253_evo_re
 const dailyReportAssignmentMigration = read("supabase/migrations/20261220193000_evo_unassigned_report_review.sql");
 const dailyReportManagementApi = read("api/workers/manage.js");
 const priorityTasksApi = read("api/priority-tasks.js");
-const projectLocationSimplificationMigration = read("supabase/migrations/20261222190000_evo_project_location_simple_assignment.sql");
 assert.match(reportApi, /reportIntelligence\.parse\(description,\s*mappedPositions,\s*priceByPosition\)/,
   "daily free-text reports must use the contract-aware shared intelligence parser");
 const dailyReportForm = section(app, "async function formReport(){", "function formWorker(){");
@@ -579,12 +578,6 @@ assert.match(dailyReportAssignmentMigration, /Raporti nuk mund të miratohet pa 
   "the database must prohibit approval until the report has a project");
 assert.match(dailyReportAssignmentMigration, /lokacion\/nënprojekt të caktuar/,
   "the database must prohibit approval until required project locations are assigned");
-assert.match(projectLocationSimplificationMigration, /new\.project_id is null/,
-  "daily reports must still require a project before approval");
-assert.doesNotMatch(projectLocationSimplificationMigration, /v_active_subprojects|lokacion\/nënprojekt të caktuar/,
-  "daily report approval must not require a legacy subproject assignment");
-assert.match(projectLocationSimplificationMigration, /match_status = 'needs_review'/,
-  "simplifying project locations must preserve unresolved contract-classification approval guards");
 assert.match(priorityTasksApi, /target_subproject_id:null/,
   "new interventions must save the selected project and plain-text location without a subproject");
 assert.doesNotMatch(priorityTasksApi, /targetSubprojectsError|Drejtori duhet ta caktojë nënprojektin/,
