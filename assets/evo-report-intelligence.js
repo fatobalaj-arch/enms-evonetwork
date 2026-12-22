@@ -263,7 +263,7 @@
       const m=quantityMatches.find(candidate=>{
         const prefix=norm(part.slice(0,candidate.index));
         const isFiberDimension=unit(candidate[2])==="fije"
-          &&/\\b(flet|flat|adss|indoor|kabllo|odf|patch panel|fdb|ftb|xhunt)\\b/.test(prefix);
+          &&/\b(flet|flat|adss|indoor|kabllo|odf|patch panel|fdb|ftb|xhunt)\b/.test(prefix);
         return !isFiberDimension;
       });
       if(!m)continue;
