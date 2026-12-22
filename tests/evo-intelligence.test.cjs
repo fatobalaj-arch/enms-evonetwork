@@ -284,3 +284,23 @@ assert.equal(genericManhole.match_status, "needs_review",
 const genericDuct = parseContractLine("Esht vendos gypi fi 50 ne distanc 200m");
 assert.equal(genericDuct.match_status, "needs_review",
   "a generic duct without confirmed PEHD/material specification must remain for review");
+
+const compoundBondsteelReport = reportIntel.parse(
+  "bondsteel.Jan testuar gypat egzistues fi 100 prej 2000m jan futur ne gyp fi 100 kabllo 48 fije 2000m esht vendosur 1 puset. esht ber mihja me bager ne distanc 250m. esht vendos gypi fi 50 ne distanc 200m",
+  expandedPositions, expandedPrices
+);
+assert.equal(compoundBondsteelReport.length, 5,
+  "one free-text daily report must split into five distinct operations without losing quantities");
+assert.deepEqual(compoundBondsteelReport.map(line => line.quantity), [2000, 2000, 1, 250, 200]);
+assert.equal(compoundBondsteelReport[0].contract_item_code, "26.2",
+  "the existing 100mm duct test must map to contract position 26.2");
+assert.equal(compoundBondsteelReport[1].contract_item_code, "29.2",
+  "the 48-fibre cable pulled into the duct must map to contract position 29.2");
+assert.equal(compoundBondsteelReport[1].quantity, 2000,
+  "48 fibres are a cable descriptor, not a billable quantity; preserve the following 2000 metres");
+assert.equal(compoundBondsteelReport[2].unit, "copë",
+  "one manhole must remain a separate piece-count line");
+assert.equal(compoundBondsteelReport[2].match_status, "needs_review",
+  "a generic manhole must not be guessed as a prefabricated contract item");
+assert.ok(compoundBondsteelReport.slice(2).every(line => line.match_status === "needs_review"),
+  "excavation and unspecified duct material must remain for manual contract review");
