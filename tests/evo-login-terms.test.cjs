@@ -97,7 +97,7 @@ test("worker list actions preserve boolean state and can reactivate inactive acc
   assert.ok(workerList.includes("Mungesat"));
   assert.ok(workerList.includes("Ndrysho fjalëkalimin"));
   assert.ok(workerList.includes("Rikthe në listë"));
-  assert.ok(workerList.includes("Hiq nga lista"));
+  assert.equal(workerList.split("Çaktivizo llogarinë").length - 1, 1);
   assert.ok(workerList.includes("Çaktivizo llogarinë"));
   assert.match(workerList, /toggleWorker\\(.*is_active===false\\?'true':'false'/s);
   assert.ok(toggle.includes('typeof active!=="boolean"'));
