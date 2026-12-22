@@ -86,3 +86,24 @@ test("mobile report archive cards fit the viewport and keep all report fields re
   assert.ok(css.includes("grid-template-columns:minmax(0,1fr)"));
   assert.ok(css.includes("#evoMobileNav button{min-height:48px"));
 });
+
+
+test("worker list actions preserve boolean state and can reactivate inactive accounts", () => {
+  const app = fs.readFileSync("assets/app.js", "utf8");
+  const api = fs.readFileSync("api/workers/manage.js", "utf8");
+  const workerList = app.slice(app.indexOf("function workerTable()"), app.indexOf("function openWorkerAbsences("));
+  const toggle = app.slice(app.indexOf("async function toggleWorker("), app.indexOf("async function deleteWorker("));
+  assert.ok(workerList.includes("Ndrysho emrin"));
+  assert.ok(workerList.includes("Mungesat"));
+  assert.ok(workerList.includes("Ndrysho fjalëkalimin"));
+  assert.ok(workerList.includes("Rikthe në listë"));
+  assert.equal(workerList.split("Çaktivizo llogarinë").length - 1, 1);
+  assert.ok(workerList.includes("Çaktivizo llogarinë"));
+  assert.ok(workerList.includes("is_active===false?'true':'false'"));
+  assert.ok(toggle.includes('typeof active!=="boolean"'));
+  assert.ok(toggle.includes("is_active:active"));
+  assert.doesNotMatch(toggle, /active==="true"/);
+  assert.ok(api.includes('if(body.action==="toggle_worker")'));
+  assert.ok(api.includes('.update({is_active}).eq("id",id)'));
+  assert.ok(api.includes("history_preserved:true"));
+});

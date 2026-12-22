@@ -3291,7 +3291,7 @@ function workerTable(){
  const inactive=workers.length-active;
  if(!workers.length){const d=cache.workerDiagnostic||{};if(d.error)return empty("Gabim gjatë leximit të listës së punëtorëve: "+esc(d.error)+". Asnjë llogari nuk është fshirë. Ky është mesazhi real i serverit.");const detail=d.profile_count!==null&&d.profile_count!==undefined?" API lexoi "+d.profile_count+" profile dhe "+(d.worker_count??0)+" punëtorë. Rolet: "+JSON.stringify(d.role_counts||{}):" API nuk dha numër diagnostik.";return empty("Nuk ka punëtorë në listën e marrë nga API."+detail+" Kjo na tregon nëse problemi është te leximi nga databaza apo te shfaqja.");}
  return '<div class="row worker-summary" style="justify-content:space-between;margin:4px 0 14px"><span class="muted">Gjithsej: <b>'+workers.length+'</b> · Aktivë: <b>'+active+'</b> · Joaktivë: <b>'+inactive+'</b></span><span class="small muted">Llogaritë ruhen edhe kur çaktivizohen.</span></div><div class="worker-table"><table><thead><tr><th>Emri dhe mbiemri</th><th>Statusi</th><th>Veprime</th></tr></thead><tbody>'+
- workers.map(x=>'<tr><td><b>'+esc(x.full_name||"—")+'</b></td><td>'+pill(x.is_active!==false)+'</td><td><div class="actions"><button onclick="editWorker(\''+x.id+'\')">Ndrysho emrin</button>'+(x.is_active!==false?'<button onclick="openWorkerAbsences(\''+x.id+'\')">Mungesat</button>':'')+'<button onclick="resetWorkerPassword(\''+x.id+'\')">Ndrysho fjalëkalimin</button><button onclick="toggleWorker(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Rikthe në listë":"Hiq nga lista")+'</button><button class="danger" onclick="deleteWorker(\''+x.id+'\',\''+esc(x.full_name||"Punëtori")+'\')">Çaktivizo llogarinë</button></div></td></tr>').join("")+'</tbody></table></div>';
+ workers.map(x=>'<tr><td><b>'+esc(x.full_name||"—")+'</b></td><td>'+pill(x.is_active!==false)+'</td><td><div class="actions"><button onclick="editWorker(\''+x.id+'\')">Ndrysho emrin</button>'+'<button onclick="openWorkerAbsences(\''+x.id+'\')">Mungesat</button>'+'<button onclick="resetWorkerPassword(\''+x.id+'\')">Ndrysho fjalëkalimin</button><button onclick="toggleWorker(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Rikthe në listë":"Çaktivizo llogarinë")+'</button></div></td></tr>').join("")+'</tbody></table></div>';
 }
 function openWorkerAbsences(workerId){
  if(!admin())return;
@@ -3867,11 +3867,14 @@ async function adminAction(payload){
  await refresh();return true;
 }
 async function toggleWorker(id,active){
- await adminAction({action:"toggle_worker",user_id:id,is_active:active==="true"});
+ if(typeof active!=="boolean"){alert("Statusi i ri nuk është i vlefshëm.");return false}
+ return await adminAction({action:"toggle_worker",user_id:id,is_active:active});
 }
 async function deleteWorker(id,name){
+ const worker=cache.profiles.find(p=>p.id===id&&p.role==="worker");
+ if(worker?.is_active===false){alert("Kjo llogari është tashmë joaktive. Përdor “Rikthe në listë” për ta riaktivizuar.");return false}
  if(!confirm("A dëshiron ta çaktivizosh llogarinë e punëtorit "+name+"? Ai nuk do të mund të hyjë më në aplikacion. Raportet, instalimet dhe historiku ruhen dhe llogaria mund të riaktivizohet."))return;
- await adminAction({action:"delete_worker",user_id:id});
+ return await adminAction({action:"delete_worker",user_id:id});
 }
 async function resetWorkReports(){
  if(!admin()){alert("Ky veprim lejohet vetëm për administratorin.");return}
