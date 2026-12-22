@@ -109,7 +109,7 @@ test("mobile Supabase session verification uses the same-origin JWT-validated wo
 
 test("EVO header uses the compact approved identity and refreshes shell caches", () => {
   assert.ok(html.includes('evo-header-brand-copy"><b>EvoNetwork</b><small><em>By: Fatos Balaj</em></small></span>'));
-  assert.ok(!html.includes("evo-header-eagle") && !html.includes("evo-login-eagle"), "EVO must not render eagle graphics in the header or login");
+  assert.ok(!html.includes('<span class="evo-header-eagle"') && !html.includes('<span class="evo-login-eagle"') && !app.includes('class="evo-header-eagle"') && !app.includes('class="evo-login-eagle"'), "EVO must not render eagle graphics in the header or login");
   assert.ok(html.includes("EvoNetwork") && html.includes("evo-no-eagle"), "text branding must remain after removing eagle graphics");
   assert.ok(html.includes("body::after,body::before{background-image:none!important}") && html.includes("[id*=\"flag-watermark\"]"), "all background watermark pseudo-elements and flag/eagle layers must be suppressed");
   assert.ok(appAssetVersion && html.includes("/assets/app.js?v="+appAssetVersion));
@@ -244,7 +244,7 @@ test("EVO permanently disables GPS and browser geolocation", () => {
 test("versioned static assets use cache-first while unversioned assets stay network-first", () => {
   const serviceWorker = fs.readFileSync("public-sw.js", "utf8");
   const assetHandler = serviceWorker.slice(serviceWorker.indexOf('if(url.pathname.startsWith("/assets/")'));
-  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v58";'));
+  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v59";'));
   assert.ok(assetHandler.includes('const versioned=url.searchParams.has("v");'));
   assert.ok(assetHandler.indexOf('if(versioned){') < assetHandler.indexOf('const response=await fetch(request,{cache:"no-store"});'));
   assert.ok(assetHandler.includes('if(cached)return cached;'));
@@ -260,7 +260,7 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
   assert.ok(html.includes("/assets/app.js?v=129"), "changed login code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
-  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v58"'), "mobile shell cache must be invalidated with the login fix");
+  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v59"'), "mobile shell cache must be invalidated with the login fix");
 });
 
 
@@ -393,7 +393,7 @@ test("worker dashboard exposes project details without prices and mobile navigat
   assert.ok(!html.includes('<span>Detyrat</span>'));
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
   assert.ok(html.includes("#b51227"));
-  assert.ok(sw.includes("evo-shell-v58"));
+  assert.ok(sw.includes("evo-shell-v59"));
   assert.ok(html.includes("app.js?v=129"));
 });
 
