@@ -560,6 +560,19 @@ assert.match(reportApi, /locationNeedsReview/,
   "uncertain project locations must remain pending for administrator correction");
 assert.match(dailyReportManagementApi, /assign_work_report_project[\s\S]*?project_subproject_id:null/,
   "the administrator API must assign a daily report to a project without requiring a subproject");
+assert.match(dailyReportManagementApi, /async function reclassifyPendingFreeTextReport/,
+  "assigning a project must re-run the free-text report classifier against that project's contract");
+assert.match(dailyReportManagementApi, /reportIntelligence\.parse\(report\.description,\s*mappedPositions,\s*priceByPosition\)/,
+  "project assignment must parse the original report against all contract-mapped work positions");
+assert.match(dailyReportManagementApi, /evo_catalog_contract_mappings[\s\S]*?evo_contract_items/,
+  "free-text reclassification must resolve catalog positions through the assigned contract mapping");
+assert.match(dailyReportManagementApi, /evo_work_report_intelligence_items[\s\S]*?upsert\(intelligenceRows,\s*\{\s*onConflict:\s*"report_id,line_no"\s*\}\)/,
+  "reclassification must update parsed line history idempotently without deleting report intelligence");
+assert.match(dailyReportManagementApi, /work_report_items[\s\S]*?contract_item_id:\s*item\.contract_item_id,\s*unit_price:\s*item\.unit_price/,
+  "automatically matched free-text work must also create or update priced billable report lines");
+assert.match(dailyReportManagementApi, /manual_classification_preserved/,
+  "reclassification must preserve lines already reviewed manually by the director");
+
 assert.match(app, /assignWorkReportProject/,
   "the report archive must expose the simple project assignment control");
 assert.doesNotMatch(app, /projectSubprojectManagement|renderProjectSubprojectManagement|Menaxhimi i nënprojekteve/,

@@ -1,6 +1,8 @@
 const { createClient } = require("@supabase/supabase-js");
 const { randomUUID } = require("crypto");
 const { requireEvoOwner } = require("../../lib/evo-owner-auth.cjs");
+const { normalizeUnit } = require("../../lib/evo-intelligence.cjs");
+const reportIntelligence = require("../../assets/evo-report-intelligence.js");
 
 function supabaseFetch(timeoutMs) {
   return (input, init = {}) => {
@@ -10,6 +12,205 @@ function supabaseFetch(timeoutMs) {
       : timeoutSignal;
     return fetch(input, { ...init, signal });
   };
+}
+
+async function reclassifyPendingFreeTextReport(admin, report, project) {
+  if (!String(report.description || "").trim() || !project?.contract_id) {
+    return { reclassified: false, reason: "project_contract_missing" };
+  }
+
+  const { data: contract, error: contractError } = await admin
+    .from("evo_contracts").select("id,status").eq("id", project.contract_id).maybeSingle();
+  if (contractError) throw contractError;
+  if (!contract || contract.status !== "active") {
+    return { reclassified: false, reason: "active_contract_missing" };
+  }
+
+  const { data: catalogPositions, error: positionsError } = await admin
+    .from("work_positions")
+    .select("id,name,category,unit,is_active,source_catalog_id,code")
+    .eq("is_active", true);
+  if (positionsError) throw positionsError;
+  const positions = catalogPositions || [];
+  const sourceCatalogIds = [...new Set(positions.map(position => position.source_catalog_id).filter(Boolean))];
+  const { data: mappings, error: mappingsError } = sourceCatalogIds.length
+    ? await admin.from("evo_catalog_contract_mappings")
+      .select("catalog_item_id,contract_item_id")
+      .eq("contract_id", project.contract_id)
+      .in("catalog_item_id", sourceCatalogIds)
+    : { data: [], error: null };
+  if (mappingsError) throw mappingsError;
+
+  const mappingByCatalog = new Map(), mappingCounts = new Map();
+  for (const mapping of mappings || []) {
+    mappingCounts.set(mapping.catalog_item_id, (mappingCounts.get(mapping.catalog_item_id) || 0) + 1);
+    mappingByCatalog.set(mapping.catalog_item_id, mapping.contract_item_id);
+  }
+  const contractItemIds = [...new Set((mappings || []).map(mapping => mapping.contract_item_id).filter(Boolean))];
+  const { data: contractItems, error: contractItemsError } = contractItemIds.length
+    ? await admin.from("evo_contract_items")
+      .select("id,item_code,unit,unit_price")
+      .eq("contract_id", project.contract_id)
+      .in("id", contractItemIds)
+    : { data: [], error: null };
+  if (contractItemsError) throw contractItemsError;
+
+  const contractItemById = new Map((contractItems || []).map(item => [item.id, item]));
+  const priceByPosition = new Map();
+  const mappedPositions = positions.map(position => {
+    const catalogId = String(position.source_catalog_id || "");
+    const contractItemId = mappingByCatalog.get(catalogId);
+    const contractItem = contractItemId && mappingCounts.get(catalogId) === 1
+      ? contractItemById.get(contractItemId) : null;
+    const unitMatches = contractItem && normalizeUnit(position.unit) === normalizeUnit(contractItem.unit);
+    if (unitMatches) {
+      const price = Number(contractItem.unit_price);
+      if (Number.isFinite(price) && price >= 0) priceByPosition.set(position.id, price);
+    }
+    return {
+      ...position,
+      contract_item_id: unitMatches ? contractItem.id : null,
+      contract_item_code: unitMatches ? contractItem.item_code : null,
+      contract_item_unit: unitMatches ? contractItem.unit : null
+    };
+  });
+
+  const parsed = reportIntelligence.parse(report.description, mappedPositions, priceByPosition);
+  if (!parsed.length) return { reclassified: false, reason: "no_quantified_work_lines" };
+
+  const residentialProjectId = "e380332b-917e-4ceb-8391-b05b2b582f69";
+  const residentialIndoorCatalogIds = new Set([
+    "7ef00f5d-9da8-42ad-8e83-c9dc59b0a86d",
+    "86363289-888e-4ed0-8ce5-9e10839cb3cd"
+  ]);
+  const mappedPositionById = new Map(mappedPositions.map(position => [position.id, position]));
+  for (const line of parsed) {
+    const matchedPosition = line.matched_position_id ? mappedPositionById.get(line.matched_position_id) : null;
+    const isIndoorCableLine = /\\bindoor\\b/i.test(String(line.item_name || "") + " " + String(line.source_text || ""));
+    if (matchedPosition && project.id !== residentialProjectId
+      && (residentialIndoorCatalogIds.has(String(matchedPosition.source_catalog_id || "")) || isIndoorCableLine)) {
+      line.item_type = "unknown";
+      line.match_status = "needs_review";
+      line.match_reason = "indoor_only_residential_buildings";
+      line.matched_position_id = null;
+      line.contract_item_id = null;
+      line.contract_item_code = null;
+      line.approved_unit_price = null;
+    }
+  }
+
+  const { data: existingRows, error: existingError } = await admin
+    .from("evo_work_report_intelligence_items")
+    .select("id,line_no,created_by,reviewed_by,match_status")
+    .eq("report_id", report.id)
+    .order("line_no");
+  if (existingError) throw existingError;
+  const existingByLine = new Map((existingRows || []).map(row => [row.line_no, row]));
+  if ((existingRows || []).some(row => row.reviewed_by || row.match_status === "resolved")) {
+    return { reclassified: false, reason: "manual_classification_preserved" };
+  }
+
+  const intelligenceRows = parsed.map((line, index) => {
+    const lineNo = index + 1;
+    const existing = existingByLine.get(lineNo);
+    const work = line.item_type === "work" && line.match_status === "matched" && line.approved_unit_price != null;
+    return {
+      ...(existing?.id ? { id: existing.id } : {}),
+      report_id: report.id,
+      line_no: lineNo,
+      source_text: String(line.source_text || line.item_name || "").slice(0, 2000),
+      item_name: String(line.item_name || "").slice(0, 500) || null,
+      quantity: Number.isFinite(Number(line.quantity)) ? Number(line.quantity) : null,
+      unit: line.unit || null,
+      dimensions: line.dimensions || null,
+      item_type: ["work", "material"].includes(line.item_type) ? line.item_type : "unknown",
+      matched_position_id: line.item_type === "material" ? null : line.matched_position_id || null,
+      contract_item_id: line.item_type === "material" ? null : line.contract_item_id || null,
+      contract_item_code: line.item_type === "material" ? null : line.contract_item_code || null,
+      match_status: line.match_status === "matched" ? "matched" : "needs_review",
+      match_reason: line.match_reason || null,
+      unit_price_snapshot: work ? Number(line.approved_unit_price) : null,
+      line_total: work && line.quantity != null ? Number(line.quantity) * Number(line.approved_unit_price) : null,
+      created_by: existing?.created_by || report.worker_id,
+      reviewed_by: null,
+      reviewed_at: null,
+      updated_at: new Date().toISOString()
+    };
+  });
+
+  const groupedWork = new Map();
+  for (const line of parsed) {
+    if (line.item_type !== "work" || line.match_status !== "matched" || !line.matched_position_id) continue;
+    const existing = groupedWork.get(line.matched_position_id);
+    if (existing) {
+      existing.quantity += Number(line.quantity);
+      existing.description = [existing.description, line.source_text].filter(Boolean).join("; ").slice(0, 1000);
+    } else {
+      groupedWork.set(line.matched_position_id, {
+        position_id: line.matched_position_id,
+        quantity: Number(line.quantity),
+        unit: line.unit,
+        description: String(line.source_text || line.item_name || "").slice(0, 1000),
+        contract_item_id: line.contract_item_id,
+        unit_price: Number(line.approved_unit_price)
+      });
+    }
+  }
+
+  const { data: existingWorkItems, error: existingWorkError } = await admin
+    .from("work_report_items")
+    .select("id,position_id")
+    .eq("report_id", report.id);
+  if (existingWorkError) throw existingWorkError;
+  const existingWorkByPosition = new Map((existingWorkItems || []).map(item => [item.position_id, item]));
+  for (const item of groupedWork.values()) {
+    const existing = existingWorkByPosition.get(item.position_id);
+    if (existing) {
+      const { error } = await admin.from("work_report_items").update({
+        quantity: item.quantity, unit: item.unit, description: item.description,
+        contract_item_id: item.contract_item_id, unit_price: item.unit_price
+      }).eq("id", existing.id);
+      if (error) throw error;
+    } else {
+      const { error } = await admin.from("work_report_items").insert({ ...item, report_id: report.id });
+      if (error) throw error;
+    }
+  }
+
+  const { error: intelligenceWriteError } = await admin
+    .from("evo_work_report_intelligence_items")
+    .upsert(intelligenceRows, { onConflict: "report_id,line_no" });
+  if (intelligenceWriteError) throw intelligenceWriteError;
+
+  const staleRows = (existingRows || []).filter(row => row.line_no > parsed.length);
+  if (staleRows.length) {
+    const { error } = await admin.from("evo_work_report_intelligence_items").update({
+      quantity: null, unit: null, item_type: "unknown", matched_position_id: null,
+      contract_item_id: null, contract_item_code: null, match_status: "resolved",
+      match_reason: "superseded_by_contract_reclassification",
+      unit_price_snapshot: null, line_total: null, updated_at: new Date().toISOString()
+    }).in("id", staleRows.map(row => row.id));
+    if (error) throw error;
+  }
+
+  const unresolved = parsed.filter(line => line.match_status !== "matched" || line.item_type === "unknown"
+    || (line.item_type === "work" && line.approved_unit_price == null)).length;
+  const matchedWork = parsed.filter(line => line.item_type === "work" && line.match_status === "matched").length;
+  const materials = parsed.filter(line => line.item_type === "material").length;
+  const total = unresolved === 0
+    ? [...groupedWork.values()].reduce((sum, item) => sum + item.quantity * item.unit_price, 0)
+    : null;
+  const reviewNote = unresolved
+    ? "EVO: " + matchedWork + " pozicione pune të lidhura me kontratën, " + materials
+      + " rreshta materiali dhe " + unresolved + " rreshta kërkojnë kontroll."
+    : "EVO: Lidhja automatike me kontratën përfundoi. " + matchedWork
+      + " pozicione pune dhe " + materials + " rreshta materiali.";
+  const { error: reportUpdateError } = await admin.from("work_reports")
+    .update({ calculated_total: total, review_note: reviewNote })
+    .eq("id", report.id).eq("status", "pending");
+  if (reportUpdateError) throw reportUpdateError;
+
+  return { reclassified: true, matched_work: matchedWork, materials, unresolved, calculated_total: total };
 }
 
 function applyMobileCors(res) {
@@ -298,19 +499,42 @@ module.exports = async function handler(req, res) {
       const projectId=String(body.project_id||"");
       if(!uuid.test(reportId)||!uuid.test(projectId))
         return res.status(400).json({error:"Zgjedhja e projektit nuk është e vlefshme."});
-      const {data:report,error:reportError}=await admin.from("work_reports").select("id,status,project_id,project_subproject_id").eq("id",reportId).maybeSingle();
+      const {data:report,error:reportError}=await admin.from("work_reports")
+        .select("id,status,project_id,project_subproject_id,description,worker_id")
+        .eq("id",reportId).maybeSingle();
       if(reportError||!report)return res.status(404).json({error:"Raporti nuk u gjet."});
       if(report.status!=="pending")return res.status(409).json({error:"Vetëm raportet në pritje mund të korrigjohen."});
-      const {data:project,error:projectError}=await admin.from("projects").select("id,status").eq("id",projectId).maybeSingle();
+      const {data:project,error:projectError}=await admin.from("projects")
+        .select("id,status,contract_id").eq("id",projectId).maybeSingle();
       if(projectError||!project||project.status!=="active")return res.status(400).json({error:"Zgjidh një projekt aktiv."});
+
+      const {data:priorIntelligence,error:priorIntelligenceError}=await admin
+        .from("evo_work_report_intelligence_items")
+        .select("id,reviewed_by,match_status").eq("report_id",reportId);
+      if(priorIntelligenceError)return res.status(500).json({error:"Klasifikimi ekzistues i raportit nuk mund të verifikohet."});
+      const {data:priorWorkItems,error:priorWorkItemsError}=await admin
+        .from("work_report_items").select("id").eq("report_id",reportId);
+      if(priorWorkItemsError)return res.status(500).json({error:"Pozicionet ekzistuese të raportit nuk mund të verifikohen."});
+      if(report.project_id&&report.project_id!==projectId
+        && ((priorIntelligence||[]).some(item=>item.reviewed_by||item.match_status==="resolved")||(priorWorkItems||[]).length)) {
+        return res.status(409).json({error:"Raporti ka klasifikime ose pozicione të ruajtura. Ruaji ato dhe verifiko ndryshimin e projektit para ricaktimit."});
+      }
 
       const {data:updated,error:updateError}=await admin.from("work_reports")
         .update({project_id:projectId,project_subproject_id:report.project_id===projectId?report.project_subproject_id:null,
-          review_note:"Administratori caktoi projektin. Raporti pret verifikimin e pozicioneve dhe kontratës."})
+          review_note:"Administratori caktoi projektin. EVO po lidh përshkrimin e lirë me pozicionet dhe çmimet e kontratës."})
         .eq("id",reportId).eq("status","pending").select("id,project_id").maybeSingle();
       if(updateError)return res.status(400).json({error:"Projekti nuk u ruajt: "+updateError.message});
       if(!updated)return res.status(409).json({error:"Raporti ndryshoi njëkohësisht. Rifresko listën."});
-      return res.status(200).json({ok:true,report:updated});
+
+      let classification={reclassified:false,reason:"report_has_no_free_text"};
+      try {
+        if(String(report.description||"").trim()) classification=await reclassifyPendingFreeTextReport(admin,report,{...project,id:projectId});
+      } catch(classificationError) {
+        console.error("[EVO report contract reclassification]",{code:classificationError?.code,message:classificationError?.message});
+        return res.status(500).json({error:"Projekti u ruajt, por lidhja automatike me kontratën dështoi. Rifresko raportin dhe provo përsëri."});
+      }
+      return res.status(200).json({ok:true,report:updated,contract_linking:classification});
     }
     if(body.action==="review_report") {
       const id=String(body.report_id||""),status=String(body.status||""),note=String(body.note||"").slice(0,2000);
