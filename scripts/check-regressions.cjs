@@ -616,7 +616,7 @@ assert.ok(app.includes('$("evoMobileNav")?.querySelectorAll("button[data-page]")
 
 const evoCss = read("assets/evo-one.css");
 const evoHtml = read("index.html");
-assert.match(evoHtml, /assets\/evo-one\.css\?v=20/,
+assert.match(evoHtml, /assets\\/evo-one\\.css\\?v=21/,
   "EVO ONE stylesheet cache version must match the current visual layer");
 assert.match(evoCss, /@media\s*\(max-width:1000px\)/,
   "EVO ONE must retain the responsive mobile layout breakpoint");
