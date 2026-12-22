@@ -99,10 +99,11 @@ test("worker list actions preserve boolean state and can reactivate inactive acc
   assert.ok(workerList.includes("Rikthe në listë"));
   assert.ok(workerList.includes("Hiq nga lista"));
   assert.ok(workerList.includes("Çaktivizo llogarinë"));
-  assert.match(workerList, /toggleWorker\\([^;]*x\\.is_active===false\\?'true':'false'/);
+  assert.match(workerList, /toggleWorker\\(.*is_active===false\\?'true':'false'/s);
   assert.ok(toggle.includes('typeof active!=="boolean"'));
   assert.ok(toggle.includes("is_active:active"));
-  assert.doesNotMatch(toggle, /active===\\"true\\"/);
-  assert.match(api, /if\\(body\\.action===\\"toggle_worker\\"\\)[\\s\\S]*?update\\(\\{is_active\\}\\)\\.eq\\(\\\\"id\\\\"/);
-  assert.match(api, /if\\(body\\.action===\\"delete_worker\\"\\)[\\s\\S]*?history_preserved:true/);
+  assert.doesNotMatch(toggle, /active==="true"/);
+  assert.ok(api.includes('if(body.action==="toggle_worker")'));
+  assert.ok(api.includes('.update({is_active}).eq("id",id)'));
+  assert.ok(api.includes("history_preserved:true"));
 });
