@@ -259,7 +259,13 @@
     const parsed=[];
     const quantityPattern=/(\d+(?:[.,]\d+)?)\s*(metra\s+kub|meter\s+kub|metra\s+katror|meter\s+katror|m³|m3|m²|m2|kg|kilogram|konsumator(?:ë|e)?|klient(?:ë|e|a)?|orë|ore|kilomet(?:er|ra|ër)|km|metra?|metër|meter|m|copë|cope|copa|pcs?|njësi|njesi|fije|fib(?:er|re)|fundore|kapse\s+flat|kapse|fdb|ftb|xhunt(?:a)?|spais|spajs|splaisime|spajsime|k\.?o\.?|puset(?:a|e|ë|at)?|puseta(?:t)?|pusetë|vrima|vrimë|shtylla|shtyllë|riparime|riparim|suvatime|suvatim|kabinete?|dollape?|odf|patch\s*panel|rack|splitter|spliter|mbajtëse|mbajtese|priza|prizë|kuti|kapak|drop|ont|cpe|stb|gpon|pigtail)(?=$|[^\p{L}\p{N}])/iu;
     for(const part of pieces.flatMap(piece=>splitCompositePart(piece,quantityPattern))){
-      const m=part.match(quantityPattern);
+      const quantityMatches=[...part.matchAll(new RegExp(quantityPattern.source,"giu"))];
+      const m=quantityMatches.find(candidate=>{
+        const prefix=norm(part.slice(0,candidate.index));
+        const isFiberDimension=unit(candidate[2])==="fije"
+          &&/\\b(flet|flat|adss|indoor|kabllo|odf|patch panel|fdb|ftb|xhunt)\\b/.test(prefix);
+        return !isFiberDimension;
+      });
       if(!m)continue;
       let quantity=Number(m[1].replace(",","."));
       if(!Number.isFinite(quantity)||quantity<=0||quantity>100000000)continue;
