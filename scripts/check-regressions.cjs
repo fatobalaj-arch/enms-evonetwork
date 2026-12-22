@@ -229,8 +229,8 @@ assert.match(financeManagement, /^async function renderFinanceManagement\(\)\{\s
 
 assert.match(app, /async function loadDefaultContractSettings\(\)/,
   "the Projects page must provide the default-contract settings panel");
-assert.match(app, /if\(admin\(\)\)\{await loadDefaultContractSettings\(\);await renderProjectSubprojectManagement\(\);\}/,
-  "the Projects page must await the contract settings panel before continuing its admin initialization");
+assert.match(app, /if\(admin\(\)\)\{await loadDefaultContractSettings\(\);\}/,
+  "the Projects page must await the single contract settings panel without a subproject manager");
 assert.match(financeManagement, /Kontrata e zgjedhur këtu përdoret vetëm për projektet e reja/,
   "the finance contract selector must describe the deployed new-project-only behavior");
 assert.match(financeManagement, /Vendos kontratën për projektet e reja/,
