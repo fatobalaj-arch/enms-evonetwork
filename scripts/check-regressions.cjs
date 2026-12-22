@@ -888,8 +888,8 @@ console.log("PASS worker-facing report response privacy guards.");
 
 // Intervention project ownership stays with the director; workers submit one text field.
 const interventionCloseAction = (priorityApi.split('if(action==="close"){')[1] || "").split('\n  }')[0] || "";
-assert.match(priorityApi, /target_project_id:targetProject\.id,target_subproject_id:targetSubprojectId\|\|null/,
-  "director-created interventions must persist the target project and subproject");
+assert.match(priorityApi, /target_project_id:targetProject\.id,target_subproject_id:null/,
+  "director-created interventions must persist the target project and plain-text location without a subproject");
 assert.match(priorityApi, /const targetProjectId=String\(task\.target_project_id\|\|""\)/,
   "worker completion must use the director-assigned project");
 assert.doesNotMatch(interventionCloseAction, /b\.project_id|b\.project_subproject_id/,
