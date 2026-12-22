@@ -525,8 +525,10 @@ assert.ok(projectInterventionView.includes('isInterventionInbox&&report&&report.
   "completed interventions routed to a real project must not remain duplicated in the generic intervention inbox");
 assert.match(priorityTaskApi, /const targetProjectId=String\(b\.target_project_id\|\|\"\"\)/,
   "the director must assign the destination project before workers complete an intervention");
-assert.match(priorityTaskApi, /target_project_id:targetProject\.id,target_subproject_id:targetSubprojectId\|\|null/,
-  "the director-assigned project and subproject must be saved on the intervention task");
+assert.match(priorityTaskApi, /target_project_id:targetProject\.id,target_subproject_id:null/,
+  "new intervention tasks must save the project and plain-text location without a subproject");
+assert.match(priorityTaskApi, /targetProjectId=String\(b\.target_project_id\|\|""\)/,
+  "the director must continue assigning an active project to every new intervention");
 console.log("PASS intervention-to-project linkage and sublocation inference regression guards.");
 
 
