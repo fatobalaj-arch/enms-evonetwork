@@ -258,8 +258,27 @@
     return output;
   }
 
+  function splitWorkOperations(description){
+    const clauses=String(description??"").split(/[,;|\n]+|\s+dhe\s+|\s+pastaj\s+|\s+\+\s+/i);
+    const operationStart=/\b(?:jan(?:e)?|jane|eshte|esht|u)\s+(?:testuar|futur|vendosur|vendos|ber|bërë|mihur|shtrir\w*|terheq\w*|fryr\w*|montuar|montu\w*|pastruar|hapur)\b/giu;
+    return clauses.flatMap(clause=>{
+      const starts=[...clause.matchAll(new RegExp(operationStart.source,"giu"))];
+      if(starts.length<2)return [clause.trim()].filter(Boolean);
+      const output=[];
+      const prefix=clause.slice(0,starts[0].index).trim();
+      if(prefix)output.push(prefix);
+      for(let i=0;i<starts.length;i++){
+        const start=starts[i].index;
+        const end=i+1<starts.length?starts[i+1].index:clause.length;
+        const segment=clause.slice(start,end).trim();
+        if(segment)output.push(segment);
+      }
+      return output;
+    });
+  }
+
   function parse(description,positions,priceByPosition){
-    const pieces=String(description??"").split(/[,;|\n]+|\s+dhe\s+|\s+pastaj\s+|\s+\+\s+/i).map(x=>x.trim()).filter(Boolean);
+    const pieces=splitWorkOperations(description).map(x=>x.trim()).filter(Boolean);
     const parsed=[];
     const quantityPattern=/(\d+(?:[.,]\d+)?)\s*(metra\s+kub|meter\s+kub|metra\s+katror|meter\s+katror|m³|m3|m²|m2|kg|kilogram|konsumator(?:ë|e)?|klient(?:ë|e|a)?|orë|ore|kilomet(?:er|ra|ër)|km|metra?|metër|meter|m|copë|cope|copa|pcs?|njësi|njesi|fije|fib(?:er|re)|fundore|kapse\s+flat|kapse|fdb|ftb|xhunt(?:a)?|spais|spajs|splaisime|spajsime|k\.?o\.?|puset(?:a|e|ë|at)?|puseta(?:t)?|pusetë|vrima|vrimë|shtylla|shtyllë|riparime|riparim|suvatime|suvatim|kabinete?|dollape?|odf|patch\s*panel|rack|splitter|spliter|mbajtëse|mbajtese|priza|prizë|kuti|kapak|drop|ont|cpe|stb|gpon|pigtail)(?=$|[^\p{L}\p{N}])/iu;
     for(const part of pieces.flatMap(piece=>splitCompositePart(piece,quantityPattern))){
