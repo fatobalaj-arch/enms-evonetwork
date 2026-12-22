@@ -42,6 +42,8 @@ assert.match(projectReportReaders, /approvedBillingRows\.reduce/,
   "approved project report totals must aggregate the authoritative contract ledger");
 assert.doesNotMatch(projectReportReaders, /approvedItems\.reduce\([\s\S]*?unit_price/,
   "legacy report unit-price snapshots must not be treated as confirmed contractual realization");
+assert.match(app, /Vlera e pozicioneve të regjistruara veçmas[\\s\\S]*?Raportet ditore llogariten në panelin e tyre/,
+  "project work-entry totals must be clearly separated from daily report billing totals");
 
 assert.match(sharedRowsReader, /table==="work_reports"\?\(admin\(\)\?"evo_admin_work_reports":"evo_worker_work_reports"\)/,
   "shared report reads must use the admin or worker-safe report view, never the base table");
