@@ -23,7 +23,7 @@
     if([
       "cope","copë","copa","pcs","pc","njësi","njesi","fundore","kapse","kapse flat",
       "k o","k.o","k.o.","fdb","ftb","xhunt","xhunta","spais","spajs","spajsim",
-      "splaisime","spajsime","puseta","pusete","pusetat","vrima","vrime","shtylla","shtylle",
+      "splaisime","spajsime","puset","puseta","pusete","pusetat","vrima","vrime","shtylla","shtylle",
       "kabinet","kabinete","dollap","dollape","odf","patch panel","rack","splitter","spliter",
       "mbajtese","mbajtes","mbajtesi","prize","priza","kuti","kuti degezues","kapak","kapake",
       "kanaleta","kanalete","kanalet","gyp","gypa","pigtail","riparime","riparim","suvatime","suvatim"
@@ -72,6 +72,16 @@
     const has=re=>re.test(all);
     const fibers=fiberCount(all);
     const range=fibers&&fibers<=12?"1":fibers&&fibers<=60?"2":fibers&&fibers<=144?"3":null;
+
+    if(qtyUnit==="m"){
+      // Field reports commonly say "testuar gypat ekzistues"; map only when
+      // the duct diameter identifies the contract's permeability-test tier.
+      if(has(/\\b(test|testuar|testimi|kontroll)\\w*\\b/)&&has(/\\b(gypat|gypave|gyp|kanalizim)\\b/)){
+        const dia=diameter(all);
+        if(dia&&dia<=70)return "26.1";
+        if(dia&&dia>70)return "26.2";
+      }
+    }
 
     if(qtyUnit==="m3"){
       if(has(/\b(trase|kanal|grop|mih|germ|trasim)\w*\b/)){
@@ -247,7 +257,7 @@
   function parse(description,positions,priceByPosition){
     const pieces=String(description??"").split(/[,;|\n]+|\s+dhe\s+|\s+pastaj\s+|\s+\+\s+/i).map(x=>x.trim()).filter(Boolean);
     const parsed=[];
-    const quantityPattern=/(\d+(?:[.,]\d+)?)\s*(metra\s+kub|meter\s+kub|metra\s+katror|meter\s+katror|m³|m3|m²|m2|kg|kilogram|konsumator(?:ë|e)?|klient(?:ë|e|a)?|orë|ore|kilomet(?:er|ra|ër)|km|metra?|metër|meter|m|copë|cope|copa|pcs?|njësi|njesi|fije|fib(?:er|re)|fundore|kapse\s+flat|kapse|fdb|ftb|xhunt(?:a)?|spais|spajs|splaisime|spajsime|k\.?o\.?|puseta(?:t)?|pusetë|vrima|vrimë|shtylla|shtyllë|riparime|riparim|suvatime|suvatim|kabinete?|dollape?|odf|patch\s*panel|rack|splitter|spliter|mbajtëse|mbajtese|priza|prizë|kuti|kapak|drop|ont|cpe|stb|gpon|pigtail)(?=$|[^\p{L}\p{N}])/iu;
+    const quantityPattern=/(\d+(?:[.,]\d+)?)\s*(metra\s+kub|meter\s+kub|metra\s+katror|meter\s+katror|m³|m3|m²|m2|kg|kilogram|konsumator(?:ë|e)?|klient(?:ë|e|a)?|orë|ore|kilomet(?:er|ra|ër)|km|metra?|metër|meter|m|copë|cope|copa|pcs?|njësi|njesi|fije|fib(?:er|re)|fundore|kapse\s+flat|kapse|fdb|ftb|xhunt(?:a)?|spais|spajs|splaisime|spajsime|k\.?o\.?|puset(?:a|e|ë|at)?|puseta(?:t)?|pusetë|vrima|vrimë|shtylla|shtyllë|riparime|riparim|suvatime|suvatim|kabinete?|dollape?|odf|patch\s*panel|rack|splitter|spliter|mbajtëse|mbajtese|priza|prizë|kuti|kapak|drop|ont|cpe|stb|gpon|pigtail)(?=$|[^\p{L}\p{N}])/iu;
     for(const part of pieces.flatMap(piece=>splitCompositePart(piece,quantityPattern))){
       const m=part.match(quantityPattern);
       if(!m)continue;
