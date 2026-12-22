@@ -34,6 +34,14 @@ assert.match(projectReportReaders, /admin\(\)\?"evo_admin_work_reports":"evo_wor
   "project report detail must use the worker-safe report view outside administrator sessions");
 assert.match(projectReportReaders, /db\.from\("evo_worker_work_report_items"\)/,
   "project report detail must use the worker-safe report-item view outside administrator sessions");
+assert.match(projectReportReaders, /db\.from\("evo_billing_entries"\)[\s\S]*?source_module"[\s\S]*?work_report[\s\S]*?billing_status"[\s\S]*?posted/,
+  "approved project report value must come only from posted contract billing ledger entries");
+assert.match(projectReportReaders, /source_line_key[\s\S]*?postedLineKeys[\s\S]*?unpricedItems/,
+  "approved report lines without a posted contract ledger entry must be flagged for review");
+assert.match(projectReportReaders, /approvedBillingRows\.reduce/,
+  "approved project report totals must aggregate the authoritative contract ledger");
+assert.doesNotMatch(projectReportReaders, /approvedItems\.reduce\([\s\S]*?unit_price/,
+  "legacy report unit-price snapshots must not be treated as confirmed contractual realization");
 
 assert.match(sharedRowsReader, /table==="work_reports"\?\(admin\(\)\?"evo_admin_work_reports":"evo_worker_work_reports"\)/,
   "shared report reads must use the admin or worker-safe report view, never the base table");
