@@ -301,6 +301,19 @@ test("EVO CORE installation integrity audit paginates the full active registry",
     "all paginated registry reads must have a stable unique tie-breaker");
 });
 
+test("EVO CORE opens worker absence records directly from the admin hub and command", () => {
+  const panel = fs.readFileSync("assets/evo-core-panel.js", "utf8");
+  const appSource = fs.readFileSync("assets/app.js", "utf8");
+  assert.ok(panel.includes('["worker-absences", "Mungesat e punëtorëve"'), "the admin hub must expose a direct worker-absence shortcut");
+  assert.ok(panel.includes('action: "absences"'), "the Albanian absence command must be recognized by the allowlisted parser");
+  assert.ok(panel.includes('window.__evoFinanceSection = "payroll"'), "the shortcut must select the payroll/absence tab before navigation");
+  assert.ok(appSource.includes('if(window.__evoFinanceSection==="payroll"){financeSection="payroll";window.__evoFinanceSection=null}'), "the finance module must consume the requested payroll tab when it initializes");
+  assert.ok(appSource.includes('id="workerAbsenceForm"'), "the destination must contain the existing administrator-only absence form");
+  assert.ok(appSource.includes('db.rpc("evo_record_worker_absence"'), "absence recording must continue through the protected existing RPC");
+  assert.ok(appSource.includes('db.rpc("evo_void_worker_absence"'), "absence correction must continue through the protected existing RPC");
+  assert.ok(appSource.includes("Zbritja mujore"), "the payroll screen must display the absence deduction");
+});
+
 test("EVO CORE command example matches an accepted allowlisted command", () => {
   const panel = fs.readFileSync("assets/evo-core-panel.js", "utf8");
   assert.ok(panel.includes('placeholder="p.sh. Kontrollo sistemin / Shfaq projektet / Hap punëtorët"'),
