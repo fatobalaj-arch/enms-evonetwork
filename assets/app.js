@@ -3439,13 +3439,23 @@ function reportTable(list){
   const projectSubprojects=cache.subprojects.filter(sub=>sub.project_id===r.project_id&&sub.is_active!==false);
   const assignmentMissing=!r.project_id||(projectSubprojects.length>0&&!r.project_subproject_id);
   const projectCell=admin()&&r.status==="pending"
-   ? '<div>'+esc(project?.name||"Pa projekt")+'</div><div class="report-assignment" style="display:grid;gap:6px;min-width:190px"><select id="reportProject_'+esc(r.id)+'" aria-label="Projekti i raportit"><option value="">Zgjidh projektin…</option>'+cache.projects.filter(p=>p.status==="active").map(p=>'<option value="'+esc(p.id)+'" '+(r.project_id===p.id?'selected':'')+'>'+esc(p.name)+'</option>').join("")+'</select><select id="reportSubproject_'+esc(r.id)+'" aria-label="Lokacioni i raportit"><option value="">'+(projectSubprojects.length?"Zgjidh lokacionin…":"Pa nënprojekt")+'</option>'+cache.subprojects.filter(sub=>sub.is_active!==false).map(sub=>'<option value="'+esc(sub.id)+'" '+(r.project_subproject_id===sub.id?'selected':'')+'>'+esc((cache.projects.find(p=>p.id===sub.project_id)?.name||"Projekt")+" · "+sub.name)+'</option>').join("")+'</select><button type="button" onclick="assignWorkReportProject(\''+esc(r.id)+'\')">Ruaj projektin / lokacionin</button></div>'
+   ? '<div>'+esc(project?.name||"Pa projekt")+'</div><div class="report-assignment" style="display:grid;gap:6px;min-width:190px"><select id="reportProject_'+esc(r.id)+'" aria-label="Projekti i raportit" onchange="filterReportSubprojects(this)"><option value="">Zgjidh projektin…</option>'+cache.projects.filter(p=>p.status==="active").map(p=>'<option value="'+esc(p.id)+'" '+(r.project_id===p.id?'selected':'')+'>'+esc(p.name)+'</option>').join("")+'</select><select id="reportSubproject_'+esc(r.id)+'" aria-label="Lokacioni i raportit"><option value="">'+(projectSubprojects.length?"Zgjidh lokacionin…":"Pa nënprojekt")+'</option>'+projectSubprojects.map(sub=>'<option value="'+esc(sub.id)+'" '+(r.project_subproject_id===sub.id?'selected':'')+'>'+esc((cache.projects.find(p=>p.id===sub.project_id)?.name||"Projekt")+" · "+sub.name)+'</option>').join("")+'</select><button type="button" onclick="assignWorkReportProject(\''+esc(r.id)+'\')">Ruaj projektin / lokacionin</button></div>'
    : esc(project?.name||"Në verifikim");
   const reviewActions=admin()&&r.status==="pending"&&!assignmentMissing&&!unresolved.length?'<button onclick="reviewReport(\''+r.id+'\',\'approved\')">Mirato</button><button class="danger" onclick="reviewReport(\''+r.id+'\',\'rejected\')">Refuzo</button>':"";
   return '<tr class="report-row"><td data-label="Data">'+esc(r.report_date||"—")+'</td><td data-label="Punëtori">'+esc(worker?.full_name||worker?.email||"—")+'</td><td data-label="Projekti">'+projectCell+'</td><td data-label="Përshkrimi / pozicionet" class="report-detail">'+(detail?'<div>'+esc(detail)+'</div>':"")+rawDescription+intelligenceHtml+total+reviewNote+unresolvedNote+legacyAudit+'</td><td data-label="Statusi">'+pill(r.status||"pending")+'</td><td data-label="Veprime"><div class="actions">'+reviewActions+'</div></td></tr>';
  }).join("")+'</tbody></table></div>';
 }
 
+function filterReportSubprojects(projectSelect){
+ if(!admin())return;
+ const reportId=String(projectSelect?.id||"").replace(/^reportProject_/,"");
+ const projectId=projectSelect?.value||"";
+ const select=document.getElementById("reportSubproject_"+reportId);
+ if(!select)return;
+ const options=cache.subprojects.filter(sub=>sub.project_id===projectId&&sub.is_active!==false);
+ select.innerHTML='<option value="">'+(options.length?"Zgjidh lokacionin…":"Pa nënprojekt")+'</option>'+options.map(sub=>'<option value="'+esc(sub.id)+'">'+esc(sub.name)+'</option>').join("");
+ select.value="";
+}
 async function assignWorkReportProject(reportId){
  if(!admin()){alert("Vetëm administratori mund ta caktojë projektin.");return}
  const projectId=document.getElementById("reportProject_"+reportId)?.value||"";
@@ -3906,7 +3916,7 @@ async function reviewReport(id,statusValue){
 }
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
- saveReportItemPrice, assignWorkReportProject, openProjectWork,editProjectPosition,deactivateProjectPosition,importLot4ToProject,deleteInstall,openInstallUpdate,
+ saveReportItemPrice, filterReportSubprojects, assignWorkReportProject, openProjectWork,editProjectPosition,deactivateProjectPosition,importLot4ToProject,deleteInstall,openInstallUpdate,
  syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,editInstall,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,addInstallEntry,reopenInstall,releaseInstall,formPosition,formReport,filterPositions,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,togglePriorityTaskDetails,handlePriorityTaskAction,
 togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resolveWorkReportIntelligenceItem,assignWorkReportProject,showRecentReport,reviewRecentReport,resetWorkReports,loadMonthlyReportArchives,setFinanceMonth
 });

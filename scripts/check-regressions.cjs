@@ -551,6 +551,12 @@ assert.match(app, /assignWorkReportProject/,
   "the report archive must expose administrator project and location correction controls");
 assert.match(app, /cache\.subprojects/,
   "administrator report correction must use the active project subproject catalogue");
+assert.match(app, /onchange="filterReportSubprojects\(this\)"/,
+  "changing a report project must refresh its location selector immediately");
+assert.match(app, /function filterReportSubprojects\(projectSelect\)[\s\S]*?sub\.project_id===projectId/,
+  "report location options must be restricted to the currently selected project");
+assert.match(app, /const projectSubprojects=cache\.subprojects\.filter\(sub=>sub\.project_id===r\.project_id/,
+  "initial report location options must be restricted to the report assigned project");
 assert.match(dailyReportAssignmentMigration, /alter column project_id drop not null/i,
   "the database must allow unassigned free-text reports to be retained for review");
 assert.match(dailyReportAssignmentMigration, /Raporti nuk mund të miratohet pa projekt të caktuar/,
