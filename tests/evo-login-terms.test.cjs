@@ -107,3 +107,17 @@ test("worker list actions preserve boolean state and can reactivate inactive acc
   assert.ok(api.includes('.update({is_active}).eq("id",id)'));
   assert.ok(api.includes("history_preserved:true"));
 });
+
+
+test("worker management inline actions are exposed on window for mobile taps", () => {
+  const app = fs.readFileSync("assets/app.js", "utf8");
+  const bridgeStart = app.indexOf("Object.assign(window,{");
+  const bridge = app.slice(bridgeStart, bridgeStart + 1200);
+  for (const name of ["editWorker","openWorkerAbsences","resetWorkerPassword","toggleWorker"]) {
+    assert.ok(bridge.includes(name), name + " must be globally callable by inline buttons");
+  }
+  const row = app.slice(app.indexOf("function workerTable()"), app.indexOf("function shortWorkerPositionName("));
+  for (const name of ["editWorker","openWorkerAbsences","resetWorkerPassword","toggleWorker"]) {
+    assert.ok(row.includes(name), name + " must be wired in the worker table");
+  }
+});
