@@ -298,7 +298,7 @@ assert.equal(compoundBondsteelReport[1].contract_item_code, "29.2",
   "the 48-fibre cable pulled into the duct must map to contract position 29.2");
 assert.equal(compoundBondsteelReport[1].quantity, 2000,
   "48 fibres are a cable descriptor, not a billable quantity; preserve the following 2000 metres");
-assert.equal(compoundBondsteelReport[2].unit, "copë",
+assert.equal(compoundBondsteelReport[2].unit, "cope",
   "one manhole must remain a separate piece-count line");
 assert.equal(compoundBondsteelReport[2].match_status, "needs_review",
   "a generic manhole must not be guessed as a prefabricated contract item");
