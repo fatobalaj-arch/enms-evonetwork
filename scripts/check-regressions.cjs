@@ -187,7 +187,7 @@ console.log("PASS installation billing regression guards (one installation, sepa
 
 
 const gponApi = read("api/gpon/reports.js");
-assert.ok(gponApi.includes('if(!/^\d{4}-\d{2}-\d{2}$/.test(reportDate)'),
+assert.ok(gponApi.includes('if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(reportDate)'),
   "GPON report dates must validate actual YYYY-MM-DD digits, not a literal backslash-d sequence");
 
 const dashboardRender = section(app, "async function render(){", "let gponExpansionRecords");
@@ -673,7 +673,7 @@ assert.match(libriWord, /const exact=templateInfo\.find\(t=>t\.code===code\)/,
   "the official Word generator must select the matching original position template when available");
 assert.match(libriWord, /p2\[p2\.length-1\][\s\S]*?p5\[p5\.length-1\]/,
   "Word position and realized quantity must be written to the final merged cells of the original form");
-assert.match(libriWord, /replace\(\/\s\+\/g," "\)/,
+assert.match(libriWord, /replace\(\/\\s\+\/g," "\)/,
   "Word template cell validation must normalize actual whitespace");
 console.log("PASS official Word template and category-scoped duplicate guards.");
 
