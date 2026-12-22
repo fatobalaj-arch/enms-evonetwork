@@ -239,7 +239,11 @@
       const prefix=norm(part.slice(0,current.index));
       const currentUnit=unit(current[2]);
       const isFiberDimension=currentUnit==="fije"&&/\b(flet|flat|adss|indoor|kabllo|odf|patch panel|fdb|ftb|xhunt)\b/.test(prefix);
-      if(!isFiberDimension)splitPoints.push(current.index);
+      // A cable's fibre count (e.g. "kabllo 48 fije 2000m") is a
+      // descriptor, not a separate work quantity; keep the following metres.
+      const isCableLengthAfterFiberCount=currentUnit==="m"
+        &&/\b(flet|flat|adss|indoor|kabllo|kabllos)\b.*\b\d+\s*fije\b/.test(prefix);
+      if(!isFiberDimension&&!isCableLengthAfterFiberCount)splitPoints.push(current.index);
     }
     if(!splitPoints.length)return [part];
     const output=[];
