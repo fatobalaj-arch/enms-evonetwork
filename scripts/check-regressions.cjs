@@ -898,8 +898,10 @@ assert.match(priorityApi, /map\(\(\{target_project_id,target_subproject_id,\.\.\
   "target project identifiers must be omitted from worker task-list responses");
 assert.match(app, /name="target_project_id"/,
   "director task creation must include target project assignment");
-assert.match(app, /name="target_subproject_id"/,
-  "director task creation must include target subproject assignment");
+assert.doesNotMatch(app, /name="target_subproject_id"/,
+  "director task creation must not expose a subproject selector");
+assert.match(app, /name="location"[^>]*required/,
+  "director task creation must capture the location directly as plain text");
 assert.doesNotMatch(app, /priorityCompletionProject|priorityCompletionSubproject/,
   "worker completion modal must not contain project or subproject selectors");
 assert.match(app, /priorityApi\(\{action:"close",task_id:taskId,completion_comment:comment,items:\[\]\}\)/,
