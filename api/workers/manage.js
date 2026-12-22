@@ -298,14 +298,14 @@ module.exports = async function handler(req, res) {
       const projectId=String(body.project_id||"");
       if(!uuid.test(reportId)||!uuid.test(projectId))
         return res.status(400).json({error:"Zgjedhja e projektit nuk është e vlefshme."});
-      const {data:report,error:reportError}=await admin.from("work_reports").select("id,status,project_id").eq("id",reportId).maybeSingle();
+      const {data:report,error:reportError}=await admin.from("work_reports").select("id,status,project_id,project_subproject_id").eq("id",reportId).maybeSingle();
       if(reportError||!report)return res.status(404).json({error:"Raporti nuk u gjet."});
       if(report.status!=="pending")return res.status(409).json({error:"Vetëm raportet në pritje mund të korrigjohen."});
       const {data:project,error:projectError}=await admin.from("projects").select("id,status").eq("id",projectId).maybeSingle();
       if(projectError||!project||project.status!=="active")return res.status(400).json({error:"Zgjidh një projekt aktiv."});
 
       const {data:updated,error:updateError}=await admin.from("work_reports")
-        .update({project_id:projectId,project_subproject_id:null,
+        .update({project_id:projectId,project_subproject_id:report.project_id===projectId?report.project_subproject_id:null,
           review_note:"Administratori caktoi projektin. Raporti pret verifikimin e pozicioneve dhe kontratës."})
         .eq("id",reportId).eq("status","pending").select("id,project_id").maybeSingle();
       if(updateError)return res.status(400).json({error:"Projekti nuk u ruajt: "+updateError.message});
