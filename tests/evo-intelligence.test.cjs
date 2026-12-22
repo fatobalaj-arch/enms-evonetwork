@@ -268,3 +268,19 @@ for(const [source,expected] of materialCases){
 }
 assert.ok(extractImplementedMaterials("58 fundore").every(x=>x.item_type==="material"&&x.unit==="copë"&&x.match_reason==="non_billable_implemented_material"));
 console.log("PASS EVO intervention material quantity tests");
+
+
+const screenshotTestedDuct = parseContractLine("Jan testuar gypat ekzistues fi 100 prej 2000m");
+assert.equal(screenshotTestedDuct.contract_item_code, "26.2");
+assert.equal(screenshotTestedDuct.match_status, "matched");
+assert.equal(screenshotTestedDuct.quantity, 2000);
+const screenshotPulledCable = parseContractLine("Jan futur ne gyp fi 100 kabllo 48 fije 2000m");
+assert.equal(screenshotPulledCable.contract_item_code, "29.2");
+assert.equal(screenshotPulledCable.match_status, "matched");
+assert.equal(screenshotPulledCable.quantity, 2000);
+const genericManhole = parseContractLine("Esht vendosur 1 puset");
+assert.equal(genericManhole.match_status, "needs_review",
+  "a generic manhole must not be guessed as a prefabricated contract position");
+const genericDuct = parseContractLine("Esht vendos gypi fi 50 ne distanc 200m");
+assert.equal(genericDuct.match_status, "needs_review",
+  "a generic duct without confirmed PEHD/material specification must remain for review");
