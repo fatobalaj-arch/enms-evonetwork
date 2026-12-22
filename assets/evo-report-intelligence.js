@@ -269,7 +269,7 @@
       if(!["m","m3","m2","kg","ore","konsumator","fije","cope"].includes(normalizedUnit))continue;
       const semanticUnit=[
         "fundore","kapse flat","kapse","fdb","ftb","xhunt","xhunta","spais","spajs","spajsim","splaisime","spajsime",
-        "k o","k.o","k.o.","puseta","pusetat","pusete","vrima","vrime","shtylla","shtylle",
+        "k o","k.o","k.o.","puset","puseta","pusetat","pusete","vrima","vrime","shtylla","shtylle",
         "riparime","riparim","suvatime","suvatim","kabinet","kabinete","dollap","dollape",
         "odf","patch panel","rack","splitter","spliter","mbajtese","mbajtes","prize","priza",
         "kuti","kapak","drop","ont","cpe","stb","gpon","klient","kliente","konsumator","konsumatore","pigtail"
