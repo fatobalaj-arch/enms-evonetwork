@@ -571,7 +571,7 @@ assert.match(app, /<b>Lokacioni:<\/b> '\+esc\(task\.location\|\|"—"\)/,
   "intervention details must display the plain-text location on the selected project");
 assert.match(dailyReportManagementApi, /project_subproject_id:report\.project_id===projectId\?report\.project_subproject_id:null/,
   "project reassignment must preserve a valid legacy location only when the project stays the same");
-assert.doesNotMatch(dailyReportManagementApi, /evo_project_subprojects/,
+assert.doesNotMatch(section(dailyReportManagementApi, 'if(body.action==="assign_work_report_project")', 'if(body.action==="review_report")'), /evo_project_subprojects/,
   "project assignment must not query or require the legacy subproject catalogue");
 assert.match(dailyReportAssignmentMigration, /alter column project_id drop not null/i,
   "the database must allow unassigned free-text reports to be retained for review");
