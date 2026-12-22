@@ -3867,7 +3867,8 @@ async function adminAction(payload){
  await refresh();return true;
 }
 async function toggleWorker(id,active){
- await adminAction({action:"toggle_worker",user_id:id,is_active:active==="true"});
+ if(typeof active!=="boolean"){alert("Statusi i ri nuk është i vlefshëm.");return false}
+ return await adminAction({action:"toggle_worker",user_id:id,is_active:active});
 }
 async function deleteWorker(id,name){
  if(!confirm("A dëshiron ta çaktivizosh llogarinë e punëtorit "+name+"? Ai nuk do të mund të hyjë më në aplikacion. Raportet, instalimet dhe historiku ruhen dhe llogaria mund të riaktivizohet."))return;
