@@ -536,6 +536,8 @@ const dailyReportIntelligenceConstraints = read("supabase/migrations/20261206212
 const dailyReportUnitMigration = read("supabase/migrations/20261206213253_evo_report_unit_normalization_20261206.sql");
 const dailyReportAssignmentMigration = read("supabase/migrations/20261220193000_evo_unassigned_report_review.sql");
 const dailyReportManagementApi = read("api/workers/manage.js");
+const priorityTasksApi = read("api/priority-tasks.js");
+const projectLocationSimplificationMigration = read("supabase/migrations/20261222190000_evo_project_location_simple_assignment.sql");
 assert.match(reportApi, /reportIntelligence\.parse\(description,\s*mappedPositions,\s*priceByPosition\)/,
   "daily free-text reports must use the contract-aware shared intelligence parser");
 const dailyReportForm = section(app, "async function formReport(){", "function formWorker(){");
@@ -555,24 +557,36 @@ assert.match(reportApi, /project_id: projectId \|\| null/,
   "daily reports without a confidently identified project must be persisted with a nullable project link");
 assert.match(reportApi, /locationNeedsReview/,
   "uncertain project locations must remain pending for administrator correction");
-assert.match(dailyReportManagementApi, /assign_work_report_project/,
-  "the administrator API must support assigning and correcting report project and location");
+assert.match(dailyReportManagementApi, /assign_work_report_project[\s\S]*?project_subproject_id:null/,
+  "the administrator API must assign a daily report to a project without requiring a subproject");
 assert.match(app, /assignWorkReportProject/,
-  "the report archive must expose administrator project and location correction controls");
-assert.match(app, /cache\.subprojects/,
-  "administrator report correction must use the active project subproject catalogue");
-assert.match(app, /onchange="filterReportSubprojects\(this\)"/,
-  "changing a report project must refresh its location selector immediately");
-assert.match(app, /function filterReportSubprojects\(projectSelect\)[\s\S]*?sub\.project_id===projectId/,
-  "report location options must be restricted to the currently selected project");
-assert.match(app, /const projectSubprojects=cache\.subprojects\.filter\(sub=>sub\.project_id===r\.project_id/,
-  "initial report location options must be restricted to the report assigned project");
+  "the report archive must expose the simple project assignment control");
+assert.doesNotMatch(app, /projectSubprojectManagement|renderProjectSubprojectManagement|Menaxhimi i nënprojekteve/,
+  "the projects page must not expose a separate subproject management module");
+assert.doesNotMatch(app, /priorityTargetSubproject|reportSubproject_|filterReportSubprojects/,
+  "new intervention and daily-report workflows must not require a subproject selector");
+assert.match(app, /<b>Lokacioni:<\/b> '\+esc\(task\.location\|\|"—"\)/,
+  "intervention details must display the plain-text location on the selected project");
+assert.match(dailyReportManagementApi, /project_subproject_id:null/,
+  "project assignment must clear any legacy location reference without deleting its historical record");
+assert.doesNotMatch(dailyReportManagementApi, /evo_project_subprojects/,
+  "project assignment must not query or require the legacy subproject catalogue");
 assert.match(dailyReportAssignmentMigration, /alter column project_id drop not null/i,
   "the database must allow unassigned free-text reports to be retained for review");
 assert.match(dailyReportAssignmentMigration, /Raporti nuk mund të miratohet pa projekt të caktuar/,
   "the database must prohibit approval until the report has a project");
 assert.match(dailyReportAssignmentMigration, /lokacion\/nënprojekt të caktuar/,
   "the database must prohibit approval until required project locations are assigned");
+assert.match(projectLocationSimplificationMigration, /new\.project_id is null/,
+  "daily reports must still require a project before approval");
+assert.doesNotMatch(projectLocationSimplificationMigration, /v_active_subprojects|lokacion\/nënprojekt të caktuar/,
+  "daily report approval must not require a legacy subproject assignment");
+assert.match(projectLocationSimplificationMigration, /match_status = 'needs_review'/,
+  "simplifying project locations must preserve unresolved contract-classification approval guards");
+assert.match(priorityTasksApi, /target_subproject_id:null/,
+  "new interventions must save the selected project and plain-text location without a subproject");
+assert.doesNotMatch(priorityTasksApi, /targetSubprojectsError|Drejtori duhet ta caktojë nënprojektin/,
+  "new interventions must not query or require subprojects");
 assert.match(dailyReportIntelligence, /expectedContractCode/,
   "cable classification must resolve through official contract item codes, not guessed labels");
 assert.match(dailyReportIntelligence, /return range\?"29\."\+range:null/,
