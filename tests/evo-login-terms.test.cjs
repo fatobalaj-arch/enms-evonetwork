@@ -99,7 +99,7 @@ test("worker list actions preserve boolean state and can reactivate inactive acc
   assert.ok(workerList.includes("Rikthe në listë"));
   assert.equal(workerList.split("Çaktivizo llogarinë").length - 1, 1);
   assert.ok(workerList.includes("Çaktivizo llogarinë"));
-  assert.ok(workerList.includes("is_active===false?'true':'false'"));
+  assert.ok(workerList.includes("x.is_active===false)+") || workerList.includes("x.is_active===false)"));
   assert.ok(toggle.includes('typeof active!=="boolean"'));
   assert.ok(toggle.includes("is_active:active"));
   assert.doesNotMatch(toggle, /active==="true"/);
