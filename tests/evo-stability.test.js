@@ -258,7 +258,8 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(app.includes("setTimeout(()=>loginController.abort(),25000)"), "client must not abort before bounded server-side authentication completes");
   assert.ok(api.includes("fetch:supabaseFetch(8000)"), "username profile lookup must have a bounded deadline");
   assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
-  assert.ok(html.includes("/assets/app.js?v=129"), "changed login code must bypass stale versioned caches");
+  assert.ok(html.includes("/assets/app.js?v=130"), "changed login code must bypass stale versioned caches");
+  assert.ok(html.includes("/assets/evo-core-panel.js?v=10"), "changed EVO CORE command code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
   assert.ok(sw.includes('const CACHE_NAME="evo-shell-v59"'), "mobile shell cache must be invalidated with the login fix");
 });
@@ -299,6 +300,19 @@ test("EVO CORE installation integrity audit paginates the full active registry",
     "the position registry must not silently stop at a fixed row limit");
   assert.ok(api.includes('.order("id", { ascending: true })'),
     "all paginated registry reads must have a stable unique tie-breaker");
+});
+
+test("EVO CORE opens worker absence records directly from the admin hub and command", () => {
+  const panel = fs.readFileSync("assets/evo-core-panel.js", "utf8");
+  const appSource = fs.readFileSync("assets/app.js", "utf8");
+  assert.ok(panel.includes('["worker-absences", "Mungesat e punëtorëve"'), "the admin hub must expose a direct worker-absence shortcut");
+  assert.ok(panel.includes('action: "absences"'), "the Albanian absence command must be recognized by the allowlisted parser");
+  assert.ok(panel.includes('window.__evoFinanceSection = "payroll"'), "the shortcut must select the payroll/absence tab before navigation");
+  assert.ok(appSource.includes('if(window.__evoFinanceSection==="payroll"){financeSection="payroll";window.__evoFinanceSection=null}'), "the finance module must consume the requested payroll tab when it initializes");
+  assert.ok(appSource.includes('id="workerAbsenceForm"'), "the destination must contain the existing administrator-only absence form");
+  assert.ok(appSource.includes('db.rpc("evo_record_worker_absence"'), "absence recording must continue through the protected existing RPC");
+  assert.ok(appSource.includes('db.rpc("evo_void_worker_absence"'), "absence correction must continue through the protected existing RPC");
+  assert.ok(appSource.includes("Zbritja mujore"), "the payroll screen must display the absence deduction");
 });
 
 test("EVO CORE command example matches an accepted allowlisted command", () => {
@@ -394,7 +408,7 @@ test("worker dashboard exposes project details without prices and mobile navigat
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
   assert.ok(html.includes("#b51227"));
   assert.ok(sw.includes("evo-shell-v59"));
-  assert.ok(html.includes("app.js?v=129"));
+  assert.ok(html.includes("app.js?v=130"));
 });
 
 

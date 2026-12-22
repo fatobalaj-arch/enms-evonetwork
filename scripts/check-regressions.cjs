@@ -34,6 +34,16 @@ assert.match(projectReportReaders, /admin\(\)\?"evo_admin_work_reports":"evo_wor
   "project report detail must use the worker-safe report view outside administrator sessions");
 assert.match(projectReportReaders, /db\.from\("evo_worker_work_report_items"\)/,
   "project report detail must use the worker-safe report-item view outside administrator sessions");
+assert.match(projectReportReaders, /db\.from\("evo_billing_entries"\)[\s\S]*?source_module"[\s\S]*?work_report[\s\S]*?billing_status"[\s\S]*?posted/,
+  "approved project report value must come only from posted contract billing ledger entries");
+assert.match(projectReportReaders, /source_line_key[\s\S]*?postedLineKeys[\s\S]*?unpricedItems/,
+  "approved report lines without a posted contract ledger entry must be flagged for review");
+assert.match(projectReportReaders, /approvedBillingRows\.reduce/,
+  "approved project report totals must aggregate the authoritative contract ledger");
+assert.doesNotMatch(projectReportReaders, /approvedItems\.reduce\([\s\S]*?unit_price/,
+  "legacy report unit-price snapshots must not be treated as confirmed contractual realization");
+assert.match(app, /Vlera e pozicioneve të regjistruara veçmas[\s\S]*?Raportet ditore llogariten në panelin e tyre/,
+  "project work-entry totals must be clearly separated from daily report billing totals");
 
 assert.match(sharedRowsReader, /table==="work_reports"\?\(admin\(\)\?"evo_admin_work_reports":"evo_worker_work_reports"\)/,
   "shared report reads must use the admin or worker-safe report view, never the base table");
@@ -219,8 +229,8 @@ assert.match(financeManagement, /^async function renderFinanceManagement\(\)\{\s
 
 assert.match(app, /async function loadDefaultContractSettings\(\)/,
   "the Projects page must provide the default-contract settings panel");
-assert.match(app, /if\(admin\(\)\)\{await loadDefaultContractSettings\(\);await renderProjectSubprojectManagement\(\);\}/,
-  "the Projects page must await the contract settings panel before continuing its admin initialization");
+assert.match(app, /if\(admin\(\)\)\{await loadDefaultContractSettings\(\);\}/,
+  "the Projects page must await the single contract settings panel without a subproject manager");
 assert.match(financeManagement, /Kontrata e zgjedhur këtu përdoret vetëm për projektet e reja/,
   "the finance contract selector must describe the deployed new-project-only behavior");
 assert.match(financeManagement, /Vendos kontratën për projektet e reja/,
@@ -515,8 +525,10 @@ assert.ok(projectInterventionView.includes('isInterventionInbox&&report&&report.
   "completed interventions routed to a real project must not remain duplicated in the generic intervention inbox");
 assert.match(priorityTaskApi, /const targetProjectId=String\(b\.target_project_id\|\|\"\"\)/,
   "the director must assign the destination project before workers complete an intervention");
-assert.match(priorityTaskApi, /target_project_id:targetProject\.id,target_subproject_id:targetSubprojectId\|\|null/,
-  "the director-assigned project and subproject must be saved on the intervention task");
+assert.match(priorityTaskApi, /target_project_id:targetProject\.id,target_subproject_id:null/,
+  "new intervention tasks must save the project and plain-text location without a subproject");
+assert.match(priorityTaskApi, /targetProjectId=String\(b\.target_project_id\|\|""\)/,
+  "the director must continue assigning an active project to every new intervention");
 console.log("PASS intervention-to-project linkage and sublocation inference regression guards.");
 
 
@@ -526,6 +538,7 @@ const dailyReportIntelligenceConstraints = read("supabase/migrations/20261206212
 const dailyReportUnitMigration = read("supabase/migrations/20261206213253_evo_report_unit_normalization_20261206.sql");
 const dailyReportAssignmentMigration = read("supabase/migrations/20261220193000_evo_unassigned_report_review.sql");
 const dailyReportManagementApi = read("api/workers/manage.js");
+const priorityTasksApi = read("api/priority-tasks.js");
 assert.match(reportApi, /reportIntelligence\.parse\(description,\s*mappedPositions,\s*priceByPosition\)/,
   "daily free-text reports must use the contract-aware shared intelligence parser");
 const dailyReportForm = section(app, "async function formReport(){", "function formWorker(){");
@@ -545,24 +558,30 @@ assert.match(reportApi, /project_id: projectId \|\| null/,
   "daily reports without a confidently identified project must be persisted with a nullable project link");
 assert.match(reportApi, /locationNeedsReview/,
   "uncertain project locations must remain pending for administrator correction");
-assert.match(dailyReportManagementApi, /assign_work_report_project/,
-  "the administrator API must support assigning and correcting report project and location");
+assert.match(dailyReportManagementApi, /assign_work_report_project[\s\S]*?project_subproject_id:null/,
+  "the administrator API must assign a daily report to a project without requiring a subproject");
 assert.match(app, /assignWorkReportProject/,
-  "the report archive must expose administrator project and location correction controls");
-assert.match(app, /cache\.subprojects/,
-  "administrator report correction must use the active project subproject catalogue");
-assert.match(app, /onchange="filterReportSubprojects\(this\)"/,
-  "changing a report project must refresh its location selector immediately");
-assert.match(app, /function filterReportSubprojects\(projectSelect\)[\s\S]*?sub\.project_id===projectId/,
-  "report location options must be restricted to the currently selected project");
-assert.match(app, /const projectSubprojects=cache\.subprojects\.filter\(sub=>sub\.project_id===r\.project_id/,
-  "initial report location options must be restricted to the report assigned project");
+  "the report archive must expose the simple project assignment control");
+assert.doesNotMatch(app, /projectSubprojectManagement|renderProjectSubprojectManagement|Menaxhimi i nënprojekteve/,
+  "the projects page must not expose a separate subproject management module");
+assert.doesNotMatch(app, /priorityTargetSubproject|reportSubproject_|filterReportSubprojects/,
+  "new intervention and daily-report workflows must not require a subproject selector");
+assert.match(app, /<b>Lokacioni:<\/b> '\+esc\(task\.location\|\|"—"\)/,
+  "intervention details must display the plain-text location on the selected project");
+assert.match(dailyReportManagementApi, /project_subproject_id:report\.project_id===projectId\?report\.project_subproject_id:null/,
+  "project reassignment must preserve a valid legacy location only when the project stays the same");
+assert.doesNotMatch(section(dailyReportManagementApi, 'if(body.action==="assign_work_report_project")', 'if(body.action==="review_report")'), /evo_project_subprojects/,
+  "project assignment must not query or require the legacy subproject catalogue");
 assert.match(dailyReportAssignmentMigration, /alter column project_id drop not null/i,
   "the database must allow unassigned free-text reports to be retained for review");
 assert.match(dailyReportAssignmentMigration, /Raporti nuk mund të miratohet pa projekt të caktuar/,
   "the database must prohibit approval until the report has a project");
 assert.match(dailyReportAssignmentMigration, /lokacion\/nënprojekt të caktuar/,
   "the database must prohibit approval until required project locations are assigned");
+assert.match(priorityTasksApi, /target_subproject_id:null/,
+  "new interventions must save the selected project and plain-text location without a subproject");
+assert.doesNotMatch(priorityTasksApi, /targetSubprojectsError|Drejtori duhet ta caktojë nënprojektin/,
+  "new interventions must not query or require subprojects");
 assert.match(dailyReportIntelligence, /expectedContractCode/,
   "cable classification must resolve through official contract item codes, not guessed labels");
 assert.match(dailyReportIntelligence, /return range\?"29\."\+range:null/,
@@ -697,8 +716,8 @@ assert.match(projectWorkspace, /if\(!root\)/,
   "project workspace renderer must report a missing mount instead of failing silently");
 assert.match(projectWorkspace, /if\(!project\)/,
   "project workspace renderer must validate the selected project before loading related data");
-assert.match(projectWorkspace, /projectSubprojectsError/,
-  "project workspace renderer must surface subproject query failures inside its error boundary");
+assert.doesNotMatch(projectWorkspace, /evo_project_subprojects|projectSubprojectsError/,
+  "project workspace must load the project and its work entries without a separate subproject lookup");
 console.log("PASS dashboard project-open recovery regression guards.\n");
 
 
@@ -862,8 +881,8 @@ console.log("PASS worker-facing report response privacy guards.");
 
 // Intervention project ownership stays with the director; workers submit one text field.
 const interventionCloseAction = (priorityApi.split('if(action==="close"){')[1] || "").split('\n  }')[0] || "";
-assert.match(priorityApi, /target_project_id:targetProject\.id,target_subproject_id:targetSubprojectId\|\|null/,
-  "director-created interventions must persist the target project and subproject");
+assert.match(priorityApi, /target_project_id:targetProject\.id,target_subproject_id:null/,
+  "director-created interventions must persist the target project and plain-text location without a subproject");
 assert.match(priorityApi, /const targetProjectId=String\(task\.target_project_id\|\|""\)/,
   "worker completion must use the director-assigned project");
 assert.doesNotMatch(interventionCloseAction, /b\.project_id|b\.project_subproject_id/,
@@ -872,8 +891,10 @@ assert.match(priorityApi, /map\(\(\{target_project_id,target_subproject_id,\.\.\
   "target project identifiers must be omitted from worker task-list responses");
 assert.match(app, /name="target_project_id"/,
   "director task creation must include target project assignment");
-assert.match(app, /name="target_subproject_id"/,
-  "director task creation must include target subproject assignment");
+assert.doesNotMatch(app, /name="target_subproject_id"/,
+  "director task creation must not expose a subproject selector");
+assert.match(app, /name="location"[^>]*required/,
+  "director task creation must capture the location directly as plain text");
 assert.doesNotMatch(app, /priorityCompletionProject|priorityCompletionSubproject/,
   "worker completion modal must not contain project or subproject selectors");
 assert.match(app, /priorityApi\(\{action:"close",task_id:taskId,completion_comment:comment,items:\[\]\}\)/,

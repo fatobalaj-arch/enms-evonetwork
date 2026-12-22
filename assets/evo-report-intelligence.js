@@ -23,7 +23,7 @@
     if([
       "cope","copë","copa","pcs","pc","njësi","njesi","fundore","kapse","kapse flat",
       "k o","k.o","k.o.","fdb","ftb","xhunt","xhunta","spais","spajs","spajsim",
-      "splaisime","spajsime","puseta","pusete","pusetat","vrima","vrime","shtylla","shtylle",
+      "splaisime","spajsime","puset","puseta","pusete","pusetat","vrima","vrime","shtylla","shtylle",
       "kabinet","kabinete","dollap","dollape","odf","patch panel","rack","splitter","spliter",
       "mbajtese","mbajtes","mbajtesi","prize","priza","kuti","kuti degezues","kapak","kapake",
       "kanaleta","kanalete","kanalet","gyp","gypa","pigtail","riparime","riparim","suvatime","suvatim"
@@ -72,6 +72,16 @@
     const has=re=>re.test(all);
     const fibers=fiberCount(all);
     const range=fibers&&fibers<=12?"1":fibers&&fibers<=60?"2":fibers&&fibers<=144?"3":null;
+
+    if(qtyUnit==="m"){
+      // Field reports commonly say "testuar gypat ekzistues"; map only when
+      // the duct diameter identifies the contract's permeability-test tier.
+      if(has(/\b(test|testuar|testimi|kontroll)\w*\b/)&&has(/\b(gypat|gypave|gyp|kanalizim)\b/)){
+        const dia=diameter(all);
+        if(dia&&dia<=70)return "26.1";
+        if(dia&&dia>70)return "26.2";
+      }
+    }
 
     if(qtyUnit==="m3"){
       if(has(/\b(trase|kanal|grop|mih|germ|trasim)\w*\b/)){
@@ -229,7 +239,11 @@
       const prefix=norm(part.slice(0,current.index));
       const currentUnit=unit(current[2]);
       const isFiberDimension=currentUnit==="fije"&&/\b(flet|flat|adss|indoor|kabllo|odf|patch panel|fdb|ftb|xhunt)\b/.test(prefix);
-      if(!isFiberDimension)splitPoints.push(current.index);
+      // A cable's fibre count (e.g. "kabllo 48 fije 2000m") is a
+      // descriptor, not a separate work quantity; keep the following metres.
+      const isCableLengthAfterFiberCount=currentUnit==="m"
+        &&/\b(flet|flat|adss|indoor|kabllo|kabllos)\b.*\b\d+\s*fije\b/.test(prefix);
+      if(!isFiberDimension&&!isCableLengthAfterFiberCount)splitPoints.push(current.index);
     }
     if(!splitPoints.length)return [part];
     const output=[];
@@ -244,12 +258,37 @@
     return output;
   }
 
+  function splitWorkOperations(description){
+    const clauses=String(description??"").split(/[,;|\n]+|\s+dhe\s+|\s+pastaj\s+|\s+\+\s+/i);
+    const operationStart=/\b(?:jan(?:e)?|jane|eshte|esht|u)\s+(?:testuar|futur|vendosur|vendos|ber|bërë|mihur|shtrir\w*|terheq\w*|fryr\w*|montuar|montu\w*|pastruar|hapur)\b/giu;
+    return clauses.flatMap(clause=>{
+      const starts=[...clause.matchAll(new RegExp(operationStart.source,"giu"))];
+      if(starts.length<2)return [clause.trim()].filter(Boolean);
+      const output=[];
+      const prefix=clause.slice(0,starts[0].index).trim();
+      if(prefix)output.push(prefix);
+      for(let i=0;i<starts.length;i++){
+        const start=starts[i].index;
+        const end=i+1<starts.length?starts[i+1].index:clause.length;
+        const segment=clause.slice(start,end).trim();
+        if(segment)output.push(segment);
+      }
+      return output;
+    });
+  }
+
   function parse(description,positions,priceByPosition){
-    const pieces=String(description??"").split(/[,;|\n]+|\s+dhe\s+|\s+pastaj\s+|\s+\+\s+/i).map(x=>x.trim()).filter(Boolean);
+    const pieces=splitWorkOperations(description).map(x=>x.trim()).filter(Boolean);
     const parsed=[];
-    const quantityPattern=/(\d+(?:[.,]\d+)?)\s*(metra\s+kub|meter\s+kub|metra\s+katror|meter\s+katror|m³|m3|m²|m2|kg|kilogram|konsumator(?:ë|e)?|klient(?:ë|e|a)?|orë|ore|kilomet(?:er|ra|ër)|km|metra?|metër|meter|m|copë|cope|copa|pcs?|njësi|njesi|fije|fib(?:er|re)|fundore|kapse\s+flat|kapse|fdb|ftb|xhunt(?:a)?|spais|spajs|splaisime|spajsime|k\.?o\.?|puseta(?:t)?|pusetë|vrima|vrimë|shtylla|shtyllë|riparime|riparim|suvatime|suvatim|kabinete?|dollape?|odf|patch\s*panel|rack|splitter|spliter|mbajtëse|mbajtese|priza|prizë|kuti|kapak|drop|ont|cpe|stb|gpon|pigtail)(?=$|[^\p{L}\p{N}])/iu;
+    const quantityPattern=/(\d+(?:[.,]\d+)?)\s*(metra\s+kub|meter\s+kub|metra\s+katror|meter\s+katror|m³|m3|m²|m2|kg|kilogram|konsumator(?:ë|e)?|klient(?:ë|e|a)?|orë|ore|kilomet(?:er|ra|ër)|km|metra?|metër|meter|m|copë|cope|copa|pcs?|njësi|njesi|fije|fib(?:er|re)|fundore|kapse\s+flat|kapse|fdb|ftb|xhunt(?:a)?|spais|spajs|splaisime|spajsime|k\.?o\.?|puset(?:a|e|ë|at)?|puseta(?:t)?|pusetë|vrima|vrimë|shtylla|shtyllë|riparime|riparim|suvatime|suvatim|kabinete?|dollape?|odf|patch\s*panel|rack|splitter|spliter|mbajtëse|mbajtese|priza|prizë|kuti|kapak|drop|ont|cpe|stb|gpon|pigtail)(?=$|[^\p{L}\p{N}])/iu;
     for(const part of pieces.flatMap(piece=>splitCompositePart(piece,quantityPattern))){
-      const m=part.match(quantityPattern);
+      const quantityMatches=[...part.matchAll(new RegExp(quantityPattern.source,"giu"))];
+      const m=quantityMatches.find(candidate=>{
+        const prefix=norm(part.slice(0,candidate.index));
+        const isFiberDimension=unit(candidate[2])==="fije"
+          &&/\b(flet|flat|adss|indoor|kabllo|odf|patch panel|fdb|ftb|xhunt)\b/.test(prefix);
+        return !isFiberDimension;
+      });
       if(!m)continue;
       let quantity=Number(m[1].replace(",","."));
       if(!Number.isFinite(quantity)||quantity<=0||quantity>100000000)continue;
@@ -259,7 +298,7 @@
       if(!["m","m3","m2","kg","ore","konsumator","fije","cope"].includes(normalizedUnit))continue;
       const semanticUnit=[
         "fundore","kapse flat","kapse","fdb","ftb","xhunt","xhunta","spais","spajs","spajsim","splaisime","spajsime",
-        "k o","k.o","k.o.","puseta","pusetat","pusete","vrima","vrime","shtylla","shtylle",
+        "k o","k.o","k.o.","puset","puseta","pusetat","pusete","vrima","vrime","shtylla","shtylle",
         "riparime","riparim","suvatime","suvatim","kabinet","kabinete","dollap","dollape",
         "odf","patch panel","rack","splitter","spliter","mbajtese","mbajtes","prize","priza",
         "kuti","kapak","drop","ont","cpe","stb","gpon","klient","kliente","konsumator","konsumatore","pigtail"

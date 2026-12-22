@@ -2,6 +2,7 @@
 
 const { createClient } = require("@supabase/supabase-js");
 const { requireEvoOwner } = require("../lib/evo-owner-auth.cjs");
+const { auditWorkerPayrollReadiness } = require("../lib/evo-payroll-audit.cjs");
 
 
 
@@ -311,6 +312,75 @@ module.exports = async function handler(req, res) {
         })),
         findingsTruncated: invalid.length > 50
       });
+    }
+
+    // Verify employment dates against current-month reports, absences and payroll.
+    // This is read-only: it flags conflicting source records but never edits dates or pay.
+    const todayLocal = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Belgrade", year: "numeric", month: "2-digit", day: "2-digit"
+    }).format(new Date());
+    const payrollMonthStart = todayLocal.slice(0, 7) + "-01";
+    const payrollMonthEnd = new Date(Date.UTC(
+      Number(todayLocal.slice(0, 4)), Number(todayLocal.slice(5, 7)), 1
+    )).toISOString().slice(0, 10);
+    const { data: activeWorkers, error: activeWorkersError } = await admin
+      .from("profiles").select("id,full_name,email")
+      .eq("role", "worker").eq("is_active", true);
+    if (activeWorkersError) {
+      checks.push({
+        id: "workerPayrollReadiness", label: "Përputhja e punësimit me pagat dhe mungesat",
+        status: "fail", count: null, message: "Punëtorët aktivë nuk mund të kontrollohen për përputhjen me pagat."
+      });
+    } else {
+      const workers = activeWorkers || [];
+      const workerIds = workers.map(worker => worker.id);
+      let employmentSettings = [], salarySettings = [], absences = [], payrollRows = [], reports = [];
+      let payrollAuditError = null;
+      if (workerIds.length) {
+        const [employmentResult, salaryResult, absenceResult, payrollResult, reportResult] = await Promise.all([
+          admin.from("evo_annual_leave_settings").select("worker_id,employment_start_date").in("worker_id", workerIds),
+          admin.from("evo_worker_salary_settings").select("worker_id,effective_from").in("worker_id", workerIds).lte("effective_from", payrollMonthStart),
+          admin.from("evo_worker_absences").select("id,worker_id,absence_date").in("worker_id", workerIds)
+            .eq("is_voided", false).gte("absence_date", payrollMonthStart).lt("absence_date", payrollMonthEnd),
+          admin.from("evo_worker_payroll").select("worker_id,payroll_month").in("worker_id", workerIds)
+            .eq("payroll_month", payrollMonthStart),
+          fetchAllRows(() => admin.from("work_reports").select("id,worker_id,report_date")
+            .in("worker_id", workerIds).gte("report_date", payrollMonthStart).lt("report_date", payrollMonthEnd)
+            .order("report_date", { ascending: true }).order("id", { ascending: true }))
+        ]);
+        payrollAuditError = employmentResult.error || salaryResult.error || absenceResult.error || payrollResult.error || reportResult.error;
+        employmentSettings = employmentResult.data || [];
+        salarySettings = salaryResult.data || [];
+        absences = absenceResult.data || [];
+        payrollRows = payrollResult.data || [];
+        reports = reportResult.data || [];
+      }
+      if (payrollAuditError) {
+        checks.push({
+          id: "workerPayrollReadiness", label: "Përputhja e punësimit me pagat dhe mungesat",
+          status: "fail", count: null, message: "Të dhënat e punësimit, mungesave ose pagave nuk mund të krahasohen."
+        });
+      } else {
+        const audit = auditWorkerPayrollReadiness({
+          today: todayLocal,
+          monthStart: payrollMonthStart,
+          workers,
+          employmentSettings,
+          salarySettings,
+          absences,
+          payrollRows,
+          reports
+        });
+        checks.push({
+          id: "workerPayrollReadiness",
+          label: "Përputhja e punësimit me pagat dhe mungesat",
+          status: audit.status,
+          count: audit.count,
+          message: audit.message,
+          findings: audit.findings,
+          details: audit.summary
+        });
+      }
     }
 
     const failed = checks.filter(check => check.status === "fail").length;

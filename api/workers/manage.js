@@ -296,23 +296,19 @@ module.exports = async function handler(req, res) {
       const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
       const reportId=String(body.report_id||"");
       const projectId=String(body.project_id||"");
-      const subprojectId=String(body.project_subproject_id||"");
-      if(!uuid.test(reportId)||!uuid.test(projectId)||(subprojectId&&!uuid.test(subprojectId)))
-        return res.status(400).json({error:"Zgjedhja e projektit ose lokacionit nuk është e vlefshme."});
-      const {data:report,error:reportError}=await admin.from("work_reports").select("id,status,project_id").eq("id",reportId).maybeSingle();
+      if(!uuid.test(reportId)||!uuid.test(projectId))
+        return res.status(400).json({error:"Zgjedhja e projektit nuk është e vlefshme."});
+      const {data:report,error:reportError}=await admin.from("work_reports").select("id,status,project_id,project_subproject_id").eq("id",reportId).maybeSingle();
       if(reportError||!report)return res.status(404).json({error:"Raporti nuk u gjet."});
       if(report.status!=="pending")return res.status(409).json({error:"Vetëm raportet në pritje mund të korrigjohen."});
       const {data:project,error:projectError}=await admin.from("projects").select("id,status").eq("id",projectId).maybeSingle();
       if(projectError||!project||project.status!=="active")return res.status(400).json({error:"Zgjidh një projekt aktiv."});
-      const {data:subprojects,error:subprojectsError}=await admin.from("evo_project_subprojects").select("id").eq("project_id",projectId).eq("is_active",true);
-      if(subprojectsError)return res.status(500).json({error:"Lokacionet e projektit nuk u verifikuan."});
-      if(subprojectId&&!(subprojects||[]).some(x=>x.id===subprojectId))return res.status(400).json({error:"Lokacioni i zgjedhur nuk i përket projektit."});
-      if(!subprojectId&&(subprojects||[]).length)return res.status(409).json({error:"Ky projekt ka lokacione. Zgjidh edhe lokacionin përkatës."});
+
       const {data:updated,error:updateError}=await admin.from("work_reports")
-        .update({project_id:projectId,project_subproject_id:subprojectId||null,
-          review_note:"Administratori caktoi projektin dhe lokacionin. Raporti pret verifikimin e pozicioneve dhe kontratës."})
-        .eq("id",reportId).eq("status","pending").select("id,project_id,project_subproject_id").maybeSingle();
-      if(updateError)return res.status(400).json({error:"Projekti dhe lokacioni nuk u ruajtën: "+updateError.message});
+        .update({project_id:projectId,project_subproject_id:report.project_id===projectId?report.project_subproject_id:null,
+          review_note:"Administratori caktoi projektin. Raporti pret verifikimin e pozicioneve dhe kontratës."})
+        .eq("id",reportId).eq("status","pending").select("id,project_id").maybeSingle();
+      if(updateError)return res.status(400).json({error:"Projekti nuk u ruajt: "+updateError.message});
       if(!updated)return res.status(409).json({error:"Raporti ndryshoi njëkohësisht. Rifresko listën."});
       return res.status(200).json({ok:true,report:updated});
     }
