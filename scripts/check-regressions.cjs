@@ -723,8 +723,8 @@ assert.match(projectWorkspace, /if\(!root\)/,
   "project workspace renderer must report a missing mount instead of failing silently");
 assert.match(projectWorkspace, /if\(!project\)/,
   "project workspace renderer must validate the selected project before loading related data");
-assert.match(projectWorkspace, /projectSubprojectsError/,
-  "project workspace renderer must surface subproject query failures inside its error boundary");
+assert.doesNotMatch(projectWorkspace, /evo_project_subprojects|projectSubprojectsError/,
+  "project workspace must load the project and its work entries without a separate subproject lookup");
 console.log("PASS dashboard project-open recovery regression guards.\n");
 
 
