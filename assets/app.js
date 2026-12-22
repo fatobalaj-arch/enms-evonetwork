@@ -2834,7 +2834,7 @@ async function renderProjectDailyReports(projectId,root){
  let items=[],positions=[];
  if(ids.length){
   const [ir,pr]=await Promise.all([
-   (admin()?db.from("evo_admin_work_report_items").select("report_id,position_id,quantity,unit,description,unit_price"):db.from("evo_worker_work_report_items").select("report_id,position_id,quantity,unit,description")).in("report_id",ids),
+   (admin()?db.from("evo_admin_work_report_items").select("id,report_id,position_id,quantity,unit,description,unit_price"):db.from("evo_worker_work_report_items").select("id,report_id,position_id,quantity,unit,description")).in("report_id",ids),
    db.from("work_positions").select("id,name,unit")
   ]);
   if(ir.error)throw ir.error;if(pr.error)throw pr.error;
