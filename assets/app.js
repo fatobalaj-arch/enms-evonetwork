@@ -2834,7 +2834,7 @@ async function renderProjectDailyReports(projectId,root){
  let items=[],positions=[];
  if(ids.length){
   const [ir,pr]=await Promise.all([
-   (admin()?db.from("evo_admin_work_report_items").select("id,report_id,position_id,quantity,unit,description,unit_price"):db.from("evo_worker_work_report_items").select("id,report_id,position_id,quantity,unit,description")).in("report_id",ids),
+   (admin()?db.from("evo_admin_work_report_items").select("id,report_id,position_id,quantity,unit,description,unit_price"):db.from("evo_worker_work_report_items").select("report_id,position_id,quantity,unit,description")).in("report_id",ids),
    db.from("work_positions").select("id,name,unit")
   ]);
   if(ir.error)throw ir.error;if(pr.error)throw pr.error;
@@ -2856,7 +2856,7 @@ async function renderProjectDailyReports(projectId,root){
   approvedBillingRows=data||[];
  }
  const postedLineKeys=new Set(approvedBillingRows.map(row=>String(row.source_record_id)+":"+String(row.source_line_key)));
- const unpricedItems=approvedItems.filter(item=>!postedLineKeys.has(String(item.report_id)+":"+String(item.id)));
+ const unpricedItems=admin()?approvedItems.filter(item=>!postedLineKeys.has(String(item.report_id)+":"+String(item.id))):[];
  const approvedValue=approvedBillingRows.reduce((sum,row)=>sum+Number(row.total_amount||0),0);
  const euro=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"});
  const statusLabel={pending:"Në pritje",submitted:"Në pritje",approved:"Aprovuar",rejected:"Refuzuar",returned:"Kthyer për korrigjim"};
