@@ -21,6 +21,7 @@
   function adminHubHtml() {
     const links = [
       ["workers", "Punëtorët", "Llogaritë dhe qasja e stafit", "👥"],
+      ["worker-absences", "Mungesat e punëtorëve", "Evidenca dhe zbritjet mujore prej 50 €", "🗓️"],
       ["projects", "Projektet", "Projektet aktive dhe konfigurimi i tyre", "📁"],
       ["installations", "Instalimet", "Listat, caktimet dhe statuset", "🧰"],
       ["priorities", "Intervenimet", "Regjistri i intervenimeve dhe riparimeve", "🛠️"],
@@ -100,6 +101,9 @@
 
   function parseSafeCommand(raw) {
     const text = normalizeCommand(raw);
+    if (/^(?:(?:shfaq|lexo|kontrollo|hap|qele)\s+)?munges(?:at|en)(?:\s+e\s+pun(?:etoreve|toreve))?$/.test(text) || /^(?:nuk po funksionon )?butoni per munges(?:en|at) e pun(?:etoreve|toreve)$/.test(text)) {
+      return { action: "absences", description: "Hap evidencën e mungesave të punëtorëve dhe zbritjet mujore", readOnly: true };
+    }
     if (/^(kontrollo|diagnostiko|bej kontrollin e) (sistemin|evo|evo core)$/.test(text) || text === "kontrollo gjithcka") {
       return { action: "audit", description: "Kontroll i përgjithshëm i gjendjes së EVO CORE", readOnly: true };
     }
@@ -137,6 +141,13 @@
 
   async function executeReadOnlyCommand(command) {
     const area = document.getElementById("evoCoreCommandPreview");
+    if (command.action === "absences") {
+      window.__evoFinanceSection = "payroll";
+      const navButton = document.querySelector('#nav button[data-page="finances"]');
+      if (!navButton) throw new Error("Moduli i pagave nuk është i disponueshëm në këtë sesion.");
+      navButton.click();
+      return;
+    }
     if (command.action === "audit") {
       area.textContent = "Po kryhet kontrolli i plotë diagnostik…";
       await refreshPanel();
@@ -227,7 +238,23 @@
     if (goButton) {
       event.preventDefault();
       event.stopPropagation();
-      const page = goButton.getAttribute("data-evo-admin-go");
+      const requestedPage = goButton.getAttribute("data-evo-admin-go");
+      if (requestedPage === "worker-absences") {
+        window.__evoFinanceSection = "payroll";
+        const financeButton = document.querySelector('#nav button[data-page="finances"]');
+        if (financeButton) financeButton.click();
+        else {
+          const view = document.getElementById("view");
+          if (view) {
+            const notice = document.createElement("div");
+            notice.className = "notice";
+            notice.textContent = "Moduli i pagave nuk është i disponueshëm në këtë sesion. Nuk u krye asnjë ndryshim.";
+            view.prepend(notice);
+          }
+        }
+        return;
+      }
+      const page = requestedPage;
       const navButton = document.querySelector('#nav button[data-page="' + page + '"]');
       if (navButton) {
         navButton.click();
@@ -249,7 +276,7 @@
       const command = parseSafeCommand(document.getElementById("evoCoreCommand")?.value);
       pendingCommand = null;
       if (!command) {
-        area.textContent = "Komanda nuk njihet ende. Provo: Kontrollo sistemin; Shfaq projektet; Shfaq pozicionet; Shfaq historikun; Shfaq instalimet; Shfaq intervenimet; Shfaq shpenzimet e intervenimeve; Hap punëtorët; ose Ndrysho emrin e [modulit] në [emri i ri].";
+        area.textContent = "Komanda nuk njihet ende. Provo: Kontrollo sistemin; Shfaq projektet; Shfaq pozicionet; Shfaq historikun; Shfaq instalimet; Shfaq intervenimet; Shfaq shpenzimet e intervenimeve; Hap punëtorët; Shfaq mungesat e punëtorëve; ose Ndrysho emrin e [modulit] në [emri i ri].";
         return;
       }
       if (command.readOnly) {
