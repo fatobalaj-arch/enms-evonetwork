@@ -224,3 +224,30 @@ jobs:
               smtp.send_message(msg)
           print("Database backup email submitted successfully.")
           PY
+
+      - name: Notify director if backup fails
+        if: failure()
+        env:
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import os, smtplib, ssl
+          from email.message import EmailMessage
+          sender = "fatobalaj@gmail.com"
+          recipient = "fatobalaj@gmail.com"
+          run_url = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+          msg = EmailMessage()
+          msg["Subject"] = "ALARM: EvoNetwork backup failed"
+          msg["From"] = sender
+          msg["To"] = recipient
+          msg.set_content("EvoNetwork backup workflow failed. No successful backup should be assumed. Review the failed GitHub Actions run immediately: " + run_url)
+          password = os.environ.get("GMAIL_APP_PASSWORD", "").replace(" ", "")
+          if not password:
+              raise SystemExit("GMAIL_APP_PASSWORD is missing; failure email could not be sent.")
+          with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context()) as smtp:
+              smtp.login(sender, password)
+              smtp.send_message(msg)
+          print("Backup failure notification submitted.")
+          PY
