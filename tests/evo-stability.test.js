@@ -247,6 +247,7 @@ test("report approval requires complete contract price snapshots and consistent 
   assert.ok(approval.includes('Math.abs(workItemsTotal-Number(report.calculated_total))>0.01'));
   assert.ok(approval.includes('Math.abs(intelligenceTotal-Number(report.calculated_total))>0.01'));
   assert.ok(approval.includes("intelligenceWorkMismatch"), "every matched intelligence work line must reconcile to a billable report item");
+  assert.ok(!approval.includes("Totali financiar i raportit mungon."), "pending totals are finalized by the billing trigger after approval, so null pending totals alone must not block a fully priced report");
   assert.ok(approval.includes("workByPosition") && approval.includes("intelligenceByPosition"), "reconciliation must compare position, quantity, unit, contract item and price snapshots");
   assert.ok(approval.includes("Number(item.quantity)*Number(item.unit_price_snapshot)-Number(item.line_total)"), "intelligence line totals must equal quantity multiplied by the immutable unit-price snapshot");
 });
