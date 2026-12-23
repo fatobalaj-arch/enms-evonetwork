@@ -262,8 +262,8 @@ test("pending report reclassification synchronizes every matched work line befor
   assert.ok(reclassify.includes('from("work_report_items")'));
   assert.ok(reclassify.includes("existingWorkByPosition"));
   assert.ok(reclassify.includes("groupedWork.values()"));
-  assert.ok(reclassify.includes("contract_item_id: item.contract_item_id"));
-  assert.ok(reclassify.includes("unit_price: item.unit_price"));
+  assert.ok(reclassify.includes("contract_item_id: line.contract_item_id"));
+  assert.ok(reclassify.includes("unit_price: Number(line.approved_unit_price)"));
   assert.ok(reclassify.includes("calculated_total: total"));
 });
 
