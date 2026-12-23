@@ -241,14 +241,14 @@ test("EVO permanently disables GPS and browser geolocation", () => {
   assert.equal(policy.value, "camera=(), microphone=(), geolocation=()");
 });
 
-test("versioned static assets use cache-first while unversioned assets stay network-first", () => {
+test("static assets use network-first with cached offline fallback and a versioned shell cache", () => {
   const serviceWorker = fs.readFileSync("public-sw.js", "utf8");
   const assetHandler = serviceWorker.slice(serviceWorker.indexOf('if(url.pathname.startsWith("/assets/")'));
-  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v59";'));
-  assert.ok(assetHandler.includes('const versioned=url.searchParams.has("v");'));
-  assert.ok(assetHandler.indexOf('if(versioned){') < assetHandler.indexOf('const response=await fetch(request,{cache:"no-store"});'));
-  assert.ok(assetHandler.includes('if(cached)return cached;'));
+  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v60";'));
+  assert.ok(assetHandler.includes('const response=await fetch(request,{cache:"no-store"});'));
+  assert.ok(assetHandler.indexOf('const response=await fetch(request,{cache:"no-store"});') < assetHandler.indexOf('const cached=await cache.match(request);'));
   assert.ok(assetHandler.includes('return cached||Response.error();'));
+  assert.ok(!assetHandler.includes('if(cached)return cached;'));
 });
 
 
@@ -261,7 +261,7 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(html.includes("/assets/app.js?v=130"), "changed login code must bypass stale versioned caches");
   assert.ok(html.includes("/assets/evo-core-panel.js?v=10"), "changed EVO CORE command code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
-  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v59"'), "mobile shell cache must be invalidated with the login fix");
+  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v60"'), "mobile shell cache must be invalidated with the login fix");
 });
 
 
@@ -407,7 +407,7 @@ test("worker dashboard exposes project details without prices and mobile navigat
   assert.ok(!html.includes('<span>Detyrat</span>'));
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
   assert.ok(html.includes("#b51227"));
-  assert.ok(sw.includes("evo-shell-v59"));
+  assert.ok(sw.includes("evo-shell-v60"));
   assert.ok(html.includes("app.js?v=130"));
 });
 
