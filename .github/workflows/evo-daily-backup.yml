@@ -213,7 +213,7 @@ jobs:
               "Auth password hashes are not exported; restored users may need password resets. "
               "A restore test is still required before declaring disaster recovery complete.\n\n"
               + ("The encrypted archive is attached to this email.\n" if archive.stat().st_size <= 17_000_000 else
-                 "The encrypted archive is available in the GitHub Actions run (artifact retention: 90 days): " + run_url + "\n")
+                 "The encrypted archive is available in the GitHub Actions run (artifact retention: 30 days): " + run_url + "\n")
           )
           if archive.stat().st_size <= 17_000_000:
               msg.add_attachment(archive.read_bytes(), maintype="application", subtype="octet-stream", filename=archive.name)
