@@ -556,7 +556,7 @@ module.exports = async function handler(req, res) {
         if((unresolved||[]).length)return res.status(409).json({error:"Ka pozicione që kërkojnë klasifikim para miratimit."});
         const invalidWorkItems=(workItems||[]).filter(item=>!item.contract_item_id||item.unit_price===null||item.unit_price===undefined||!Number.isFinite(Number(item.unit_price))||Number(item.unit_price)<0);
         if(invalidWorkItems.length)return res.status(409).json({error:"Raporti ka pozicione pune pa lidhje të verifikuar me kontratën ose pa çmim. Nuk mund të aprovohet financiarisht."});
-        const invalidIntelligenceWork=(intelligenceWork||[]).filter(item=>item.match_status!=="matched"||!item.contract_item_id||item.unit_price_snapshot===null||item.unit_price_snapshot===undefined||item.line_total===null||item.line_total===undefined||!Number.isFinite(Number(item.unit_price_snapshot))||!Number.isFinite(Number(item.line_total)));
+        const invalidIntelligenceWork=(intelligenceWork||[]).filter(item=>!["matched","resolved"].includes(item.match_status)||!item.contract_item_id||item.unit_price_snapshot===null||item.unit_price_snapshot===undefined||item.line_total===null||item.line_total===undefined||!Number.isFinite(Number(item.unit_price_snapshot))||!Number.isFinite(Number(item.line_total)));
         if(invalidIntelligenceWork.length)return res.status(409).json({error:"Analiza EVO ka pozicione pune pa snapshot kontraktual të plotë. Korrigjo lidhjen para miratimit."});
         const workItemsTotal=(workItems||[]).reduce((sum,item)=>sum+Number(item.quantity||0)*Number(item.unit_price),0);
         const intelligenceTotal=(intelligenceWork||[]).reduce((sum,item)=>sum+Number(item.line_total),0);
