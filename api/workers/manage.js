@@ -554,9 +554,9 @@ module.exports = async function handler(req, res) {
         if(subError||unresolvedError||workItemsError||intelligenceWorkError)return res.status(500).json({error:"Verifikimi i lokacionit dhe pozicioneve dështoi."});
         if((subprojects||[]).length&&!report.project_subproject_id)return res.status(409).json({error:"Cakto lokacionin/nënprojektin para miratimit."});
         if((unresolved||[]).length)return res.status(409).json({error:"Ka pozicione që kërkojnë klasifikim para miratimit."});
-        const invalidWorkItems=(workItems||[]).filter(item=>!item.contract_item_id||item.unit_price===null||item.unit_price===undefined||!Number.isFinite(Number(item.unit_price))||Number(item.unit_price)<0);
+        const invalidWorkItems=(workItems||[]).filter(item=>!item.position_id||!Number.isFinite(Number(item.quantity))||Number(item.quantity)<=0||!String(item.unit||"").trim()||!item.contract_item_id||item.unit_price===null||item.unit_price===undefined||!Number.isFinite(Number(item.unit_price))||Number(item.unit_price)<0);
         if(invalidWorkItems.length)return res.status(409).json({error:"Raporti ka pozicione pune pa lidhje të verifikuar me kontratën ose pa çmim. Nuk mund të aprovohet financiarisht."});
-        const invalidIntelligenceWork=(intelligenceWork||[]).filter(item=>!["matched","resolved"].includes(item.match_status)||!item.matched_position_id||!item.contract_item_id||item.unit_price_snapshot===null||item.unit_price_snapshot===undefined||item.line_total===null||item.line_total===undefined||!Number.isFinite(Number(item.unit_price_snapshot))||!Number.isFinite(Number(item.line_total)));
+        const invalidIntelligenceWork=(intelligenceWork||[]).filter(item=>!["matched","resolved"].includes(item.match_status)||!item.matched_position_id||!item.contract_item_id||!Number.isFinite(Number(item.quantity))||Number(item.quantity)<=0||!String(item.unit||"").trim()||item.unit_price_snapshot===null||item.unit_price_snapshot===undefined||item.line_total===null||item.line_total===undefined||!Number.isFinite(Number(item.unit_price_snapshot))||!Number.isFinite(Number(item.line_total))||Math.abs(Number(item.quantity)*Number(item.unit_price_snapshot)-Number(item.line_total))>0.01);
         const workByPosition=new Map();
         for(const item of workItems||[]){
           const key=String(item.position_id||"");
