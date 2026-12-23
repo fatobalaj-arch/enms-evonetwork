@@ -252,6 +252,21 @@ test("report approval requires complete contract price snapshots and consistent 
   assert.ok(approval.includes("Number(item.quantity)*Number(item.unit_price_snapshot)-Number(item.line_total)"), "intelligence line totals must equal quantity multiplied by the immutable unit-price snapshot");
 });
 
+test("pending report reclassification synchronizes every matched work line before recalculating totals", () => {
+  const api = fs.readFileSync("api/workers/manage.js", "utf8");
+  const start = api.indexOf("async function reclassifyPendingFreeTextReport");
+  const end = api.indexOf("function applyMobileCors", start);
+  assert.ok(start >= 0 && end > start, "pending report reclassification boundaries must exist");
+  const reclassify = api.slice(start, end);
+  assert.ok(reclassify.includes("const groupedWork = new Map()"));
+  assert.ok(reclassify.includes('from("work_report_items")'));
+  assert.ok(reclassify.includes("existingWorkByPosition"));
+  assert.ok(reclassify.includes("groupedWork.values()"));
+  assert.ok(reclassify.includes("contract_item_id: item.contract_item_id"));
+  assert.ok(reclassify.includes("unit_price: item.unit_price"));
+  assert.ok(reclassify.includes("calculated_total: total"));
+});
+
 test("EVO permanently disables GPS and browser geolocation", () => {
   assert.ok(!app.includes("navigator.geolocation"));
   assert.ok(!app.includes("getCurrentPosition"));
