@@ -319,3 +319,36 @@ Ky inventar është burimi i rendit të auditimit. Gjetjet e reja shtohen me num
 4. Rishiko 82 indekset me query plans, jo me fshirje automatike.
 5. Kryej restore rehearsal në projekt të veçantë dhe testimin e plotë të roleve admin/worker.
 6. Vazhdo auditimin e moduleve sipas inventarit nr. 1–35; mos e shëno asnjë modul si të përfunduar vetëm nga kontrollet statike.
+
+
+### 9.6 Audit i thelluar i raporteve dhe faturimit — 23.12.2026
+
+Kontrolli read-only i 10 raporteve të aprovuara dhe 6 raporteve në pritje zbuloi përjashtime historike që nuk duhen korrigjuar automatikisht.
+
+**Raporte të aprovuara me lidhje kontraktuale të paplota:**
+- 10.11.2026: 3 rreshta, shuma e rreshtave €21.95, `calculated_total` €0.00; të tre rreshtat nuk kanë `contract_item_id`.
+- 11.11.2026: 1 rresht €3.73, `calculated_total` €0.00; mungon `contract_item_id`.
+Këto janë të dhëna historike të aprovuara. Çmimet ekzistuese nuk u ndryshuan dhe nuk u krijua lidhje kontraktuale e hamendësuar.
+
+**Mospërputhje e konfirmuar për raportin e 18.12.2026:**
+- Përshkrimi përmban testimin e 2,000 m gyp dhe pastrimin e 20 pusetave.
+- Analiza EVO u përditësua në 21:19 me pozicionin 26.2, 2,000 m × €0.26 = €520.00, plus pozicionin 25.0, 20 copë × €15.75 = €315.00.
+- Në `work_report_items` dhe në `evo_billing_entries` u gjet vetëm pozicioni 25.0 me €315.00.
+- Raporti u aprovua më 20.12.2026; trigger-i i faturimit e vendosi totalin final në €315.00. Pra rreshti i analizuar 26.2 prej €520.00 nuk u transferua në rreshtin e faturueshëm.
+- Kjo është mospërputhje e historikut të aprovuar dhe mund të jetë nënfaturim €520.00. Nuk u bë ndryshim i raportit, librit apo faturimit; kërkon vendim dhe verifikim të drejtorit para çdo korrigjimi.
+
+**Raportet në pritje:**
+- Janë 6 gjithsej; 5 kanë `calculated_total = NULL`.
+- Dy raporte të 06.12 kanë rreshta pa klasifikim; një raport i 10.12 ka total €480.00 dhe një pozicion pune të lidhur; raportet 13.12 dhe 16.12 përmbajnë vetëm shënime pa sasi të identifikueshme; raporti 22.12 për Bondsteel ka 2 rreshta pune të lidhur dhe 3 rreshta në shqyrtim.
+- Nuk u aprovua, refuzua, ndryshua apo rillogarit asnjë raport gjatë auditimit.
+
+### 9.7 Përforcimi i kontrollit të aprovimit në PR #277
+
+Në degën e auditimit u shtuan kontrolle server-side për aprovimin e raporteve:
+1. Çdo pozicion i faturueshëm duhet të ketë pozicion katalogu, kontratë dhe snapshot çmimi/njësie/sasie të vlefshëm.
+2. Totali i `work_report_items` duhet të përputhet me totalin e ruajtur të raportit.
+3. Çdo rresht pune i analizës EVO duhet të përputhet një-për-një sipas pozicionit, sasisë, njësisë, `contract_item_id` dhe çmimit me rreshtat e faturueshëm.
+4. `line_total` duhet të jetë sasia × snapshot-i i çmimit.
+5. Rreshtat e klasifikuar manualisht me status `resolved` pranohen vetëm kur snapshot-et e tyre janë të plota; rreshtat materialë të zgjidhur nuk trajtohen si punë faturuese.
+
+Këto kontrolle synojnë të parandalojnë përsëritjen e rastit të 18.12. Ato nuk riparojnë automatikisht raportet e aprovuara në të kaluarën. PR #277 mbetet i hapur; asnjë ndryshim nuk është publikuar në Production dhe asnjë migrim Supabase nuk është aplikuar.
