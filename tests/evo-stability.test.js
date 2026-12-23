@@ -248,6 +248,7 @@ test("report approval requires complete contract price snapshots and consistent 
   assert.ok(approval.includes('Math.abs(intelligenceTotal-Number(report.calculated_total))>0.01'));
   assert.ok(approval.includes("intelligenceWorkMismatch"), "every matched intelligence work line must reconcile to a billable report item");
   assert.ok(approval.includes("workByPosition") && approval.includes("intelligenceByPosition"), "reconciliation must compare position, quantity, unit, contract item and price snapshots");
+  assert.ok(approval.includes("Number(item.quantity)*Number(item.unit_price_snapshot)-Number(item.line_total)"), "intelligence line totals must equal quantity multiplied by the immutable unit-price snapshot");
 });
 
 test("EVO permanently disables GPS and browser geolocation", () => {
