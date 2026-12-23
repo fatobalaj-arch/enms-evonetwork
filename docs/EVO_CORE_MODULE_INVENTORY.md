@@ -351,4 +351,4 @@ Në degën e auditimit u shtuan kontrolle server-side për aprovimin e raporteve
 4. `line_total` duhet të jetë sasia × snapshot-i i çmimit.
 5. Rreshtat e klasifikuar manualisht me status `resolved` pranohen vetëm kur snapshot-et e tyre janë të plota; rreshtat materialë të zgjidhur nuk trajtohen si punë faturuese.
 
-Këto kontrolle synojnë të parandalojnë përsëritjen e rastit të 18.12. Ato nuk riparojnë automatikisht raportet e aprovuara në të kaluarën. PR #277 mbetet i hapur; asnjë ndryshim nuk është publikuar në Production dhe asnjë migrim Supabase nuk është aplikuar.
+Këto kontrolle synojnë të parandalojnë përsëritjen e rastit të 18.12. Ato nuk riparojnë automatikisht raportet e aprovuara në të kaluarën. Totali i një raporti në pritje mund të jetë NULL sipas ciklit aktual; ai finalizohet nga trigger-i i faturimit pas aprovimit, prandaj NULL vetëm nuk e bllokon raportin nëse të gjithë rreshtat e faturueshëm dhe snapshot-et janë të vlefshme. PR #277 mbetet i hapur; asnjë ndryshim nuk është publikuar në Production dhe asnjë migrim Supabase nuk është aplikuar.
