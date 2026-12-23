@@ -29,12 +29,20 @@ jobs:
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+          BACKUP_S3_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          BACKUP_S3_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          BACKUP_S3_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
         run: |
           set -euo pipefail
           test -n "$BACKUP_ENCRYPTION_PASSPHRASE" || { echo "::error::BACKUP_ENCRYPTION_PASSPHRASE is missing; plaintext backups are prohibited."; exit 1; }
           test -n "$SUPABASE_DB_PASSWORD" || { echo "::error::SUPABASE_DB_PASSWORD is missing. Add it in repository Actions secrets."; exit 1; }
           test -n "$GMAIL_APP_PASSWORD" || { echo "::error::GMAIL_APP_PASSWORD is missing"; exit 1; }
           test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "::error::SUPABASE_SERVICE_ROLE_KEY is missing"; exit 1; }
+          test -n "$BACKUP_S3_ENDPOINT" || { echo "::error::BACKUP_S3_ENDPOINT is missing"; exit 1; }
+          test -n "$BACKUP_S3_BUCKET" || { echo "::error::BACKUP_S3_BUCKET is missing"; exit 1; }
+          test -n "$BACKUP_S3_ACCESS_KEY_ID" || { echo "::error::BACKUP_S3_ACCESS_KEY_ID is missing"; exit 1; }
+          test -n "$BACKUP_S3_SECRET_ACCESS_KEY" || { echo "::error::BACKUP_S3_SECRET_ACCESS_KEY is missing"; exit 1; }
 
       - name: Export PostgreSQL roles, schema, and data
         env:
@@ -175,6 +183,26 @@ jobs:
           test ! -e "$archive"
           rm -f "$passphrase_file"
           trap - EXIT
+
+      - name: Upload encrypted backup to Cloudflare R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+        run: |
+          set -euo pipefail
+          aws --version
+          archive="$(find . -maxdepth 1 -type f -name 'evo-supabase-backup-*.tar.gz.gpg' -print -quit)"
+          test -n "$archive" && test -s "$archive"
+          stamp="$(date -u +%Y/%m/%d)"
+          key="evo/daily/$stamp/$(basename "$archive")"
+          aws s3 cp "$archive" "s3://$R2_BUCKET/$key" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          aws s3 cp backup-archive.sha256 "s3://$R2_BUCKET/$key.sha256" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          aws s3api head-object --bucket "$R2_BUCKET" --key "$key" --endpoint-url "$R2_ENDPOINT" >/dev/null
+          aws s3api head-object --bucket "$R2_BUCKET" --key "$key.sha256" --endpoint-url "$R2_ENDPOINT" >/dev/null
+          echo "Encrypted backup and SHA-256 checksum uploaded and verified in Cloudflare R2."
 
       - name: Store backup artifact
         uses: actions/upload-artifact@v4
