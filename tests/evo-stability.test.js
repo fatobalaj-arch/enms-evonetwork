@@ -243,7 +243,9 @@ test("EVO permanently disables GPS and browser geolocation", () => {
 
 test("static assets use network-first with cached offline fallback and a versioned shell cache", () => {
   const serviceWorker = fs.readFileSync("public-sw.js", "utf8");
-  const assetHandler = serviceWorker.slice(serviceWorker.indexOf('if(url.pathname.startsWith("/assets/")'));
+  const assetStart = serviceWorker.indexOf('if(url.pathname.startsWith("/assets/")');
+  const navigationStart = serviceWorker.indexOf('if(request.mode==="navigate")', assetStart);
+  const assetHandler = serviceWorker.slice(assetStart, navigationStart);
   assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v60";'));
   assert.ok(assetHandler.includes('const response=await fetch(request,{cache:"no-store"});'));
   assert.ok(assetHandler.indexOf('const response=await fetch(request,{cache:"no-store"});') < assetHandler.indexOf('const cached=await cache.match(request);'));
