@@ -232,6 +232,21 @@ test("daily report API enforces Indoor residential-only restrictions while worke
 });
 
 
+test("report approval requires complete contract price snapshots and consistent totals", () => {
+  const api = fs.readFileSync("api/workers/manage.js", "utf8");
+  const start = api.indexOf('if(body.action==="review_report")');
+  const end = api.indexOf('if(body.action==="resolve_work_report_intelligence_item")', start);
+  assert.ok(start >= 0 && end > start, "report approval action boundaries must exist");
+  const approval = api.slice(start, end);
+  assert.ok(approval.includes('project_subproject_id,calculated_total'), "approval must read the stored calculated total");
+  assert.ok(approval.includes('from("work_report_items").select("id,quantity,contract_item_id,unit_price")'));
+  assert.ok(approval.includes('!item.contract_item_id') && approval.includes('item.unit_price===null'));
+  assert.ok(approval.includes('from("evo_work_report_intelligence_items").select("id,item_type,match_status,contract_item_id,quantity,unit_price_snapshot,line_total")'));
+  assert.ok(approval.includes('item.unit_price_snapshot===null') && approval.includes('item.line_total===null'));
+  assert.ok(approval.includes('Math.abs(workItemsTotal-Number(report.calculated_total))>0.01'));
+  assert.ok(approval.includes('Math.abs(intelligenceTotal-Number(report.calculated_total))>0.01'));
+});
+
 test("EVO permanently disables GPS and browser geolocation", () => {
   assert.ok(!app.includes("navigator.geolocation"));
   assert.ok(!app.includes("getCurrentPosition"));
