@@ -589,7 +589,6 @@ module.exports = async function handler(req, res) {
         if(invalidIntelligenceWork.length)return res.status(409).json({error:"Analiza EVO ka pozicione pune pa snapshot kontraktual të plotë. Korrigjo lidhjen para miratimit."});
         const workItemsTotal=(workItems||[]).reduce((sum,item)=>sum+Number(item.quantity||0)*Number(item.unit_price),0);
         const intelligenceTotal=(intelligenceWork||[]).reduce((sum,item)=>sum+Number(item.line_total),0);
-        if((workItems||[]).length&&report.calculated_total===null)return res.status(409).json({error:"Totali financiar i raportit mungon. Raporti nuk mund të aprovohet."});
         if(report.calculated_total!==null&&Math.abs(workItemsTotal-Number(report.calculated_total))>0.01)return res.status(409).json({error:"Totali i raportit nuk përputhet me pozicionet dhe snapshot-et e çmimeve. Kërkohet auditim."});
         if((intelligenceWork||[]).length&&report.calculated_total!==null&&Math.abs(intelligenceTotal-Number(report.calculated_total))>0.01)return res.status(409).json({error:"Totali i analizës EVO nuk përputhet me totalin e raportit. Kërkohet auditim."});
         if(intelligenceWorkMismatch)return res.status(409).json({error:"Pozicionet e analizës EVO nuk përputhen një për një me pozicionet e faturueshme të raportit. Kërkohet auditim para miratimit."});
