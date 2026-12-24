@@ -28,7 +28,7 @@ assert.match(html, /id="evo-worker-minimal-panel"/);
 
 
 const workerDashboardStart = app.indexOf("function workerPremiumDashboardHtml(){");
-const workerDashboardEnd = app.indexOf("\\nasync function ensureEvoJsZip", workerDashboardStart);
+const workerDashboardEnd = app.indexOf("\nasync function ensureEvoJsZip", workerDashboardStart);
 assert.ok(workerDashboardStart >= 0 && workerDashboardEnd > workerDashboardStart,
   "the existing worker dashboard renderer must remain the single dashboard entry point");
 const workerDashboard = app.slice(workerDashboardStart, workerDashboardEnd);
