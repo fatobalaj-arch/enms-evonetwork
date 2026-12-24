@@ -785,7 +785,7 @@ function renderInstallationCards(){
   const phone=localCustomerPhone(order.phone);
   const phoneMarkup=phone?'<a href="tel:'+esc(phone.dial)+'" aria-label="Thirr klientin '+esc(phone.display)+'" style="color:inherit;text-decoration:underline;text-decoration-color:rgba(148,163,184,.45);text-underline-offset:3px;display:inline-block;min-height:28px;padding:3px 0;touch-action:manipulation">'+esc(phone.display)+'</a>':"Pa telefon";
   const cleanComment=String(order.comment||"").trim();
-  const isRepeatedImportHelp=/^Importuar nga lista Telekom\\s*[–-]\\s*Hani i Elezit\./i.test(cleanComment);
+  const isRepeatedImportHelp=/^Importuar nga lista Telekom\s*[–-]\s*Hani i Elezit\./i.test(cleanComment);
   const footer=(entries.length?'<details><summary>Materialet / shpenzimet ('+entries.length+')</summary><ul>'+entries.map(item=>'<li>'+esc(item.description)+' — '+esc(item.quantity)+' '+esc(item.unit)+(isAdmin&&item.amount!=null?' · '+esc(item.amount)+' €':"")+'</li>').join("")+'</ul></details>':'<span class="small muted">Materialet / shpenzimet: 0</span>')+
    (cleanComment&&!isRepeatedImportHelp?'<div class="notice evo-install-comment">'+esc(cleanComment)+'</div>':"")+
    (project?'<span class="small muted">Projekti: '+esc(project.name)+'</span>':"")+
@@ -810,7 +810,7 @@ function renderInstallationCards(){
    :empty("Nuk u gjet klient me këtë kërkim.");
   return;
  }
- const importHelpPresent=allOrders.some(order=>/^Importuar nga lista Telekom\\s*[–-]\\s*Hani i Elezit\./i.test(String(order.comment||"").trim()));
+ const importHelpPresent=allOrders.some(order=>/^Importuar nga lista Telekom\s*[–-]\s*Hani i Elezit\./i.test(String(order.comment||"").trim()));
  const importHelp=importHelpPresent?'<div class="notice evo-install-import-help"><b>Shënim për listën Telekom:</b> @ptk nuk ruhet; INT është kodi i pajisjes së modemit; OTT është kodi i resiverit.</div>':"";
  const html=group("progress","Të marra / në proces","▶","is-progress",inProgress)
   +group("available","Të lira për marrje","◉","is-available",available)
