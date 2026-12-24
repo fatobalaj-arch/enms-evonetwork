@@ -405,8 +405,6 @@ async function refresh(){
   if(installationResult.status==="fulfilled"){
    const x=installationResult.value;cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationEvents=x.events||[];cache.installationError=null;
   }else{const error=installationResult.reason;cache.installationError=error?.message||"Gabim";console.error("[EVO installations]",error)}
-  try{const pd=await priorityApi({action:"list"});cache.priorityTasks=pd.tasks||[];cache.priorityUpdates=pd.updates||[];cache.priorityWorkers=pd.workers||[];cache.priorityError=null}catch(pe){cache.priorityError=pe.message||"Intervenimet nuk u lexuan.";console.error("[EVO priority refresh]",pe)}
-  try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationEvents=x.events||[];cache.installationError=null}catch(x){cache.installationError=x.message||"Gabim";console.error("[EVO installations]",x)}
   if(!(page==="dashboard"&&$("directorNoticeCreate")))render();
  }catch(e){
   // Keep the application usable, but never hide a failed workers API request.
@@ -794,16 +792,12 @@ function renderInstallationCards(){
    ?'<button type="button" onclick="editInstall(\''+order.id+'\')">✎ Ndrysho</button>'+((order.status==="claimed"||order.status==="in_progress")?'<button class="danger" type="button" onclick="releaseInstall(\''+order.id+'\')">Liro</button>':((order.status==="completed"||order.status==="not_possible")?'<button type="button" onclick="reopenInstall(\''+order.id+'\')">Rikthe në listë</button>':""))+'<button class="danger" type="button" onclick="deleteInstall(\''+order.id+'\')">Fshi klientin</button>'
    :(order.status==="available"?'<button type="button" class="primary evo-install-claim" onclick="claimInstall(\''+order.id+'\')">✓ Merr përsipër</button>':own&&![ "completed","not_possible"].includes(order.status)?'<button type="button" class="primary" onclick="openInstallUpdate(\''+order.id+'\')">Hap klientin</button>':"");
   const place=[order.area,order.address].filter(Boolean).map(esc).join(" · ");
-  const cleanComment=String(order.comment||"").trim();
-  const isRepeatedImportHelp=/^Importuar nga lista Telekom\s*[–-]\s*Hani i Elezit\./i.test(cleanComment);
   const phone=localCustomerPhone(order.phone);
-   (cleanComment&&!isRepeatedImportHelp?'<div class="notice evo-install-comment">'+esc(cleanComment)+'</div>':"")+
   const phoneMarkup=phone?'<a href="tel:'+esc(phone.dial)+'" aria-label="Thirr klientin '+esc(phone.display)+'" style="color:inherit;text-decoration:underline;text-decoration-color:rgba(148,163,184,.45);text-underline-offset:3px;display:inline-block;min-height:28px;padding:3px 0;touch-action:manipulation">'+esc(phone.display)+'</a>':"Pa telefon";
   const cleanComment=String(order.comment||"").trim();
   const isRepeatedImportHelp=/^Importuar nga lista Telekom\s*[–-]\s*Hani i Elezit\./i.test(cleanComment);
   const footer=(entries.length?'<details><summary>Materialet / shpenzimet ('+entries.length+')</summary><ul>'+entries.map(item=>'<li>'+esc(item.description)+' — '+esc(item.quantity)+' '+esc(item.unit)+(isAdmin&&item.amount!=null?' · '+esc(item.amount)+' €':"")+'</li>').join("")+'</ul></details>':'<span class="small muted">Materialet / shpenzimet: 0</span>')+
    (cleanComment&&!isRepeatedImportHelp?'<div class="notice evo-install-comment">'+esc(cleanComment)+'</div>':"")+
-   (order.comment?'<div class="notice evo-install-comment">'+esc(order.comment)+'</div>':"")+
    (project?'<span class="small muted">Projekti: '+esc(project.name)+'</span>':"")+
    (worker?'<div class="evo-install-claimed-by" style="padding:8px 10px;border:1px solid rgba(34,197,94,.35);border-radius:9px;background:rgba(34,197,94,.08);color:#8ee5bd">👤 E mori përsipër: <b>'+esc(worker.full_name||"Punëtor")+'</b></div>':(order.status==="claimed"||order.status==="in_progress"?'<span class="small muted">Përgjegjësi nuk u ngarkua.</span>':""));
   return '<article class="evo-install-list-row"><span class="evo-install-row-number"></span><div class="evo-install-customer"><span class="evo-install-person-icon">♙</span><span class="evo-install-customer-main"><b>'+esc(order.customer_name||"Klient pa emër")+'</b><small>'+ (place||"Lokacioni nuk është shënuar")+'</small></span></div><div class="evo-install-phone">'+phoneMarkup+'</div>'+dataItem("MODEMI",order.modem_code)+dataItem("USERNAME",order.ott_username)+dataItem("KODI OTT",order.ott_code)+'<div class="evo-install-row-actions">'+statusChip+action+'</div><div class="evo-install-row-meta">'+footer+'</div></article>';
@@ -823,20 +817,16 @@ function renderInstallationCards(){
   const results=orders.slice();
   root.innerHTML=results.length
    ?'<section class="evo-install-group is-search-results" open><summary style="display:flex;align-items:center;gap:10px;padding:15px 17px;font-weight:800"><span aria-hidden="true">⌕</span><span>Rezultatet e kërkimit</span><span class="evo-group-count">'+results.length+'</span></summary><div class="evo-install-group-body">'+results.map((item,index)=>{const markup=card(item);return markup.replace('class="evo-install-row-number"></span>','class="evo-install-row-number">'+(index+1)+'</span>')}).join("")+'</div></section>'
- const importHelpPresent=allOrders.some(order=>/^Importuar nga lista Telekom\s*[–-]\s*Hani i Elezit\./i.test(String(order.comment||"").trim()));
- const importHelp=importHelpPresent?'<div class="notice evo-install-import-help"><b>Shënim për listën Telekom:</b> @ptk nuk ruhet; INT është kodi i pajisjes së modemit; OTT është kodi i resiverit.</div>':"";
    :empty("Nuk u gjet klient me këtë kërkim.");
   return;
+ }
  const importHelpPresent=allOrders.some(order=>/^Importuar nga lista Telekom\s*[–-]\s*Hani i Elezit\./i.test(String(order.comment||"").trim()));
  const importHelp=importHelpPresent?'<div class="notice evo-install-import-help"><b>Shënim për listën Telekom:</b> @ptk nuk ruhet; INT është kodi i pajisjes së modemit; OTT është kodi i resiverit.</div>':"";
- }
  const html=group("progress","Të marra / në proces","▶","is-progress",inProgress)
- root.innerHTML=importHelp+(html||empty("Nuk ka instalime që përputhen me filtrat."));
   +group("available","Të lira për marrje","◉","is-available",available)
   +group("completed","Të kryera","✓","is-completed",completed)
- root.innerHTML=importHelp+(html||empty("Nuk ka instalime që përputhen me filtrat."));
   +group("notpossible","S’bëhet instalimi","×","is-notpossible",notPossible);
- root.innerHTML=html||empty("Nuk ka instalime që përputhen me filtrat.");
+ root.innerHTML=importHelp+(html||empty("Nuk ka instalime që përputhen me filtrat."));
 }
 
 function installImportScript(url,globalName){
@@ -1326,52 +1316,46 @@ async function renderFinanceManagement(){
  const v=$("view"),eur=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"}),today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"}),month=today.slice(0,7);
  v.innerHTML=shell("Financat","Kontratat, shpenzimet operative dhe pagat — të ndara.",'<button id="finRefresh">↻ Rifresko</button>')+
  '<div class="row" style="gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" data-fin-tab="overview">Përmbledhja financiare</button><button type="button" data-fin-tab="contracts">Kontratat</button><button type="button" data-fin-tab="payments">Pagesat e projekteve</button><button type="button" data-fin-tab="expenses">Shpenzimet operative</button><button type="button" data-fin-tab="payroll">Pagat mujore</button><button type="button" data-fin-tab="interventions">Financat e intervenimeve</button><button type="button" data-fin-tab="expense_reports">Raportet e shpenzimeve</button></div><div id="finBody"></div>';
- const payrollEnsurePromise=financeSection==="payroll"?db.rpc("evo_ensure_monthly_payroll",{p_month:selectedPayrollMonth+"-01"}):Promise.resolve({error:null});
  const root=$("finBody");
  const selectedPayrollMonth=String(window.__evoPayrollMonth||month);
- // Independent finance reads and the intervention expense API are started together.
  const requestedAbsenceWorkerId=String(window.__evoAbsenceWorkerId||"");
  window.__evoAbsenceWorkerId=null;
- const payrollEnsureResult=financeSection==="payroll"?await db.rpc("evo_ensure_monthly_payroll",{p_month:selectedPayrollMonth+"-01"}):{error:null};
+ const payrollEnsurePromise=financeSection==="payroll"?db.rpc("evo_ensure_monthly_payroll",{p_month:selectedPayrollMonth+"-01"}):Promise.resolve({error:null});
  $("finRefresh").onclick=()=>renderFinanceManagement();
  v.querySelectorAll("[data-fin-tab]").forEach(b=>{b.classList.toggle("primary",b.dataset.finTab===financeSection);b.onclick=()=>{financeSection=b.dataset.finTab;renderFinanceManagement()}});
+ // Independent finance reads and the intervention expense API are started together.
  const financeSettled=await Promise.allSettled([
   db.from("evo_project_finance").select("*"),
   db.from("evo_project_payments").select("*").order("paid_on",{ascending:false}),
   db.from("evo_operating_expenses").select("*").order("expense_date",{ascending:false}),
   db.from("evo_worker_payroll").select("*").order("payroll_month",{ascending:false}),
-  db.from("evo_billing_entries").select("id,source_module,project_id,source_record_id,source_line_key,item_code,description_snapshot,unit_snapshot,quantity,unit_price_snapshot,total_amount,billing_status,posted_at").eq("billing_status","posted"),
-  interventionExpenseApi({action:"list"}),
-  payrollEnsurePromise
   db.from("evo_intervention_finance").select("*").order("closed_at",{ascending:false}),
- const financeResults=financeSettled.slice(0,10).map(x=>x.status==="fulfilled"?x.value:{data:[],error:x.reason});
- const interventionExpenseSettled=financeSettled[10];
- const payrollEnsureSettled=financeSettled[11];
- const payrollEnsureResult=payrollEnsureSettled.status==="fulfilled"?payrollEnsureSettled.value:{error:payrollEnsureSettled.reason};
   db.from("evo_intervention_finance_items").select("*"),
   db.from("evo_gpon_reports").select("*"),
   db.from("evo_admin_gpon_report_items").select("*"),
   db.from("project_work_entries").select("*"),
-  db.from("evo_billing_entries").select("id,source_module,project_id,source_record_id,source_line_key,item_code,description_snapshot,unit_snapshot,quantity,unit_price_snapshot,total_amount,billing_status,posted_at").eq("billing_status","posted")
+  db.from("evo_billing_entries").select("id,source_module,project_id,source_record_id,source_line_key,item_code,description_snapshot,unit_snapshot,quantity,unit_price_snapshot,total_amount,billing_status,posted_at").eq("billing_status","posted"),
+  interventionExpenseApi({action:"list"}),
+  payrollEnsurePromise
  ]);
- if(interventionExpenseSettled.status==="fulfilled"){
-  const expenseResult=interventionExpenseSettled.value;
- const financeResults=financeSettled.map(x=>x.status==="fulfilled"?x.value:{data:[],error:x.reason});
+ const financeResults=financeSettled.slice(0,10).map(x=>x.status==="fulfilled"?x.value:{data:[],error:x.reason});
+ const interventionExpenseSettled=financeSettled[10];
+ const payrollEnsureSettled=financeSettled[11];
+ const payrollEnsureResult=payrollEnsureSettled.status==="fulfilled"?payrollEnsureSettled.value:{error:payrollEnsureSettled.reason};
  const [fr,pr,er,wr,ir,iir,gponReportsResult,gponItemsResult,projectEntriesResult,billingResult]=financeResults;
  const financeFailures=["Financat e projektit","Pagesat","Shpenzimet operative","Pagat","Financat e intervenimeve","Pozicionet e intervenimeve","Raportet GPON","Pozicionet GPON","Regjistri i punëve","Faturimi"].flatMap((name,i)=>financeResults[i]?.error?[name+": "+financeResults[i].error.message]:[]);
  if(payrollEnsureResult.error)financeFailures.push("Gjenerimi automatik i pagave: "+payrollEnsureResult.error.message);
  const financeWarning=financeFailures.length?'<div class="notice error"><b>Disa burime financiare nuk u lexuan.</b><br>'+financeFailures.map(esc).join("<br>")+'<br>Të dhënat e tjera të lexuara shfaqen më poshtë; kontrollo burimet e shënuara.</div>':"";
- }else console.error("[EVO intervention finance reports]",interventionExpenseSettled.reason);
 
  let interventionExpenseReports=[],interventionExpenseItems=[],interventionExpenseTasks=[],interventionExpenseWorkers=[],interventionExpensePositions=[];
- try{
-  const expenseResult=await interventionExpenseApi({action:"list"});
+ if(interventionExpenseSettled.status==="fulfilled"){
+  const expenseResult=interventionExpenseSettled.value;
   interventionExpenseReports=expenseResult.reports||[];
   interventionExpenseItems=expenseResult.items||[];
   interventionExpenseTasks=expenseResult.tasks||[];
   interventionExpenseWorkers=expenseResult.workers||[];
   interventionExpensePositions=expenseResult.positions||[];
- }catch(expenseLoadError){console.error("[EVO intervention finance reports]",expenseLoadError)}
+ }else console.error("[EVO intervention finance reports]",interventionExpenseSettled.reason);
  const finance=fr.data||[],payments=pr.data||[],expenses=er.data||[],payroll=wr.data||[],interventionFinance=ir.data||[],interventionItems=iir.data||[];
  let workerAbsences=[],workerAbsenceArchives=[],workerAbsenceLoadError=null;
  if(financeSection==="payroll"){
@@ -1903,10 +1887,9 @@ async function renderGponPage(){
    const pendingClassification=[];
    for(const report of reports){
     if(!["submitted","returned"].includes(report.status))continue;
-     if(/^(flet|flat)$/i.test(raw)||/^flet\s*\(lloji për verifikim\)$/i.test(raw)||/^kabllo\s+flat\s*[–-]\s*tipi i fijeve i paspecifikuar$/i.test(raw)){
     for(const item of report.evo_gpon_report_items||[]){
      const raw=String(item.position_name||"").trim();
-     if(/^(flet|flat)$/i.test(raw)||/^flet\\s*\\(lloji për verifikim\\)$/i.test(raw)||/^kabllo\\s+flat\\s*[–-]\\s*tipi i fijeve i paspecifikuar$/i.test(raw)){
+     if(/^(flet|flat)$/i.test(raw)||/^flet\s*\(lloji për verifikim\)$/i.test(raw)||/^kabllo\s+flat\s*[–-]\s*tipi i fijeve i paspecifikuar$/i.test(raw)){
       pendingClassification.push({report,item});
      }
     }
