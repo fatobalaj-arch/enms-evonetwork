@@ -2,7 +2,7 @@
 
 Auditimi: 2026-12-21  
 Depoja kanonike: `fatobalaj-arch/enms-evonetwork`  
-Baza e kodit: `main` — commit Production `06618cd`  
+Baza e kodit: `main` — commit Production `4d3db2d`  
 Degë korrigjimesh: `audit/evo-core-full-remediation-followup-20261221`  
 Qëllimi: inventar i plotë dhe plan i numëruar për auditimin modul pas moduli. Ky dokument dallon qartë gjendjen e verifikuar nga pikat që presin testim praktik.
 
@@ -278,3 +278,77 @@ Asnjë adapter nuk lejohet të pranojë SQL, emra tabelash ose emra funksionesh 
 - Branch protection, leaked-password protection dhe restore rehearsal mbeten pika të jashtme/manuale.
 
 Ky inventar është burimi i rendit të auditimit. Gjetjet e reja shtohen me numër në vazhdim; nuk fshihen gjetjet e mëparshme dhe nuk shënohet asnjë modul si i përfunduar pa kontrollin e kodit, databazës dhe testit përkatës.
+
+
+## 9. Rifreskimi i auditimit — 2026-12-23
+
+### 9.1 Gjendja e aplikacionit dhe release-it
+- Supabase `Enms-evonetwork`: `ACTIVE_HEALTHY`, PostgreSQL `17.11.0.018`.
+- Vercel Production `evonetwork-production-final`: `READY`, branch `main`, commit `4d3db2db2b91e681775502e38246a4b1f307d7f4`.
+- Smoke test read-only: faqja hyrëse HTTP 200, `/assets/app.js?v=130` HTTP 200 dhe `/public-sw.js` HTTP 200; service worker është `evo-shell-v60`.
+- Header-i Production vazhdon të bllokojë geolocation: `camera=(), microphone=(), geolocation=()`. Nuk u aktivizua GPS.
+- Vercel runtime errors: asnjë në 24 orët e fundit të kontrolluara.
+- EVO CORE audit: 76/76 kontrolle kalojnë në `main`.
+- GitHub quality gate në main run #3005 dështoi vetëm te 3 pritshmëri të vjetruara të service-worker cache në `tests/evo-stability.test.js`. PR #277 i përditëson testet; run #3007 kaloi të gjitha hapat, përfshirë syntax, npm test, stability, security guards, Edge Function dhe whitespace. PR mbetet i hapur; Preview Vercel për degën nuk u shfaq ende. Nuk është bërë merge ose Production deploy nga PR #277.
+
+### 9.2 Kontrolli i freskët i Supabase Advisors
+- 74/74 tabela në schema `public` kanë RLS aktive.
+- `evo_admin_config` dhe `evo_admin_config_history` nuk kanë policies, por grant-et e lexuara janë vetëm për `postgres` dhe `service_role`. Kjo përputhet me rrjedhën server-side; mos shto policy të përgjithshme.
+- Katër RPC `SECURITY DEFINER` shfaqen si paralajmërime sepse `authenticated` mund t'i ekzekutojë. U verifikua se `anon` nuk mund t'i ekzekutojë. `evo_claim_installation` kontrollon `auth.uid()` dhe punëtorin aktiv; tri RPC-të e mungesave kontrollojnë `private.is_admin()`. Mos revoko EXECUTE pa zëvendësuar rrjedhën ekzistuese dhe pa testuar UI-në.
+- `auth_leaked_password_protection` mbetet i çaktivizuar. Kërkon konfigurim në Supabase Auth/planin përkatës; nuk u ndryshua nga SQL.
+- U gjet një foreign key pa indeks mbështetës: `evo_priority_tasks.target_project_id`. Indeksi ekzistues `(target_subproject_id, target_project_id)` është partial me kusht `target_subproject_id IS NOT NULL`, prandaj nuk mbulon të gjitha rreshtat. Kërkohet indeks i plotë për `target_project_id`, pas përgatitjes së migrimit dhe kontrollit të release-it.
+- Dy paralajmërime RLS initplan prekin `evo_worker_report_status_feed_read` dhe `evo_worker_priority_task_feed_read`; rishiko përdorimin e `(select auth.uid())` / `(select auth.<function>())` në një migrim të veçantë të testuar.
+- 82 indekse shfaqen si të papërdorura në statistikat aktuale. Nuk fshihen pa query plans dhe trafik real; numri i ulët i përdorimit nuk provon se indeksi është i panevojshëm.
+
+### 9.3 Gjetje shtesë nga smoke test-i i HTML
+- HTML i Production përmban 5 blloqe `<style>`: `evo-single-styles`, `evo-auth-visibility-final`, `evo-worker-minimal-panel`, `evo-albanian-branding-final`, `evo-no-eagle`. Kjo nuk përputhet me objektivin e mëparshëm të konsolidimit në një burim stilesh. U regjistrua si gjetje e ulët prioriteti; nuk u ndryshua në këtë fazë për të mos ndryshuar renditjen e CSS pa test vizual.
+- Fotot/dekorimet e shqiponjës dhe flamurit janë të fshehura në CSS-in aktiv të Production; mos i rikthe.
+
+### 9.4 Kufizimet financiare dhe të historikut që mbeten
+- Kontrata aktive LOT4 ka 67 pozicione. Kërkesa për 65 duhet rakorduar me dokumentin zyrtar; mos fshi dy pozicione me hamendje.
+- Katër rreshta të aprovuar SC/UPC–SC/APC dhe katër hyrjet përkatëse të Librit Ndërtimor mbeten pa pozicion kontraktual aktiv. Ruaji të pandryshuara derisa të jepet tarifë/kategori e miratuar.
+- Tre intervenime historike nuk kanë `target_project_id`; mos i lidh automatikisht me projekt nga teksti/lokacioni.
+- Një raport i aprovuar i shpenzimeve të intervenimit ka `contract_id` null dhe rresht pa lidhje kontraktuale; kërkon shqyrtim manual, jo faturim të hamendësuar.
+- Restore rehearsal i backup-it ende nuk është provuar. Backup-i i suksesshëm nuk barazohet me rikuperim të provuar.
+- Testimi vizual/E2E me sesionet reale të drejtorit dhe punëtorëve në telefon/desktop mbetet i hapur.
+
+### 9.5 Veprimet pasuese
+1. Mbyll PR #277 vetëm pasi Preview dhe kontrollet e tij të jenë verifikuar; mos e bashko si release final para përfundimit të auditimit.
+2. Përgatit migrimin additive për indeksin e plotë `target_project_id` dhe optimizimin e dy RLS policies; testo në ambient të izoluar para çdo aplikimi.
+3. Verifiko setting-un e leaked-password protection në Auth pa ndryshuar rrjedhën e login-it.
+4. Rishiko 82 indekset me query plans, jo me fshirje automatike.
+5. Kryej restore rehearsal në projekt të veçantë dhe testimin e plotë të roleve admin/worker.
+6. Vazhdo auditimin e moduleve sipas inventarit nr. 1–35; mos e shëno asnjë modul si të përfunduar vetëm nga kontrollet statike.
+
+
+### 9.6 Audit i thelluar i raporteve dhe faturimit — 23.12.2026
+
+Kontrolli read-only i 10 raporteve të aprovuara dhe 6 raporteve në pritje zbuloi përjashtime historike që nuk duhen korrigjuar automatikisht.
+
+**Raporte të aprovuara me lidhje kontraktuale të paplota:**
+- 10.11.2026: 3 rreshta, shuma e rreshtave €21.95, `calculated_total` €0.00; të tre rreshtat nuk kanë `contract_item_id`.
+- 11.11.2026: 1 rresht €3.73, `calculated_total` €0.00; mungon `contract_item_id`.
+Këto janë të dhëna historike të aprovuara. Çmimet ekzistuese nuk u ndryshuan dhe nuk u krijua lidhje kontraktuale e hamendësuar.
+
+**Mospërputhje e konfirmuar për raportin e 18.12.2026:**
+- Përshkrimi përmban testimin e 2,000 m gyp dhe pastrimin e 20 pusetave.
+- Analiza EVO u përditësua në 21:19 me pozicionin 26.2, 2,000 m × €0.26 = €520.00, plus pozicionin 25.0, 20 copë × €15.75 = €315.00.
+- Në `work_report_items` dhe në `evo_billing_entries` u gjet vetëm pozicioni 25.0 me €315.00.
+- Raporti u aprovua më 20.12.2026; trigger-i i faturimit e vendosi totalin final në €315.00. Pra rreshti i analizuar 26.2 prej €520.00 nuk u transferua në rreshtin e faturueshëm.
+- Kjo është mospërputhje e historikut të aprovuar dhe mund të jetë nënfaturim €520.00. Nuk u bë ndryshim i raportit, librit apo faturimit; kërkon vendim dhe verifikim të drejtorit para çdo korrigjimi.
+
+**Raportet në pritje:**
+- Janë 6 gjithsej; 5 kanë `calculated_total = NULL`.
+- Dy raporte të 06.12 kanë rreshta pa klasifikim; një raport i 10.12 ka total €480.00 dhe një pozicion pune të lidhur; raportet 13.12 dhe 16.12 përmbajnë vetëm shënime pa sasi të identifikueshme; raporti 22.12 për Bondsteel ka 2 rreshta pune të lidhur dhe 3 rreshta në shqyrtim.
+- Nuk u aprovua, refuzua, ndryshua apo rillogarit asnjë raport gjatë auditimit.
+
+### 9.7 Përforcimi i kontrollit të aprovimit në PR #277
+
+Në degën e auditimit u shtuan kontrolle server-side për aprovimin e raporteve:
+1. Çdo pozicion i faturueshëm duhet të ketë pozicion katalogu, kontratë dhe snapshot çmimi/njësie/sasie të vlefshëm.
+2. Totali i `work_report_items` duhet të përputhet me totalin e ruajtur të raportit.
+3. Çdo rresht pune i analizës EVO duhet të përputhet një-për-një sipas pozicionit, sasisë, njësisë, `contract_item_id` dhe çmimit me rreshtat e faturueshëm.
+4. `line_total` duhet të jetë sasia × snapshot-i i çmimit.
+5. Rreshtat e klasifikuar manualisht me status `resolved` pranohen vetëm kur snapshot-et e tyre janë të plota; rreshtat materialë të zgjidhur nuk trajtohen si punë faturuese.
+
+Këto kontrolle synojnë të parandalojnë përsëritjen e rastit të 18.12. Ato nuk riparojnë automatikisht raportet e aprovuara në të kaluarën. Totali i një raporti në pritje mund të jetë NULL sipas ciklit aktual; ai finalizohet nga trigger-i i faturimit pas aprovimit, prandaj NULL vetëm nuk e bllokon raportin nëse të gjithë rreshtat e faturueshëm dhe snapshot-et janë të vlefshme. PR #277 mbetet i hapur; asnjë ndryshim nuk është publikuar në Production dhe asnjë migrim Supabase nuk është aplikuar.
