@@ -26,6 +26,22 @@ assert.match(html, /<button data-page="projects"><span>▣<\/span><span>Projekte
 assert.match(html, /id="evoMobileNav"[^>]*>[\s\S]*?data-page="dashboard"[\s\S]*?data-page="installations"[\s\S]*?data-page="reports"[\s\S]*?data-page="priorities"[\s\S]*?id="evoMoreNav"/);
 assert.match(html, /id="evo-worker-minimal-panel"/);
 
+
+const workerDashboardStart = app.indexOf("function workerPremiumDashboardHtml(){");
+const workerDashboardEnd = app.indexOf("\\nasync function ensureEvoJsZip", workerDashboardStart);
+assert.ok(workerDashboardStart >= 0 && workerDashboardEnd > workerDashboardStart,
+  "the existing worker dashboard renderer must remain the single dashboard entry point");
+const workerDashboard = app.slice(workerDashboardStart, workerDashboardEnd);
+for (const section of ["Detyrat prioritare", "Instalimet e mia", "Raporti ditor", "Projektet aktive"]) {
+  assert.ok(workerDashboard.includes(section), "the integrated worker dashboard must include " + section);
+}
+for (const page of ["priorities", "installations", "reports"]) {
+  assert.ok(workerDashboard.includes("go('"+page+"')"), "the existing " + page + " route must be reused");
+}
+assert.equal((workerDashboard.match(/id="evo-worker-guidelines-title"/g) || []).length, 1,
+  "the existing worker guidelines section must not be duplicated");
+assert.ok(workerDashboard.includes("todayReports.length"), "daily report summary must use the worker's existing report feed");
+
 const workerApi = fs.readFileSync(path.join(root, "api/workers/manage.js"), "utf8");
 const termsEvidence = workerApi.match(/if\(body\.action===\"work_terms_evidence\"\)\s*\{([\s\S]*?)\n\s*\}/);
 assert.ok(termsEvidence, "worker terms evidence route must exist");
