@@ -785,7 +785,7 @@ function renderInstallationCards(){
   const phone=localCustomerPhone(order.phone);
   const phoneMarkup=phone?'<a href="tel:'+esc(phone.dial)+'" aria-label="Thirr klientin '+esc(phone.display)+'" style="color:inherit;text-decoration:underline;text-decoration-color:rgba(148,163,184,.45);text-underline-offset:3px;display:inline-block;min-height:28px;padding:3px 0;touch-action:manipulation">'+esc(phone.display)+'</a>':"Pa telefon";
   const cleanComment=String(order.comment||"").trim();
-  const isRepeatedImportHelp=/^Importuar nga lista Telekom\\s*[–-]\\s*Hani i Elezit\./i.test(cleanComment);
+  const isRepeatedImportHelp=/^Importuar nga lista Telekom\s*[–-]\s*Hani i Elezit\./i.test(cleanComment);
   const footer=(entries.length?'<details><summary>Materialet / shpenzimet ('+entries.length+')</summary><ul>'+entries.map(item=>'<li>'+esc(item.description)+' — '+esc(item.quantity)+' '+esc(item.unit)+(isAdmin&&item.amount!=null?' · '+esc(item.amount)+' €':"")+'</li>').join("")+'</ul></details>':'<span class="small muted">Materialet / shpenzimet: 0</span>')+
    (cleanComment&&!isRepeatedImportHelp?'<div class="notice evo-install-comment">'+esc(cleanComment)+'</div>':"")+
    (project?'<span class="small muted">Projekti: '+esc(project.name)+'</span>':"")+
@@ -810,7 +810,7 @@ function renderInstallationCards(){
    :empty("Nuk u gjet klient me këtë kërkim.");
   return;
  }
- const importHelpPresent=allOrders.some(order=>/^Importuar nga lista Telekom\\s*[–-]\\s*Hani i Elezit\./i.test(String(order.comment||"").trim()));
+ const importHelpPresent=allOrders.some(order=>/^Importuar nga lista Telekom\s*[–-]\s*Hani i Elezit\./i.test(String(order.comment||"").trim()));
  const importHelp=importHelpPresent?'<div class="notice evo-install-import-help"><b>Shënim për listën Telekom:</b> @ptk nuk ruhet; INT është kodi i pajisjes së modemit; OTT është kodi i resiverit.</div>':"";
  const html=group("progress","Të marra / në proces","▶","is-progress",inProgress)
   +group("available","Të lira për marrje","◉","is-available",available)
@@ -1873,7 +1873,7 @@ async function renderGponPage(){
     if(!["submitted","returned"].includes(report.status))continue;
     for(const item of report.evo_gpon_report_items||[]){
      const raw=String(item.position_name||"").trim();
-     if(/^(flet|flat)$/i.test(raw)||/^flet\\s*\\(lloji për verifikim\\)$/i.test(raw)||/^kabllo\\s+flat\\s*[–-]\\s*tipi i fijeve i paspecifikuar$/i.test(raw)){
+     if(/^(flet|flat)$/i.test(raw)||/^flet\s*\\(lloji për verifikim\\)$/i.test(raw)||/^kabllo\s+flat\s*[–-]\s*tipi i fijeve i paspecifikuar$/i.test(raw)){
       pendingClassification.push({report,item});
      }
     }
@@ -2412,7 +2412,7 @@ async function loadWorkerGuidelines(){
   // Shfaq vetëm një herë të njëjtin mesazh, edhe kur është ruajtur me tituj të ndryshëm.
   // Regjistrimet origjinale mbeten të paprekura në databazë dhe në panelin e administratorit.
   const seenBodies=new Set();
-  const active=eligible.filter(x=>{const key=String(x.body||"").normalize("NFKC").replace(/\\s+/g," ").trim().toLocaleLowerCase("sq");if(!key)return true;if(seenBodies.has(key))return false;seenBodies.add(key);return true;});
+  const active=eligible.filter(x=>{const key=String(x.body||"").normalize("NFKC").replace(/\s+/g," ").trim().toLocaleLowerCase("sq");if(!key)return true;if(seenBodies.has(key))return false;seenBodies.add(key);return true;});
   renderItems(active.length?active:[{title:"Nuk ka njoftime aktive për momentin.",body:""}]);
  }catch(error){
   console.warn("[EVO worker guidelines]",error);
