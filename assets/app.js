@@ -393,8 +393,18 @@ async function refresh(){
   }else{
    cache.profiles=profile?[profile]:[];cache.prices=[];
   }
-  try{const pd=await priorityApi({action:"list"});cache.priorityTasks=pd.tasks||[];cache.priorityUpdates=pd.updates||[];cache.priorityWorkers=pd.workers||[];cache.priorityError=null}catch(pe){cache.priorityError=pe.message||"Intervenimet nuk u lexuan.";console.error("[EVO priority refresh]",pe)}
-  try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationEvents=x.events||[];cache.installationError=null}catch(x){cache.installationError=x.message||"Gabim";console.error("[EVO installations]",x)}
+  // These two independent APIs used to run one after the other. Start both together
+  // so the dashboard waits for the slower request only once, without changing payloads.
+  const [priorityResult,installationResult]=await Promise.allSettled([
+   priorityApi({action:"list"}),
+   installationApi({action:"list"})
+  ]);
+  if(priorityResult.status==="fulfilled"){
+   const pd=priorityResult.value;cache.priorityTasks=pd.tasks||[];cache.priorityUpdates=pd.updates||[];cache.priorityWorkers=pd.workers||[];cache.priorityError=null;
+  }else{const pe=priorityResult.reason;cache.priorityError=pe?.message||"Intervenimet nuk u lexuan.";console.error("[EVO priority refresh]",pe)}
+  if(installationResult.status==="fulfilled"){
+   const x=installationResult.value;cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationEvents=x.events||[];cache.installationError=null;
+  }else{const error=installationResult.reason;cache.installationError=error?.message||"Gabim";console.error("[EVO installations]",error)}
   if(!(page==="dashboard"&&$("directorNoticeCreate")))render();
  }catch(e){
   // Keep the application usable, but never hide a failed workers API request.
@@ -1310,9 +1320,10 @@ async function renderFinanceManagement(){
  const selectedPayrollMonth=String(window.__evoPayrollMonth||month);
  const requestedAbsenceWorkerId=String(window.__evoAbsenceWorkerId||"");
  window.__evoAbsenceWorkerId=null;
- const payrollEnsureResult=financeSection==="payroll"?await db.rpc("evo_ensure_monthly_payroll",{p_month:selectedPayrollMonth+"-01"}):{error:null};
+ const payrollEnsurePromise=financeSection==="payroll"?db.rpc("evo_ensure_monthly_payroll",{p_month:selectedPayrollMonth+"-01"}):Promise.resolve({error:null});
  $("finRefresh").onclick=()=>renderFinanceManagement();
  v.querySelectorAll("[data-fin-tab]").forEach(b=>{b.classList.toggle("primary",b.dataset.finTab===financeSection);b.onclick=()=>{financeSection=b.dataset.finTab;renderFinanceManagement()}});
+ // Independent finance reads and the intervention expense API are started together.
  const financeSettled=await Promise.allSettled([
   db.from("evo_project_finance").select("*"),
   db.from("evo_project_payments").select("*").order("paid_on",{ascending:false}),
@@ -1323,23 +1334,28 @@ async function renderFinanceManagement(){
   db.from("evo_gpon_reports").select("*"),
   db.from("evo_admin_gpon_report_items").select("*"),
   db.from("project_work_entries").select("*"),
-  db.from("evo_billing_entries").select("id,source_module,project_id,source_record_id,source_line_key,item_code,description_snapshot,unit_snapshot,quantity,unit_price_snapshot,total_amount,billing_status,posted_at").eq("billing_status","posted")
+  db.from("evo_billing_entries").select("id,source_module,project_id,source_record_id,source_line_key,item_code,description_snapshot,unit_snapshot,quantity,unit_price_snapshot,total_amount,billing_status,posted_at").eq("billing_status","posted"),
+  interventionExpenseApi({action:"list"}),
+  payrollEnsurePromise
  ]);
- const financeResults=financeSettled.map(x=>x.status==="fulfilled"?x.value:{data:[],error:x.reason});
+ const financeResults=financeSettled.slice(0,10).map(x=>x.status==="fulfilled"?x.value:{data:[],error:x.reason});
+ const interventionExpenseSettled=financeSettled[10];
+ const payrollEnsureSettled=financeSettled[11];
+ const payrollEnsureResult=payrollEnsureSettled.status==="fulfilled"?payrollEnsureSettled.value:{error:payrollEnsureSettled.reason};
  const [fr,pr,er,wr,ir,iir,gponReportsResult,gponItemsResult,projectEntriesResult,billingResult]=financeResults;
  const financeFailures=["Financat e projektit","Pagesat","Shpenzimet operative","Pagat","Financat e intervenimeve","Pozicionet e intervenimeve","Raportet GPON","Pozicionet GPON","Regjistri i punëve","Faturimi"].flatMap((name,i)=>financeResults[i]?.error?[name+": "+financeResults[i].error.message]:[]);
  if(payrollEnsureResult.error)financeFailures.push("Gjenerimi automatik i pagave: "+payrollEnsureResult.error.message);
  const financeWarning=financeFailures.length?'<div class="notice error"><b>Disa burime financiare nuk u lexuan.</b><br>'+financeFailures.map(esc).join("<br>")+'<br>Të dhënat e tjera të lexuara shfaqen më poshtë; kontrollo burimet e shënuara.</div>':"";
 
  let interventionExpenseReports=[],interventionExpenseItems=[],interventionExpenseTasks=[],interventionExpenseWorkers=[],interventionExpensePositions=[];
- try{
-  const expenseResult=await interventionExpenseApi({action:"list"});
+ if(interventionExpenseSettled.status==="fulfilled"){
+  const expenseResult=interventionExpenseSettled.value;
   interventionExpenseReports=expenseResult.reports||[];
   interventionExpenseItems=expenseResult.items||[];
   interventionExpenseTasks=expenseResult.tasks||[];
   interventionExpenseWorkers=expenseResult.workers||[];
   interventionExpensePositions=expenseResult.positions||[];
- }catch(expenseLoadError){console.error("[EVO intervention finance reports]",expenseLoadError)}
+ }else console.error("[EVO intervention finance reports]",interventionExpenseSettled.reason);
  const finance=fr.data||[],payments=pr.data||[],expenses=er.data||[],payroll=wr.data||[],interventionFinance=ir.data||[],interventionItems=iir.data||[];
  let workerAbsences=[],workerAbsenceArchives=[],workerAbsenceLoadError=null;
  if(financeSection==="payroll"){
