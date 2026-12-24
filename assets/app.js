@@ -784,8 +784,10 @@ function renderInstallationCards(){
   const place=[order.area,order.address].filter(Boolean).map(esc).join(" · ");
   const phone=localCustomerPhone(order.phone);
   const phoneMarkup=phone?'<a href="tel:'+esc(phone.dial)+'" aria-label="Thirr klientin '+esc(phone.display)+'" style="color:inherit;text-decoration:underline;text-decoration-color:rgba(148,163,184,.45);text-underline-offset:3px;display:inline-block;min-height:28px;padding:3px 0;touch-action:manipulation">'+esc(phone.display)+'</a>':"Pa telefon";
+  const cleanComment=String(order.comment||"").trim();
+  const isRepeatedImportHelp=/^Importuar nga lista Telekom\\s*[–-]\\s*Hani i Elezit\./i.test(cleanComment);
   const footer=(entries.length?'<details><summary>Materialet / shpenzimet ('+entries.length+')</summary><ul>'+entries.map(item=>'<li>'+esc(item.description)+' — '+esc(item.quantity)+' '+esc(item.unit)+(isAdmin&&item.amount!=null?' · '+esc(item.amount)+' €':"")+'</li>').join("")+'</ul></details>':'<span class="small muted">Materialet / shpenzimet: 0</span>')+
-   (order.comment?'<div class="notice evo-install-comment">'+esc(order.comment)+'</div>':"")+
+   (cleanComment&&!isRepeatedImportHelp?'<div class="notice evo-install-comment">'+esc(cleanComment)+'</div>':"")+
    (project?'<span class="small muted">Projekti: '+esc(project.name)+'</span>':"")+
    (worker?'<div class="evo-install-claimed-by" style="padding:8px 10px;border:1px solid rgba(34,197,94,.35);border-radius:9px;background:rgba(34,197,94,.08);color:#8ee5bd">👤 E mori përsipër: <b>'+esc(worker.full_name||"Punëtor")+'</b></div>':(order.status==="claimed"||order.status==="in_progress"?'<span class="small muted">Përgjegjësi nuk u ngarkua.</span>':""));
   return '<article class="evo-install-list-row"><span class="evo-install-row-number"></span><div class="evo-install-customer"><span class="evo-install-person-icon">♙</span><span class="evo-install-customer-main"><b>'+esc(order.customer_name||"Klient pa emër")+'</b><small>'+ (place||"Lokacioni nuk është shënuar")+'</small></span></div><div class="evo-install-phone">'+phoneMarkup+'</div>'+dataItem("MODEMI",order.modem_code)+dataItem("USERNAME",order.ott_username)+dataItem("KODI OTT",order.ott_code)+'<div class="evo-install-row-actions">'+statusChip+action+'</div><div class="evo-install-row-meta">'+footer+'</div></article>';
@@ -808,11 +810,13 @@ function renderInstallationCards(){
    :empty("Nuk u gjet klient me këtë kërkim.");
   return;
  }
+ const importHelpPresent=allOrders.some(order=>/^Importuar nga lista Telekom\\s*[–-]\\s*Hani i Elezit\./i.test(String(order.comment||"").trim()));
+ const importHelp=importHelpPresent?'<div class="notice evo-install-import-help"><b>Shënim për listën Telekom:</b> @ptk nuk ruhet; INT është kodi i pajisjes së modemit; OTT është kodi i resiverit.</div>':"";
  const html=group("progress","Të marra / në proces","▶","is-progress",inProgress)
   +group("available","Të lira për marrje","◉","is-available",available)
   +group("completed","Të kryera","✓","is-completed",completed)
   +group("notpossible","S’bëhet instalimi","×","is-notpossible",notPossible);
- root.innerHTML=html||empty("Nuk ka instalime që përputhen me filtrat.");
+ root.innerHTML=importHelp+(html||empty("Nuk ka instalime që përputhen me filtrat."));
 }
 
 function installImportScript(url,globalName){
