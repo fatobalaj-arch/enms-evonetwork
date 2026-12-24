@@ -1,7 +1,7 @@
 {
   "source": "Supabase production supabase_migrations.schema_migrations, read-only export",
   "captured_on": "2026-12-21",
-  "live_migration_count": 275,
+  "live_migration_count": 276,
   "pending_migrations": [],
   "migrations": [
     {
@@ -1653,6 +1653,12 @@
       "name": "evo_worker_report_read_rpc",
       "checksum": "9097f660c9312f6b017ff0bce84fd1c4",
       "statement_count": 1
+    },
+    {
+      "version": "20261224150000",
+      "name": "optimize_worker_feed_rls_and_priority_task_fk_index",
+      "checksum": "cb8c1635002024680480615a03bda6d4",
+      "statement_count": 3
     }
   ],
   "archived_legacy_file_count": 108
