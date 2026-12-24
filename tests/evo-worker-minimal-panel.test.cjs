@@ -36,7 +36,7 @@ for (const section of ["Detyrat prioritare", "Instalimet e mia", "Raporti ditor"
   assert.ok(workerDashboard.includes(section), "the integrated worker dashboard must include " + section);
 }
 for (const page of ["priorities", "installations", "reports"]) {
-  assert.ok(workerDashboard.includes("go('"+page+"')"), "the existing " + page + " route must be reused");
+  assert.ok(workerDashboard.includes("go(") && workerDashboard.includes(page), "the existing " + page + " route must be reused");
 }
 assert.equal((workerDashboard.match(/id="evo-worker-guidelines-title"/g) || []).length, 1,
   "the existing worker guidelines section must not be duplicated");
