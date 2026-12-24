@@ -2423,8 +2423,7 @@ async function loadWorkerGuidelines(){
  try{
   const {data,error}=await db.from("evo_worker_guidelines").select("id,title,body,is_active,display_order,starts_on,ends_on").eq("is_active",true).order("display_order",{ascending:true}).order("created_at",{ascending:false});
   if(error)throw error;
-  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-  const eligible=(data||[]).filter(x=>(!x.starts_on||x.starts_on<=today)&&(!x.ends_on||x.ends_on>=today));
+   const eligible=(data||[]).filter(x=>(!x.starts_on||x.starts_on<=today)&&(!x.ends_on||x.ends_on>=today));
   // Shfaq vetëm një herë të njëjtin mesazh, edhe kur është ruajtur me tituj të ndryshëm.
   // Regjistrimet origjinale mbeten të paprekura në databazë dhe në panelin e administratorit.
   const seenBodies=new Set();
@@ -2579,7 +2578,7 @@ function workerPremiumDashboardHtml(){
  const allTasks=[...assigned,...available].slice(0,4);
  const installations=Array.isArray(cache.installations)?cache.installations:[];
  const myInstallations=installations.filter(x=>x.claimed_by===myId||x.worker_id===myId||x.assigned_worker_id===myId);
- const pendingInstallations=myInstallations.filter(x=>!["completed","done","E kryer"].includes(String(x.status||"").toLowerCase()));
+ const pendingInstallations=myInstallations.filter(x=>!["completed","done","e kryer"].includes(String(x.status||"").trim().toLocaleLowerCase("sq")));
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const todayReports=(Array.isArray(cache.reports)?cache.reports:[]).filter(r=>{
   const owner=r.worker_id||r.user_id||r.created_by;
@@ -2588,7 +2587,7 @@ function workerPremiumDashboardHtml(){
   return owner===myId&&date===today;
  });
  const activeProjects=(Array.isArray(cache.projects)?cache.projects:[]).filter(p=>String(p.status||"").toLowerCase()==="active").sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"sq"));
- const activeProjectsHtml='<section class="card evo-worker-active-projects" aria-labelledby="evo-worker-active-projects-title"><div class="evo-worker-section-head"><div><h2 id="evo-worker-active-projects-title">Projektet aktive</h2><p>Projektet e hapura për punë në terren.</p></div><span class="evo-worker-count">'+activeProjects.length+'</span></div>'+(activeProjects.length?'<div class="evo-worker-project-grid">'+activeProjects.map(project=>'<article class="evo-worker-project"><b>'+esc(project.name||"Projekt pa emër")+'</b>'+(project.location?'<span>📍 '+esc(project.location)+'</span>':"")+(project.client_name?'<span>Klienti: '+esc(project.client_name)+'</span>':"")+(project.description?'<details><summary>Shiko hollësitë</summary><p>'+esc(project.description)+'</p></details>':"")+'<button type="button" class="evo-worker-secondary-action" onclick="go(\'reports\')">Dërgo raportin</button></article>').join("")+'</div>':'<p class="evo-worker-empty">Për momentin nuk ka projekte aktive.</p>')+'</section>';
+ const activeProjectsHtml='<section class="card evo-worker-active-projects" aria-labelledby="evo-worker-active-projects-title"><div class="evo-worker-section-head"><div><h2 id="evo-worker-active-projects-title">Projektet aktive</h2><p>Projektet e hapura për punë në terren.</p></div><span class="evo-worker-count">'+activeProjects.length+'</span></div>'+(activeProjects.length?'<div class="evo-worker-project-grid">'+activeProjects.map(project=>'<article class="evo-worker-project"><b>'+esc(project.name||"Projekt pa emër")+'</b>'+(project.location?'<span>📍 '+esc(project.location)+'</span>':"")+(project.client_name?'<span>Klienti: '+esc(project.client_name)+'</span>':"")+(project.description?'<details><summary>Shiko hollësitë</summary><p>'+esc(project.description)+'</p></details>':"")+'<button type="button" </article>').join("")+'</div>':'<p class="evo-worker-empty">Për momentin nuk ka projekte aktive.</p>')+'</section>';
  const tasksHtml=allTasks.map(t=>{
   const mine=t.claimed_by===myId;
   return '<article class="evo-worker-work-item"><div class="evo-worker-work-copy"><b>'+esc(t.title||"Detyrë prioritare")+'</b><span>📍 '+esc(t.location||"Lokacion i pacaktuar")+'</span>'+(t.description?'<p>'+esc(t.description)+'</p>':"")+'</div><span class="evo-worker-state '+(mine?"is-active":"is-waiting")+'">'+(mine?"Në proces":"Në pritje")+'</span><button type="button" class="evo-worker-secondary-action" onclick="go(\'priorities\')">'+(mine?"Hap detyrën":"Shiko detyrën")+'</button></article>';
