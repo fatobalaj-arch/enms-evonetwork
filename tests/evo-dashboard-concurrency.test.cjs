@@ -10,3 +10,12 @@ assert.match(refresh, /Promise\.allSettled\(\[\s*priorityApi\(\{action:"list"\}\
 assert.doesNotMatch(refresh, /await priorityApi\(\{action:"list"\}\)[\s\S]{0,500}await installationApi\(\{action:"list"\}\)/,
   "priority and installation list APIs must not regress to sequential waits");
 console.log("EVO dashboard concurrency regression checks passed.");
+
+const financeStart = source.indexOf("async function renderFinanceManagement(){");
+const financeEnd = source.indexOf("\nfunction financeSummary(){", financeStart);
+assert.ok(financeStart >= 0 && financeEnd > financeStart, "finance renderer must exist");
+const finance = source.slice(financeStart, financeEnd);
+assert.match(finance, /const financeSettled=await Promise\.allSettled\(\[[\s\S]*interventionExpenseApi\(\{action:"list"\}\)[\s\S]*payrollEnsurePromise[\s\S]*\]\)/,
+  "independent finance reads, intervention expense API, and payroll ensure must be awaited together");
+assert.doesNotMatch(finance, /await interventionExpenseApi\(\{action:"list"\}\)/,
+  "intervention expense API must not be awaited after the finance reads");
