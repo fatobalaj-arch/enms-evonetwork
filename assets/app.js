@@ -1873,7 +1873,7 @@ async function renderGponPage(){
     if(!["submitted","returned"].includes(report.status))continue;
     for(const item of report.evo_gpon_report_items||[]){
      const raw=String(item.position_name||"").trim();
-     if(/^(flet|flat)$/i.test(raw)||/^flet\s*\\(lloji për verifikim\\)$/i.test(raw)||/^kabllo\\s+flat\s*[–-]\s*tipi i fijeve i paspecifikuar$/i.test(raw)){
+     if(/^(flet|flat)$/i.test(raw)||/^flet\s*\(lloji për verifikim\)$/i.test(raw)||/^kabllo\s+flat\s*[–-]\s*tipi i fijeve i paspecifikuar$/i.test(raw)){
       pendingClassification.push({report,item});
      }
     }
