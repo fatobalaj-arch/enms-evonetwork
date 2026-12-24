@@ -244,7 +244,7 @@ test("EVO permanently disables GPS and browser geolocation", () => {
 test("static assets use network-first with cached fallback and a versioned EVO shell", () => {
   const serviceWorker = fs.readFileSync("public-sw.js", "utf8");
   const assetHandler = serviceWorker.slice(serviceWorker.indexOf('if(url.pathname.startsWith("/assets/")'));
-  assert.match(serviceWorker, /const CACHE_NAME="evo-shell-v\\d+";/);
+  assert.match(serviceWorker, /const CACHE_NAME="evo-shell-v[0-9]+";/);
   assert.ok(assetHandler.includes('const response=await fetch(request,{cache:"no-store"});'), "assets must check the current deployment before using cache");
   assert.ok(assetHandler.indexOf('const response=await fetch(request,{cache:"no-store"});') < assetHandler.indexOf('const cached=await cache.match(request);'), "cache is fallback only after a network failure");
   assert.ok(assetHandler.includes('return cached||Response.error();'));
@@ -261,7 +261,7 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(html.includes("/assets/app.js?v=130"), "changed login code must bypass stale versioned caches");
   assert.ok(html.includes("/assets/evo-core-panel.js?v=10"), "changed EVO CORE command code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
-  const shellVersion = Number(sw.match(/const CACHE_NAME="evo-shell-v(\\d+)"/)?.[1] || 0);
+  const shellVersion = Number(sw.match(/const CACHE_NAME="evo-shell-v([0-9]+)"/)?.[1] || 0);
   assert.ok(shellVersion >= 60, "mobile shell cache must be versioned after the login and startup changes");
 });
 
@@ -408,7 +408,7 @@ test("worker dashboard exposes project details without prices and mobile navigat
   assert.ok(!html.includes('<span>Detyrat</span>'));
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
   assert.ok(html.includes("#b51227"));
-  assert.match(sw, /const CACHE_NAME="evo-shell-v\\d+";/);
+  assert.match(sw, /const CACHE_NAME="evo-shell-v[0-9]+";/);
   assert.ok(html.includes("app.js?v=130"));
 });
 
