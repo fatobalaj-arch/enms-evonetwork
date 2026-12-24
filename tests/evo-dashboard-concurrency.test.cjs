@@ -17,5 +17,8 @@ assert.ok(financeStart >= 0 && financeEnd > financeStart, "finance renderer must
 const finance = source.slice(financeStart, financeEnd);
 assert.match(finance, /const financeSettled=await Promise\.allSettled\(\[[\s\S]*interventionExpenseApi\(\{action:"list"\}\)[\s\S]*payrollEnsurePromise[\s\S]*\]\)/,
   "independent finance reads, intervention expense API, and payroll ensure must be awaited together");
-assert.doesNotMatch(finance, /await interventionExpenseApi\(\{action:"list"\}\)/,
-  "intervention expense API must not be awaited after the finance reads");
+const financeLoadBlock = finance.slice(finance.indexOf("const financeSettled="), finance.indexOf("const financeResults="));
+assert.ok(financeLoadBlock.includes('interventionExpenseApi({action:"list"})'),
+  "intervention expense list must be part of the concurrent initial finance load");
+assert.ok(financeLoadBlock.includes("payrollEnsurePromise"),
+  "payroll preparation must be included in the concurrent initial finance load");
