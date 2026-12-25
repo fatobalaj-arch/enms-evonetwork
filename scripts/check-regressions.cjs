@@ -547,9 +547,9 @@ assert.match(reportApprovalHandler, /aggregateByPosition/,
 assert.doesNotMatch(reportApprovalHandler, /contract_item_id|unit_price|calculated_total|evo_contract_items|evo_contracts/,
   "report approval must not require contracts, prices, or financial totals");
 assert.match(reportApprovalHandler, /report\.work_location/,
+  "report approval must validate the plain-text work location instead of a legacy subproject");
 assert.match(reportApprovalHandler, /report\.work_location==="\[Lokacion për plotësim\]"/,
   "the server must reject report approval while the location placeholder remains");
-  "report approval must validate the plain-text work location instead of a legacy subproject");
 assert.doesNotMatch(reportApprovalHandler, /evo_project_subprojects|project_subproject_id/,
   "report approval must not depend on the legacy subproject catalogue");
 assert.doesNotMatch(section(dailyReportManagementApi, "async function reclassifyPendingFreeTextReport", "function applyMobileCors"), /evo_catalog_contract_mappings|evo_contract_items|evo_contracts|\.contract_id|unit_price\s*:/,
