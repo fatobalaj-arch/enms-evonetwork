@@ -426,10 +426,13 @@ module.exports = async function handler(req, res) {
       if(!uuid.test(reportId)||!uuid.test(projectId))
         return res.status(400).json({error:"Zgjedhja e projektit nuk është e vlefshme."});
       const {data:report,error:reportError}=await admin.from("work_reports")
-        .select("id,status,project_id,project_subproject_id,description,worker_id")
+        .select("id,status,project_id,work_location,description,worker_id")
         .eq("id",reportId).maybeSingle();
       if(reportError||!report)return res.status(404).json({error:"Raporti nuk u gjet."});
       if(report.status!=="pending")return res.status(409).json({error:"Vetëm raportet në pritje mund të korrigjohen."});
+      const workLocation=String(body.work_location||report.work_location||"").trim();
+      if(workLocation.length<2||workLocation.length>300)
+        return res.status(400).json({error:"Shëno lokacionin e punës (2–300 karaktere)."});
       const {data:project,error:projectError}=await admin.from("projects")
         .select("id,status").eq("id",projectId).maybeSingle();
       if(projectError||!project||project.status!=="active")return res.status(400).json({error:"Zgjidh një projekt aktiv."});
@@ -447,8 +450,8 @@ module.exports = async function handler(req, res) {
       }
 
       const {data:updated,error:updateError}=await admin.from("work_reports")
-        .update({project_id:projectId,project_subproject_id:report.project_id===projectId?report.project_subproject_id:null,
-          review_note:"Administratori caktoi projektin. EVO po lidh përshkrimin e lirë me katalogun e pozicioneve të punës."})
+        .update({project_id:projectId,project_subproject_id:null,work_location:workLocation,
+          review_note:"Administratori caktoi projektin dhe lokacionin. EVO po lidh përshkrimin e lirë me katalogun e pozicioneve të punës."})
         .eq("id",reportId).eq("status","pending").select("id,project_id").maybeSingle();
       if(updateError)return res.status(400).json({error:"Projekti nuk u ruajt: "+updateError.message});
       if(!updated)return res.status(409).json({error:"Raporti ndryshoi njëkohësisht. Rifresko listën."});
