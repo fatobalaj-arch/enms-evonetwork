@@ -34,16 +34,10 @@ assert.match(projectReportReaders, /admin\(\)\?"evo_admin_work_reports":"evo_wor
   "project report detail must use the worker-safe report view outside administrator sessions");
 assert.match(projectReportReaders, /db\.from\("evo_worker_work_report_items"\)/,
   "project report detail must use the worker-safe report-item view outside administrator sessions");
-assert.match(projectReportReaders, /db\.from\("evo_billing_entries"\)[\s\S]*?source_module"[\s\S]*?work_report[\s\S]*?billing_status"[\s\S]*?posted/,
-  "approved project report value must come only from posted contract billing ledger entries");
-assert.match(projectReportReaders, /source_line_key[\s\S]*?postedLineKeys[\s\S]*?unpricedItems/,
-  "approved report lines without a posted contract ledger entry must be flagged for review");
-assert.match(projectReportReaders, /approvedBillingRows\.reduce/,
-  "approved project report totals must aggregate the authoritative contract ledger");
-assert.doesNotMatch(projectReportReaders, /approvedItems\.reduce\([\s\S]*?unit_price/,
-  "legacy report unit-price snapshots must not be treated as confirmed contractual realization");
-assert.match(app, /Vlera e pozicioneve të regjistruara veçmas[\s\S]*?Raportet ditore llogariten në panelin e tyre/,
-  "project work-entry totals must be clearly separated from daily report billing totals");
+assert.doesNotMatch(projectReportReaders, /evo_billing_entries|approvedBillingRows|total_amount|unit_price|calculated_total|contract_item_id/,
+  "project daily report details must show operational work records without financial totals or contract pricing");
+assert.doesNotMatch(projectReportReaders, /Vlera e projektit|Vlera e aprovuar|Faturimi i kontratës/,
+  "daily report project details must not show project finance summaries");
 
 assert.match(sharedRowsReader, /table==="work_reports"\?\(admin\(\)\?"evo_admin_work_reports":"evo_worker_work_reports"\)/,
   "shared report reads must use the admin or worker-safe report view, never the base table");
@@ -90,8 +84,8 @@ const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/inde
 const interventionSection = app.slice(app.indexOf("async function renderProjectInterventions("));
 const interventionReportFields = interventionSection.match(/const reportFields=admin\(\)\?"([^"]+)":"([^"]+)"/);
 assert.ok(interventionReportFields, "intervention report query must explicitly separate admin and worker fields");
-assert.equal(interventionReportFields[1], "*", "admin intervention queries must use the guarded view projection, including when its columns evolve");
-assert.doesNotMatch(interventionReportFields[2], /calculated_total/, "worker intervention view must not request financial totals");
+assert.doesNotMatch(interventionReportFields[1], /calculated_total|unit_price|contract_item_id/, "admin intervention queries must request operational report fields only");
+assert.doesNotMatch(interventionReportFields[2], /calculated_total|unit_price|contract_item_id/, "worker intervention queries must not request financial totals");
 assert.match(closeoutWorker, /String\(c\.item_code\|\|\"\"\)\.trim\(\)===exactItemCode/,
   "legacy intervention closeout must resolve the exact contract item code, including decimal suffixes such as 31.3");
 assert.doesNotMatch(closeoutWorker, /Number\(c\.position_no\)===Number\(codePosition\)/,
@@ -119,12 +113,11 @@ assert.match(dailyReports, /is\("source_intervention_task_id",\s*null\)/,
 const interventionRegister = section(app, "async function renderProjectInterventions", "async function openGponExpansion");
 assert.match(interventionRegister, /not\("source_intervention_task_id",\s*"is",\s*null\)/,
   "intervention archive must include only reports linked to intervention tasks");
-assert.match(interventionRegister, /filter\(t\s*=>\s*reports\.has\(t\.id\)\)/,
-  "only completed tasks with an archived report may contribute to the displayed total");
-assert.match(interventionRegister, /evo_intervention_finance/,
-  "intervention-only finance ledger must supply the intervention totals");
-assert.match(interventionRegister, /admin\(\)\s*\?/,
-  "financial amounts must remain admin-only in the intervention register");
+assert.match(interventionRegister, /filter\(task\s*=>\s*reports\.has\(task\.id\)\)/,
+  "only completed tasks with an archived report may contribute to the operational archive");
+assert.doesNotMatch(interventionRegister, /evo_intervention_finance|total_amount|unit_price|calculated_total|€/,
+  "project intervention register must display operational work only, without project finance");
+
 
 assert.match(migration, /on conflict\s*\(source_intervention_task_id\)[\s\S]*?do nothing/i,
   "intervention archive creation must be idempotent by source task");
@@ -728,8 +721,8 @@ assert.doesNotMatch(priorityApi, /closeResponse\.calculated_total|closeResponse\
   "the intervention close API must not return internal financial totals or analysis metadata");
 assert.match(dailyReports, /db\.from\("evo_worker_work_report_items"\)\.select\("report_id,position_id,quantity,unit,description"\)/,
   "worker project reports must use a price-free projection");
-assert.match(dailyReports, /if\(admin\(\)\)root\.insertAdjacentHTML\("beforeend"/,
-  "approved project value summary must be admin-only");
+assert.doesNotMatch(dailyReports, /evo_billing_entries|unit_price|calculated_total|Vlera e projektit/,
+  "project daily report panel must not calculate or display project-finance totals");
 
 const pushSubscribeApi = read("api/push/subscribe.js");
 assert.match(pushSubscribeApi, /insert\(subscriptionRow\)/,
