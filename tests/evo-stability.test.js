@@ -279,9 +279,9 @@ test("login uses the shared auth route with a client deadline longer than bounde
 });
 
 
-test("EVO uses one Intervenimet rubric, keeps Njoftimet separate, and offers three persistent themes", () => {
-  assert.ok(app.includes('shell("Intervenimet"'));
-  assert.ok(!app.includes("Detyrat prioritare") && !app.includes("Intervenimet prioritare"), "the retired rubric name must not appear in the worker/admin app");
+test("EVO hides retired project and intervention pages while preserving notices and themes", () => {
+  assert.match(app, /if\(\["projects","priorities","gpon"\]/, "removed pages must be blocked at render entry");
+  assert.doesNotMatch(html, /<button[^>]*data-page="projects"|<button[^>]*data-page="priorities"/);
   assert.ok(app.includes("showDirectorNoticeForm") && app.includes("Njoftimet nuk u ngarkuan"), "director notices remain a separate announcement flow");
   assert.ok(html.includes('id="evoThemeSelect"'));
   for (const theme of ["midnight", "light", "classic"]) {
@@ -311,7 +311,7 @@ test("worker project detail is minimal and administrative registers stay in the 
 });
 
 test("worker dashboard is limited to installations and daily reports", () => {
-  const dashboard = app.slice(app.indexOf("function workerPremiumDashboardHtml(){"), app.indexOf("\\nasync function ensureEvoJsZip"));
+  const dashboard = app.slice(app.indexOf("function workerPremiumDashboardHtml(){"), app.indexOf("\nasync function ensureEvoJsZip"));
   assert.ok(dashboard.includes("Instalimet e mia"));
   assert.ok(dashboard.includes("go('reports')"));
   assert.ok(dashboard.includes("go('installations')"));
@@ -322,7 +322,7 @@ test("worker dashboard is limited to installations and daily reports", () => {
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
   assert.ok(html.includes("#b51227"));
   assert.match(sw, /const CACHE_NAME="evo-shell-v[0-9]+";/);
-  assert.ok(html.includes("app.js?v=133"));
+  assert.ok(html.includes("app.js?v=134"));
 });
 
 
@@ -432,7 +432,7 @@ test("worker project detail is minimal and administrative registers stay in the 
 });
 
 test("worker dashboard is limited to installations and daily reports", () => {
-  const dashboard = app.slice(app.indexOf("function workerPremiumDashboardHtml(){"), app.indexOf("\\nasync function ensureEvoJsZip"));
+  const dashboard = app.slice(app.indexOf("function workerPremiumDashboardHtml(){"), app.indexOf("\nasync function ensureEvoJsZip"));
   assert.ok(dashboard.includes("Instalimet e mia"));
   assert.ok(dashboard.includes("go('reports')"));
   assert.ok(dashboard.includes("go('installations')"));
@@ -443,7 +443,7 @@ test("worker dashboard is limited to installations and daily reports", () => {
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
   assert.ok(html.includes("#b51227"));
   assert.ok(sw.includes("evo-shell-v62"));
-  assert.ok(html.includes("app.js?v=133"));
+  assert.ok(html.includes("app.js?v=134"));
 });
 
 
