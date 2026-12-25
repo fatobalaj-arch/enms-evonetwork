@@ -34,6 +34,17 @@ assert.match(app, /if\(String\(p\|\|\"\"\)===\"diary\"\)p=\"dashboard\"/,
 assert.doesNotMatch(app, /async function renderConstructionDiary\(/,
   "the unused construction diary renderer must be removed");
 
+const directorSummaryStart = app.indexOf("function directorPremiumSummaryHtml(){");
+const directorSummaryEnd = app.indexOf("function workerWelcomeHtml(){", directorSummaryStart);
+assert.ok(directorSummaryStart >= 0 && directorSummaryEnd > directorSummaryStart, "director dashboard renderer must exist");
+const directorSummary = app.slice(directorSummaryStart, directorSummaryEnd);
+assert.doesNotMatch(directorSummary, /openEvoContractSettings|Kontratat &amp; çmimet/, "contract and price management must not be promoted from the director dashboard");
+const positionTableStart = app.indexOf("function positionTable(){");
+const positionTableEnd = app.indexOf("async function togglePositionActive", positionTableStart);
+assert.ok(positionTableStart >= 0 && positionTableEnd > positionTableStart, "work position catalogue must remain available");
+const positionTableSource = app.slice(positionTableStart, positionTableEnd);
+assert.doesNotMatch(positionTableSource, /priceFor|Çmimi|€/i, "work position catalogue must show work descriptions and units, not contract prices");
+
 const reportApi = fs.readFileSync(path.join(root, "api/reports.js"), "utf8");
 assert.match(reportApi, /const workLocation = isWorker \? String\(body\.work_location \|\| ""\)/,
   "worker report API must accept a bounded work location");
