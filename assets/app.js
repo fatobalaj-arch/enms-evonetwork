@@ -2640,7 +2640,6 @@ async function openProjectWork(projectId){
   if(admin()){
    await renderProjectDailyReports(projectId,root);
    await renderProjectInterventions(projectId,root);
-   await renderProjectTextReports(projectId,root);
   }
   const [gponRes,gponReportRes,batchRes,materialRes]=await Promise.all([
    admin()?db.from("evo_gpon_expansion_records").select("*").eq("project_id",projectId).order("work_date",{ascending:false}).limit(1000):Promise.resolve({data:[],error:null}),
@@ -2814,7 +2813,7 @@ async function editProjectPosition(id){
  const {data,error}=await db.from('project_positions').select('*').eq('id',id).single();if(error){alert(error.message);return}
  const n=prompt('Përshkrimi',data.name);if(n===null)return;const q=prompt('Sasia e planifikuar',data.planned_quantity??'');if(q===null)return;
  const name=n.trim(),qty=q.trim()===''?null:Number(q);
- if(name.length<2||(qty!==null&&(!Number.isFinite(qty)||qty<0))){alert('Të dhënat nuk janë të vlefshme. Sasia nuk mund të jetë negative. Çmimi merret vetëm nga kontrata bazë.');return}
+ if(name.length<2||(qty!==null&&(!Number.isFinite(qty)||qty<0))){alert('Të dhënat nuk janë të vlefshme. Sasia nuk mund të jetë negative.');return}
  const {error:ue}=await db.from('project_positions').update({name,planned_quantity:qty}).eq('id',id);
  if(ue){alert(ue.message);return}
  await openProjectWork(data.project_id)
@@ -2822,7 +2821,7 @@ async function editProjectPosition(id){
 async function deactivateProjectPosition(id){if(!admin()||!confirm("Hiqe nga pozicionet aktive? Historiku ruhet."))return;const {data,error}=await db.from("project_positions").update({is_active:false}).eq("id",id).select("project_id").single();if(error){alert(error.message);return}await openProjectWork(data.project_id)}
 async function importLot4ToProject(){
  if(!admin())return;
- alert("Importimi i katalogut historik LOT 4 është çaktivizuar. Përdor vetëm pozicionet e lidhura me kontratën bazë.");
+ alert("Importimi i katalogut historik LOT 4 është çaktivizuar. Përdor katalogun aktiv të pozicioneve të punës.");
 }
 
 async function loadLot4Catalog(){
