@@ -15,13 +15,12 @@ function buildReportIntelligenceRows(reportId, lines, workerId) {
     dimensions: line.dimensions || null,
     item_type: ["work", "material"].includes(line.item_type) ? line.item_type : "unknown",
     matched_position_id: line.item_type === "material" ? null : line.matched_position_id || null,
-    contract_item_id: line.item_type === "material" ? null : line.contract_item_id || null,
-    contract_item_code: line.item_type === "material" ? null : line.contract_item_code || null,
+    contract_item_id: null,
+    contract_item_code: null,
     match_status: line.match_status === "matched" ? "matched" : "needs_review",
     match_reason: line.match_reason || null,
-    unit_price_snapshot: line.item_type === "work" && line.approved_unit_price != null ? Number(line.approved_unit_price) : null,
-    line_total: line.item_type === "work" && line.approved_unit_price != null && line.quantity != null
-      ? Number(line.quantity) * Number(line.approved_unit_price) : null,
+    unit_price_snapshot: null,
+    line_total: null,
     created_by: workerId
   }));
 }
@@ -266,60 +265,10 @@ async function submitHandler(req, res) {
         return res.status(500).json({ error: "Katalogu i punëve nuk mund të lexohet për analizën automatike.", diagnostic_code: catalogPositionsError.code || "REPORT_INTELLIGENCE_CATALOG_FAILED" });
       }
 
-      let mappedPositions = (catalogPositions || []).filter(position => position.is_active !== false);
+      const mappedPositions = (catalogPositions || [])
+        .filter(position => position.is_active !== false)
+        .map(position => ({ ...position, contract_item_id: null, contract_item_code: null }));
       const priceByPosition = new Map();
-      if (project?.contract_id) {
-        const { data: linkedContract, error: linkedContractError } = await admin
-          .from("evo_contracts").select("id,status").eq("id", project.contract_id).maybeSingle();
-        if (linkedContractError) {
-          console.error("[EVO free-text contract]", { code: linkedContractError.code, message: linkedContractError.message });
-          return res.status(500).json({ error: "Kontrata e projektit nuk mund të verifikohet.", diagnostic_code: linkedContractError.code || "REPORT_INTELLIGENCE_CONTRACT_FAILED" });
-        }
-        if (linkedContract?.status === "active") {
-          const sourceCatalogIds = [...new Set(mappedPositions.map(position => position.source_catalog_id).filter(Boolean))];
-          const { data: mappings, error: mappingsError } = sourceCatalogIds.length
-            ? await admin.from("evo_catalog_contract_mappings").select("catalog_item_id,contract_item_id").eq("contract_id", project.contract_id).in("catalog_item_id", sourceCatalogIds)
-            : { data: [], error: null };
-          if (mappingsError) {
-            console.error("[EVO free-text mappings]", { code: mappingsError.code, message: mappingsError.message });
-            return res.status(500).json({ error: "Lidhjet e katalogut me kontratën nuk mund të lexohen.", diagnostic_code: mappingsError.code || "REPORT_INTELLIGENCE_MAPPING_FAILED" });
-          }
-          const mappingByCatalog = new Map(), mappingCounts = new Map();
-          for (const mapping of mappings || []) {
-            mappingCounts.set(mapping.catalog_item_id, (mappingCounts.get(mapping.catalog_item_id) || 0) + 1);
-            mappingByCatalog.set(mapping.catalog_item_id, mapping.contract_item_id);
-          }
-          const contractItemIds = [...new Set((mappings || []).map(mapping => mapping.contract_item_id).filter(Boolean))];
-          const { data: contractItems, error: contractItemsError } = contractItemIds.length
-            ? await admin.from("evo_contract_items").select("id,item_code,unit,unit_price").eq("contract_id", project.contract_id).in("id", contractItemIds)
-            : { data: [], error: null };
-          if (contractItemsError) {
-            console.error("[EVO free-text prices]", { code: contractItemsError.code, message: contractItemsError.message });
-            return res.status(500).json({ error: "Çmimet e kontratës nuk mund të lexohen.", diagnostic_code: contractItemsError.code || "REPORT_INTELLIGENCE_PRICE_FAILED" });
-          }
-          const contractItemById = new Map((contractItems || []).map(item => [item.id, item]));
-          mappedPositions = mappedPositions.map(position => {
-            const catalogId = String(position.source_catalog_id || "");
-            const contractItemId = mappingByCatalog.get(catalogId);
-            const contractItem = contractItemId && mappingCounts.get(catalogId) === 1 ? contractItemById.get(contractItemId) : null;
-            const unitMatches = contractItem && normalizeUnit(position.unit) === normalizeUnit(contractItem.unit);
-            if (unitMatches) {
-              const price = Number(contractItem.unit_price);
-              if (Number.isFinite(price) && price >= 0) priceByPosition.set(position.id, price);
-            }
-            return {
-              ...position,
-              contract_item_id: unitMatches ? contractItem.id : null,
-              contract_item_code: unitMatches ? contractItem.item_code : null,
-              contract_item_unit: unitMatches ? contractItem.unit : null
-            };
-          });
-        } else {
-          mappedPositions = mappedPositions.map(position => ({ ...position, contract_item_id: null, contract_item_code: null }));
-        }
-      } else {
-        mappedPositions = mappedPositions.map(position => ({ ...position, contract_item_id: null, contract_item_code: null }));
-      }
 
       parsedIntelligenceLines = reportIntelligence.parse(description, mappedPositions, priceByPosition);
       const mappedPositionById = new Map(mappedPositions.map(position => [position.id, position]));
