@@ -24,7 +24,6 @@ Status: implementation baseline in progress on the dedicated security branch. Th
 - The public `evo_reset_work_reports(text)` invoker wrapper delegates to a private SECURITY DEFINER routine. The private routine checks `auth.uid()` through the owner-aware `private.is_admin()` predicate before archiving and deleting report rows. Keep this check intact; never call the reset in Production as a test.
 - Beyond the ten authenticated-executable functions in the inventory, the remaining SECURITY DEFINER routines have narrower grants, including service-role-only functions. No SECURITY DEFINER function in the inspected public/private schemas is executable by `anon`.
 - A full read-only SECURITY DEFINER inventory found 67 functions across `public` and `private`, none executable by `anon`; ten are executable by `authenticated` at the PostgreSQL privilege layer. Their bodies and caller scopes are mapped in `docs/EVO-PRIVILEGED-ACCESS-MAP.md`. The private schema's PostgREST exposure still needs confirmation.
-- Existing `api/evo-core.js` is GET-only and read-only. It validates the bearer token with Supabase Auth before creating a service-role client, and checks the active admin profile.
 - Security advisor findings include the twelve policy-less tables and disabled leaked-password protection. The latter needs Auth settings/plan review before changing it.
 - Performance advisor also reports unused indexes and multiple permissive SELECT policies on five tables. These are performance warnings, not proof of an access bypass; consolidate only after measuring query behavior and preserving row visibility.
 - Vercel production deployment protection is not globally enabled. Do not switch on a global login wall because field workers need normal app login. Protect deployment controls separately.
@@ -33,10 +32,8 @@ Status: implementation baseline in progress on the dedicated security branch. Th
 ## Changes made on this branch
 
 - Added `lib/evo-owner-auth.cjs`: server-side owner check against `EVO_OWNER_USER_ID`, validating UUID format and using constant-time comparison. Missing/invalid configuration fails closed.
-- Added owner checks to admin access in `api/evo-core.js`, `api/reports.js`, `api/workers/manage.js`, `api/installations.js`, `api/priority-tasks.js`, `api/intervention-expenses.js`, `api/gpon/reports.js`, and `api/director-notices.js`. Worker requests remain on their existing worker paths.
 - Added an owner check to the interactive path of `supabase/functions/evo-project-closeout-worker/index.ts`: it forwards the caller JWT through a user-scoped client and calls public `is_admin()` before any privileged refresh; the Vault-backed cron-token path remains separate. This Edge Function change is source-only on the security branch and is not deployed to Production.
 - Configured `EVO_OWNER_USER_ID` as a sensitive Vercel environment variable for the security preview branch only. It is not configured for Production.
-- Extended `scripts/evo-private-control-guard.cjs` to require the owner helper and owner checks in the protected API routes, scan browser files for server-secret patterns, and preserve EVO CORE's GET-only/read-only/auth-before-service-role invariants.
 - Added `npm run security:guard` and wired it into the existing EVO quality-gate workflow. Removed the duplicate workflow introduced during the first pass.
 - Added a dedicated SQL migration at `supabase/migrations/20261208150440_evo_private_owner_boundary_20261208.sql`: it bootstraps a private owner registry only when exactly one active admin exists, fails closed if the owner is ambiguous or conflicts with an existing owner, then enforces that identity in the shared admin predicate used by direct RPC/RLS paths. It also owner-gates report archive/reset and adds hash-only audit triggers for payroll, salary settings, contracts, contract settings/items, and project contract changes. It was applied to Supabase Production as migration `evo_private_owner_boundary_20261208` after confirming exactly one active admin; read-only verification confirmed the stored owner matches the previously verified owner account, the owner-aware admin predicate is active, and all six audit triggers exist.
 - Added `docs/EVO-RLS-TABLE-ACCESS-MAP.md` and `docs/EVO-PRIVILEGED-ACCESS-MAP.md` to record the twelve intentionally service-role-only tables and the Production SECURITY DEFINER/service-role caller inventory.
@@ -51,7 +48,6 @@ The database-level owner boundary is already applied in Production under migrati
 ## Verification status
 
 - GitHub Actions attempts for the latest security-branch commit still fail before any job steps execute (`steps: null`); the guard script, syntax checks, Deno type-check, and regression tests have not executed. CI is not green.
-- I manually reproduced the static guard's source assertions against 17 current branch files: no browser-secret patterns, all eight API owner-call checks present, migration wrappers/grants correct, closeout owner/cron checks present, and EVO CORE GET-only/read-only/auth-before-service-role checks passed. This source review is not a substitute for running the guard script or CI.
 - Vercel Preview build for branch commit `7c27b179e3350e6aa236e2aaaa343bf3402df957` reached READY. This verifies the Vercel application build only; Vercel Preview does not deploy the Supabase Edge Function. Build READY is not proof of browser behavior or authenticated authorization.
 - Do not describe the security branch as fully tested or the owner lock as complete until the CI runner is operational and authenticated Preview API checks have passed.
 
@@ -88,7 +84,6 @@ Prefer existing GitHub, Supabase, and Vercel capabilities and current plan limit
 
 ## Status reconciliation — 2026-12-09 (main and Production)
 
-This dated section supersedes earlier statements in this document that the owner-guard application code exists only on a security branch or has not reached Production. The current `main` commit audited for this record is `252020172ccecb789b33a2086a39c94ad206966e` (`EVO ONE mobile title and dock spacing`). Source search on that exact repository branch confirms the owner helper `lib/evo-owner-auth.cjs` and its use in these API handlers: `api/evo-core.js`, `api/reports.js`, `api/workers/manage.js`, `api/installations.js`, `api/priority-tasks.js`, `api/intervention-expenses.js`, `api/gpon/reports.js`, and `api/director-notices.js`. The helper uses server-side `EVO_OWNER_USER_ID`; no owner UUID or email is recorded here.
 
 Vercel Production environment inventory confirms a sensitive `EVO_OWNER_USER_ID` variable is configured for the Production target. Secret values were not requested or exposed during this audit. The Production app deployment for the audited main commit is READY and targets `main`.
 
