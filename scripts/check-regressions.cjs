@@ -544,7 +544,7 @@ assert.match(reportApprovalHandler, /report\.work_location/,
   "report approval must validate the plain-text work location instead of a legacy subproject");
 assert.doesNotMatch(reportApprovalHandler, /evo_project_subprojects|project_subproject_id/,
   "report approval must not depend on the legacy subproject catalogue");
-assert.doesNotMatch(section(dailyReportManagementApi, "async function reclassifyPendingFreeTextReport", "function applyMobileCors"), /evo_catalog_contract_mappings|evo_contract_items|evo_contracts|\\.contract_id|unit_price\\s*:/,
+assert.doesNotMatch(section(dailyReportManagementApi, "async function reclassifyPendingFreeTextReport", "function applyMobileCors"), /evo_catalog_contract_mappings|evo_contract_items|evo_contracts|\.contract_id|unit_price\s*:/,
   "free-text report reclassification must remain independent of contract pricing");
 assert.doesNotMatch(section(reportApi, "const residentialProjectId", "if (project && isInterventionDescription"), /evo_contract_items|evo_catalog_contract_mappings|unit_price\s*:/,
   "daily report submission must classify work positions without loading contract prices");
@@ -570,7 +570,7 @@ assert.match(priorityTasksApi, /target_subproject_id:null/,
   "new interventions must save the selected project and plain-text location without a subproject");
 assert.doesNotMatch(priorityTasksApi, /targetSubprojectsError|Drejtori duhet ta caktojë nënprojektin/,
   "new interventions must not query or require subprojects");
-assert.doesNotMatch(priorityTasksApi, /evo_contracts|evo_contract_items|evo_catalog_contract_mappings|contract_id|unit_price\\s*:/,
+assert.doesNotMatch(priorityTasksApi, /evo_contracts|evo_contract_items|evo_catalog_contract_mappings|contract_id|unit_price\s*:/,
   "priority intervention creation and completion must not depend on contract pricing");
 const interventionOperationalMigration = read("supabase/migrations/20261226224500_evo_intervention_operational_completion.sql");
 const interventionCompletionSql = section(interventionOperationalMigration, "create or replace function public.evo_complete_intervention_report(", "create or replace function public.evo_complete_intervention_report(\n  p_task_id");
