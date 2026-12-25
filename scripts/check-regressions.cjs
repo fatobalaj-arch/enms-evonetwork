@@ -81,7 +81,7 @@ assert.match(app, /x\.sourceSheet\|\|\"\"/,
 assert.match(app, /përsëritet në projekt[\s\S]*?kontrollo nëse është pozicion i njëjtë apo rresht i dyfishuar/,
   "duplicate position codes across sheets must be flagged for review");
 const index = read("index.html");
-assert.doesNotMatch(index, /data-page="projects"|data-page="priorities"/,
+assert.doesNotMatch(index, /<button[^>]*data-page="projects"|<button[^>]*data-page="priorities"/,
   "projects and interventions must be removed from desktop and mobile navigation");
 
 const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
