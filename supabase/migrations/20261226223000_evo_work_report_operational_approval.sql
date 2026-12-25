@@ -195,8 +195,9 @@ begin
       raise exception 'Raporti nuk mund të miratohet pa projekt të caktuar.'
         using errcode = '23514';
     end if;
-    if nullif(trim(coalesce(new.work_location,'')),'') is null then
-      raise exception 'Raporti nuk mund të miratohet pa lokacion të punës.'
+    if nullif(trim(coalesce(new.work_location,'')),'') is null
+       or new.work_location = '[Lokacion për plotësim]' then
+      raise exception 'Raporti nuk mund të miratohet pa lokacion të saktë të punës.'
         using errcode = '23514';
     end if;
 
