@@ -62,8 +62,10 @@ assert.doesNotMatch(workerProjects, /unit_price|contract_item_id|Çmimi|€/,
 assert.match(app, /const entriesTable=admin\(\)\?\"project_work_entries\":\"evo_worker_project_work_entries\"/,
   "workers must read only their own project work-entry view, not the administrator work-entry table");
 
-assert.match(app, /const evoAdminOnlyPages=new Set\(\["workers","terms","finances","buildingbook","diary","materials","guidelines","adminconfig"\]\)/,
-  "administrative pages must be centrally classified as admin-only");
+assert.match(app, /const evoAdminOnlyPages=new Set\(\["workers","terms","finances","buildingbook","materials","guidelines","adminconfig"\]\)/,
+  "active administrative pages must be centrally classified as admin-only");
+assert.match(app, /if\(String\(p\|\|""\)==="diary"\)p="dashboard"/,
+  "the retired construction diary route must redirect to the dashboard for every role");
 assert.match(app, /async function go\(p,fromPop=false\)[\s\S]*?if\(!admin\(\)&&\(!evoWorkerCanOpenPage\(p\)\|\|evoAdminOnlyPages\.has\(p\)\)\)p="dashboard"/,
   "worker access must be redirected before URL/history/navigation state changes, including deep links and back navigation");
 assert.match(app, /async function render\(\)[\s\S]*?if\(!admin\(\)&&evoAdminOnlyPages\.has\(page\)\)\{await go\("dashboard"\);return;\}/,
