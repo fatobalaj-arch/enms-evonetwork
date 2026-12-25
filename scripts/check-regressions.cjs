@@ -406,12 +406,12 @@ console.log("PASS closeout material catalog regression guards (official material
 assert.match(closeoutWorker, /db\.auth\.getUser\(bearer\)[\s\S]*?profile\?\.role==="admin"/,
   "on-demand closeout refresh must require an authenticated active administrator");
 console.log("PASS project closure worker authorization guard (admin-only on-demand refresh).");
-assert.match(app, /displayPositions=\[\{__section:"MATERIALI"\}[\s\S]*?__section:"PUNËT KONTRAKTUALE"/,
-  "project positions must remain separated into material and contract-work sections while the project is open");
-assert.match(app, /projectMaterialForm[\s\S]*?source_catalog_id:item\.id,contract_item_id:null,code:item\.code,name:item\.name,category:"Materiali"/,
-  "project material entries must use the official material catalog and must not be added as contract work");
-assert.match(app, /data-project-position-link-save[\s\S]*?contract_item_id:null,source_catalog_id:item\.id,code:item\.code,name:item\.name,unit:item\.unit,category:"Materiali"/,
-  "an administrator must be able to explicitly link an unresolved project position to the official material catalog");
+assert.match(projectWorkspace, /db\.from\("work_positions"\)\.select\("id,code,name,category,unit,is_active"\)/,
+  "project positions must be added from the operational work catalogue, without contract prices");
+assert.match(projectWorkspace, /project_positions"\)\.insert\(\{project_id:projectId,contract_item_id:null,source_catalog_id:null,code:catalogPosition\.code/,
+  "new project positions must preserve catalogue identity and planned quantity without a contract link");
+assert.doesNotMatch(projectWorkspace, /projectMaterialForm|data-project-position-link-save/,
+  "project workspace must not expose duplicate contract/material linking forms");
 assert.match(closeoutWorker, /rows\("project_positions"[\s\S]*?Number\(last\?\.source_revision\|\|0\)!==rev/,
   "final project closure must recheck unresolved positions from the database");
 console.log("PASS project-position linking and unresolved closeout blocker regression guards.");
