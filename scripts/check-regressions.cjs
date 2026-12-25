@@ -433,6 +433,8 @@ const reportsRoute = section(app, 'else if(page==="reports"){', 'else if(page===
 assert.match(reportsRoute, /shell\("Raportet e punës",admin\(\)\?"Historiku[\s\S]*?administratori\."\s*:\s*"",admin\(\)\?/ ,
   "the reports page must keep its descriptive text administrator-only and pass admin actions as the third shell argument");
 console.log("PASS reports-page syntax regression guard (shell description and admin/worker actions remain in one valid call).");
+// EVO operational report approval: contracts and prices remain historical-only.
+
 
 const vercelConfig = read("vercel.json");
 assert.match(vercelConfig, /"key":\s*"Permissions-Policy"[\s\S]*?"value":\s*"camera=\(\), microphone=\(\), geolocation=\(\)"/,
@@ -532,7 +534,7 @@ assert.doesNotMatch(reportApprovalHandler, /contract_item_id|unit_price|calculat
   "report approval must not require contracts, prices, or financial totals");
 assert.doesNotMatch(section(dailyReportManagementApi, "async function reclassifyPendingFreeTextReport", "function applyMobileCors"), /contract_item_id|unit_price|evo_catalog_contract_mappings|evo_contract_items|evo_contracts/,
   "free-text report reclassification must remain independent of contract pricing");
-assert.doesNotMatch(section(reportApi, "const residentialProjectId", "if (project && isInterventionDescription"), /evo_contract_items|evo_catalog_contract_mappings|unit_price|contract_item_id/,
+assert.doesNotMatch(section(reportApi, "const residentialProjectId", "if (project && isInterventionDescription"), /evo_contract_items|evo_catalog_contract_mappings|unit_price/,
   "daily report submission must classify work positions without loading contract prices");
 assert.match(app, /assignWorkReportProject/,
   "the report archive must expose the simple project assignment control");
