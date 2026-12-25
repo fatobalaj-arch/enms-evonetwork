@@ -286,7 +286,7 @@ assert.match(interventionIntelligenceMigration, /evo_normalize_report_unit/,
   "historical intervention unit validation must remain available for legacy records");
 assert.doesNotMatch(interventionIntelligenceMigration, /2\.10::numeric/,
   "intervention billing must never fall back to a hardcoded FDB price");
-const interventionOperationalCompletionMigration = read("supabase/migrations/20261226224500_evo_intervention_operational_completion.sql");
+const interventionOperationalCompletionMigration = read("supabase/release_candidates/2026-12-26/20261226224500_evo_intervention_operational_completion.sql");
 assert.match(interventionOperationalCompletionMigration, /drop trigger if exists evo_sync_intervention_finance_work_items/i,
   "new intervention work reports must not update the historical finance ledger");
 const interventionPriceGuard = read("supabase/migrations/20261206215502_evo_intervention_contract_price_guard_20261206.sql");
@@ -493,7 +493,7 @@ const dailyReportIntelligenceConstraints = read("supabase/migrations/20261206212
 const dailyReportUnitMigration = read("supabase/migrations/20261206213253_evo_report_unit_normalization_20261206.sql");
 const dailyReportAssignmentMigration = read("supabase/migrations/20261220193000_evo_unassigned_report_review.sql");
 const dailyReportManagementApi = read("api/workers/manage.js");
-const operationalReportMigration = read("supabase/migrations/20261226223000_evo_work_report_operational_approval.sql");
+const operationalReportMigration = read("supabase/release_candidates/2026-12-26/20261226223000_evo_work_report_operational_approval.sql");
 const priorityTasksApi = read("api/priority-tasks.js");
 assert.match(reportApi, /reportIntelligence\.parse\(description,\s*mappedPositions\)/,
   "daily free-text reports must use the shared work-catalogue intelligence parser");
@@ -580,7 +580,7 @@ assert.doesNotMatch(priorityTasksApi, /targetSubprojectsError|Drejtori duhet ta 
   "new interventions must not query or require subprojects");
 assert.doesNotMatch(priorityTasksApi, /evo_contracts|evo_contract_items|evo_catalog_contract_mappings|contract_id|unit_price\s*:/,
   "priority intervention creation and completion must not depend on contract pricing");
-const interventionOperationalMigration = read("supabase/migrations/20261226224500_evo_intervention_operational_completion.sql");
+const interventionOperationalMigration = read("supabase/release_candidates/2026-12-26/20261226224500_evo_intervention_operational_completion.sql");
 const interventionCompletionSql = section(interventionOperationalMigration, "create or replace function public.evo_complete_intervention_report(", "create or replace function public.evo_complete_intervention_report(\n  p_task_id");
 assert.doesNotMatch(interventionCompletionSql, /evo_contracts|evo_contract_items|evo_catalog_contract_mappings|contract_id|unit_price\s*[:,=]|evo_intervention_finance/,
   "priority intervention completion must save operational work only, without project-finance dependencies");
