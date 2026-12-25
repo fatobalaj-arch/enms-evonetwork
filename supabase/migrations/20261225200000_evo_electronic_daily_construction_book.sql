@@ -198,8 +198,9 @@ begin
   do update set worker_name=excluded.worker_name,project_location=excluded.project_location,
     report_status=excluded.report_status,snapshot=excluded.snapshot,updated_at=now()
   where exists(select 1 from public.evo_construction_book_days d where d.id=excluded.day_id and d.status='open');
+  perform set_config('app.evo_diary_sync','false',true);
 end;
-$$;
+$;
 
 create or replace function private.evo_capture_work_report_trigger()
 returns trigger language plpgsql security definer set search_path = '' as $$
