@@ -49,9 +49,11 @@ alter table public.evo_construction_diary_corrections enable row level security;
 revoke all on public.evo_construction_diary_days from anon,authenticated;
 revoke all on public.evo_construction_diary_entries from anon,authenticated;
 revoke all on public.evo_construction_diary_corrections from anon,authenticated;
-grant select,insert,update on public.evo_construction_diary_days to authenticated;
-grant select,insert,update on public.evo_construction_diary_entries to authenticated;
-grant select,insert on public.evo_construction_diary_corrections to authenticated;
+-- Clients may read through RLS only. All writes are performed by tightly scoped
+-- SECURITY DEFINER capture/close/correction functions, never direct table grants.
+grant select on public.evo_construction_diary_days to authenticated;
+grant select on public.evo_construction_diary_entries to authenticated;
+grant select on public.evo_construction_diary_corrections to authenticated;
 
 drop policy if exists evo_diary_days_admin_all on public.evo_construction_diary_days;
 create policy evo_diary_days_admin_all on public.evo_construction_diary_days
