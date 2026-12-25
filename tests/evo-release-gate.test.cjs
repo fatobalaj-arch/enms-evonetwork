@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, "..");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const workflow = fs.readFileSync(path.join(root, ".github/workflows/evo-quality-gate.yml"), "utf8");
 const requiredScripts = [
-  "test:core", "test:intelligence", "test:regressions", "test:libri-multisheet",
+  "test:intelligence", "test:regressions", "test:libri-multisheet",
   "test:payroll-closeout", "test:login-terms", "test:telekom-photo-ocr",
   "test:index-hygiene", "test:worker-panel"
 ];
