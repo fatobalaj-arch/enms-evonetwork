@@ -111,8 +111,7 @@ module.exports=async function handler(req,res){
     if(catalogError)throw catalogError;
     const activePositions=(catalogPositions||[]).filter(position=>position.is_active!==false);
     const mappedPositions=activePositions;
-    const priceByPosition=new Map();
-    const parsedLines=reportIntel.parse(comment,mappedPositions,priceByPosition);
+    const parsedLines=reportIntel.parse(comment,mappedPositions);
     cleanItems=parsedLines.filter(line=>line.item_type==="work"&&line.match_status==="matched"&&line.matched_position_id)
      .map(line=>({position_id:line.matched_position_id,quantity:line.quantity,unit:line.unit,description:line.item_name||line.source_text}));
     intelligenceRows=parsedLines.map(line=>{
