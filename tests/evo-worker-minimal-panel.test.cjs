@@ -52,12 +52,12 @@ assert.doesNotMatch(app, /loadDefaultContractSettings|openEvoContractSettings|ev
 assert.match(app, /finances:"Shpenzimet"/, "the retained internal finance page must be labelled Shpenzimet");
 
 const reportApi = fs.readFileSync(path.join(root, "api/reports.js"), "utf8");
-assert.match(reportApi, /const workLocation = isWorker \? String\(body\.work_location \|\| ""\)/,
-  "worker report API must accept a bounded work location");
+assert.match(reportApi, /const suppliedWorkLocation = String\(body\.work_location \|\| ""\)\.trim\(\)/,
+  "worker report API must accept and normalize a plain-text work location");
 assert.match(reportApi, /if \(!projectId && !isWorker\)/,
   "worker daily reports must not infer or depend on a project");
-assert.match(reportApi, /work_location: workLocation \|\| null/,
-  "worker report location must be saved with the report for diary capture");
+assert.match(reportApi, /work_location: workLocation/,
+  "worker report location or administrator-completion placeholder must be saved with the report");
 
 const workerApi = fs.readFileSync(path.join(root, "api/workers/manage.js"), "utf8");
 const termsEvidence = workerApi.match(/if\(body\.action===\"work_terms_evidence\"\)\s*\{([\s\S]*?)\n\s*\}/);
