@@ -760,6 +760,13 @@ assert.doesNotMatch(projectWorkspace, /renderProjectTextReports/,
   "project workspace must not expose the duplicate legacy text-report module");
 assert.match(projectWorkspace, /approved_quantity/,
   "GPON report views must preserve approved quantities without approved prices");
+const gponExpansionPage = section(app, "async function openGponExpansion(projectId){", "function kolaudNormalize");
+assert.match(gponExpansionPage, /evo_gpon_expansion_records/,
+  "GPON expansion evidence must remain available");
+assert.doesNotMatch(gponExpansionPage, /evo_project_text_reports|reviewProjectTextReport/,
+  "GPON expansion must not expose the duplicate legacy project text-report module");
+assert.doesNotMatch(app, /async function reviewProjectTextReport|async function renderProjectTextReports/,
+  "the duplicate project text-report review module must be removed from the application");
 console.log("PASS dashboard project-open recovery regression guards.\n");
 
 
