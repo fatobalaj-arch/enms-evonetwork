@@ -638,6 +638,10 @@ assert.match(operationalApprovalTrigger, /new\.work_location/,
   "database approval must require a plain-text work location");
 assert.doesNotMatch(operationalApprovalTrigger, /evo_project_subprojects|project_subproject_id/,
   "database approval must not depend on the legacy subproject catalogue");
+assert.match(operationalReportMigration, /drop trigger if exists evo_billing_refresh_work_report_total/i,
+  "legacy billing ledger must not refresh financial totals on new operational work reports");
+assert.match(operationalReportMigration, /drop trigger if exists zzz_evo_work_report_refresh_total/i,
+  "work report approval must not create or refresh contract-derived totals");
 assert.match(app, /id="reportLocation_/,
   "the director must be able to enter a plain-text location when assigning an unassigned report");
 assert.match(dailyReportManagementApi, /work_location:workLocation/,
