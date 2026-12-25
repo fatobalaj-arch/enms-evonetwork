@@ -225,3 +225,19 @@ execute function private.evo_capture_work_report_trigger();
 
 revoke all on function private.evo_capture_work_report_in_construction_book(uuid) from public,anon,authenticated;
 revoke all on function private.evo_capture_work_report_trigger() from public,anon,authenticated;
+
+-- Reuse the project's existing pg_cron extension when available. The worker
+-- checks Kosovo local time itself, so this cadence is DST-safe.
+do $schedule$
+begin
+  if exists(select 1 from pg_extension where extname='pg_cron') then
+    perform cron.unschedule(jobid) from cron.job
+      where jobname='evo-construction-book-daily-close';
+    perform cron.schedule(
+      'evo-construction-book-daily-close',
+      '*/5 * * * *',
+      'select public.evo_close_construction_book_days();'
+    );
+  end if;
+end;
+$schedule$;
