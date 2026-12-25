@@ -431,7 +431,7 @@ module.exports = async function handler(req, res) {
       if(reportError||!report)return res.status(404).json({error:"Raporti nuk u gjet."});
       if(report.status!=="pending")return res.status(409).json({error:"Vetëm raportet në pritje mund të korrigjohen."});
       const {data:project,error:projectError}=await admin.from("projects")
-        .select("id,status,contract_id").eq("id",projectId).maybeSingle();
+        .select("id,status").eq("id",projectId).maybeSingle();
       if(projectError||!project||project.status!=="active")return res.status(400).json({error:"Zgjidh një projekt aktiv."});
 
       const {data:priorIntelligence,error:priorIntelligenceError}=await admin
@@ -448,7 +448,7 @@ module.exports = async function handler(req, res) {
 
       const {data:updated,error:updateError}=await admin.from("work_reports")
         .update({project_id:projectId,project_subproject_id:report.project_id===projectId?report.project_subproject_id:null,
-          review_note:"Administratori caktoi projektin. EVO po lidh përshkrimin e lirë me pozicionet dhe çmimet e kontratës."})
+          review_note:"Administratori caktoi projektin. EVO po lidh përshkrimin e lirë me katalogun e pozicioneve të punës."})
         .eq("id",reportId).eq("status","pending").select("id,project_id").maybeSingle();
       if(updateError)return res.status(400).json({error:"Projekti nuk u ruajt: "+updateError.message});
       if(!updated)return res.status(409).json({error:"Raporti ndryshoi njëkohësisht. Rifresko listën."});
@@ -457,10 +457,10 @@ module.exports = async function handler(req, res) {
       try {
         if(String(report.description||"").trim()) classification=await reclassifyPendingFreeTextReport(admin,report,{...project,id:projectId});
       } catch(classificationError) {
-        console.error("[EVO report contract reclassification]",{code:classificationError?.code,message:classificationError?.message});
-        return res.status(500).json({error:"Projekti u ruajt, por lidhja automatike me kontratën dështoi. Rifresko raportin dhe provo përsëri."});
+        console.error("[EVO report catalogue reclassification]",{code:classificationError?.code,message:classificationError?.message});
+        return res.status(500).json({error:"Projekti u ruajt, por klasifikimi automatik i pozicioneve dështoi. Rifresko raportin dhe provo përsëri."});
       }
-      return res.status(200).json({ok:true,report:updated,contract_linking:classification});
+      return res.status(200).json({ok:true,report:updated,work_classification:classification});
     }
     if(body.action==="review_report") {
       const id=String(body.report_id||""),status=String(body.status||""),note=String(body.note||"").slice(0,2000);
@@ -530,7 +530,7 @@ module.exports = async function handler(req, res) {
       const positionId=String(body.position_id||"");
       const asMaterial=body.as_material===true;
       if(!uuid.test(itemId)) return res.status(400).json({error:"Rreshti i raportit nuk u identifikua."});
-      if(!asMaterial&&!uuid.test(positionId)) return res.status(400).json({error:"Zgjidh pozicionin e kontratës ose konfirmo se është material."});
+      if(!asMaterial&&!uuid.test(positionId)) return res.status(400).json({error:"Zgjidh pozicionin e punës ose konfirmo se është material."});
       const {data,error}=await admin.rpc("evo_resolve_work_report_intelligence_item",{
         p_item_id:itemId,
         p_position_id:asMaterial?null:positionId,
