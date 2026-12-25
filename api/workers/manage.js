@@ -472,15 +472,18 @@ module.exports = async function handler(req, res) {
       if(report.status!=="pending") return res.status(409).json({error:"Ky raport është shqyrtuar më parë."});
       if(status==="approved"&&!report.project_id)return res.status(409).json({error:"Cakto projektin para miratimit të raportit."});
       if(status==="approved"){
-        const [{data:subprojects,error:subError},{data:unresolved,error:unresolvedError},{data:workItems,error:workItemsError},{data:intelligenceWork,error:intelligenceWorkError}]=await Promise.all([
+        const [{data:subprojects,error:subError},{data:intelligenceRows,error:intelligenceRowsError},{data:workItems,error:workItemsError},{data:intelligenceWork,error:intelligenceWorkError}]=await Promise.all([
           admin.from("evo_project_subprojects").select("id").eq("project_id",report.project_id).eq("is_active",true),
-          admin.from("evo_work_report_intelligence_items").select("id").eq("report_id",id).eq("match_status","needs_review"),
+          admin.from("evo_work_report_intelligence_items").select("id,item_type,match_status").eq("report_id",id),
           admin.from("work_report_items").select("id,position_id,quantity,unit").eq("report_id",id),
           admin.from("evo_work_report_intelligence_items").select("id,match_status,matched_position_id,quantity,unit").eq("report_id",id).eq("item_type","work")
         ]);
-        if(subError||unresolvedError||workItemsError||intelligenceWorkError)return res.status(500).json({error:"Verifikimi i projektit dhe pozicioneve dështoi."});
+        if(subError||intelligenceRowsError||workItemsError||intelligenceWorkError)return res.status(500).json({error:"Verifikimi i projektit dhe pozicioneve dështoi."});
         if((subprojects||[]).length&&!report.project_subproject_id)return res.status(409).json({error:"Cakto lokacionin/nënprojektin para miratimit."});
-        if((unresolved||[]).length)return res.status(409).json({error:"Ka pozicione që kërkojnë klasifikim para miratimit."});
+        const unresolved=(intelligenceRows||[]).filter(line=>line.match_status==="needs_review");
+        if(unresolved.length)return res.status(409).json({error:"Ka pozicione që kërkojnë klasifikim para miratimit."});
+        const hasClassifiedMaterial=(intelligenceRows||[]).some(line=>line.item_type==="material"&&["matched","resolved"].includes(line.match_status));
+        if(!(workItems||[]).length&&!hasClassifiedMaterial)return res.status(409).json({error:"Raporti duhet të ketë së paku një pozicion pune ose material të klasifikuar."});
 
         const invalidWorkItems=(workItems||[]).filter(item=>!item.position_id
           ||!Number.isFinite(Number(item.quantity))||Number(item.quantity)<=0
