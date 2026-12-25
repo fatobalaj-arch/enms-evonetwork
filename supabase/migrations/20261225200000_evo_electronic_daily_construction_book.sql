@@ -74,7 +74,8 @@ create or replace function private.evo_audit_construction_book_daily_entry()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare v_actor uuid := auth.uid();
 begin
-  if TG_OP = 'UPDATE' and old.snapshot is distinct from new.snapshot then
+  if TG_OP = 'UPDATE' and old.snapshot is distinct from new.snapshot
+     and coalesce(current_setting('app.evo_diary_sync',true),'') <> 'true' then
     if v_actor is null or not public.is_admin() then
       raise exception 'Vetëm drejtori mund të korrigjojë Librin Ndërtimor.';
     end if;
@@ -125,7 +126,6 @@ $$;
 revoke all on function public.evo_close_construction_book_days() from public,anon,authenticated;
 grant execute on function public.evo_close_construction_book_days() to service_role;
 
-commit;
 
 -- One diary row per source report; the JSON snapshot intentionally excludes all
 -- contract identifiers and prices. Reports remain in their source tables.
@@ -190,6 +190,7 @@ begin
     ),'[]'::jsonb)
   ) into v_snapshot;
 
+  perform set_config('app.evo_diary_sync','true',true);
   insert into public.evo_construction_book_daily_entries
     (day_id,source_report_type,source_report_id,worker_name,project_location,report_status,snapshot)
   values(v_day_id,'work',v_report.id,v_worker_name,v_location,v_report.status,v_snapshot)
@@ -241,3 +242,5 @@ begin
   end if;
 end;
 $schedule$;
+
+commit;
