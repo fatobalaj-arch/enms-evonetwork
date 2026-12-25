@@ -1,4 +1,4 @@
-const CACHE_NAME="evo-shell-v61";
+const CACHE_NAME="evo-shell-v62";
 const APP_SHELL=["/"];
 const SUPABASE_SDK_URL="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.js";
 const NAVIGATION_TIMEOUT_MS=8000;
@@ -55,8 +55,18 @@ self.addEventListener("fetch",event=>{
  if(url.pathname.startsWith("/assets/")||/\.(?:js|css|json|svg|png|webp|ico|woff2?)$/i.test(url.pathname)){
   event.respondWith((async()=>{
    const cache=await caches.open(CACHE_NAME);
-   // Network-first for every asset, including versioned files. A cached
-   // response must never mask a newer production asset while the device is online.
+   // Versioned assets are immutable for their URL: serve the cached copy instantly.
+   // A changed release must use a new ?v= value in index.html.
+   if(url.searchParams.has("v")){
+    const cached=await cache.match(request);
+    if(cached)return cached;
+    try{
+     const response=await fetch(request,{cache:"no-store"});
+     if(response&&response.ok)await cacheFreshAsset(cache,request,response);
+     return response;
+    }catch(error){return Response.error()}
+   }
+   // Unversioned assets remain network-first to avoid stale application code.
    try{
     const response=await fetch(request,{cache:"no-store"});
     if(response&&response.ok)await cacheFreshAsset(cache,request,response);
