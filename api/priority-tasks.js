@@ -48,10 +48,8 @@ module.exports=async function handler(req,res){
    if(title.length<2||title.length>160||clientName.length<2||clientName.length>200||location.length<3||location.length>300||description.length<5||description.length>4000)return send(res,400,{error:"Plotëso titullin, lokacionin dhe detajet teknike."});
    if(!uuid.test(targetProjectId))return send(res,400,{error:"Drejtori duhet ta lidhë intervenimin me një projekt aktiv."});
    const {data:project,error:projectError}=await db.from("projects").select("id,status").eq("name","Intervenimet").eq("status","active").maybeSingle();if(projectError)throw projectError;if(!project)return send(res,409,{error:'Projekti aktiv "Intervenimet" nuk u gjet.'});
-   const {data:targetProject,error:targetProjectError}=await db.from("projects").select("id,status,contract_id").eq("id",targetProjectId).eq("status","active").maybeSingle();if(targetProjectError)throw targetProjectError;
-   if(!targetProject||targetProject.id===project.id||!targetProject.contract_id)return send(res,409,{error:"Zgjidh një projekt pune aktiv me kontratë të lidhur."});
-   const {data:linkedContract,error:linkedContractError}=await db.from("evo_contracts").select("id,status").eq("id",targetProject.contract_id).maybeSingle();if(linkedContractError)throw linkedContractError;
-   if(!linkedContract||linkedContract.status!=="active")return send(res,409,{error:"Kontrata e projektit të zgjedhur nuk është aktive."});
+   const {data:targetProject,error:targetProjectError}=await db.from("projects").select("id,status").eq("id",targetProjectId).eq("status","active").maybeSingle();if(targetProjectError)throw targetProjectError;
+   if(!targetProject||targetProject.id===project.id)return send(res,409,{error:"Zgjidh një projekt pune aktiv."});
    const {data:workers,error:we}=await db.from("profiles").select("id").eq("role","worker").eq("is_active",true);if(we)throw we;
    if(!workers?.length)return send(res,409,{error:"Nuk ka punëtorë aktivë."});
    const due=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -90,9 +88,9 @@ module.exports=async function handler(req,res){
    if(task.project_id!==interventionProject.id)return send(res,409,{error:"Intervenimi nuk është në regjistrin e duhur."});
    const targetProjectId=String(task.target_project_id||"");
    if(!uuid.test(targetProjectId))return send(res,409,{error:"Ky intervenim ende nuk është lidhur me projekt nga drejtori. Kontakto drejtorin."});
-   const {data:targetProject,error:targetProjectError}=await db.from("projects").select("id,name,status,contract_id").eq("id",targetProjectId).eq("status","active").maybeSingle();
+   const {data:targetProject,error:targetProjectError}=await db.from("projects").select("id,name,status").eq("id",targetProjectId).eq("status","active").maybeSingle();
    if(targetProjectError)throw targetProjectError;
-   if(!targetProject||targetProject.id===interventionProject.id||!targetProject.contract_id)return send(res,409,{error:"Projekti i caktuar për intervenimin nuk është aktiv ose nuk ka kontratë të lidhur. Kontakto drejtorin."});
+   if(!targetProject||targetProject.id===interventionProject.id)return send(res,409,{error:"Projekti i caktuar për intervenimin nuk është aktiv. Kontakto drejtorin."});
    const targetSubprojectId=String(task.target_subproject_id||"");
    if(targetSubprojectId){
     const {data:targetSubproject,error:targetSubprojectError}=await db.from("evo_project_subprojects").select("id").eq("id",targetSubprojectId).eq("project_id",targetProject.id).maybeSingle();
@@ -109,49 +107,16 @@ module.exports=async function handler(req,res){
      cleanItems.push({position_id,quantity,unit:unit||null,description});
     }
    }else{
-    const {data:linkedContract,error:linkedContractError}=await db.from("evo_contracts").select("id,status").eq("id",targetProject.contract_id).maybeSingle();
-    if(linkedContractError)throw linkedContractError;
-    if(!linkedContract||linkedContract.status!=="active")return send(res,409,{error:"Intervenimi nuk mund të mbyllet ende. Kontakto drejtorin."});
     const {data:catalogPositions,error:catalogError}=await db.from("work_positions")
      .select("id,name,category,unit,is_active,source_catalog_id,code");
     if(catalogError)throw catalogError;
     const activePositions=(catalogPositions||[]).filter(position=>position.is_active!==false);
-    const sourceCatalogIds=[...new Set(activePositions.map(position=>position.source_catalog_id).filter(Boolean))];
-    const {data:mappings,error:mappingError}=sourceCatalogIds.length
-     ?await db.from("evo_catalog_contract_mappings").select("catalog_item_id,contract_item_id")
-       .eq("contract_id",targetProject.contract_id).in("catalog_item_id",sourceCatalogIds)
-     :{data:[],error:null};
-    if(mappingError)throw mappingError;
-    const mappingByCatalog=new Map(),mappingCounts=new Map();
-    for(const mapping of mappings||[]){
-     mappingCounts.set(mapping.catalog_item_id,(mappingCounts.get(mapping.catalog_item_id)||0)+1);
-     mappingByCatalog.set(mapping.catalog_item_id,mapping.contract_item_id);
-    }
-    const contractItemIds=[...new Set((mappings||[]).map(mapping=>mapping.contract_item_id).filter(Boolean))];
-    const {data:contractItems,error:contractItemError}=contractItemIds.length
-     ?await db.from("evo_contract_items").select("id,item_code,unit,unit_price")
-       .eq("contract_id",targetProject.contract_id).in("id",contractItemIds)
-     :{data:[],error:null};
-    if(contractItemError)throw contractItemError;
-    const contractItemById=new Map((contractItems||[]).map(item=>[item.id,item]));
+    const mappedPositions=activePositions.map(position=>({...position,contract_item_id:null,contract_item_code:null,contract_item_unit:null}));
     const priceByPosition=new Map();
-    const mappedPositions=activePositions.map(position=>{
-     const catalogId=String(position.source_catalog_id||"");
-     const contractItemId=mappingByCatalog.get(catalogId);
-     const contractItem=contractItemId&&mappingCounts.get(catalogId)===1?contractItemById.get(contractItemId):null;
-     const unitMatches=contractItem&&normalizeUnit(position.unit)===normalizeUnit(contractItem.unit);
-     if(unitMatches){
-      priceByPosition.set(position.id,contractItem.unit_price);
-      return {...position,contract_item_id:contractItem.id,contract_item_code:contractItem.item_code,contract_item_unit:contractItem.unit};
-     }
-     return {...position,contract_item_id:null,contract_item_code:null,contract_item_unit:null};
-    });
     const parsedLines=reportIntel.parse(comment,mappedPositions,priceByPosition);
-    cleanItems=parsedLines.filter(line=>line.item_type==="work"&&line.match_status==="matched"&&line.matched_position_id&&line.contract_item_id&&line.approved_unit_price!==null)
+    cleanItems=parsedLines.filter(line=>line.item_type==="work"&&line.match_status==="matched"&&line.matched_position_id)
      .map(line=>({position_id:line.matched_position_id,quantity:line.quantity,unit:line.unit,description:line.item_name||line.source_text}));
     intelligenceRows=parsedLines.map(line=>{
-     const price=line.item_type==="work"&&line.match_status==="matched"&&line.approved_unit_price!==null
-      ?Number(line.approved_unit_price):null;
      const quantity=Number(line.quantity);
      return {
       source_text:String(line.source_text||comment).slice(0,1000),
@@ -161,12 +126,12 @@ module.exports=async function handler(req,res){
       dimensions:line.dimensions||null,
       item_type:line.item_type,
       matched_position_id:line.item_type==="material"?null:line.matched_position_id||null,
-      contract_item_id:line.item_type==="material"?null:line.contract_item_id||null,
-      contract_item_code:line.item_type==="material"?null:line.contract_item_code||null,
+      contract_item_id:null,
+      contract_item_code:null,
       match_status:line.match_status,
       match_reason:line.match_reason||null,
-      unit_price_snapshot:price,
-      line_total:price===null?null:Number((quantity*price).toFixed(2))
+      unit_price_snapshot:null,
+      line_total:null
      };
     });
     if(!parsedLines.length){
