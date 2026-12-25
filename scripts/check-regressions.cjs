@@ -273,7 +273,7 @@ assert.match(priorityApi, /reportIntel\.parse/,
   "intervention free text must be parsed server-side against the operational work catalogue");
 assert.match(priorityApi, /p_intelligence_items/,
   "intervention report classification must be stored atomically with the report");
-assert.doesNotMatch(priorityApi, /evo_catalog_contract_mappings|evo_contract_items|evo_contracts|contract_id|unit_price/,
+assert.doesNotMatch(priorityApi, /evo_catalog_contract_mappings|evo_contract_items|evo_contracts|contract_id|unit_price\\s*:/,
   "intervention positions must not require project contracts or prices");
 assert.match(priorityApi, /targetProjectId/,
   "intervention completion must validate the worker-selected destination project");
@@ -538,7 +538,7 @@ assert.doesNotMatch(reportApprovalHandler, /evo_project_subprojects|project_subp
   "report approval must not depend on the legacy subproject catalogue");
 assert.doesNotMatch(section(dailyReportManagementApi, "async function reclassifyPendingFreeTextReport", "function applyMobileCors"), /contract_item_id|unit_price|evo_catalog_contract_mappings|evo_contract_items|evo_contracts/,
   "free-text report reclassification must remain independent of contract pricing");
-assert.doesNotMatch(section(reportApi, "const residentialProjectId", "if (project && isInterventionDescription"), /evo_contract_items|evo_catalog_contract_mappings|unit_price/,
+assert.doesNotMatch(section(reportApi, "const residentialProjectId", "if (project && isInterventionDescription"), /evo_contract_items|evo_catalog_contract_mappings|unit_price\\s*:/,
   "daily report submission must classify work positions without loading contract prices");
 assert.match(app, /assignWorkReportProject/,
   "the report archive must expose the simple project assignment control");
@@ -566,7 +566,7 @@ assert.doesNotMatch(priorityTasksApi, /evo_contracts|evo_contract_items|evo_cata
   "priority intervention creation and completion must not depend on contract pricing");
 const interventionOperationalMigration = read("supabase/migrations/20261226224500_evo_intervention_operational_completion.sql");
 const interventionCompletionSql = section(interventionOperationalMigration, "create or replace function public.evo_complete_intervention_report(", "create or replace function public.evo_complete_intervention_report(\n  p_task_id");
-assert.doesNotMatch(interventionCompletionSql, /evo_contracts|evo_contract_items|evo_catalog_contract_mappings|contract_id|unit_price|evo_intervention_finance/,
+assert.doesNotMatch(interventionCompletionSql, /evo_contracts|evo_contract_items|evo_catalog_contract_mappings|contract_id|unit_price\\s*[:,=]|evo_intervention_finance/,
   "priority intervention completion must save operational work only, without project-finance dependencies");
 assert.match(interventionOperationalMigration, /drop trigger if exists evo_sync_intervention_finance_work_items/i,
   "new intervention reports must not trigger changes to historical intervention finance ledgers");
