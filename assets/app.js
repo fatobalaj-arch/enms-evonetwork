@@ -255,7 +255,7 @@ async function go(p,fromPop=false){
  if(admin()&&!window.__evoAdminLabelsLoaded&&typeof window.loadEvoAdminLabels==="function"){try{await window.loadEvoAdminLabels()}catch(error){console.warn("[EVO admin labels] Konfigurimi nuk u ngarkua.",error)}}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  $("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",terms:"Pranimi i kushteve",finances:"Raporti financiar",buildingbook:"Kolaudimi dhe Libri Ndërtimor",materials:"Materialet / Depoja",guidelines:"Kushtet e punës",adminconfig:"Konfigurimi EVO",annualleave:admin()?"Pushimet vjetore":"Pushimet e mia"};
+ const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",terms:"Pranimi i kushteve",finances:"Shpenzimet",buildingbook:"Kolaudimi dhe Libri Ndërtimor",materials:"Materialet / Depoja",guidelines:"Kushtet e punës",adminconfig:"Konfigurimi EVO",annualleave:admin()?"Pushimet vjetore":"Pushimet e mia"};
  $("topTitle").textContent=admin()?(window.evoAdminPageLabels?.[p]||names[p]||p):(names[p]||p);
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -1327,7 +1327,7 @@ async function renderFinanceManagement(){
  if(!admin()){$("view").innerHTML=msg("Vetëm administratori ka qasje.","error");return}
  if(window.__evoFinanceSection==="payroll"){financeSection="payroll";window.__evoFinanceSection=null}
  const v=$("view"),eur=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"}),today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"}),month=today.slice(0,7);
- v.innerHTML=shell("Financat","Evidenca e brendshme e shpenzimeve dhe pagave.",'<button id="finRefresh">↻ Rifresko</button>')+
+ v.innerHTML=shell("Shpenzimet","Evidenca e shpenzimeve operative dhe pagave.",'<button id="finRefresh">↻ Rifresko</button>')+
  '<div class="row" style="gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" data-fin-tab="overview">Përmbledhja</button><button type="button" data-fin-tab="expenses">Shpenzimet</button><button type="button" data-fin-tab="payroll">Pagat</button></div><div id="finBody"></div>';
  const root=$("finBody");
  const selectedPayrollMonth=String(window.__evoPayrollMonth||month);
@@ -1748,59 +1748,6 @@ async function openProjectFromDashboard(projectId){
  }
 }
 window.openProjectFromDashboard=openProjectFromDashboard;
-
-async function loadDefaultContractSettings(){
- const root=$("defaultContractSettings");
- if(!root||!admin())return;
- root.innerHTML='<section class="card"><h3>Kontrata bazë e EVO-s</h3><p class="small muted">Po ngarkohen kontrata aktive dhe cilësimet qendrore…</p></section>';
- try{
-  const [settingsResult,contractsResult]=await Promise.all([
-   db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle(),
-   db.from("evo_contracts").select("id,client_name,title,contract_code,status,category").eq("category","Punët ndërtimore dhe profesionale").eq("status","active").order("created_at",{ascending:false})
-  ]);
-  if(settingsResult.error)throw settingsResult.error;
-  if(contractsResult.error)throw contractsResult.error;
-  const contracts=contractsResult.data||[],selectedId=settingsResult.data?.default_contract_id||null;
-  if(!contracts.length){
-   root.innerHTML='<section class="card"><h3>Kontrata bazë e EVO-s</h3><p class="muted">Nuk ka kontratë aktive në kategorinë Punët ndërtimore dhe profesionale. Regjistro ose aktivizo një kontratë te Financat → Kontratat.</p><button type="button" id="evoOpenContractManagement">Hap menaxhimin e kontratave</button></section>';
-   $("evoOpenContractManagement").onclick=()=>window.openEvoContractSettings();
-   return;
-  }
-  const options=contracts.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===selectedId?'selected':'')+'>'+esc((c.client_name||"Klient")+' · '+(c.title||"Kontratë")+' ('+(c.contract_code||"—")+')')+'</option>').join("");
-  const selected=contracts.find(c=>c.id===selectedId)||null;
-  root.innerHTML='<section class="card"><h3>Kontrata bazë e EVO-s</h3><p class="small muted">Zgjedhja e kontratës bazë zbatohet vetëm për projektet e reja. Projektet ekzistuese e ruajnë kontratën me të cilën janë krijuar. Raportet historike nuk ndryshohen.</p>'+
-   '<div class="field"><label for="evoProjectDefaultContract">Kontrata aktive</label><select id="evoProjectDefaultContract">'+options+'</select></div>'+
-   '<div class="field"><label for="evoProjectContractNote">Shënim për ndryshimin (opsional)</label><input id="evoProjectContractNote" maxlength="500" placeholder="p.sh. Kalim në kontratën e re"></div>'+
-   '<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="primary" id="evoSaveProjectDefaultContract" '+(!selected?'disabled':'')+'>Ruaj kontratën bazë</button><button type="button" id="evoOpenContractManagement">Menaxho kontratat dhe çmimet</button></div>'+
-   '<p class="small muted" id="evoProjectContractStatus">'+(selected?'Kontrata aktuale: '+esc(selected.client_name||selected.title||""):'Nuk është caktuar kontratë bazë.')+'</p></section>';
-  $("evoOpenContractManagement").onclick=()=>window.openEvoContractSettings();
-  $("evoSaveProjectDefaultContract").onclick=async()=>{
-   const button=$("evoSaveProjectDefaultContract"),nextId=$("evoProjectDefaultContract")?.value,note=$("evoProjectContractNote")?.value.trim()||"";
-   if(!nextId){alert("Zgjidh një kontratë aktive.");return;}
-   if(nextId===selectedId){$("evoProjectContractStatus").textContent="Kjo kontratë është tashmë kontrata bazë.";return;}
-   if(!confirm("Kontrata e zgjedhur do të bëhet kontrata bazë vetëm për projektet e reja. Projektet ekzistuese dhe raportet historike nuk ndryshohen. Vazhdo?"))return;
-   button.disabled=true;
-   try{
-    const {data,error}=await db.rpc("evo_set_default_contract",{p_contract_id:nextId,p_note:note||null});
-    if(error)throw error;
-    $("evoProjectContractStatus").textContent="Kontrata bazë u ruajt për projektet e reja. Projektet ekzistuese nuk u ndryshuan.";
-    await refresh();
-    await loadDefaultContractSettings();
-   }catch(error){
-    $("evoProjectContractStatus").textContent="Kontrata nuk u ndryshua: "+(error?.message||String(error));
-    button.disabled=false;
-   }
-  };
- }catch(error){
-  console.error("[EVO default contract settings]",error);
-  root.innerHTML='<section class="card"><h3>Kontrata bazë e EVO-s</h3><div class="notice error">Cilësimet e kontratës nuk u ngarkuan: '+esc(error?.message||String(error))+'</div><button type="button" id="evoRetryDefaultContract">Provo përsëri</button></section>';
-  $("evoRetryDefaultContract").onclick=()=>loadDefaultContractSettings();
- }
-}
-window.openEvoContractSettings=async function(){
- await go("finances");
- document.querySelector('[data-fin-tab="contracts"]')?.click();
-};
 
 function archivedProjectsCleanupHtml(){
  if(!admin())return "";
@@ -2457,8 +2404,7 @@ async function render(){
   if(rahovica)await openProjectWork(rahovica.id);
  }else if(page==="projects"){
   v.innerHTML=shell("Projektet",admin()?"Të gjitha projektet menaxhohen në të njëjtën listë. GPON, instalimet dhe intervenimet janë kategori pune brenda projektit.":"",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
-   (admin()?'<div id="defaultContractSettings"></div><div id="projectform"></div>':"")+'<div id="archivedProjectsCleanup">'+archivedProjectsCleanupHtml()+'</div><div class="evo-project-list">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
-  if(admin()){await loadDefaultContractSettings();}
+   (admin()?'<div id="projectform"></div>':"")+'<div id="archivedProjectsCleanup">'+archivedProjectsCleanupHtml()+'</div><div class="evo-project-list">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
  }else if(page==="positions"){
   v.innerHTML=shell("Katalogu i pozicioneve","Katalog qendror i punimeve me kode, kategori dhe njësi matëse.",admin()?'<button class="primary" onclick="formPosition()">+ Shto pozicion</button>':"")+
    (admin()?'<div id="positionform"></div>':"")+'<div class="card"><div class="field" style="max-width:480px;margin-bottom:14px"><label for="positionSearch">Kërko pozicionin</label><input id="positionSearch" type="search" placeholder="Shkruaj shkronjën e parë ose emrin..." oninput="filterPositions(this.value)" autocomplete="off"></div><div class="tablewrap position-catalog-wrap">'+positionTable()+'</div></div>';
@@ -2477,7 +2423,7 @@ async function render(){
   $("workTermsEvidencePrint").addEventListener("click",printWorkTermsEvidence);
   await renderWorkTermsEvidence();
  }else if(page==="reports"){
-  v.innerHTML=shell("Raportet e punës",admin()?"Historiku i raporteve sipas datës, punëtorit ose projektit. Çmimet e reja llogariten nga kontrata bazë. Vetëm për administratorin.":"",admin()?'<div class="row"><button class="primary" onclick="formReport()">+ Raport i ri</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':"")+
+  v.innerHTML=shell("Raportet e punës",admin()?"Historiku i raporteve sipas datës, punëtorit ose projektit. Kontrolli dhe aprovimi i punimeve bëhet nga administratori.":"",admin()?'<div class="row"><button class="primary" onclick="formReport()">+ Raport i ri</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':"")+
    '<div id="reportform"></div>'+(admin()?reportArchiveHtml():"");
   if(admin()){renderReportArchive();loadMonthlyReportArchives()}else formReport();
  }else if(page==="buildingbook"){
@@ -3671,8 +3617,7 @@ async function startSession(s){
   $("rolepill").dataset.role=data.role;
   $("rolepill").textContent=data.role==="worker"?(headerFirstName+" ⌄"):(headerFirstName?"Mirë se erdhe, "+headerFirstName+"!":"Mirë se erdhe!");
   $("enablePushBtn").classList.remove("hidden");
-  $("evoContractShortcut")?.classList.toggle("hidden",!admin());
-  $("adminnav").classList.toggle("hidden",!admin());$("positionsNav").classList.toggle("hidden",!admin());
+    $("adminnav").classList.toggle("hidden",!admin());$("positionsNav").classList.toggle("hidden",!admin());
   go(evoLandingPage());
   refresh().catch(error=>console.error("[EVO session refresh]",error));
   syncWorkerPush().catch(error=>console.error("[EVO push]",error));
