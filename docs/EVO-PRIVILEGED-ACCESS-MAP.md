@@ -29,7 +29,6 @@ Production inventory found 67 SECURITY DEFINER functions across `public` and `pr
 
 | Entry point | Caller authentication / scope | Branch decision |
 |---|---|---|
-| `api/evo-core.js` | Validates bearer token with Auth, checks active admin, then uses service role for read-only health data. | Owner guard added on security branch; GET-only/read-only. |
 | `api/reports.js` | Validates bearer token/profile; worker reports use verified caller identity; admin operations are owner-gated on branch. | Keep worker report paths; owner-gate admin paths. |
 | `api/workers/manage.js` | Validates bearer token/profile; admin mutations are owner-gated; self-profile lookup remains available for login. | Keep self-profile exception narrow; owner-gate all admin actions. |
 | `api/director-notices.js` | Worker access is constrained to published notices and the caller's assignment/status; admin create/edit paths are owner-gated on branch. | Keep service-role-only table access and per-worker checks. |
@@ -57,7 +56,6 @@ The live Edge Function is ACTIVE at version 20 with `verify_jwt=false`. Its cron
 
 ## Main/Production status reconciliation — 2026-12-09
 
-The source-control status in the historical inventory above is superseded by this dated reconciliation. At main commit `252020172ccecb789b33a2086a39c94ad206966e`, the owner helper `lib/evo-owner-auth.cjs` is present and source search confirms calls from these server entry points: `api/evo-core.js`, `api/reports.js`, `api/workers/manage.js`, `api/director-notices.js`, `api/installations.js`, `api/priority-tasks.js`, `api/intervention-expenses.js`, and `api/gpon/reports.js`. Vercel Production environment inventory confirms a sensitive `EVO_OWNER_USER_ID` variable exists for the Production target; its value was not read.
 
 The app deployment for this main commit is READY on the Production target. This does not establish deployment of Supabase Edge Functions. The closeout Edge Function's live version and interactive authorization must be separately verified before its owner-check status can be marked deployed.
 
