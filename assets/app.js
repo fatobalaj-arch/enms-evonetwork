@@ -2506,6 +2506,7 @@ async function renderBuildingBook(){
 
 async function render(){
  if(!profile)return;
+ if(["projects","priorities","gpon"].includes(String(page||""))){await go("dashboard");return;}
  if(!admin()&&evoAdminOnlyPages.has(page)){await go("dashboard");return;}
  const v=$("view");
  if(page==="dashboard"){
