@@ -508,8 +508,8 @@ assert.doesNotMatch(dailyReportForm, /ri-position|reportitems|parseEvoConstructi
   "worker report UI must not impose legacy position selectors or a second client parser");
 assert.match(reportApi, /evo_work_report_intelligence_items/,
   "daily parsed lines must be persisted separately from billable work-report items");
-assert.match(reportApi, /contract_item_code/,
-  "daily intelligence must identify work positions using the operational catalogue codes");
+assert.match(reportApi, /matched_position_id/,
+  "daily intelligence must preserve the matched operational work-position identity");
 assert.match(reportApi, /else projectId = "";/,
   "uncertain project inference must retain the report for administrator assignment instead of rejecting the worker submission");
 assert.match(reportApi, /project_id: projectId \|\| null/,
@@ -531,6 +531,15 @@ assert.match(dailyReportManagementApi, /work_report_items[\s\S]*?insert\(\{ \.\.
 assert.match(dailyReportManagementApi, /manual_classification_preserved/,
   "reclassification must preserve lines already reviewed manually by the director");
 
+const reportApprovalHandler = section(dailyReportManagementApi, 'if(body.action==="review_report")', 'if(body.action==="resolve_work_report_intelligence_item")');
+assert.match(reportApprovalHandler, /aggregateByPosition/,
+  "report approval must reconcile classified positions, quantities and units");
+assert.doesNotMatch(reportApprovalHandler, /contract_item_id|unit_price|calculated_total|evo_contract_items|evo_contracts/,
+  "report approval must not require contracts, prices, or financial totals");
+assert.doesNotMatch(section(dailyReportManagementApi, "async function reclassifyPendingFreeTextReport", "function applyMobileCors"), /contract_item_id|unit_price|evo_catalog_contract_mappings|evo_contract_items|evo_contracts/,
+  "free-text report reclassification must remain independent of contract pricing");
+assert.doesNotMatch(section(reportApi, "const residentialProjectId", "if (project && isInterventionDescription"), /evo_contract_items|evo_catalog_contract_mappings|unit_price|contract_item_id/,
+  "daily report submission must classify work positions without loading contract prices");
 assert.match(app, /assignWorkReportProject/,
   "the report archive must expose the simple project assignment control");
 assert.doesNotMatch(app, /projectSubprojectManagement|renderProjectSubprojectManagement|Menaxhimi i nënprojekteve/,
@@ -569,8 +578,8 @@ assert.match(dailyReportIntelligence, /const gallery=has\([\s\S]*?if\(gallery&&!
   "ADSS indoor/gallery laying without duct pulling must map to position 31.x");
 assert.match(dailyReportIntelligence, /ADSS without a stated installation method must be reviewed/,
   "ADSS without an explicit installation method must remain unresolved instead of being guessed");
-assert.match(intelligenceTests, /contract_item_code/ ,
-  "daily intelligence tests must exercise the real contract code mapping");
+assert.match(intelligenceTests, /expectedContractCode/ ,
+  "daily intelligence tests must exercise conservative operational code mapping");
 assert.match(dailyReportManagementApi, /evo_resolve_work_report_intelligence_item/,
   "ambiguous daily report lines must be resolved through the protected server-side transaction");
 assert.match(app, /cache\.intelligenceItems/,
