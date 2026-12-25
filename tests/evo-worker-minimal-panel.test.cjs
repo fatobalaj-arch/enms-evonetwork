@@ -71,14 +71,16 @@ const dailyReportStart = app.indexOf("async function formReport(){");
 const dailyReportEnd = app.indexOf("function formWorker(){", dailyReportStart);
 assert.ok(dailyReportStart >= 0 && dailyReportEnd > dailyReportStart, "daily report form must remain available to workers");
 const dailyReportForm = app.slice(dailyReportStart, dailyReportEnd);
-assert.match(dailyReportForm, /<input[^>]+name="work_location"/,
-  "worker daily report must allow an optional work location for the construction diary");
+assert.match(dailyReportForm, /<input[^>]+name="work_location"[^>]+required/,
+  "worker daily report must require a plain-text work location");
 assert.match(dailyReportForm, /<textarea[^>]+name="description"/,
   "worker daily report must expose one free-text description field");
 assert.doesNotMatch(dailyReportForm, /<select|type="date"|name="project_id"|name="project_subproject_id"/,
   "worker daily report must not expose project, subproject, or date controls");
-assert.match(dailyReportForm, /project_id:null,project_subproject_id:null,report_date:today,work_location:String\(locationField\.value\|\|""\)\.trim\(\)/,
-  "daily report must submit its optional location without requiring a project");
+assert.match(dailyReportForm, /workLocation\.length<2/,
+  "daily report form must validate the location before submission");
+assert.match(dailyReportForm, /project_id:null,project_subproject_id:null,report_date:today,work_location:workLocation/,
+  "daily report must submit the required plain-text location without requiring a subproject");
 assert.doesNotMatch(dailyReportForm, /EVO i analizon raportin|Nuk ke nevojë të zgjedhësh pozicione|Raportet e dërguara/,
   "internal processing explanations and report archive copy must not appear in the worker form");
 const reportsRouteStart = app.indexOf('else if(page==="reports"){');
