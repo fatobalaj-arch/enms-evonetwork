@@ -752,7 +752,7 @@ assert.match(projectWorkspace, /project_work_entries/,
   "project workspace must preserve operational work-entry history");
 assert.match(projectWorkspace, /project_positions"\)\.select\("id,project_id,code,name,category,unit,planned_quantity,is_active,sort_order"\)/,
   "project position queries must load operational fields only, not contract metadata");
-assert.match(projectWorkspace, /project_work_entries"\)\.select\("id,project_id,project_position_id,quantity,location,note,work_date,worker_id"\)/,
+assert.match(projectWorkspace, /db\.from\(entriesTable\)\.select\("id,project_id,project_position_id,quantity,location,note,work_date,worker_id"\)/,
   "project realization queries must load work quantities and ownership only");
 assert.match(projectWorkspace, /evo_historical_work_import_lines/,
   "project workspace must preserve imported position and quantity history");
