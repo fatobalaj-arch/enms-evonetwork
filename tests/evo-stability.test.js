@@ -778,3 +778,14 @@ test("EVO CORE intervention expense register resolves catalog position names rea
   assert.ok(panel.includes("<th>Punëtori</th>"));
   assert.ok(!panel.includes("<th>Punëtori ID</th>"));
 });
+
+ 
+test("EVO restores the last authorized panel immediately after refresh", () => {
+  assert.ok(app.includes('localStorage.getItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""))'), "startup must recover the signed-in user's last panel when the URL has no page");
+  assert.ok(app.includes('localStorage.setItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""),p)'), "navigation must persist the selected panel");
+  const goStart = app.indexOf("async function go(p,fromPop=false){");
+  const labelLoad = app.indexOf("await window.loadEvoAdminLabels()", goStart);
+  const pageSet = app.indexOf("page=p;", goStart);
+  assert.ok(goStart >= 0 && pageSet > goStart && labelLoad > pageSet, "the active panel must be selected before optional admin label loading");
+  assert.ok(app.includes('if(profile?.role==="worker"&&!evoWorkerCanOpenPage(target))return "dashboard";'), "restoration must retain worker page authorization");
+});
