@@ -214,6 +214,49 @@ for each row execute function private.evo_capture_construction_diary_trigger('te
 revoke all on function private.evo_capture_construction_diary_report(text,uuid) from public,anon,authenticated;
 revoke all on function private.evo_capture_construction_diary_trigger() from public,anon,authenticated;
 
+-- The only supported correction path: validate the administrator, require a reason,
+-- and let the entry trigger persist an immutable before/after audit row.
+create or replace function public.evo_correct_construction_diary_entry(
+  p_entry_id uuid,
+  p_snapshot jsonb,
+  p_reason text
+)
+returns void language plpgsql security definer set search_path = '' as $
+declare
+  v_actor uuid := auth.uid();
+  v_reason text := trim(coalesce(p_reason,''));
+  v_exists boolean;
+begin
+  if v_actor is null or not public.is_admin() then
+    raise exception 'Vetëm drejtori mund të korrigjojë Ditari Ndërtimor.';
+  end if;
+  if p_entry_id is null or p_snapshot is null or jsonb_typeof(p_snapshot) <> 'object' then
+    raise exception 'Të dhënat e korrigjimit nuk janë të vlefshme.';
+  end if;
+  if length(v_reason) < 3 or length(v_reason) > 2000 then
+    raise exception 'Arsyeja e korrigjimit duhet të ketë 3 deri në 2000 karaktere.';
+  end if;
+  select true into v_exists
+    from public.evo_construction_diary_entries e
+    join public.evo_construction_diary_days d on d.id=e.day_id
+   where e.id=p_entry_id and d.status='closed'
+   for update of e;
+  if not coalesce(v_exists,false) then
+    raise exception 'Raporti nuk ekziston ose dita nuk është mbyllur.';
+  end if;
+  perform set_config('app.evo_diary_correction_reason',v_reason,true);
+  update public.evo_construction_diary_entries
+     set snapshot=p_snapshot,
+         worker_name=nullif(trim(coalesce(p_snapshot->>'worker','')),''),
+         work_location=nullif(trim(coalesce(p_snapshot->>'location','')),''),
+         report_status=nullif(trim(coalesce(p_snapshot->>'status','')),'')
+   where id=p_entry_id;
+  perform set_config('app.evo_diary_correction_reason','',true);
+end;
+$;
+revoke all on function public.evo_correct_construction_diary_entry(uuid,jsonb,text) from public,anon;
+grant execute on function public.evo_correct_construction_diary_entry(uuid,jsonb,text) to authenticated;
+
 -- Close all open dates after 23:00 Kosovo time. This is date-based, not project-based.
 create or replace function public.evo_close_construction_diary_days()
 returns integer language plpgsql security definer set search_path = '' as $$
