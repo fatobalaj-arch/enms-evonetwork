@@ -239,13 +239,14 @@ if(evoGlobalSearchInput){
  });
 }
 function evoWorkerCanOpenPage(target){
- return ["dashboard","priorities","installations","projects","reports","annualleave"].includes(String(target||""));
+ return ["dashboard","installations","reports","annualleave"].includes(String(target||""));
 }
 const evoAdminOnlyPages=new Set(["workers","terms","finances","buildingbook","diary","materials","guidelines","adminconfig"]);
 async function go(p,fromPop=false){
  // Resolve and persist the destination synchronously, before optional admin-label loading.
  // This prevents a refresh from briefly treating the previous/default dashboard as active.
  // Enforce role-based navigation centrally, including deep links and browser history.
+ if(["projects","priorities","gpon"].includes(String(p||"")))p="dashboard";
  if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";
  page=p;
  try{localStorage.setItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""),p)}catch(_){}
@@ -328,7 +329,6 @@ async function refresh(){
   // Nise API-të e pavarura menjëherë, paralelisht me leximet bazë.
   // Kjo heq pritjen e panevojshme në fund të rifreskimit të panelit.
   const operationalResultsPromise=Promise.allSettled([
-   priorityApi({action:"list"}),
    installationApi({action:"list"})
   ]);
   // Ngarko të dhënat bazë të panelit veçmas nga katalogu opsional.
@@ -338,10 +338,8 @@ async function refresh(){
    admin()?rows("evo_project_subprojects","name"):Promise.resolve([])
   ]);
   const [projectsResult,positionsResult,reportsResult,itemsResult,intelligenceResult,subprojectsResult]=baseResults;
-  // Projects are the primary navigation data. A failure in a secondary report
-  // table must never make existing projects disappear from a worker's panel.
-  if(projectsResult.status!=="fulfilled")throw projectsResult.reason||new Error("Projektet nuk u lexuan.");
-  const projects=projectsResult.value||[];
+  // Project records remain historical backend data; they are no longer required for daily operations.
+  const projects=projectsResult.status==="fulfilled"?(projectsResult.value||[]):[];
   const allPositions=positionsResult.status==="fulfilled"?(positionsResult.value||[]):[];
   cache.projects=projects;
   if(positionsResult.status==="fulfilled")cache.historyPositions=allPositions;
@@ -413,10 +411,8 @@ async function refresh(){
    cache.profiles=profile?[profile]:[];cache.prices=[];
   }
   // Përdor rezultatet e API-ve që nisën paralelisht me ngarkimin bazë.
-  const [priorityResult,installationResult]=await operationalResultsPromise;
-  if(priorityResult.status==="fulfilled"){
-   const pd=priorityResult.value;cache.priorityTasks=pd.tasks||[];cache.priorityUpdates=pd.updates||[];cache.priorityWorkers=pd.workers||[];cache.priorityError=null;
-  }else{const pe=priorityResult.reason;cache.priorityError=pe?.message||"Intervenimet nuk u lexuan.";console.error("[EVO priority refresh]",pe)}
+  const [installationResult]=await operationalResultsPromise;
+  cache.priorityTasks=[];cache.priorityUpdates=[];cache.priorityWorkers=[];cache.priorityError=null;
   if(installationResult.status==="fulfilled"){
    const x=installationResult.value;cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationEvents=x.events||[];cache.installationError=null;
   }else{const error=installationResult.reason;cache.installationError=error?.message||"Gabim";console.error("[EVO installations]",error)}
