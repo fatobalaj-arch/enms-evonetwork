@@ -147,6 +147,7 @@ async function submitHandler(req, res) {
     let projectSubprojectId = isWorker ? "" : String(body.project_subproject_id || "");
     const reportDate = String(body.report_date || "");
     const description = String(body.description || "").slice(0, 5000);
+    const workLocation = isWorker ? String(body.work_location || "").trim().slice(0, 250) : "";
     const clientSubmissionId = String(body.client_submission_id || "");
     const items = isWorker ? [] : body.items;
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientSubmissionId)) {
@@ -172,7 +173,7 @@ async function submitHandler(req, res) {
     if (projectId && !uuid.test(projectId)) {
       return res.status(400).json({ error: "Projekti i zgjedhur nuk është i vlefshëm." });
     }
-    if (!projectId) {
+    if (!projectId && !isWorker) {
       const { data: activeProjects, error: activeProjectsError } = await admin
         .from("projects").select("id,name,location,status").eq("status", "active");
       if (activeProjectsError) {
@@ -368,8 +369,10 @@ async function submitHandler(req, res) {
       const allLinesClassified = parsedIntelligenceLines.length > 0 && parsedIntelligenceLines.every(line => line.match_status === "matched");
       const { data: freeReport, error: freeReportError } = await admin.from("work_reports").insert({
         worker_id: authData.user.id, project_id: projectId || null, project_subproject_id: projectSubprojectId || null, report_date: reportDate, description,
+        work_location: workLocation || null,
         status: "pending",
-        review_note: !projectId ? "Në verifikim nga administratori: projekti nuk u identifikua me siguri. " + reportIntelligenceNote(parsedIntelligenceLines)
+        review_note: isWorker ? "Raport ditor i dërguar për kontroll. " + reportIntelligenceNote(parsedIntelligenceLines)
+          : !projectId ? "Në verifikim nga administratori: projekti nuk u identifikua me siguri. " + reportIntelligenceNote(parsedIntelligenceLines)
           : locationNeedsReview ? "Në verifikim nga administratori: lokacioni/nënprojekti nuk u identifikua me siguri. " + reportIntelligenceNote(parsedIntelligenceLines)
           : reportIntelligenceNote(parsedIntelligenceLines),
         client_submission_id: clientSubmissionId,
