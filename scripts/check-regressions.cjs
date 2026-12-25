@@ -406,7 +406,7 @@ console.log("PASS closeout material catalog regression guards (official material
 assert.match(closeoutWorker, /db\.auth\.getUser\(bearer\)[\s\S]*?profile\?\.role==="admin"/,
   "on-demand closeout refresh must require an authenticated active administrator");
 console.log("PASS project closure worker authorization guard (admin-only on-demand refresh).");
-const projectWorkspaceOps = section(app, "async function openProjectWork(projectId){", "async function renderProjectTextReports");
+const projectWorkspaceOps = section(app, "async function openProjectWork(projectId){", "async function editProjectPosition");
 assert.match(projectWorkspaceOps, /db\.from\("work_positions"\)\.select\("id,code,name,category,unit,is_active"\)/,
   "project positions must be added from the operational work catalogue, without contract prices");
 assert.match(projectWorkspaceOps, /project_positions"\)\.insert\(\{project_id:projectId,contract_item_id:null,source_catalog_id:null,code:catalogPosition\.code/,
@@ -739,7 +739,7 @@ assert.match(projectOpen, /if\(!root\)\{[\s\S]*?id="projectWorkPanel"/,
   "dashboard project open must recover a missing project workspace mount");
 assert.match(projectOpen, /await openProjectWork\(id\)/,
   "dashboard project open must pass the preserved project ID into the workspace renderer");
-const projectWorkspace = section(app, "async function openProjectWork(projectId){", "async function renderProjectTextReports");
+const projectWorkspace = section(app, "async function openProjectWork(projectId){", "async function editProjectPosition");
 assert.match(projectWorkspace, /if\(!root\)/,
   "project workspace renderer must report a missing mount instead of failing silently");
 assert.match(projectWorkspace, /if\(!project\)/,
