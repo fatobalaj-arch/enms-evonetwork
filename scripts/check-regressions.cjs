@@ -492,6 +492,7 @@ const dailyReportIntelligenceConstraints = read("supabase/migrations/20261206212
 const dailyReportUnitMigration = read("supabase/migrations/20261206213253_evo_report_unit_normalization_20261206.sql");
 const dailyReportAssignmentMigration = read("supabase/migrations/20261220193000_evo_unassigned_report_review.sql");
 const dailyReportManagementApi = read("api/workers/manage.js");
+const operationalReportMigration = read("supabase/migrations/20261226223000_evo_work_report_operational_approval.sql");
 const priorityTasksApi = read("api/priority-tasks.js");
 assert.match(reportApi, /reportIntelligence\.parse\(description,\s*mappedPositions\)/,
   "daily free-text reports must use the shared work-catalogue intelligence parser");
@@ -620,7 +621,6 @@ assert.match(dailyReportIntelligenceMigration, /evo_enrich_work_reports_archive_
   "monthly archive inserts must retain parsed intelligence lines before source reports are cleared");
 assert.match(dailyReportIntelligenceConstraints, /material_never_billable/,
   "material lines must be constrained from carrying contract prices");
-const operationalReportMigration = read("supabase/migrations/20261226223000_evo_work_report_operational_approval.sql");
 assert.match(operationalReportMigration, /drop constraint if exists evo_work_report_intelligence_work_requires_price/i,
   "daily work classification must no longer require a contract price snapshot");
 assert.match(dailyReportUnitMigration, /evo_normalize_report_unit/,
