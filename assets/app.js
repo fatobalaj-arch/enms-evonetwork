@@ -2607,7 +2607,6 @@ async function openProjectWork(projectId){
    const position=ps.find(item=>item.id===entry.project_position_id),worker=cache.profiles.find(item=>item.id===entry.worker_id);
    return '<tr><td>'+esc(entry.work_date||"—")+'</td><td>'+esc(position?.name||"—")+'</td><td>'+fmt(entry.quantity)+' '+esc(unitLabel(position?.unit||""))+'</td><td>'+esc(entry.location||"—")+'</td><td>'+esc(worker?.full_name||worker?.email||"Punëtor")+'</td><td>'+esc(entry.note||"—")+'</td></tr>';
   }).join("")+(es.length?"":'<tr><td colspan="6" class="muted">Nuk ka ende realizime të regjistruara.</td></tr>')+'</tbody></table></div>';
-  const positionOptions=active.map(position=>'<option value="'+esc(position.id)+'">'+esc((position.code?position.code+" · ":"")+position.name+" · "+unitLabel(position.unit))+'</option>').join("");
   const catalogOptions=catalog.map(position=>'<option value="'+esc(position.id)+'">'+esc((position.code?position.code+" · ":"")+position.name+" · "+unitLabel(position.unit))+'</option>').join("");
   let officialWorkbookLines=[];
   if(admin()){
@@ -2629,8 +2628,7 @@ async function openProjectWork(projectId){
    importedHtml+
    '<section class="card"><details class="evo-compact-section" open><summary><b>Pozicionet e punës</b><span class="small muted"> · '+active.length+'</span></summary><div class="evo-compact-content">'+positionsTable+'</div></details></section>'+
    (admin()?'<section class="card"><details class="evo-compact-section"><summary><b>Shto pozicion nga katalogu</b></summary><div class="evo-compact-content"><form id="projectPosForm" class="formgrid"><div class="field full"><label>Pozicioni i punës *</label><select name="position_id" required><option value="">Zgjidh pozicionin</option>'+catalogOptions+'</select></div><div class="field"><label>Sasia e planifikuar</label><input name="qty" type="number" min="0" step=".001"></div><button class="primary" type="submit">Ruaj pozicionin</button></form></div></details></section>':"")+
-   '<section class="card"><details class="evo-compact-section" open><summary><b>Realizimet e regjistruara</b><span class="small muted"> · '+es.length+'</span></summary><div class="evo-compact-content">'+entriesTableHtml+'</div></details></section>'+
-   '<section class="card"><details class="evo-compact-section"><summary><b>Regjistro realizim</b></summary><div class="evo-compact-content"><form id="projectEntryForm" class="formgrid"><div class="field full"><label>Pozicioni *</label><select name="position" required><option value="">Zgjidh pozicionin</option>'+positionOptions+'</select></div><div class="field"><label>Sasia *</label><input name="quantity" type="number" min=".001" step=".001" required></div><div class="field"><label>Lokacioni</label><input name="location" maxlength="300"></div><div class="field full"><label>Shënim</label><textarea name="note" rows="2" maxlength="1000"></textarea></div><button class="primary" type="submit">Ruaj realizimin</button></form></div></details></section>';
+   '<section class="card"><details class="evo-compact-section"><summary><b>Historiku i realizimeve të mëparshme</b><span class="small muted"> · '+es.length+'</span></summary><div class="evo-compact-content"><p class="small muted">Regjistrimet e vjetra ruhen për historik. Raportet ditore janë mënyra aktuale për evidencimin e punimeve.</p>'+entriesTableHtml+'</div></details></section>';
   if(admin()){
    await renderProjectDailyReports(projectId,root);
    await renderProjectInterventions(projectId,root);
@@ -2682,15 +2680,7 @@ async function openProjectWork(projectId){
     if(error)throw error;await openProjectWork(projectId);
    }catch(error){alert(error.message||"Pozicioni nuk u ruajt.")}
   };
-  if($("projectEntryForm"))$("projectEntryForm").onsubmit=async event=>{
-   event.preventDefault();const data=new FormData(event.currentTarget),positionId=String(data.get("position")||""),quantity=Number(data.get("quantity"));
-   if(!active.some(item=>item.id===positionId)){alert("Zgjidh një pozicion aktiv të projektit.");return}
-   if(!Number.isFinite(quantity)||quantity<=0){alert("Shëno një sasi pozitive.");return}
-   try{
-    const {error}=await db.from("project_work_entries").insert({project_id:projectId,project_position_id:positionId,quantity,location:String(data.get("location")||"").trim()||null,note:String(data.get("note")||"").trim()||null});
-    if(error)throw error;await openProjectWork(projectId);alert("Realizimi u regjistrua.");
-   }catch(error){alert(error.message||"Realizimi nuk u regjistrua.")}
-  };
+
  }catch(error){root.innerHTML='<div class="card">'+msg("Gabim: "+(error?.message||String(error)),"error")+'</div>'}
 }
 async function editProjectPosition(id){
