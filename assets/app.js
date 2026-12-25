@@ -1331,7 +1331,7 @@ async function renderFinanceManagement(){
  if(!admin()){$("view").innerHTML=msg("Vetëm administratori ka qasje.","error");return}
  if(window.__evoFinanceSection==="payroll"){financeSection="payroll";window.__evoFinanceSection=null}
  const v=$("view"),eur=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"}),today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"}),month=today.slice(0,7);
- v.innerHTML=shell("Financat","Kontratat, shpenzimet operative dhe pagat — të ndara.",'<button id="finRefresh">↻ Rifresko</button>')+
+ v.innerHTML=shell("Financat","Evidenca e brendshme e shpenzimeve dhe pagave.",'<button id="finRefresh">↻ Rifresko</button>')+
  '<div class="row" style="gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" data-fin-tab="overview">Përmbledhja</button><button type="button" data-fin-tab="expenses">Shpenzimet</button><button type="button" data-fin-tab="payroll">Pagat</button></div><div id="finBody"></div>';
  const root=$("finBody");
  const selectedPayrollMonth=String(window.__evoPayrollMonth||month);
