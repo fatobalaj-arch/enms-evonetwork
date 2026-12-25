@@ -240,10 +240,8 @@ assert.match(dashboardInterventions, /Raporto punën dhe mbyll intervenimin/,
   "the worker completion action must remain available");
 assert.match(dashboardInterventions, /data-priority-action/,
   "worker intervention cards must open the project-aware free-text completion flow");
-assert.match(app, /interventionFinanceApproved/,
-  "intervention finance totals must exclude reports awaiting approval");
-assert.match(app, /Në shqyrtim/,
-  "intervention finance rows awaiting approval must be visibly marked for review");
+assert.doesNotMatch(app.slice(app.indexOf("async function renderFinanceManagement(){"), app.indexOf("let dashboardOpenDetail=")), /interventionFinanceApproved|evo_intervention_finance|Në shqyrtim/,
+  "the internal finance module must not include intervention billing totals or approval rows");
 const interventionCompletion = section(app, "function showPriorityCompletionForm(taskId){", "function shell(");
 assert.doesNotMatch(interventionCompletion, /priorityCompletionProject|project_subproject_id|target_project_id/,
   "workers must not choose the destination project or subproject when closing an intervention");
