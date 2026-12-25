@@ -155,7 +155,6 @@ const evoAuthFetch=async(input,init={})=>{
  return fetch(input,init);
 };
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{global:{fetch:evoAuthFetch}});
-window.evoCoreGetSession=async()=>{const result=await db.auth.getSession();if(result.error)throw result.error;let current=result.data?.session||null;if(!current?.access_token)return null;const verified=await db.auth.getUser(current.access_token);if(!verified.error&&verified.data?.user)return current;const renewed=await db.auth.refreshSession();if(renewed.error||!renewed.data?.session?.access_token)throw new Error("Sesioni nuk u rifreskua. Dil nga EVO dhe hyr përsëri.");const checked=await db.auth.getUser(renewed.data.session.access_token);if(checked.error||!checked.data?.user)throw new Error("Sesioni nuk u verifikua pas rifreskimit. Hyr përsëri.");return renewed.data.session;};
 let session=null,profile=null,page="dashboard";
 let cache={projects:[],subprojects:[],positions:[],historyPositions:[],prices:[],profiles:[],reports:[],items:[],intelligenceItems:[],priorityTasks:[],priorityUpdates:[],priorityWorkers:[],installations:[],installationBatches:[],installationEntries:[],installationWorkers:[],installationError:null};
 const applyEvoTheme=(requested)=>{const allowed=["midnight","light","classic"];let saved=requested;try{saved=saved||localStorage.getItem("evo-theme")}catch(_){}const theme=allowed.includes(saved)?saved:"midnight";document.documentElement.dataset.evoTheme=theme;const colors={midnight:"#050608",light:"#f1f4f8",classic:"#101010"};document.querySelector('meta[name="theme-color"]')?.setAttribute("content",colors[theme]);try{localStorage.setItem("evo-theme",theme)}catch(_){}const selector=document.getElementById("evoThemeSelect");if(selector&&selector.value!==theme)selector.value=theme;return theme;};
@@ -242,7 +241,7 @@ if(evoGlobalSearchInput){
 function evoWorkerCanOpenPage(target){
  return ["dashboard","priorities","installations","projects","reports","annualleave"].includes(String(target||""));
 }
-const evoAdminOnlyPages=new Set(["core","workers","terms","finances","buildingbook","diary","materials","guidelines","adminconfig"]);
+const evoAdminOnlyPages=new Set(["workers","terms","finances","buildingbook","diary","materials","guidelines","adminconfig"]);
 async function go(p,fromPop=false){
  // Resolve and persist the destination synchronously, before optional admin-label loading.
  // This prevents a refresh from briefly treating the previous/default dashboard as active.
@@ -3689,7 +3688,7 @@ async function enablePushNotifications(){
   alert("Njoftimet u aktivizuan. Rikujtimi ditor dërgohet në ora 18:00.");
  }catch(error){alert(error?.message||"Nuk u aktivizuan njoftimet.");if(button){button.disabled=false;button.textContent="🔔 Aktivizo njoftimet"}}
 }
-function evoLandingPage(){const requested=new URLSearchParams(window.location.search).get("page");const allowed=["dashboard","reports","priorities","installations","projects","positions","workers","finances","materials","core","buildingbook","guidelines","annualleave"];let saved=null;try{saved=localStorage.getItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""))}catch(_){}const target=allowed.includes(requested)?requested:(allowed.includes(saved)?saved:"dashboard");if(profile?.role==="worker"&&evoAdminOnlyPages.has(requested))return "dashboard";if(profile?.role==="worker"&&(!evoWorkerCanOpenPage(target)||evoAdminOnlyPages.has(target)))return "dashboard";return target}
+function evoLandingPage(){const requested=new URLSearchParams(window.location.search).get("page");const allowed=["dashboard","reports","priorities","installations","projects","positions","workers","finances","materials","buildingbook","guidelines","annualleave"];let saved=null;try{saved=localStorage.getItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""))}catch(_){}const target=allowed.includes(requested)?requested:(allowed.includes(saved)?saved:"dashboard");if(profile?.role==="worker"&&evoAdminOnlyPages.has(requested))return "dashboard";if(profile?.role==="worker"&&(!evoWorkerCanOpenPage(target)||evoAdminOnlyPages.has(target)))return "dashboard";return target}
 async function startSession(s){
  session=s;
  if(!s){clearEvoRealtime();profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
