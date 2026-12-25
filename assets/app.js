@@ -3048,27 +3048,23 @@ function reportTable(list){
   const worker=cache.profiles.find(p=>p.id===r.worker_id);
   const detail=items.map(i=>{const p=reportPosition(i.position_id);const rawName=p?.name||"Pozicion";const shownName=admin()?rawName:shortWorkerPositionName(rawName);return shownName+": "+i.quantity+" "+(i.unit||p?.unit||"");}).join("; ");
   const intelligenceHtml=intelligence.length?'<details class="small" style="margin-top:6px"><summary>Analiza EVO · '+intelligence.length+' rreshta</summary><div style="display:grid;gap:8px;margin-top:8px">'+intelligence.map(line=>{
-   const label=line.item_type==="material"?"Material · pa faturim":line.match_status==="needs_review"?"Kërkon kontroll":"Punë e lidhur me kontratën";
+   const label=line.item_type==="material"?"Material":line.match_status==="needs_review"?"Kërkon kontroll":"Pozicion pune";
    const qty=line.quantity==null?"":String(line.quantity)+" "+String(line.unit||"");
-   const price=line.line_total==null?"":' · '+Number(line.line_total).toLocaleString("sq-AL",{style:"currency",currency:"EUR"});
-   const reason=({indoor_only_residential_buildings:"Indoor lejohet vetëm në projektet banesore.",contract_price_missing:"Çmimi kontraktual mungon.",cable_operation_or_fiber_range_missing:"Duhet sqaruar lloji i vendosjes ose numri i fijeve."}[line.match_reason]||"Kontrollo lidhjen me pozicionin e kontratës.");
+
+   const reason=({indoor_only_residential_buildings:"Indoor lejohet vetëm në projektet banesore.",cable_operation_or_fiber_range_missing:"Duhet sqaruar lloji i vendosjes ose numri i fijeve."}[line.match_reason]||"Kontrollo lidhjen me pozicionin e punës.");
    const options=cache.positions.filter(p=>p.is_active!==false&&reportUnitKey(p.unit)===reportUnitKey(line.unit)).map(p=>'<option value="'+esc(p.id)+'" '+(line.matched_position_id===p.id?'selected':'')+'>'+esc((p.code?p.code+" · ":"")+p.name)+'</option>').join("");
-   const resolver=admin()&&line.match_status==="needs_review"&&line.quantity!=null&&line.unit?'<div class="actions" style="display:flex;flex-wrap:wrap;gap:6px"><select id="evoResolvePosition_'+esc(line.id)+'" aria-label="Pozicioni i kontratës" style="max-width:340px"><option value="">Zgjidh pozicionin e kontratës…</option>'+options+'</select><button type="button" onclick="resolveWorkReportIntelligenceItem(\''+esc(line.id)+'\',false)">Lidhe me kontratën</button><button type="button" class="secondary" onclick="resolveWorkReportIntelligenceItem(\''+esc(line.id)+'\',true)">Shëno material</button></div>':"";
-   return '<div style="border-top:1px solid var(--border,#333);padding-top:7px"><div><b>'+esc(line.item_name||line.source_text||"Rresht")+'</b> · '+esc(qty)+' · '+esc(label)+esc(price)+'</div>'+(line.match_status==="needs_review"?'<div class="muted">'+esc(reason)+'</div>':"")+resolver+'</div>';
+   const resolver=admin()&&line.match_status==="needs_review"&&line.quantity!=null&&line.unit?'<div class="actions" style="display:flex;flex-wrap:wrap;gap:6px"><select id="evoResolvePosition_'+esc(line.id)+'" aria-label="Pozicioni i punës" style="max-width:340px"><option value="">Zgjidh pozicionin e punës…</option>'+options+'</select><button type="button" onclick="resolveWorkReportIntelligenceItem(\''+esc(line.id)+'\',false)">Lidhe me pozicionin</button><button type="button" class="secondary" onclick="resolveWorkReportIntelligenceItem(\''+esc(line.id)+'\',true)">Shëno material</button></div>':"";
+   return '<div style="border-top:1px solid var(--border,#333);padding-top:7px"><div><b>'+esc(line.item_name||line.source_text||"Rresht")+'</b> · '+esc(qty)+' · '+esc(label)+'</div>'+(line.match_status==="needs_review"?'<div class="muted">'+esc(reason)+'</div>':"")+resolver+'</div>';
   }).join("")+'</div></details>':"";
   const rawDescription=r.description?'<div class="small muted">Raporti origjinal: '+esc(r.description)+'</div>':"";
   const reviewNote=admin()&&r.review_note?'<div class="small muted">'+esc(r.review_note)+'</div>':"";
-  const total=admin()&&r.calculated_total!=null?'<div class="small"><b>Vlera e kalkuluar: '+Number(r.calculated_total).toLocaleString("sq-AL",{style:"currency",currency:"EUR"})+'</b></div>':"";
   const unresolvedNote=admin()&&unresolved.length?'<div class="small" style="color:var(--warning,#d97706)">Nuk mund të miratohet: '+unresolved.length+' rreshta presin klasifikim.</div>':"";
-  const legacyUnmapped=items.filter(i=>!i.contract_item_id).length;
-  const legacyUnpriced=items.filter(i=>i.unit_price==null).length;
-  const legacyAudit=admin()&&r.status==="approved"&&(r.calculated_total==null||legacyUnmapped||legacyUnpriced)?'<div class="small muted">Audit financiar i nevojshëm: '+(legacyUnmapped?legacyUnmapped+' pozicione pa lidhje kontraktuale; ':"")+(legacyUnpriced?legacyUnpriced+' pozicione pa çmim; ':"")+(r.calculated_total==null?'totali mungon; ':"")+'të dhënat nuk janë ndryshuar.</div>':"";
   const assignmentMissing=!r.project_id;
   const projectCell=admin()&&r.status==="pending"
    ? '<div>'+esc(project?.name||"Pa projekt")+'</div><div class="report-assignment" style="display:grid;gap:6px;min-width:190px"><select id="reportProject_'+esc(r.id)+'" aria-label="Projekti i raportit"><option value="">Zgjidh projektin…</option>'+cache.projects.filter(p=>p.status==="active").map(p=>'<option value="'+esc(p.id)+'" '+(r.project_id===p.id?'selected':'')+'>'+esc(p.name)+'</option>').join("")+'</select><button type="button" onclick="assignWorkReportProject(\''+esc(r.id)+'\')">Ruaj projektin</button></div>'
    : esc(project?.name||"Në verifikim");
   const reviewActions=admin()&&r.status==="pending"&&!assignmentMissing&&!unresolved.length?'<button onclick="reviewReport(\''+r.id+'\',\'approved\')">Mirato</button><button class="danger" onclick="reviewReport(\''+r.id+'\',\'rejected\')">Refuzo</button>':"";
-  return '<tr class="report-row"><td data-label="Data">'+esc(r.report_date||"—")+'</td><td data-label="Punëtori">'+esc(worker?.full_name||worker?.email||"—")+'</td><td data-label="Projekti">'+projectCell+'</td><td data-label="Përshkrimi / pozicionet" class="report-detail">'+(detail?'<div>'+esc(detail)+'</div>':"")+rawDescription+intelligenceHtml+total+reviewNote+unresolvedNote+legacyAudit+'</td><td data-label="Statusi">'+pill(r.status||"pending")+'</td><td data-label="Veprime"><div class="actions">'+reviewActions+'</div></td></tr>';
+  return '<tr class="report-row"><td data-label="Data">'+esc(r.report_date||"—")+'</td><td data-label="Punëtori">'+esc(worker?.full_name||worker?.email||"—")+'</td><td data-label="Projekti">'+projectCell+'</td><td data-label="Përshkrimi / pozicionet" class="report-detail">'+(detail?'<div>'+esc(detail)+'</div>':"")+rawDescription+intelligenceHtml+reviewNote+unresolvedNote+'</td><td data-label="Statusi">'+pill(r.status||"pending")+'</td><td data-label="Veprime"><div class="actions">'+reviewActions+'</div></td></tr>';
  }).join("")+'</tbody></table></div>';
 }
 
@@ -3093,92 +3089,7 @@ async function resolveWorkReportIntelligenceItem(itemId,asMaterial){
  if(ok)alert(asMaterial?"Rreshti u klasifikua si material pa çmim pune.":"Rreshti u lidh me pozicionin dhe çmimin e kontratës.");
 }
 
-async function saveReportItemPrice(itemId){
- if(!admin()){alert("Vetëm administratori mund ta plotësojë çmimin.");return}
- const input=document.getElementById("reportItemPrice_"+itemId);
- const value=Number(input?.value);
- if(!input||input.value.trim()===""||!Number.isFinite(value)||value<0){alert("Shëno një çmim të vlefshëm.");return}
- if(!confirm("Ky çmim do të ruhet vetëm në këtë pozicion të raportit. Katalogu zyrtar nuk ndryshon. Vazhdon?"))return;
- try{
-  const {data}=await db.auth.getSession();
-  const token=data?.session?.access_token;
-  if(!token)throw new Error("Sesioni skadoi. Hyr përsëri.");
-  const response=await fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({action:"set_report_item_price",item_id:itemId,unit_price:value})});
-  const result=await response.json();
-  if(!response.ok)throw new Error(result.error||"Çmimi nuk u ruajt.");
-  await refresh();
-  const reportId=cache.items.find(x=>x.id===itemId)?.report_id;
-  if(reportId)showRecentReport(reportId);
-  alert("Çmimi u ruajt vetëm në këtë raport.");
- }catch(error){alert(error?.message||"Gabim gjatë ruajtjes së çmimit.");}
-}
-function showRecentReport(id){
- const r=cache.reports.find(x=>x.id===id);
- if(!r){alert("Raporti nuk u gjet. Rifresko listën dhe provo përsëri.");return}
- const items=cache.items.filter(i=>i.report_id===r.id);
- const project=cache.projects.find(p=>p.id===r.project_id);
- const worker=cache.profiles.find(p=>p.id===r.worker_id);
- const rows=items.map(i=>{const p=reportPosition(i.position_id);return '<div class="evo-report-modal-item"><b>'+esc(p?.name||"Pozicion")+'</b><div class="muted small">'+esc(String(i.quantity??"—"))+' '+esc(i.unit||p?.unit||"")+'</div><div class="small muted">Çmimi për raportet e reja merret nga kontrata bazë. Vlera historike e këtij raporti nuk ndryshohet.</div></div>'}).join("");
- document.getElementById("evoRecentReportModal")?.remove();
- const modal=document.createElement("div");modal.id="evoRecentReportModal";modal.className="evo-report-modal";
- modal.innerHTML='<section class="evo-report-modal-panel" role="dialog" aria-modal="true" aria-labelledby="evoRecentReportTitle"><div class="evo-report-modal-head"><div><h3 id="evoRecentReportTitle">Detajet e raportit</h3><div class="muted small">'+esc(r.report_date||"—")+' · '+esc(project?.name||"Pa projekt")+'</div></div><button type="button" aria-label="Mbyll" id="evoRecentReportClose">✕</button></div><div class="recent-report-worker"><span>PUNËTORI</span><b>'+esc(worker?.full_name||worker?.email||"—")+'</b></div><div><b>Statusi:</b> '+pill(r.status||"pending")+'</div><h4>Pozicionet e realizuara</h4><div class="evo-report-modal-items">'+(rows||'<p class="muted">Nuk ka pozicione të regjistruara.</p>')+'</div>'+(r.description?'<h4>Përshkrimi / shënimi</h4><p>'+esc(r.description)+'</p>':"")+'<div class="evo-report-modal-actions">'+(admin()&&r.status==="pending"?'<button type="button" class="primary" id="evoRecentApprove">Mirato raportin</button><button type="button" class="danger" id="evoRecentReject">Refuzo raportin</button>':"")+'<button type="button" id="evoRecentReportDone">Mbyll</button></div></section>';
- document.body.appendChild(modal);
- const close=()=>modal.remove();
- modal.querySelector("#evoRecentReportClose").onclick=close;modal.querySelector("#evoRecentReportDone").onclick=close;
- modal.addEventListener("click",e=>{if(e.target===modal)close()});
- modal.querySelector("#evoRecentApprove")?.addEventListener("click",()=>reviewRecentReport(id,"approved"));
- modal.querySelector("#evoRecentReject")?.addEventListener("click",()=>reviewRecentReport(id,"rejected"));
-}
-function reviewRecentReport(id,statusValue){
- document.getElementById("evoRecentReportModal")?.remove();
- reviewReport(id,statusValue);
-}
-function recentReportCards(list){
- if(!list.length)return empty("Nuk ka raporte të fundit.");
- return '<div class="recent-reports">'+list.map(r=>{
-  const items=cache.items.filter(i=>i.report_id===r.id);
-  const project=cache.projects.find(p=>p.id===r.project_id);
-  const worker=cache.profiles.find(p=>p.id===r.worker_id);
-  const detail=items.map(i=>{const p=reportPosition(i.position_id);return (p?.name||"Pozicion")+": "+i.quantity+" "+(i.unit||p?.unit||"");}).join(" • ");
-  const actions='<div class="recent-report-actions"><button type="button" onclick="showRecentReport(\''+r.id+'\')">Lexo raportin</button>'+(admin()&&r.status==="pending"?'<button type="button" class="primary" onclick="reviewRecentReport(\''+r.id+'\',\'approved\')">Mirato</button><button type="button" class="danger" onclick="reviewRecentReport(\''+r.id+'\',\'rejected\')">Refuzo</button>':"")+'</div>';
-  return '<article class="recent-report"><div class="recent-report-head"><div><div class="recent-report-date">'+esc(r.report_date||"—")+'</div><div class="recent-report-project">'+esc(project?.name||"Pa projekt")+'</div></div>'+pill(r.status||"pending")+'</div><div class="recent-report-worker"><span>PUNËTORI</span><b>'+esc(worker?.full_name||worker?.email||"—")+'</b></div><div class="recent-report-detail">'+esc(detail||r.description||"Pa përshkrim")+'</div>'+actions+'</article>';
- }).join("")+'</div>';
-}
 
-
-
-function formProject(projectId=null){
- const project=projectId?cache.projects.find(p=>p.id===projectId):null;
- const val=k=>esc(project?.[k]||"");
- $("projectform").innerHTML='<div class="card"><h3>'+(project?"Ndrysho projektin":"Projekt i ri")+'</h3><form id="fproject" class="formgrid"><div class="field"><label>Emri i projektit *</label><input name="name" required maxlength="160" value="'+val("name")+'" placeholder="Zgjerimi GPON – Talinoc"></div><div class="field"><label>Klienti</label><input name="client_name" maxlength="160" value="'+val("client_name")+'" placeholder="Vala / IPKO / tjetër"></div><div class="field"><label>Lokacioni</label><input name="location" maxlength="200" value="'+val("location")+'" placeholder="Fshati / zona"></div><div class="field"><label>Statusi</label><select name="status"><option value="active" '+(project?.status==="active"||!project?"selected":"")+'>Aktiv</option><option value="paused" '+(project?.status==="paused"?"selected":"")+'>Pezulluar</option><option value="completed" '+(project?.status==="completed"?"selected":"")+'>Përfunduar</option></select></div><div class="field full"><label>Përshkrimi</label><textarea name="description" maxlength="2000">'+val("description")+'</textarea></div><div class="field"><button class="primary" type="submit">'+(project?"Ruaj ndryshimet":"Ruaj projektin")+'</button> <button type="button" onclick="go(\'projects\')">Anulo</button></div></form></div>';
- const form=$("fproject");
- $("projectform")?.scrollIntoView({behavior:"smooth",block:"start"});
- form.querySelector('input[name="name"]')?.focus({preventScroll:true});
- form.onsubmit=async e=>{
-  e.preventDefault();
-  const button=form.querySelector('button[type="submit"]');
-  if(!button||button.disabled)return;
-  const values=new FormData(form);
-  const payload={name:String(values.get("name")||"").trim(),client_name:String(values.get("client_name")||"").trim()||null,location:String(values.get("location")||"").trim()||null,status:String(values.get("status")||"active"),description:String(values.get("description")||"").trim()||null};
-  if(payload.name.length<2){alert("Emri i projektit duhet të ketë së paku 2 karaktere.");return}
-  const norm=value=>String(value||"").trim().toLocaleLowerCase("sq");
-  const duplicate=cache.projects.find(p=>p.id!==project?.id&&norm(p.name)===norm(payload.name)&&norm(p.location)===norm(payload.location));
-  if(duplicate){alert("Ekziston tashmë projekti “"+duplicate.name+"” në këtë lokacion. Hape projektin ekzistues për të shtuar raportet e reja.");return}
-  button.disabled=true;button.textContent="Duke ruajtur...";
-  try{
-   if(project){
-    const {data:updated,error}=await db.from("projects").update(payload).eq("id",project.id).select("id").maybeSingle();
-    if(error)throw error;
-    if(!updated)throw new Error("Projekti nuk u ndryshua. Kontrollo hyrjen si administrator dhe lejet e projektit.");
-   }else{
-    const {error}=await db.from("projects").insert(payload);
-    if(error)throw error;
-   }
-   await refresh();go("projects");
-  }catch(error){alert("Projekti nuk u ruajt: "+(error?.message||"Gabim i panjohur."))}
-  finally{if(button.isConnected){button.disabled=false;button.textContent=project?"Ruaj ndryshimet":"Ruaj projektin"}}
- };
-}
 async function closeProject(id){
  const project=cache.projects.find(p=>p.id===id);if(!project)return;
  if(!confirm("A dëshiron ta mbyllësh projektin “"+project.name+"”? Raportet, pozicionet dhe historiku ruhen; ky veprim nuk fshin të dhëna."))return;
@@ -3518,7 +3429,7 @@ async function reviewReport(id,statusValue){
 }
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
- saveReportItemPrice, assignWorkReportProject, openProjectWork,editProjectPosition,deactivateProjectPosition,importLot4ToProject,deleteInstall,openInstallUpdate,
+ assignWorkReportProject, openProjectWork,editProjectPosition,deactivateProjectPosition,importLot4ToProject,deleteInstall,openInstallUpdate,
  syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,editInstall,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,addInstallEntry,reopenInstall,releaseInstall,formPosition,formReport,filterPositions,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,togglePriorityTaskDetails,handlePriorityTaskAction,
 togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resolveWorkReportIntelligenceItem,assignWorkReportProject,showRecentReport,reviewRecentReport,resetWorkReports,loadMonthlyReportArchives,setFinanceMonth
 });
@@ -3735,7 +3646,7 @@ async function renderMaterialManagement(){
  $("materialMovementForm").onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const fd=new FormData(e.currentTarget),id=String(fd.get("material_id")),type=String(fd.get("movement_type")),m=materials.find(x=>x.id===id),project=String(fd.get("project_id")||""),worker=String(fd.get("worker_id")||"");const {error}=await db.from("evo_material_movements").insert({material_id:id,movement_type:type,quantity:Number(fd.get("quantity")),unit:m?.unit||"copë",unit_price:Number(m?.unit_price||0),project_id:project||null,worker_id:worker||null,note:String(fd.get("note")||"").trim(),created_by:session.user.id});if(error)throw error;await refresh();go("materials")}catch(err){alert("Lëvizja nuk u regjistrua: "+(err.message||"Gabim"))}finally{b.disabled=false}};
  // Bridge legacy inline HTML handlers to this app's private boot scope.
  // Without this, mobile taps call undefined global functions and appear inert.
- Object.assign(window,{addInstallEntry,addInstallRow,claimInstall,clearReportArchiveFilters,closeProject,deactivateProjectPosition,deleteProject,deleteWorker,editInstall,editProjectPosition,editWorker,filterPositions,formPosition,formProject,formReport,go,importInstallationFile,importLot4ToProject,openGponExpansion,openProjectFromDashboard,openProjectWork,openWorkerAbsences,publishInstallations,refresh,releaseInstall,renderReportArchive,reopenInstall,reopenProject,resetWorkReports,resetWorkerPassword,reviewProjectTextReport,reviewRecentReport,reviewReport,saveReportItemPrice,setFinanceMonth,setReportArchiveRange,showDirectorNoticeForm,showInstallationForm,showPriorityTaskForm,showRecentReport,toggleDashboardDetail,togglePositionActive,toggleWorker,changeMyPassword,enablePushNotifications});
+ Object.assign(window,{addInstallEntry,addInstallRow,claimInstall,clearReportArchiveFilters,closeProject,deactivateProjectPosition,deleteProject,deleteWorker,editInstall,editProjectPosition,editWorker,filterPositions,formPosition,formProject,formReport,go,importInstallationFile,importLot4ToProject,openGponExpansion,openProjectFromDashboard,openProjectWork,openWorkerAbsences,publishInstallations,refresh,releaseInstall,renderReportArchive,reopenInstall,reopenProject,resetWorkReports,resetWorkerPassword,reviewProjectTextReport,reviewRecentReport,reviewReport,setFinanceMonth,setReportArchiveRange,showDirectorNoticeForm,showInstallationForm,showPriorityTaskForm,showRecentReport,toggleDashboardDetail,togglePositionActive,toggleWorker,changeMyPassword,enablePushNotifications});
  Object.defineProperties(window,{page:{configurable:true,get:()=>page,set:value=>{page=value}},reportArchiveFrom:{configurable:true,get:()=>reportArchiveFrom,set:value=>{reportArchiveFrom=value}},reportArchiveTo:{configurable:true,get:()=>reportArchiveTo,set:value=>{reportArchiveTo=value}},reportArchiveWorker:{configurable:true,get:()=>reportArchiveWorker,set:value=>{reportArchiveWorker=value}},reportArchiveQuery:{configurable:true,get:()=>reportArchiveQuery,set:value=>{reportArchiveQuery=value}}});
 
 }
