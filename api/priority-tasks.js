@@ -2,7 +2,6 @@ const {createClient}=require("@supabase/supabase-js");
 const { requireEvoOwner } = require("../lib/evo-owner-auth.cjs");
 const webpush=require("web-push");
 const reportIntel=require("../assets/evo-report-intelligence.js");
-const {normalizeUnit}=require("../lib/evo-intelligence.cjs");
 const {extractImplementedMaterials}=require("../lib/evo-intervention-materials.cjs");
 const send=(res,status,body)=>res.status(status).json(body);
 module.exports=async function handler(req,res){
@@ -99,7 +98,6 @@ module.exports=async function handler(req,res){
    }
    let cleanItems=[];
    let intelligenceRows=[];
-   let classificationStatus="manual";
    if(items.length){
     for(const item of items){
      const position_id=String(item?.position_id||""),quantity=Number(item?.quantity),unit=String(item?.unit||"").trim(),description=String(item?.description||"").trim();
@@ -111,7 +109,7 @@ module.exports=async function handler(req,res){
      .select("id,name,category,unit,is_active,source_catalog_id,code");
     if(catalogError)throw catalogError;
     const activePositions=(catalogPositions||[]).filter(position=>position.is_active!==false);
-    const mappedPositions=activePositions.map(position=>({...position,contract_item_id:null,contract_item_code:null,contract_item_unit:null}));
+    const mappedPositions=activePositions;
     const priceByPosition=new Map();
     const parsedLines=reportIntel.parse(comment,mappedPositions,priceByPosition);
     cleanItems=parsedLines.filter(line=>line.item_type==="work"&&line.match_status==="matched"&&line.matched_position_id)
@@ -149,7 +147,6 @@ module.exports=async function handler(req,res){
      const key=String(material.item_name||"").toLocaleLowerCase("sq")+"|"+String(material.quantity||"");
      if(!parsedMaterialKeys.has(key)){intelligenceRows.push(material);parsedMaterialKeys.add(key);}
     }
-    classificationStatus=!parsedLines.length||parsedLines.some(line=>line.match_status==="needs_review")?"review":"classified";
    }
    const {data:completion,error:completionError}=await db.rpc("evo_complete_intervention_report",{
     p_task_id:id,p_worker_id:auth.user.id,p_project_id:targetProject.id,p_comment:comment,
