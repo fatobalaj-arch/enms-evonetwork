@@ -377,7 +377,9 @@ async function submitHandler(req, res) {
         report_date: reportDate,
         description,
         status: "pending",
-        review_note: parsedIntelligenceLines.length ? reportIntelligenceNote(parsedIntelligenceLines) : null,
+        review_note: workLocationNeedsReview
+          ? "Lokacioni i punës duhet plotësuar nga administratori. " + reportIntelligenceNote(parsedIntelligenceLines)
+          : parsedIntelligenceLines.length ? reportIntelligenceNote(parsedIntelligenceLines) : null,
         client_submission_id: clientSubmissionId,
         calculated_total: null
       })
