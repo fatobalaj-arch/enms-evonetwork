@@ -15,67 +15,16 @@ function supabaseFetch(timeoutMs) {
 }
 
 async function reclassifyPendingFreeTextReport(admin, report, project) {
-  if (!String(report.description || "").trim() || !project?.contract_id) {
-    return { reclassified: false, reason: "project_contract_missing" };
+  if (!String(report.description || "").trim()) {
+    return { reclassified: false, reason: "no_free_text" };
   }
-
-  const { data: contract, error: contractError } = await admin
-    .from("evo_contracts").select("id,status").eq("id", project.contract_id).maybeSingle();
-  if (contractError) throw contractError;
-  if (!contract || contract.status !== "active") {
-    return { reclassified: false, reason: "active_contract_missing" };
-  }
-
   const { data: catalogPositions, error: positionsError } = await admin
     .from("work_positions")
     .select("id,name,category,unit,is_active,source_catalog_id,code")
     .eq("is_active", true);
   if (positionsError) throw positionsError;
   const positions = catalogPositions || [];
-  const sourceCatalogIds = [...new Set(positions.map(position => position.source_catalog_id).filter(Boolean))];
-  const { data: mappings, error: mappingsError } = sourceCatalogIds.length
-    ? await admin.from("evo_catalog_contract_mappings")
-      .select("catalog_item_id,contract_item_id")
-      .eq("contract_id", project.contract_id)
-      .in("catalog_item_id", sourceCatalogIds)
-    : { data: [], error: null };
-  if (mappingsError) throw mappingsError;
-
-  const mappingByCatalog = new Map(), mappingCounts = new Map();
-  for (const mapping of mappings || []) {
-    mappingCounts.set(mapping.catalog_item_id, (mappingCounts.get(mapping.catalog_item_id) || 0) + 1);
-    mappingByCatalog.set(mapping.catalog_item_id, mapping.contract_item_id);
-  }
-  const contractItemIds = [...new Set((mappings || []).map(mapping => mapping.contract_item_id).filter(Boolean))];
-  const { data: contractItems, error: contractItemsError } = contractItemIds.length
-    ? await admin.from("evo_contract_items")
-      .select("id,item_code,unit,unit_price")
-      .eq("contract_id", project.contract_id)
-      .in("id", contractItemIds)
-    : { data: [], error: null };
-  if (contractItemsError) throw contractItemsError;
-
-  const contractItemById = new Map((contractItems || []).map(item => [item.id, item]));
-  const priceByPosition = new Map();
-  const mappedPositions = positions.map(position => {
-    const catalogId = String(position.source_catalog_id || "");
-    const contractItemId = mappingByCatalog.get(catalogId);
-    const contractItem = contractItemId && mappingCounts.get(catalogId) === 1
-      ? contractItemById.get(contractItemId) : null;
-    const unitMatches = contractItem && normalizeUnit(position.unit) === normalizeUnit(contractItem.unit);
-    if (unitMatches) {
-      const price = Number(contractItem.unit_price);
-      if (Number.isFinite(price) && price >= 0) priceByPosition.set(position.id, price);
-    }
-    return {
-      ...position,
-      contract_item_id: unitMatches ? contractItem.id : null,
-      contract_item_code: unitMatches ? contractItem.item_code : null,
-      contract_item_unit: unitMatches ? contractItem.unit : null
-    };
-  });
-
-  const parsed = reportIntelligence.parse(report.description, mappedPositions, priceByPosition);
+  const parsed = reportIntelligence.parse(report.description, positions, new Map());
   if (!parsed.length) return { reclassified: false, reason: "no_quantified_work_lines" };
 
   const residentialProjectId = "e380332b-917e-4ceb-8391-b05b2b582f69";
@@ -83,9 +32,9 @@ async function reclassifyPendingFreeTextReport(admin, report, project) {
     "7ef00f5d-9da8-42ad-8e83-c9dc59b0a86d",
     "86363289-888e-4ed0-8ce5-9e10839cb3cd"
   ]);
-  const mappedPositionById = new Map(mappedPositions.map(position => [position.id, position]));
+  const positionById = new Map(positions.map(position => [position.id, position]));
   for (const line of parsed) {
-    const matchedPosition = line.matched_position_id ? mappedPositionById.get(line.matched_position_id) : null;
+    const matchedPosition = line.matched_position_id ? positionById.get(line.matched_position_id) : null;
     const isIndoorCableLine = /\\bindoor\\b/i.test(String(line.item_name || "") + " " + String(line.source_text || ""));
     if (matchedPosition && project.id !== residentialProjectId
       && (residentialIndoorCatalogIds.has(String(matchedPosition.source_catalog_id || "")) || isIndoorCableLine)) {
@@ -93,9 +42,6 @@ async function reclassifyPendingFreeTextReport(admin, report, project) {
       line.match_status = "needs_review";
       line.match_reason = "indoor_only_residential_buildings";
       line.matched_position_id = null;
-      line.contract_item_id = null;
-      line.contract_item_code = null;
-      line.approved_unit_price = null;
     }
   }
 
@@ -113,7 +59,6 @@ async function reclassifyPendingFreeTextReport(admin, report, project) {
   const intelligenceRows = parsed.map((line, index) => {
     const lineNo = index + 1;
     const existing = existingByLine.get(lineNo);
-    const work = line.item_type === "work" && line.match_status === "matched" && line.approved_unit_price != null;
     return {
       ...(existing?.id ? { id: existing.id } : {}),
       report_id: report.id,
@@ -125,12 +70,12 @@ async function reclassifyPendingFreeTextReport(admin, report, project) {
       dimensions: line.dimensions || null,
       item_type: ["work", "material"].includes(line.item_type) ? line.item_type : "unknown",
       matched_position_id: line.item_type === "material" ? null : line.matched_position_id || null,
-      contract_item_id: line.item_type === "material" ? null : line.contract_item_id || null,
-      contract_item_code: line.item_type === "material" ? null : line.contract_item_code || null,
+      contract_item_id: null,
+      contract_item_code: null,
       match_status: line.match_status === "matched" ? "matched" : "needs_review",
       match_reason: line.match_reason || null,
-      unit_price_snapshot: work ? Number(line.approved_unit_price) : null,
-      line_total: work && line.quantity != null ? Number(line.quantity) * Number(line.approved_unit_price) : null,
+      unit_price_snapshot: null,
+      line_total: null,
       created_by: existing?.created_by || report.worker_id,
       reviewed_by: null,
       reviewed_at: null,
@@ -150,9 +95,7 @@ async function reclassifyPendingFreeTextReport(admin, report, project) {
         position_id: line.matched_position_id,
         quantity: Number(line.quantity),
         unit: line.unit,
-        description: String(line.source_text || line.item_name || "").slice(0, 1000),
-        contract_item_id: line.contract_item_id,
-        unit_price: Number(line.approved_unit_price)
+        description: String(line.source_text || line.item_name || "").slice(0, 1000)
       });
     }
   }
@@ -167,8 +110,7 @@ async function reclassifyPendingFreeTextReport(admin, report, project) {
     const existing = existingWorkByPosition.get(item.position_id);
     if (existing) {
       const { error } = await admin.from("work_report_items").update({
-        quantity: item.quantity, unit: item.unit, description: item.description,
-        contract_item_id: item.contract_item_id, unit_price: item.unit_price
+        quantity: item.quantity, unit: item.unit, description: item.description
       }).eq("id", existing.id);
       if (error) throw error;
     } else {
@@ -187,30 +129,26 @@ async function reclassifyPendingFreeTextReport(admin, report, project) {
     const { error } = await admin.from("evo_work_report_intelligence_items").update({
       quantity: null, unit: null, item_type: "unknown", matched_position_id: null,
       contract_item_id: null, contract_item_code: null, match_status: "resolved",
-      match_reason: "superseded_by_contract_reclassification",
+      match_reason: "superseded_by_catalog_reclassification",
       unit_price_snapshot: null, line_total: null, updated_at: new Date().toISOString()
     }).in("id", staleRows.map(row => row.id));
     if (error) throw error;
   }
 
-  const unresolved = parsed.filter(line => line.match_status !== "matched" || line.item_type === "unknown"
-    || (line.item_type === "work" && line.approved_unit_price == null)).length;
+  const unresolved = parsed.filter(line => line.match_status !== "matched" || line.item_type === "unknown").length;
   const matchedWork = parsed.filter(line => line.item_type === "work" && line.match_status === "matched").length;
   const materials = parsed.filter(line => line.item_type === "material").length;
-  const total = unresolved === 0
-    ? [...groupedWork.values()].reduce((sum, item) => sum + item.quantity * item.unit_price, 0)
-    : null;
   const reviewNote = unresolved
-    ? "EVO: " + matchedWork + " pozicione pune të lidhura me kontratën, " + materials
+    ? "EVO: " + matchedWork + " pozicione pune të identifikuara, " + materials
       + " rreshta materiali dhe " + unresolved + " rreshta kërkojnë kontroll."
-    : "EVO: Lidhja automatike me kontratën përfundoi. " + matchedWork
+    : "EVO: Klasifikimi i pozicioneve përfundoi. " + matchedWork
       + " pozicione pune dhe " + materials + " rreshta materiali.";
   const { error: reportUpdateError } = await admin.from("work_reports")
-    .update({ calculated_total: total, review_note: reviewNote })
+    .update({ calculated_total: null, review_note: reviewNote })
     .eq("id", report.id).eq("status", "pending");
   if (reportUpdateError) throw reportUpdateError;
 
-  return { reclassified: true, matched_work: matchedWork, materials, unresolved, calculated_total: total };
+  return { reclassified: true, matched_work: matchedWork, materials, unresolved };
 }
 
 function applyMobileCors(res) {
