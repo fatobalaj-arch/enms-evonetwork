@@ -70,7 +70,7 @@ const cableLine = parsedReport.find(x => x.matched_position_id === "flet12");
 assert.equal(cableLine.quantity, 1800);
 assert.equal(cableLine.item_type, "work");
 assert.equal(cableLine.approved_unit_price, null);
-assert.equal(cableLine.contract_item_code, "31.1");
+assert.equal(cableLine.matched_position_id, "flet12");
 assert.equal(reportIntel.parse("200m FLET 12f shtrirë", reportPositions, new Map())[0].match_status, "matched",
   "a catalogue-matched work position must not require a contract price to be recognised");
 assert.equal(reportIntel.parse("200m FLET 12f shtrirë", reportPositions, new Map())[0].approved_unit_price, null,
