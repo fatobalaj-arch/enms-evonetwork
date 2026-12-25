@@ -218,7 +218,7 @@ async function submitHandler(req, res) {
     let project = null;
     if (projectId) {
       const { data, error: projectError } = await admin
-        .from("projects").select("id,name,status,contract_id").eq("id", projectId).maybeSingle();
+        .from("projects").select("id,name,status").eq("id", projectId).maybeSingle();
       if (projectError) {
         console.error("[ENMS report project lookup]", { code: projectError.code, message: projectError.message, details: projectError.details, hint: projectError.hint });
         return res.status(500).json({ error: "Nuk u verifikua projekti në databazë: " + projectError.message, diagnostic_code: projectError.code || "UNKNOWN" });
