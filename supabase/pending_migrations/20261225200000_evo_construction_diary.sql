@@ -223,7 +223,7 @@ create or replace function public.evo_correct_construction_diary_entry(
   p_snapshot jsonb,
   p_reason text
 )
-returns void language plpgsql security definer set search_path = '' as $
+returns void language plpgsql security definer set search_path = '' as $$
 declare
   v_actor uuid := auth.uid();
   v_reason text := trim(coalesce(p_reason,''));
@@ -255,7 +255,7 @@ begin
    where id=p_entry_id;
   perform set_config('app.evo_diary_correction_reason','',true);
 end;
-$;
+$$;
 revoke all on function public.evo_correct_construction_diary_entry(uuid,jsonb,text) from public,anon;
 grant execute on function public.evo_correct_construction_diary_entry(uuid,jsonb,text) to authenticated;
 
