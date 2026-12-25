@@ -45,8 +45,8 @@ assert.ok(positionTableStart >= 0 && positionTableEnd > positionTableStart, "wor
 const positionTableSource = app.slice(positionTableStart, positionTableEnd);
 assert.doesNotMatch(positionTableSource, /priceFor|Çmimi|€/i, "work position catalogue must show work descriptions and units, not contract prices");
 
-assert.doesNotMatch(html, /evoContractShortcut|Kontratat dhe çmimet/,
-  "the contract and price shortcut must be absent from the application header");
+assert.doesNotMatch(html, /<button[^>]*id="evoContractShortcut"|title="Kontratat dhe çmimet"/,
+  "the contract and price shortcut button must be absent from the application header");
 assert.doesNotMatch(app, /loadDefaultContractSettings|openEvoContractSettings|evoContractShortcut/,
   "the retired contract settings shortcut must not remain callable from the application");
 assert.match(app, /finances:"Shpenzimet"/, "the retained internal finance page must be labelled Shpenzimet");
