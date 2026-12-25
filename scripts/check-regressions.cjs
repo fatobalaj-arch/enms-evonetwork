@@ -197,6 +197,9 @@ assert.ok(gponApi.includes('if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(reportDate)'),
   "GPON report dates must validate actual YYYY-MM-DD digits, not a literal backslash-d sequence");
 
 const dashboardRender = section(app, "async function render(){", "let gponExpansionRecords");
+const constructionDiary = section(app, "async function renderConstructionDiary(){", "function nextDiarySection");
+assert.match(constructionDiary, /timeZone:"Europe\\/Belgrade"/, "construction diary must use the supported Kosovo local timezone");
+assert.doesNotMatch(constructionDiary, /Europe\\/Pristina/, "construction diary must not use the unsupported Pristina timezone identifier");
 assert.doesNotMatch(dashboardRender, /dashboardInterventionsHtml\(\)/,
   "the active dashboard must not render interventions or priority tasks");
 const directorDashboard = section(app, "function directorPremiumSummaryHtml(){", "function workerWelcomeHtml(){");
