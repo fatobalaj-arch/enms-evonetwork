@@ -70,9 +70,9 @@ assert.equal(cableLine.quantity, 1800);
 assert.equal(cableLine.item_type, "work");
 assert.equal(cableLine.approved_unit_price, null);
 assert.equal(cableLine.matched_position_id, "flet12");
-assert.equal(reportIntel.parse("200m FLET 12f shtrirë", reportPositions, new Map())[0].match_status, "matched",
+assert.equal(reportIntel.parse("200m FLET 12f shtrirë", reportPositions))[0].match_status, "matched",
   "a catalogue-matched work position must not require a contract price to be recognised");
-assert.equal(reportIntel.parse("200m FLET 12f shtrirë", reportPositions, new Map())[0].approved_unit_price, null,
+assert.equal(reportIntel.parse("200m FLET 12f shtrirë", reportPositions))[0].approved_unit_price, null,
   "work classification must not create a financial unit-price snapshot");
 const fundoreLine = parsedReport.find(x => /fundore/i.test(x.item_name));
 assert.equal(fundoreLine.quantity, 58);
@@ -92,15 +92,15 @@ assert.equal(fdbLine.quantity, 5);
 const kapseLine = parsedReport.find(x => /kapse/i.test(x.item_name));
 assert.equal(kapseLine.item_type, "material");
 assert.equal(kapseLine.approved_unit_price, null);
-assert.equal(reportIntel.parse("200m FLET 12f shtrirë", reportPositions, new Map())[0].matched_position_id, "flet12");
-assert.equal(reportIntel.parse("200m FLET 12f futur në gyp", reportPositions, new Map())[0].matched_position_id, "pull12");
-assert.equal(reportIntel.parse("200m FLET 12f fryrje", reportPositions, new Map())[0].matched_position_id, "blow12");
+assert.equal(reportIntel.parse("200m FLET 12f shtrirë", reportPositions))[0].matched_position_id, "flet12");
+assert.equal(reportIntel.parse("200m FLET 12f futur në gyp", reportPositions))[0].matched_position_id, "pull12");
+assert.equal(reportIntel.parse("200m FLET 12f fryrje", reportPositions))[0].matched_position_id, "blow12");
 assert.equal(reportIntel.parse("200m FLET 12f", reportPositions)[0].match_status, "needs_review");
-assert.equal(reportIntel.parse("200m kabllo pa pozicion të lidhur", [], new Map())[0].match_status, "needs_review");
+assert.equal(reportIntel.parse("200m kabllo pa pozicion të lidhur", []))[0].match_status, "needs_review");
 assert.equal(reportIntel.parse("58 K.O.", reportPositions)[0].item_type, "material");
 assert.equal(reportIntel.parse("100000001m FLET 12f shtrirë", reportPositions).length, 0);
-assert.equal(reportIntel.parse("200m FLET 12f shtrirjen", reportPositions, new Map())[0].matched_position_id, "flet12");
-assert.equal(reportIntel.parse("200m Indoor 24f shtrirë", reportPositions, new Map())[0].matched_position_id, "lay24");
+assert.equal(reportIntel.parse("200m FLET 12f shtrirjen", reportPositions))[0].matched_position_id, "flet12");
+assert.equal(reportIntel.parse("200m Indoor 24f shtrirë", reportPositions))[0].matched_position_id, "lay24");
 const adssWithoutMethod = reportIntel.parse("200m ADSS 72f shtrirë", reportPositions)[0];
 assert.equal(adssWithoutMethod.matched_position_id, null);
 assert.equal(adssWithoutMethod.match_status, "needs_review");
