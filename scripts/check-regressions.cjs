@@ -199,6 +199,9 @@ assert.ok(gponApi.includes('if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(reportDate)'),
 const dashboardRender = section(app, "async function render(){", "let gponExpansionRecords");
 assert.doesNotMatch(dashboardRender, /dashboardInterventionsHtml\(\)/,
   "the active dashboard must not render interventions or priority tasks");
+const directorDashboard = section(app, "function directorPremiumSummaryHtml(){", "function workerWelcomeHtml(){");
+assert.doesNotMatch(directorDashboard, /Intervenime të hapura|Intervenime të mbyllura|evo-intervention-row|priorityTasks/,
+  "the active director dashboard must not contain legacy intervention counters, rows, or task data");
 assert.match(app, /if\(\["projects","priorities","gpon"\]\.includes\(String\(page\|\|""\)\)\)\{await go\("dashboard"\);return;\}/,
   "direct render attempts must redirect removed project and intervention pages to the dashboard");
 assert.match(dashboardRender, /if\(page==="dashboard"\)\{[\s\S]*?directorPremiumSummaryHtml\(\)/,
