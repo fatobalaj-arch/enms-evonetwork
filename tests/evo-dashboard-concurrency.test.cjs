@@ -13,7 +13,7 @@ assert.ok(!refresh.includes('await priorityApi({action:"list"})') || !refresh.in
 console.log("EVO dashboard concurrency regression checks passed.");
 
 const financeStart = source.indexOf("async function renderFinanceManagement(){");
-const financeEnd = source.indexOf("\nfunction financeSummary(){", financeStart);
+const financeEnd = source.indexOf("\nlet dashboardOpenDetail=", financeStart);
 assert.ok(financeStart >= 0 && financeEnd > financeStart, "finance renderer must exist");
 const finance = source.slice(financeStart, financeEnd);
 const financeLoadStart = finance.indexOf("const financeSettled=await Promise.allSettled([");
