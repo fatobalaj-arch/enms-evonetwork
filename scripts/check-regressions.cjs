@@ -428,22 +428,15 @@ console.log("PASS project-position linking and unresolved closeout blocker regre
 
 
 const defaultContractMigration = read("supabase/migrations/20261122192845_evo_contract_default_future_projects_only_20261122.sql");
-const defaultContractSetup = read("supabase/migrations/20261118203000_evo_global_default_contract.sql");
-assert.match(defaultContractSetup, /before insert on public\.projects[\s\S]*?evo_apply_default_contract_to_project/,
-  "new projects must automatically inherit the configured global default contract");
-assert.match(app, /async function loadDefaultContractSettings\(\)/,
-  "administrators must have a visible EVO control for the default contract");
-assert.match(app, /db\.rpc\("evo_set_default_contract"/,
-  "the EVO contract selector must persist the selected default through the protected RPC");
-assert.match(app, /Projektet ekzistuese e ruajnë kontratën me të cilën janë krijuar/,
-  "the project UI must explain that existing projects keep their assigned contract");
+assert.doesNotMatch(app, /async function loadDefaultContractSettings\(\)|evo_set_default_contract|openEvoContractSettings|evoContractShortcut/,
+  "the active EVO interface must not expose contract-default or contract-price management");
+assert.doesNotMatch(app, /Kontratat &amp; çmimet|Menaxho kontratat dhe çmimet/,
+  "contract and price management controls must stay out of the active application UI");
 assert.doesNotMatch(defaultContractMigration, /update public\.projects/i,
-  "changing the global default must not rewrite existing project contracts");
-assert.match(defaultContractMigration, /applies_to','new_projects_only'/,
-  "the contract-default RPC must explicitly report that it applies only to future projects");
-console.log("PASS global contract-default regression guards (new-project auto-link, admin selector, immutable existing project contracts).");
+  "the historical default-contract migration must not rewrite existing project records");
+console.log("PASS contract-management UI removal guards; historical project records and migrations remain preserved.");
 const reportsRoute = section(app, 'else if(page==="reports"){', 'else if(page==="finances"){');
-assert.match(reportsRoute, /shell\("Raportet e punës",admin\(\)\?"Historiku[\s\S]*?administratorin\."\s*:\s*"",admin\(\)\?/ ,
+assert.match(reportsRoute, /shell\("Raportet e punës",admin\(\)\?"Historiku[\s\S]*?administratori\."\s*:\s*"",admin\(\)\?/ ,
   "the reports page must keep its descriptive text administrator-only and pass admin actions as the third shell argument");
 console.log("PASS reports-page syntax regression guard (shell description and admin/worker actions remain in one valid call).");
 
