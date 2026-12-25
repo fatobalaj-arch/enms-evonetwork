@@ -498,7 +498,9 @@ const dailyReportAssignmentMigration = read("supabase/migrations/20261220193000_
 const dailyReportManagementApi = read("api/workers/manage.js");
 const priorityTasksApi = read("api/priority-tasks.js");
 assert.match(reportApi, /reportIntelligence\.parse\(description,\s*mappedPositions,\s*priceByPosition\)/,
-  "daily free-text reports must use the contract-aware shared intelligence parser");
+  "daily free-text reports must use the shared work-catalogue intelligence parser");
+assert.match(reportApi, /calculated_total: null/,
+  "new daily work reports must not calculate or store project-finance totals");
 const dailyReportForm = section(app, "async function formReport(){", "function formWorker(){");
 assert.match(dailyReportForm, /items:\[\]/,
   "worker daily report submission must send free text without forcing catalogue line items");
@@ -507,9 +509,7 @@ assert.doesNotMatch(dailyReportForm, /ri-position|reportitems|parseEvoConstructi
 assert.match(reportApi, /evo_work_report_intelligence_items/,
   "daily parsed lines must be persisted separately from billable work-report items");
 assert.match(reportApi, /contract_item_code/,
-  "daily intelligence must map descriptions to official contract item codes");
-assert.match(reportApi, /parsedIntelligenceLines\.some\(line => line\.match_status !== "matched"\)/,
-  "incomplete free-text classification must never publish a partial financial total");
+  "daily intelligence must identify work positions using the operational catalogue codes");
 assert.match(reportApi, /else projectId = "";/,
   "uncertain project inference must retain the report for administrator assignment instead of rejecting the worker submission");
 assert.match(reportApi, /project_id: projectId \|\| null/,
@@ -519,15 +519,15 @@ assert.match(reportApi, /locationNeedsReview/,
 assert.match(dailyReportManagementApi, /assign_work_report_project[\s\S]*?project_subproject_id:null/,
   "the administrator API must assign a daily report to a project without requiring a subproject");
 assert.match(dailyReportManagementApi, /async function reclassifyPendingFreeTextReport/,
-  "assigning a project must re-run the free-text report classifier against that project's contract");
-assert.match(dailyReportManagementApi, /reportIntelligence\.parse\(report\.description,\s*mappedPositions,\s*priceByPosition\)/,
-  "project assignment must parse the original report against all contract-mapped work positions");
-assert.match(dailyReportManagementApi, /evo_catalog_contract_mappings[\s\S]*?evo_contract_items/,
-  "free-text reclassification must resolve catalog positions through the assigned contract mapping");
+  "assigning a project must re-run the free-text report classifier against the operational work catalogue");
+assert.match(dailyReportManagementApi, /reportIntelligence\.parse\(report\.description,\s*positions,\s*new Map\(\)\)/,
+  "project assignment must parse the original report against the active work catalogue without prices");
+assert.doesNotMatch(section(dailyReportManagementApi, "async function reclassifyPendingFreeTextReport", "function applyMobileCors"), /evo_catalog_contract_mappings|evo_contract_items|unit_price/,
+  "free-text reclassification must not depend on project contracts or prices");
 assert.match(dailyReportManagementApi, /evo_work_report_intelligence_items[\s\S]*?upsert\(intelligenceRows,\s*\{\s*onConflict:\s*"report_id,line_no"\s*\}\)/,
   "reclassification must update parsed line history idempotently without deleting report intelligence");
-assert.match(dailyReportManagementApi, /work_report_items[\s\S]*?contract_item_id:\s*item\.contract_item_id,\s*unit_price:\s*item\.unit_price/,
-  "automatically matched free-text work must also create or update priced billable report lines");
+assert.match(dailyReportManagementApi, /work_report_items[\s\S]*?insert\(\{ \.\.\.item, report_id: report\.id \}\)/,
+  "automatically matched free-text work must create operational report lines without contract prices");
 assert.match(dailyReportManagementApi, /manual_classification_preserved/,
   "reclassification must preserve lines already reviewed manually by the director");
 
@@ -576,7 +576,7 @@ assert.match(dailyReportManagementApi, /evo_resolve_work_report_intelligence_ite
 assert.match(app, /cache\.intelligenceItems/,
   "daily report intelligence lines must be visible in EVO report views");
 assert.match(app, /resolveWorkReportIntelligenceItem/,
-  "the director must be able to resolve an ambiguous line against the active contract");
+  "the director must be able to resolve an ambiguous line against the active work catalogue");
 assert.match(app, /reportUnitKey\(p\.unit\)===reportUnitKey\(line\.unit\)/,
   "manual resolution choices must be filtered to the report line's unit");
 assert.match(app, /unresolved\.length/,
@@ -593,16 +593,15 @@ assert.match(dailyReportIntelligenceMigration, /evo_enrich_work_reports_archive_
   "monthly archive inserts must retain parsed intelligence lines before source reports are cleared");
 assert.match(dailyReportIntelligenceConstraints, /material_never_billable/,
   "material lines must be constrained from carrying contract prices");
-assert.match(dailyReportIntelligenceConstraints, /work_requires_price/,
-  "billable work lines must always carry an exact contract price snapshot");
+const operationalReportMigration = read("supabase/migrations/20261226223000_evo_work_report_operational_approval.sql");
+assert.match(operationalReportMigration, /drop constraint if exists evo_work_report_intelligence_work_requires_price/i,
+  "daily work classification must no longer require a contract price snapshot");
 assert.match(dailyReportUnitMigration, /evo_normalize_report_unit/,
-  "admin resolution must normalize every unit supported by the active contract");
-assert.match(dailyReportUnitMigration, /unit = v_contract_item\.unit/,
-  "resolved work entries must use the exact signed contract unit");
+  "admin resolution must normalize work units consistently");
+assert.match(operationalReportMigration, /unit = v_position\.unit/,
+  "resolved work entries must use the operational catalogue unit");
 assert.match(reportApi, /line\.item_type === "material" \? null/,
   "recognised material lines must not retain contract price mappings");
-assert.match(app, /legacyAudit/,
-  "legacy reports with incomplete contract totals must be visibly flagged without backfilling them");
 assert.ok(app.includes('$("topTitle").textContent="Projektet";'),
   "GPON shortcut must synchronize the header title with the canonical Projects route");
 assert.ok(app.includes('$("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page==="projects"));'),
