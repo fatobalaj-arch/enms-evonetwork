@@ -272,7 +272,7 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(app.includes("setTimeout(()=>loginController.abort(),25000)"), "client must not abort before bounded server-side authentication completes");
   assert.ok(api.includes("fetch:supabaseFetch(8000)"), "username profile lookup must have a bounded deadline");
   assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
-  assert.ok(html.includes("/assets/app.js?v=132"), "changed login code must bypass stale versioned caches");
+  assert.ok(html.includes("/assets/app.js?v=133"), "changed login code must bypass stale versioned caches");
   assert.ok(html.includes("/assets/evo-core-panel.js?v=10"), "changed EVO CORE command code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
   const shellVersion = Number(sw.match(/const CACHE_NAME="evo-shell-v([0-9]+)"/)?.[1] || 0);
@@ -423,7 +423,7 @@ test("worker dashboard exposes project details without prices and mobile navigat
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
   assert.ok(html.includes("#b51227"));
   assert.match(sw, /const CACHE_NAME="evo-shell-v[0-9]+";/);
-  assert.ok(html.includes("app.js?v=132"));
+  assert.ok(html.includes("app.js?v=133"));
 });
 
 
@@ -560,7 +560,7 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(app.includes("setTimeout(()=>loginController.abort(),25000)"), "client must not abort before bounded server-side authentication completes");
   assert.ok(api.includes("fetch:supabaseFetch(8000)"), "username profile lookup must have a bounded deadline");
   assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
-  assert.ok(html.includes("/assets/app.js?v=132"), "changed login code must bypass stale versioned caches");
+  assert.ok(html.includes("/assets/app.js?v=133"), "changed login code must bypass stale versioned caches");
   assert.ok(html.includes("/assets/evo-core-panel.js?v=10"), "changed EVO CORE command code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
   assert.ok(sw.includes('const CACHE_NAME="evo-shell-v62"'), "mobile shell cache must be invalidated with the login fix");
@@ -710,7 +710,7 @@ test("worker dashboard exposes project details without prices and mobile navigat
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
   assert.ok(html.includes("#b51227"));
   assert.ok(sw.includes("evo-shell-v62"));
-  assert.ok(html.includes("app.js?v=132"));
+  assert.ok(html.includes("app.js?v=133"));
 });
 
 
@@ -777,4 +777,15 @@ test("EVO CORE intervention expense register resolves catalog position names rea
   assert.ok(panel.includes("line.position?.name"));
   assert.ok(panel.includes("<th>Punëtori</th>"));
   assert.ok(!panel.includes("<th>Punëtori ID</th>"));
+});
+
+ 
+test("EVO restores the last authorized panel immediately after refresh", () => {
+  assert.ok(app.includes('localStorage.getItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""))'), "startup must recover the signed-in user's last panel when the URL has no page");
+  assert.ok(app.includes('localStorage.setItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""),p)'), "navigation must persist the selected panel");
+  const goStart = app.indexOf("async function go(p,fromPop=false){");
+  const labelLoad = app.indexOf("await window.loadEvoAdminLabels()", goStart);
+  const pageSet = app.indexOf("page=p;", goStart);
+  assert.ok(goStart >= 0 && pageSet > goStart && labelLoad > pageSet, "the active panel must be selected before optional admin label loading");
+  assert.ok(app.includes('if(profile?.role==="worker"&&evoAdminOnlyPages.has(requested))return "dashboard";') && app.includes('if(profile?.role==="worker"&&(!evoWorkerCanOpenPage(target)||evoAdminOnlyPages.has(target)))return "dashboard";'), "restoration must retain worker page authorization");
 });
