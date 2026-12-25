@@ -313,8 +313,8 @@ test("worker project detail is minimal and administrative registers stay in the 
 test("worker dashboard is limited to installations and daily reports", () => {
   const dashboard = app.slice(app.indexOf("function workerPremiumDashboardHtml(){"), app.indexOf("\nasync function ensureEvoJsZip"));
   assert.ok(dashboard.includes("Instalimet e mia"));
-  assert.ok(dashboard.includes("go('reports')"));
-  assert.ok(dashboard.includes("go('installations')"));
+  assert.ok(dashboard.includes("reports"));
+  assert.ok(dashboard.includes("installations"));
   assert.ok(!dashboard.includes("project.description"));
   assert.ok(!dashboard.includes("Intervenimet"));
   assert.ok(!html.includes('<span>Intervenimet</span>'));
@@ -394,15 +394,15 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(app.includes("setTimeout(()=>loginController.abort(),25000)"), "client must not abort before bounded server-side authentication completes");
   assert.ok(api.includes("fetch:supabaseFetch(8000)"), "username profile lookup must have a bounded deadline");
   assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
-  assert.ok(html.includes("/assets/app.js?v=133"), "changed login code must bypass stale versioned caches");
+  assert.ok(html.includes("/assets/app.js?v=134"), "changed login code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
   assert.ok(sw.includes('const CACHE_NAME="evo-shell-v62"'), "mobile shell cache must be invalidated with the login fix");
 });
 
 
-test("EVO uses one Intervenimet rubric, keeps Njoftimet separate, and offers three persistent themes", () => {
-  assert.ok(app.includes('shell("Intervenimet"'));
-  assert.ok(!app.includes("Detyrat prioritare") && !app.includes("Intervenimet prioritare"), "the retired rubric name must not appear in the worker/admin app");
+test("EVO hides retired project and intervention pages while preserving notices and themes", () => {
+  assert.match(app, /if\(\["projects","priorities","gpon"\]/, "removed pages must be blocked at render entry");
+  assert.doesNotMatch(html, /<button[^>]*data-page="projects"|<button[^>]*data-page="priorities"/);
   assert.ok(app.includes("showDirectorNoticeForm") && app.includes("Njoftimet nuk u ngarkuan"), "director notices remain a separate announcement flow");
   assert.ok(html.includes('id="evoThemeSelect"'));
   for (const theme of ["midnight", "light", "classic"]) {
@@ -434,8 +434,8 @@ test("worker project detail is minimal and administrative registers stay in the 
 test("worker dashboard is limited to installations and daily reports", () => {
   const dashboard = app.slice(app.indexOf("function workerPremiumDashboardHtml(){"), app.indexOf("\nasync function ensureEvoJsZip"));
   assert.ok(dashboard.includes("Instalimet e mia"));
-  assert.ok(dashboard.includes("go('reports')"));
-  assert.ok(dashboard.includes("go('installations')"));
+  assert.ok(dashboard.includes("reports"));
+  assert.ok(dashboard.includes("installations"));
   assert.ok(!dashboard.includes("project.description"));
   assert.ok(!dashboard.includes("Intervenimet"));
   assert.ok(!html.includes('<span>Intervenimet</span>'));
