@@ -27,7 +27,7 @@ assert.match(workerReportMigration, /revoke all on function private\.evo_worker_
 assert.doesNotMatch(workerReportMigration, /grant\s+select\s+on\s+(?:table\s+)?public\.work_reports/i,
   "worker report access must not grant direct SELECT on the base report table");
 const sharedRowsReader = section(app, "async function rows(table", "function clearEvoRealtime");
-const projectReportReaders = section(app, "async function renderProjectDailyReports", "async function renderProjectTextReports");
+const projectReportReaders = section(app, "async function renderProjectDailyReports", "async function openProjectWork");
 assert.doesNotMatch(projectReportReaders, /db\.from\("work_reports"\)|db\.from\("work_report_items"\)/,
   "project report detail must never query raw report tables");
 assert.match(projectReportReaders, /admin\(\)\?"evo_admin_work_reports":"evo_worker_work_reports"/,
