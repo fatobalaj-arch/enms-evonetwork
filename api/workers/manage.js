@@ -419,18 +419,6 @@ module.exports = async function handler(req, res) {
       if(error) return res.status(400).json({error:"Statusi nuk u ndryshua."});
       return res.status(200).json({ok:true});
     }
-    if(body.action==="set_report_item_price") {
-      const itemId=String(body.item_id||"");
-      const price=Number(body.unit_price);
-      if(!itemId||!Number.isFinite(price)||price<0||price>1000000) return res.status(400).json({error:"Çmimi duhet të jetë numër i vlefshëm dhe jo negativ."});
-      const {data:item,error:itemError}=await admin.from("work_report_items").select("id,report_id,unit_price").eq("id",itemId).maybeSingle();
-      if(itemError||!item) return res.status(404).json({error:"Pozicioni i raportit nuk u gjet."});
-      if(item.unit_price!==null) return res.status(409).json({error:"Ky pozicion tashmë ka çmim historik. Nuk lejohet mbishkrimi."});
-      const {data:updated,error:updateError}=await admin.from("work_report_items").update({unit_price:price}).eq("id",itemId).is("unit_price",null).select("id,unit_price").maybeSingle();
-      if(updateError) return res.status(400).json({error:"Çmimi i raportit nuk u ruajt: "+updateError.message});
-      if(!updated) return res.status(409).json({error:"Pozicioni u ndryshua njëkohësisht. Rifresko raportin."});
-      return res.status(200).json({ok:true,item:updated,scope:"report_item_only"});
-    }
     if(body.action==="assign_work_report_project") {
       const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
       const reportId=String(body.report_id||"");
@@ -478,7 +466,8 @@ module.exports = async function handler(req, res) {
       const id=String(body.report_id||""),status=String(body.status||""),note=String(body.note||"").slice(0,2000);
       if(!id||!["approved","rejected"].includes(status)) return res.status(400).json({error:"Të dhënat e miratimit nuk janë të vlefshme."});
       if(status==="rejected"&&!note.trim()) return res.status(400).json({error:"Shkruaj arsyen e refuzimit."});
-      const {data:report,error:reportError}=await admin.from("work_reports").select("id,status,project_id,project_subproject_id,calculated_total").eq("id",id).maybeSingle();
+      const {data:report,error:reportError}=await admin.from("work_reports")
+        .select("id,status,project_id,project_subproject_id").eq("id",id).maybeSingle();
       if(reportError||!report) return res.status(404).json({error:"Raporti nuk u gjet."});
       if(report.status!=="pending") return res.status(409).json({error:"Ky raport është shqyrtuar më parë."});
       if(status==="approved"&&!report.project_id)return res.status(409).json({error:"Cakto projektin para miratimit të raportit."});
@@ -486,50 +475,47 @@ module.exports = async function handler(req, res) {
         const [{data:subprojects,error:subError},{data:unresolved,error:unresolvedError},{data:workItems,error:workItemsError},{data:intelligenceWork,error:intelligenceWorkError}]=await Promise.all([
           admin.from("evo_project_subprojects").select("id").eq("project_id",report.project_id).eq("is_active",true),
           admin.from("evo_work_report_intelligence_items").select("id").eq("report_id",id).eq("match_status","needs_review"),
-          admin.from("work_report_items").select("id,position_id,quantity,unit,contract_item_id,unit_price").eq("report_id",id),
-          admin.from("evo_work_report_intelligence_items").select("id,item_type,match_status,matched_position_id,contract_item_id,quantity,unit,unit_price_snapshot,line_total").eq("report_id",id).eq("item_type","work")
+          admin.from("work_report_items").select("id,position_id,quantity,unit").eq("report_id",id),
+          admin.from("evo_work_report_intelligence_items").select("id,match_status,matched_position_id,quantity,unit").eq("report_id",id).eq("item_type","work")
         ]);
-        if(subError||unresolvedError||workItemsError||intelligenceWorkError)return res.status(500).json({error:"Verifikimi i lokacionit dhe pozicioneve dështoi."});
+        if(subError||unresolvedError||workItemsError||intelligenceWorkError)return res.status(500).json({error:"Verifikimi i projektit dhe pozicioneve dështoi."});
         if((subprojects||[]).length&&!report.project_subproject_id)return res.status(409).json({error:"Cakto lokacionin/nënprojektin para miratimit."});
         if((unresolved||[]).length)return res.status(409).json({error:"Ka pozicione që kërkojnë klasifikim para miratimit."});
-        const invalidWorkItems=(workItems||[]).filter(item=>!item.position_id||!Number.isFinite(Number(item.quantity))||Number(item.quantity)<=0||!String(item.unit||"").trim()||!item.contract_item_id||item.unit_price===null||item.unit_price===undefined||!Number.isFinite(Number(item.unit_price))||Number(item.unit_price)<0);
-        if(invalidWorkItems.length)return res.status(409).json({error:"Raporti ka pozicione pune pa lidhje të verifikuar me kontratën ose pa çmim. Nuk mund të aprovohet financiarisht."});
-        const invalidIntelligenceWork=(intelligenceWork||[]).filter(item=>!["matched","resolved"].includes(item.match_status)||!item.matched_position_id||!item.contract_item_id||!Number.isFinite(Number(item.quantity))||Number(item.quantity)<=0||!String(item.unit||"").trim()||item.unit_price_snapshot===null||item.unit_price_snapshot===undefined||item.line_total===null||item.line_total===undefined||!Number.isFinite(Number(item.unit_price_snapshot))||!Number.isFinite(Number(item.line_total))||Math.abs(Number(item.quantity)*Number(item.unit_price_snapshot)-Number(item.line_total))>0.01);
-        const workByPosition=new Map();
-        for(const item of workItems||[]){
-          const key=String(item.position_id||"");
-          const existing=workByPosition.get(key);
-          if(existing){
-            existing.quantity+=Number(item.quantity||0);
-            if(existing.contract_item_id!==item.contract_item_id||Math.abs(existing.unit_price-Number(item.unit_price))>0.0001)existing.invalid=true;
-          }else workByPosition.set(key,{quantity:Number(item.quantity||0),unit:normalizeUnit(item.unit),contract_item_id:item.contract_item_id,unit_price:Number(item.unit_price),invalid:!key});
-        }
-        const intelligenceByPosition=new Map();
-        for(const item of intelligenceWork||[]){
-          const key=String(item.matched_position_id||"");
-          const existing=intelligenceByPosition.get(key);
-          if(existing){
-            existing.quantity+=Number(item.quantity||0);
-            if(existing.contract_item_id!==item.contract_item_id||Math.abs(existing.unit_price-Number(item.unit_price_snapshot))>0.0001)existing.invalid=true;
-          }else intelligenceByPosition.set(key,{quantity:Number(item.quantity||0),unit:normalizeUnit(item.unit),contract_item_id:item.contract_item_id,unit_price:Number(item.unit_price_snapshot),invalid:!key});
-        }
-        let intelligenceWorkMismatch=false;
+
+        const invalidWorkItems=(workItems||[]).filter(item=>!item.position_id
+          ||!Number.isFinite(Number(item.quantity))||Number(item.quantity)<=0
+          ||!String(item.unit||"").trim());
+        if(invalidWorkItems.length)return res.status(409).json({error:"Raporti ka pozicione pa pozicion pune, sasi pozitive ose njësi të vlefshme."});
+
+        const invalidIntelligenceWork=(intelligenceWork||[]).filter(item=>!["matched","resolved"].includes(item.match_status)
+          ||!item.matched_position_id||!Number.isFinite(Number(item.quantity))||Number(item.quantity)<=0
+          ||!String(item.unit||"").trim());
+        if(invalidIntelligenceWork.length)return res.status(409).json({error:"Analiza EVO ka pozicione pune që nuk janë lidhur me katalogun e punimeve."});
+
+        const aggregateByPosition=(items,positionField)=>{
+          const grouped=new Map();
+          for(const item of items||[]){
+            const key=String(item[positionField]||"");
+            const unit=normalizeUnit(item.unit);
+            const current=grouped.get(key);
+            if(!key||!unit)return null;
+            if(current&&(current.unit!==unit)){current.invalid=true;continue;}
+            if(current)current.quantity+=Number(item.quantity);
+            else grouped.set(key,{quantity:Number(item.quantity),unit,invalid:false});
+          }
+          return grouped;
+        };
+        const workByPosition=aggregateByPosition(workItems,"position_id");
+        const intelligenceByPosition=aggregateByPosition(intelligenceWork,"matched_position_id");
+        if(!workByPosition||!intelligenceByPosition)return res.status(409).json({error:"Njësitë ose pozicionet e raportit nuk janë të vlefshme."});
         if((intelligenceWork||[]).length){
-          if(workByPosition.size!==intelligenceByPosition.size)intelligenceWorkMismatch=true;
+          if(workByPosition.size!==intelligenceByPosition.size)return res.status(409).json({error:"Pozicionet e analizës EVO nuk përputhen me pozicionet e ruajtura në raport."});
           for(const [key,line] of intelligenceByPosition){
             const stored=workByPosition.get(key);
-            if(!stored||stored.invalid||line.invalid||stored.contract_item_id!==line.contract_item_id
-              ||Math.abs(stored.quantity-line.quantity)>0.0001
-              ||Math.abs(stored.unit_price-line.unit_price)>0.0001
-              ||stored.unit!==line.unit)intelligenceWorkMismatch=true;
+            if(!stored||stored.invalid||line.invalid||stored.unit!==line.unit||Math.abs(stored.quantity-line.quantity)>0.0001)
+              return res.status(409).json({error:"Sasitë ose njësitë e analizës EVO nuk përputhen me pozicionet e raportit. Kërkohet kontroll."});
           }
         }
-        if(invalidIntelligenceWork.length)return res.status(409).json({error:"Analiza EVO ka pozicione pune pa snapshot kontraktual të plotë. Korrigjo lidhjen para miratimit."});
-        const workItemsTotal=(workItems||[]).reduce((sum,item)=>sum+Number(item.quantity||0)*Number(item.unit_price),0);
-        const intelligenceTotal=(intelligenceWork||[]).reduce((sum,item)=>sum+Number(item.line_total),0);
-        if(report.calculated_total!==null&&Math.abs(workItemsTotal-Number(report.calculated_total))>0.01)return res.status(409).json({error:"Totali i raportit nuk përputhet me pozicionet dhe snapshot-et e çmimeve. Kërkohet auditim."});
-        if((intelligenceWork||[]).length&&report.calculated_total!==null&&Math.abs(intelligenceTotal-Number(report.calculated_total))>0.01)return res.status(409).json({error:"Totali i analizës EVO nuk përputhet me totalin e raportit. Kërkohet auditim."});
-        if(intelligenceWorkMismatch)return res.status(409).json({error:"Pozicionet e analizës EVO nuk përputhen një për një me pozicionet e faturueshme të raportit. Kërkohet auditim para miratimit."});
       }
       const {data:updated,error}=await admin.from("work_reports")
         .update({status,review_note:note,reviewed_by:userData.user.id,reviewed_at:new Date().toISOString()})
