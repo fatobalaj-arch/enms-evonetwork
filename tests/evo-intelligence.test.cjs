@@ -52,13 +52,13 @@ assert.equal(duplicates.length, 1);
 
 
 const reportPositions = [
-  { id: "flet12", name: "1-12 fije (31.1)", category: "Punët ndërtimore dhe profesionale", unit: "metër", contract_item_id: "contract-31.1", contract_item_code: "31.1", is_active: true },
-  { id: "pull12", name: "1-12 fije (29.1)", category: "Punët ndërtimore dhe profesionale", unit: "metër", contract_item_id: "contract-29.1", contract_item_code: "29.1", is_active: true },
-  { id: "blow12", name: "1-12 fije (30.1)", category: "Punët ndërtimore dhe profesionale", unit: "metër", contract_item_id: "contract-30.1", contract_item_code: "30.1", is_active: true },
-  { id: "lay24", name: "24-60 fije (31.2)", category: "Punët ndërtimore dhe profesionale", unit: "metër", contract_item_id: "contract-31.2", contract_item_code: "31.2", is_active: true },
-  { id: "lay72", name: "72-144 fije (31.3)", category: "Punët ndërtimore dhe profesionale", unit: "metër", contract_item_id: "contract-31.3", contract_item_code: "31.3", is_active: true },
-  { id: "fdb", name: "Montimi i kutive shpërndarëse dhe xhuntave", category: "Punët ndërtimore dhe profesionale", unit: "copë", contract_item_id: "contract-40", contract_item_code: "40.0", is_active: true },
-  { id: "splice", name: "Spllajsimi i fijeve", category: "Punët ndërtimore dhe profesionale", unit: "fije", contract_item_id: "contract-41", contract_item_code: "41.0", is_active: true }
+  { id: "flet12", code: "31.1", name: "1-12 fije (31.1)", category: "Punët ndërtimore dhe profesionale", unit: "metër", is_active: true },
+  { id: "pull12", code: "29.1", name: "1-12 fije (29.1)", category: "Punët ndërtimore dhe profesionale", unit: "metër", is_active: true },
+  { id: "blow12", code: "30.1", name: "1-12 fije (30.1)", category: "Punët ndërtimore dhe profesionale", unit: "metër", is_active: true },
+  { id: "lay24", code: "31.2", name: "24-60 fije (31.2)", category: "Punët ndërtimore dhe profesionale", unit: "metër", is_active: true },
+  { id: "lay72", code: "31.3", name: "72-144 fije (31.3)", category: "Punët ndërtimore dhe profesionale", unit: "metër", is_active: true },
+  { id: "fdb", code: "40.0", name: "Montimi i kutive shpërndarëse dhe xhuntave", category: "Punët ndërtimore dhe profesionale", unit: "copë", is_active: true },
+  { id: "splice", code: "41.0", name: "Spllajsimi i fijeve", category: "Punët ndërtimore dhe profesionale", unit: "fije", is_active: true }
 ];
 const reportPrices = new Map([["flet12", 0.16], ["pull12", 0.26], ["blow12", 0.16], ["lay24", 0.21], ["lay72", 0.32], ["fdb", 2.10], ["splice", 1.16]]);
 const parsedReport = reportIntel.parse(
@@ -69,8 +69,12 @@ assert.equal(parsedReport.length, 6);
 const cableLine = parsedReport.find(x => x.matched_position_id === "flet12");
 assert.equal(cableLine.quantity, 1800);
 assert.equal(cableLine.item_type, "work");
-assert.equal(cableLine.approved_unit_price, 0.16);
+assert.equal(cableLine.approved_unit_price, null);
 assert.equal(cableLine.contract_item_code, "31.1");
+assert.equal(reportIntel.parse("200m FLET 12f shtrirë", reportPositions, new Map())[0].match_status, "matched",
+  "a catalogue-matched work position must not require a contract price to be recognised");
+assert.equal(reportIntel.parse("200m FLET 12f shtrirë", reportPositions, new Map())[0].approved_unit_price, null,
+  "work classification must not create a financial unit-price snapshot");
 const fundoreLine = parsedReport.find(x => /fundore/i.test(x.item_name));
 assert.equal(fundoreLine.quantity, 58);
 assert.equal(fundoreLine.item_type, "material");
@@ -78,12 +82,12 @@ assert.equal(fundoreLine.approved_unit_price, null);
 const spliceLine = parsedReport.find(x => x.matched_position_id === "splice");
 assert.equal(spliceLine.quantity, 5);
 assert.equal(spliceLine.unit, "fije");
-assert.equal(spliceLine.approved_unit_price, 1.16);
+assert.equal(spliceLine.approved_unit_price, null);
 const jointLine = parsedReport.find(x => /xhunt/i.test(x.item_name));
 const fdbLine = parsedReport.find(x => /fdb/i.test(x.item_name));
 assert.equal(jointLine.matched_position_id, "fdb");
 assert.equal(jointLine.quantity, 1);
-assert.equal(jointLine.approved_unit_price, 2.10);
+assert.equal(jointLine.approved_unit_price, null);
 assert.equal(fdbLine.matched_position_id, "fdb");
 assert.equal(fdbLine.quantity, 5);
 const kapseLine = parsedReport.find(x => /kapse/i.test(x.item_name));
@@ -127,9 +131,7 @@ const expandedPositions = contractRows.map(([code, unit, price]) => ({
   name: "Pozicioni " + code,
   category: "Punët ndërtimore dhe profesionale",
   unit,
-  contract_item_id: "item-" + code,
-  contract_item_code: code,
-  contract_item_unit: unit,
+  code,
   is_active: true
 }));
 const expandedPrices = new Map(contractRows.map(([code,,price]) => ["contract-" + code, price]));
