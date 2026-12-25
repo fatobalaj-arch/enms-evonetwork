@@ -512,8 +512,8 @@ assert.match(reportApi, /project_id: projectId \|\| null/,
   "daily reports without a confidently identified project must be persisted with a nullable project link");
 assert.match(reportApi, /locationNeedsReview/,
   "uncertain project locations must remain pending for administrator correction");
-assert.match(dailyReportManagementApi, /assign_work_report_project[\s\S]*?project_subproject_id:null/,
-  "the administrator API must assign a daily report to a project without requiring a subproject");
+assert.match(dailyReportManagementApi, /assign_work_report_project[\s\S]*?work_location:workLocation/,
+  "the administrator API must assign a daily report to a project and plain-text work location");
 assert.match(dailyReportManagementApi, /async function reclassifyPendingFreeTextReport/,
   "assigning a project must re-run the free-text report classifier against the operational work catalogue");
 assert.match(dailyReportManagementApi, /reportIntelligence\.parse\(report\.description,\s*positions,\s*new Map\(\)\)/,
@@ -548,8 +548,8 @@ assert.doesNotMatch(app, /priorityTargetSubproject|reportSubproject_|filterRepor
   "new intervention and daily-report workflows must not require a subproject selector");
 assert.match(app, /<b>Lokacioni:<\/b> '\+esc\(task\.location\|\|"—"\)/,
   "intervention details must display the plain-text location on the selected project");
-assert.match(dailyReportManagementApi, /project_subproject_id:report\.project_id===projectId\?report\.project_subproject_id:null/,
-  "project reassignment must preserve a valid legacy location only when the project stays the same");
+assert.match(dailyReportManagementApi, /project_subproject_id:null,work_location:workLocation/,
+  "project assignment must store a plain-text work location and avoid the legacy subproject field");
 assert.doesNotMatch(section(dailyReportManagementApi, 'if(body.action==="assign_work_report_project")', 'if(body.action==="review_report")'), /evo_project_subprojects/,
   "project assignment must not query or require the legacy subproject catalogue");
 assert.match(dailyReportAssignmentMigration, /alter column project_id drop not null/i,
