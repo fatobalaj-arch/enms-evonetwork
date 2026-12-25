@@ -27,7 +27,7 @@ assert.match(workerReportMigration, /revoke all on function private\.evo_worker_
 assert.doesNotMatch(workerReportMigration, /grant\s+select\s+on\s+(?:table\s+)?public\.work_reports/i,
   "worker report access must not grant direct SELECT on the base report table");
 const sharedRowsReader = section(app, "async function rows(table", "function clearEvoRealtime");
-const projectReportReaders = section(app, "async function renderProjectDailyReports", "async function openGponExpansion");
+const projectReportReaders = section(app, "async function renderProjectDailyReports", "async function renderProjectTextReports");
 assert.doesNotMatch(projectReportReaders, /db\.from\("work_reports"\)|db\.from\("work_report_items"\)/,
   "project report detail must never query raw report tables");
 assert.match(projectReportReaders, /admin\(\)\?"evo_admin_work_reports":"evo_worker_work_reports"/,
@@ -110,7 +110,7 @@ const dailyReports = section(app, "async function renderProjectDailyReports", "a
 assert.match(dailyReports, /is\("source_intervention_task_id",\s*null\)/,
   "ordinary daily reports must exclude intervention archive rows");
 
-const interventionRegister = section(app, "async function renderProjectInterventions", "async function openGponExpansion");
+const interventionRegister = section(app, "async function renderProjectInterventions", "async function renderProjectTextReports");
 assert.match(interventionRegister, /not\("source_intervention_task_id",\s*"is",\s*null\)/,
   "intervention archive must include only reports linked to intervention tasks");
 assert.match(interventionRegister, /filter\(task\s*=>\s*reports\.has\(task\.id\)\)/,
@@ -406,7 +406,7 @@ console.log("PASS closeout material catalog regression guards (official material
 assert.match(closeoutWorker, /db\.auth\.getUser\(bearer\)[\s\S]*?profile\?\.role==="admin"/,
   "on-demand closeout refresh must require an authenticated active administrator");
 console.log("PASS project closure worker authorization guard (admin-only on-demand refresh).");
-const projectWorkspaceOps = section(app, "async function openProjectWork(projectId){", "async function reviewProjectTextReport");
+const projectWorkspaceOps = section(app, "async function openProjectWork(projectId){", "async function renderProjectTextReports");
 assert.match(projectWorkspaceOps, /db\.from\("work_positions"\)\.select\("id,code,name,category,unit,is_active"\)/,
   "project positions must be added from the operational work catalogue, without contract prices");
 assert.match(projectWorkspaceOps, /project_positions"\)\.insert\(\{project_id:projectId,contract_item_id:null,source_catalog_id:null,code:catalogPosition\.code/,
@@ -738,7 +738,7 @@ assert.match(projectOpen, /if\(!root\)\{[\s\S]*?id="projectWorkPanel"/,
   "dashboard project open must recover a missing project workspace mount");
 assert.match(projectOpen, /await openProjectWork\(id\)/,
   "dashboard project open must pass the preserved project ID into the workspace renderer");
-const projectWorkspace = section(app, "async function openProjectWork(projectId){", "async function reviewProjectTextReport");
+const projectWorkspace = section(app, "async function openProjectWork(projectId){", "async function renderProjectTextReports");
 assert.match(projectWorkspace, /if\(!root\)/,
   "project workspace renderer must report a missing mount instead of failing silently");
 assert.match(projectWorkspace, /if\(!project\)/,
