@@ -25,7 +25,7 @@ assert.equal(validateConfigChange(JSON.parse('{"group":"notifications","values":
 const store = createMemoryConfigAdapter({ modules: { admin_page_labels: { buildingbook: "Libri Ndërtimor" } } });
 assert.equal(store.read().revision, 0);
 assert.equal(store.write({ group: "modules", values: { admin_page_labels: { buildingbook: "Libri" } } }).revision, 1);
-assert.equal(store.read().values.modules.admin_page_labels.buildingbook, "Libri Ndërtimor");
+assert.equal(store.read().values.modules.admin_page_labels.buildingbook, "Libri");
 assert.equal(store.rollback(0).values.modules.admin_page_labels.buildingbook, "Libri Ndërtimor");
 assert.equal(store.read().revision, 2);
 assert.equal(store.history().length, 2);
