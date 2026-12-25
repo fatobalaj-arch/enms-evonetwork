@@ -149,6 +149,13 @@ test("expired push endpoints are cleaned quietly and cleanup errors remain obser
   assert.ok(reportsApi.includes("pushError.statusCode === 404 || pushError.statusCode === 410"));
 });
 
+test("login taps during SDK startup are queued and submitted once auth is ready", () => {
+  assert.ok(app.includes("let evoLoginPending=false;"));
+  assert.ok(app.includes("evoLoginPending=true;"));
+  assert.ok(app.includes("Hyrja do të nisë automatikisht sapo të jetë gati."));
+  assert.ok(app.includes("if(evoLoginPending){evoLoginPending=false;queueMicrotask(()=>window.evoLoginNow());}"));
+});
+
 test("single-flight auth startup state is initialized before auth callbacks", () => {
   const declaration = app.indexOf("let completedStartupToken=null,activeStartupToken=null,activeStartupPromise=null;");
   const callback = app.indexOf("db.auth.onAuthStateChange((event,s)=>");
@@ -258,7 +265,7 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(app.includes("setTimeout(()=>loginController.abort(),25000)"), "client must not abort before bounded server-side authentication completes");
   assert.ok(api.includes("fetch:supabaseFetch(8000)"), "username profile lookup must have a bounded deadline");
   assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
-  assert.ok(html.includes("/assets/app.js?v=130"), "changed login code must bypass stale versioned caches");
+  assert.ok(html.includes("/assets/app.js?v=131"), "changed login code must bypass stale versioned caches");
   assert.ok(html.includes("/assets/evo-core-panel.js?v=10"), "changed EVO CORE command code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
   const shellVersion = Number(sw.match(/const CACHE_NAME="evo-shell-v([0-9]+)"/)?.[1] || 0);
@@ -409,7 +416,7 @@ test("worker dashboard exposes project details without prices and mobile navigat
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
   assert.ok(html.includes("#b51227"));
   assert.match(sw, /const CACHE_NAME="evo-shell-v[0-9]+";/);
-  assert.ok(html.includes("app.js?v=130"));
+  assert.ok(html.includes("app.js?v=131"));
 });
 
 
@@ -527,7 +534,7 @@ test("static assets use network-first with cached offline fallback and a version
   const assetStart = serviceWorker.indexOf('if(url.pathname.startsWith("/assets/")');
   const navigationStart = serviceWorker.indexOf('if(request.mode==="navigate")', assetStart);
   const assetHandler = serviceWorker.slice(assetStart, navigationStart);
-  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v60";'));
+  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v61";'));
   assert.ok(assetHandler.includes('const response=await fetch(request,{cache:"no-store"});'));
   assert.ok(assetHandler.indexOf('const response=await fetch(request,{cache:"no-store"});') < assetHandler.indexOf('const cached=await cache.match(request);'));
   assert.ok(assetHandler.includes('return cached||Response.error();'));
@@ -541,10 +548,10 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(app.includes("setTimeout(()=>loginController.abort(),25000)"), "client must not abort before bounded server-side authentication completes");
   assert.ok(api.includes("fetch:supabaseFetch(8000)"), "username profile lookup must have a bounded deadline");
   assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
-  assert.ok(html.includes("/assets/app.js?v=130"), "changed login code must bypass stale versioned caches");
+  assert.ok(html.includes("/assets/app.js?v=131"), "changed login code must bypass stale versioned caches");
   assert.ok(html.includes("/assets/evo-core-panel.js?v=10"), "changed EVO CORE command code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
-  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v60"'), "mobile shell cache must be invalidated with the login fix");
+  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v61"'), "mobile shell cache must be invalidated with the login fix");
 });
 
 
@@ -690,8 +697,8 @@ test("worker dashboard exposes project details without prices and mobile navigat
   assert.ok(!html.includes('<span>Detyrat</span>'));
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
   assert.ok(html.includes("#b51227"));
-  assert.ok(sw.includes("evo-shell-v60"));
-  assert.ok(html.includes("app.js?v=130"));
+  assert.ok(sw.includes("evo-shell-v61"));
+  assert.ok(html.includes("app.js?v=131"));
 });
 
 

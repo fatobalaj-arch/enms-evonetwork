@@ -21,16 +21,20 @@
  },9000);
 })();
 
+let evoLoginPending=false;
 document.addEventListener("click",e=>{const button=e.target.closest("#loginSubmit");if(!button)return;e.preventDefault();if(typeof window.evoLoginNow==="function")window.evoLoginNow();},true);
 window.evoLoginNow=()=>{
  const form=document.getElementById("loginform"),box=document.getElementById("authmsg"),button=document.getElementById("loginSubmit");
  if(!form)return;
+ if(!form.reportValidity())return;
  if(typeof form.onsubmit!=="function"||!window.supabase){
-  if(box)box.innerHTML='<div class="notice error">Shërbimi i hyrjes ende po inicializohet. Prit pak sekonda dhe provo përsëri. Nëse vazhdon, rifresko faqen.</div>';
+  if(evoLoginPending)return;
+  evoLoginPending=true;
+  if(box)box.innerHTML='<div class="notice" role="status">Po përgatitet shërbimi i hyrjes. Hyrja do të nisë automatikisht sapo të jetë gati.</div>';
   return;
  }
- if(!form.reportValidity())return;
  if(button&&button.disabled)return;
+ evoLoginPending=false;
  form.requestSubmit();
 };
 const ensureEvoServiceWorker=()=>{
@@ -164,7 +168,8 @@ function authMessage(s,err=false){$("authmsg").innerHTML=s?msg(s,err?"error":"su
 $("showSignup").onclick=()=>{$("loginform").classList.add("hidden");$("showSignup").classList.add("hidden");$("signupform").classList.remove("hidden")};
 $("backLogin").onclick=()=>{$("signupform").classList.add("hidden");$("loginform").classList.remove("hidden");$("showSignup").classList.remove("hidden");authMessage("")};
 $("loginform").onsubmit=async e=>{e.preventDefault();const btn=$("loginform").querySelector("button[type=submit],button:not([type])");const identity=$("email").value.trim();const password=$("password").value;authMessage("Po kontaktoj shërbimin e hyrjes…");if(btn){btn.disabled=true;btn.textContent="Duke verifikuar..."}try{const loginController=new AbortController(),loginTimeout=setTimeout(()=>loginController.abort(),25000);let response;try{response=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Cache-Control":"no-cache"},cache:"no-store",signal:loginController.signal,body:JSON.stringify({action:"login",identity,password})})}catch(networkError){if(networkError?.name==="AbortError")throw new Error("Serveri i hyrjes nuk u përgjigj brenda 25 sekondave. Kontrollo internetin dhe provo përsëri.");throw new Error("Nuk u lidhëm me serverin e hyrjes. Kontrollo internetin dhe provo përsëri.")}finally{clearTimeout(loginTimeout)}let result={};try{result=await response.json()}catch(_){}if(!response.ok||!result.session)throw new Error(result.error||("Hyrja dështoi (HTTP "+response.status+")."));const {data:sessionData,error}=await db.auth.setSession({access_token:result.session.access_token,refresh_token:result.session.refresh_token});if(error)throw new Error("Sesioni nuk u aktivizua: "+error.message);if(!sessionData?.session)throw new Error("Supabase nuk ktheu sesion aktiv pas hyrjes.");const termsHeaders={"Content-Type":"application/json","Cache-Control":"no-cache","Authorization":"Bearer "+sessionData.session.access_token};const termsStatusResponse=await fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers:termsHeaders,body:JSON.stringify({action:"work_terms_status"})});const termsStatus=await termsStatusResponse.json().catch(()=>({}));if(!termsStatusResponse.ok)throw new Error(termsStatus.error||"Nuk u verifikua pranimi i kushteve.");if(!termsStatus.accepted){if(!$("acceptWorkTerms").checked){await db.auth.signOut();throw new Error("Duhet t’i lexosh dhe pranosh kushtet e punës përpara hyrjes.");}const termsAcceptResponse=await fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers:termsHeaders,body:JSON.stringify({action:"accept_work_terms"})});const termsAccept=await termsAcceptResponse.json().catch(()=>({}));if(!termsAcceptResponse.ok||!termsAccept.accepted){await db.auth.signOut();throw new Error(termsAccept.error||"Pranimi i kushteve nuk u ruajt.");}}await start(sessionData.session);if(!profile){const existingMessage=$("authmsg").textContent.trim();if(!existingMessage)authMessage("Hyrja u verifikua, por profili nuk u hap. Rifresko faqen dhe provo përsëri.",true);}}catch(err){authMessage(err.message||"Hyrja dështoi. Provo përsëri.",true);$("email").value=identity;$("password").value=password}finally{if(btn){btn.disabled=false;btn.textContent="Hyr në sistem"}}};
-// Login button click is handled by the early document-level listener above, including while the auth SDK is loading.
+// Submit once if the worker tapped login while the local auth SDK was initializing.
+if(evoLoginPending){evoLoginPending=false;queueMicrotask(()=>window.evoLoginNow());}
 $("signupform").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signUp({email:$("newemail").value.trim().toLowerCase(),password:$("newpass").value});if(error)authMessage(error.message,true);else authMessage("Regjistrimi u krye. Nëse kërkohet, konfirmo emailin dhe pastaj hyr në sistem.")};
 $("logout").onclick=()=>db.auth.signOut();
 $("menuBtn").onclick=()=>{const open=$("sidebar").classList.toggle("open");$("app").classList.toggle("menu-open",open);if(open){$("sidebar").scrollTop=0;document.body.style.overflow="hidden"}else{document.body.style.overflow=""}};$("app").addEventListener("click",e=>{if(e.target===$("app")&&$("app").classList.contains("menu-open")){$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow=""}});
