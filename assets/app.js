@@ -354,12 +354,17 @@ async function refresh(){
   cache.catalogDiagnostic=null;
   let positions=[];
   if(admin()){
-   try{
-    const officialCatalog=await db.from("lot4_ferizaj_catalog").select("id").eq("category","Punët ndërtimore dhe profesionale");
-    if(officialCatalog.error)throw officialCatalog.error;
-    const officialCatalogIds=new Set((officialCatalog.data||[]).map(x=>x.id));
+   // Lexo katalogun dhe sesionin paralelisht; asnjëri nuk varet nga tjetri.
+   const [officialCatalogResult,authSessionResult]=await Promise.allSettled([
+    db.from("lot4_ferizaj_catalog").select("id").eq("category","Punët ndërtimore dhe profesionale"),
+    db.auth.getSession()
+   ]);
+   if(authSessionResult.status!=="fulfilled"||authSessionResult.value?.error||!authSessionResult.value?.data?.session?.access_token)throw new Error("Sesioni i administratorit skadoi. Hyr përsëri.");
+   if(officialCatalogResult.status==="fulfilled"&&!officialCatalogResult.value.error){
+    const officialCatalogIds=new Set((officialCatalogResult.value.data||[]).map(x=>x.id));
     positions=allPositions.filter(p=>p.is_active!==false&&p.source_catalog_id&&officialCatalogIds.has(p.source_catalog_id));
-   }catch(catalogError){
+   }else{
+    const catalogError=officialCatalogResult.status==="rejected"?officialCatalogResult.reason:officialCatalogResult.value.error;
     cache.catalogDiagnostic=String(catalogError?.message||catalogError||"Katalogu nuk u lexua.");
     console.error("[EVO catalog read]",catalogError);
    }
