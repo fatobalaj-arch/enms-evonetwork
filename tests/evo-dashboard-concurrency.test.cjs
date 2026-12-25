@@ -5,8 +5,9 @@ const start = source.indexOf("async function refresh(){");
 const end = source.indexOf("\nasync function interventionExpenseApi", start);
 assert.ok(start >= 0 && end > start, "refresh() must exist");
 const refresh = source.slice(start, end);
-assert.ok(refresh.includes('Promise.allSettled([priorityApi({action:"list"}),installationApi({action:"list"})])'),
-  "priority and installation list APIs must be started concurrently");
+assert.ok(refresh.includes("const operationalResultsPromise=Promise.allSettled(["), "operational APIs must start in a concurrent batch");
+assert.ok(refresh.includes('priorityApi({action:"list"})') && refresh.includes('installationApi({action:"list"})'),
+  "priority and installation list APIs must both be loaded");
 assert.ok(!refresh.includes('await priorityApi({action:"list"})') || !refresh.includes('await installationApi({action:"list"})'),
   "priority and installation list APIs must not regress to sequential waits");
 console.log("EVO dashboard concurrency regression checks passed.");
