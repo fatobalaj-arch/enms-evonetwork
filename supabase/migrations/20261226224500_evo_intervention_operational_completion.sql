@@ -113,6 +113,11 @@ begin
     raise exception 'Intervenimi i është caktuar një punëtori tjetër.';
   end if;
 
+  if nullif(trim(coalesce(v_task.location,'')),'') is null then
+    raise exception 'Intervenimi nuk ka lokacion të caktuar nga drejtori.'
+      using errcode = '23514';
+  end if;
+
   select * into v_project
   from public.projects
   where id=p_project_id and status='active';
@@ -178,7 +183,7 @@ begin
   )
   values(
     p_worker_id,p_project_id,v_date,nullif(trim(coalesce(v_task.location,'')),''),
-    'Intervenimi: '||v_task.title||' · '||coalesce(v_task.location,'')||E'\\n'||trim(p_comment),
+    'Intervenimi: '||v_task.title||' · '||coalesce(v_task.location,'')||E'\n'||trim(p_comment),
     'pending',p_task_id,null,
     case when v_has_review then 'EVO ka lënë rreshta për klasifikim nga drejtori.'
          else 'EVO ka ruajtur pozicionet dhe sasitë. Raporti pret miratimin e drejtorit.' end
