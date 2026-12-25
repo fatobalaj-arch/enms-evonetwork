@@ -173,12 +173,12 @@ begin
 
   v_date := (v_now at time zone 'Europe/Belgrade')::date;
   insert into public.work_reports(
-    worker_id,project_id,report_date,description,status,source_intervention_task_id,
+    worker_id,project_id,report_date,work_location,description,status,source_intervention_task_id,
     calculated_total,review_note
   )
   values(
-    p_worker_id,p_project_id,v_date,
-    'Intervenimi: '||v_task.title||' · '||coalesce(v_task.location,'')||E'\n'||trim(p_comment),
+    p_worker_id,p_project_id,v_date,nullif(trim(coalesce(v_task.location,'')),''),
+    'Intervenimi: '||v_task.title||' · '||coalesce(v_task.location,'')||E'\\n'||trim(p_comment),
     'pending',p_task_id,null,
     case when v_has_review then 'EVO ka lënë rreshta për klasifikim nga drejtori.'
          else 'EVO ka ruajtur pozicionet dhe sasitë. Raporti pret miratimin e drejtorit.' end
