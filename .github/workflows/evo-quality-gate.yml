@@ -43,9 +43,6 @@ jobs:
       - name: Check JavaScript syntax
         run: npm run check:syntax
 
-      - name: Run EVO CORE audit
-        run: npm run audit:core
-
       - name: Run application, intelligence, and regression tests
         run: npm test
 
@@ -66,10 +63,3 @@ jobs:
       - name: Check patch whitespace
         run: git diff --check
 
-      - name: Upload EVO CORE report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: evo-core-health
-          path: evo-core-health.json
-          if-no-files-found: ignore

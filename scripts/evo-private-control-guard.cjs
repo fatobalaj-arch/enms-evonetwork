@@ -8,7 +8,6 @@ const browserFiles = [
   "index.html",
   "public-sw.js",
   "assets/app.js",
-  "assets/evo-core-panel.js",
   "assets/evo-report-intelligence.js"
 ];
 
@@ -49,8 +48,6 @@ if (!fs.existsSync(ownerHelperPath)) {
 }
 
 const ownerProtectedRoutes = [
-  "api/evo-core.js",
-  "lib/evo-core-operations.cjs",
   "api/reports.js",
   "api/workers/manage.js",
   "api/installations.js",
@@ -128,31 +125,9 @@ if (!fs.existsSync(closeoutPath)) {
   }
 }
 
-const corePath = path.join(root, "api/evo-core.js");
-if (!fs.existsSync(corePath)) {
-  console.error("SECURITY GUARD: api/evo-core.js is missing.");
-  failures++;
-} else {
-  const core = fs.readFileSync(corePath, "utf8");
-  const methodGate = /if\s*\(req\.method\s*!==\s*["']GET["']\)/;
-  const authCheck = core.indexOf(".auth.getUser(token)");
-  const serviceClient = core.indexOf("createClient(url, serviceKey");
-  if (!methodGate.test(core)) {
-    console.error("SECURITY GUARD: EVO CORE must remain GET-only.");
-    failures++;
-  }
-  if (authCheck < 0 || serviceClient < 0 || authCheck > serviceClient) {
-    console.error("SECURITY GUARD: EVO CORE must validate the bearer token before creating its service-role client.");
-    failures++;
-  }
-  if (/\.from\([^)]*\)\s*\.(insert|update|upsert|delete)\s*\(/s.test(core)) {
-    console.error("SECURITY GUARD: EVO CORE must remain read-only.");
-    failures++;
-  }
-}
 
 if (failures) {
   console.error("EVO PRIVATE CONTROL: failed with", failures, "security finding(s).");
   process.exit(1);
 }
-console.log("EVO PRIVATE CONTROL: browser-secret scan and EVO CORE read-only guard passed.");
+console.log("EVO PRIVATE CONTROL: browser-secret and owner-boundary guards passed.");

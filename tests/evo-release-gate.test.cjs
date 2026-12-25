@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, "..");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const workflow = fs.readFileSync(path.join(root, ".github/workflows/evo-quality-gate.yml"), "utf8");
 const requiredScripts = [
-  "test:core", "test:intelligence", "test:regressions", "test:libri-multisheet",
+  "test:intelligence", "test:regressions", "test:libri-multisheet",
   "test:payroll-closeout", "test:login-terms", "test:telekom-photo-ocr",
   "test:index-hygiene", "test:worker-panel"
 ];
@@ -19,7 +19,7 @@ assert.match(workflow, /pull_request:\s*\n\s*branches:\s*\[main\]/,
 assert.match(workflow, /push:\s*\n\s*branches:[\s\S]*?- main/,
   "quality gate must run on pushes to main");
 for (const command of [
-  "npm run check:syntax", "npm run audit:core", "npm test",
+  "npm run check:syntax", "npm test",
   "node --test tests/evo-stability.test.js", "npm run security:guard",
   "deno check --node-modules-dir=auto supabase/functions/evo-project-closeout-worker/index.ts",
   "git diff --check"

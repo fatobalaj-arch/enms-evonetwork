@@ -70,7 +70,6 @@ Një backup nuk quhet i verifikuar derisa të rikthehet me sukses në ambient t�
 - Krijim i një specifikimi të vetëm për panelin dhe rikuperimin.
 
 ### Faza 1 — Qendra e Administrimit, vetëm kontrolle të sigurta
-- Zgjerim i panelit ekzistues EVO CORE.
 - Navigim i vetëm për të gjitha kontrollet.
 - Diagnostikë e gjendjes, historik ndryshimesh dhe gjendje e backup-it.
 - Asnjë veprim shkatërrues ose ndryshim skeme nga UI.

@@ -7,10 +7,10 @@ assert.equal(CONFIG_GROUPS.length, 1);
 const adminConfigApi = fs.readFileSync(require("node:path").join(__dirname, "../api/admin-config.js"), "utf8");
 assert.ok(adminConfigApi.includes("db.authClient.auth.getUser(token)"), "admin config must verify the JWT through the Supabase auth client");
 assert.ok(!adminConfigApi.includes("db.auth.getUser(token)"), "admin config must not call getUser on the Supabase client wrapper");
-assert.equal(validateConfigChange({ group: "modules", values: { admin_page_labels: { core: "EVO CORE", adminconfig: "Konfigurimi", positions: "Pozicionet" } } }).valid, true);
+assert.equal(validateConfigChange({ group: "modules", values: { admin_page_labels: { buildingbook: "Libri Ndërtimor", adminconfig: "Konfigurimi", positions: "Pozicionet" } } }).valid, true);
 assert.equal(validateConfigChange({ group: "modules", values: { enabled: true } }).valid, false);
 assert.equal(validateConfigChange({ group: "modules", values: { admin_page_labels: { dashboard: "Paneli i fshehtë" } } }).valid, false);
-assert.equal(validateConfigChange({ group: "modules", values: { admin_page_labels: { core: "<script>" } } }).valid, true);
+assert.equal(validateConfigChange({ group: "modules", values: { admin_page_labels: { buildingbook: "<script>" } } }).valid, true);
 assert.equal(validateConfigChange({ group: "projects", values: { visibility: "active" } }).valid, false);
 assert.equal(validateConfigChange({ group: "profiles", values: { role: "admin" } }).valid, false);
 assert.equal(validateConfigChange({ group: "modules", values: { role: "admin" } }).valid, false);
@@ -22,11 +22,11 @@ assert.equal(validateConfigChange({ group: "modules", values: { enabled: true, p
 assert.equal(validateConfigChange({ group: "modules", values: { enabled: true, display_name: " " } }).valid, false);
 assert.equal(validateConfigChange(JSON.parse('{"group":"notifications","values":{"schedule":{"nested":{"__proto__":"blocked"}}}}')).valid, false);
 
-const store = createMemoryConfigAdapter({ modules: { admin_page_labels: { core: "EVO CORE" } } });
+const store = createMemoryConfigAdapter({ modules: { admin_page_labels: { buildingbook: "Libri Ndërtimor" } } });
 assert.equal(store.read().revision, 0);
-assert.equal(store.write({ group: "modules", values: { admin_page_labels: { core: "Qendra" } } }).revision, 1);
-assert.equal(store.read().values.modules.admin_page_labels.core, "Qendra");
-assert.equal(store.rollback(0).values.modules.admin_page_labels.core, "EVO CORE");
+assert.equal(store.write({ group: "modules", values: { admin_page_labels: { buildingbook: "Libri" } } }).revision, 1);
+assert.equal(store.read().values.modules.admin_page_labels.buildingbook, "Libri");
+assert.equal(store.rollback(0).values.modules.admin_page_labels.buildingbook, "Libri Ndërtimor");
 assert.equal(store.read().revision, 2);
 assert.equal(store.history().length, 2);
 assert.throws(() => store.rollback(99), /nuk ekziston/);
