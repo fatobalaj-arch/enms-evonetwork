@@ -467,19 +467,18 @@ module.exports = async function handler(req, res) {
       if(!id||!["approved","rejected"].includes(status)) return res.status(400).json({error:"Të dhënat e miratimit nuk janë të vlefshme."});
       if(status==="rejected"&&!note.trim()) return res.status(400).json({error:"Shkruaj arsyen e refuzimit."});
       const {data:report,error:reportError}=await admin.from("work_reports")
-        .select("id,status,project_id,project_subproject_id").eq("id",id).maybeSingle();
+        .select("id,status,project_id,work_location").eq("id",id).maybeSingle();
       if(reportError||!report) return res.status(404).json({error:"Raporti nuk u gjet."});
       if(report.status!=="pending") return res.status(409).json({error:"Ky raport është shqyrtuar më parë."});
       if(status==="approved"&&!report.project_id)return res.status(409).json({error:"Cakto projektin para miratimit të raportit."});
       if(status==="approved"){
-        const [{data:subprojects,error:subError},{data:intelligenceRows,error:intelligenceRowsError},{data:workItems,error:workItemsError},{data:intelligenceWork,error:intelligenceWorkError}]=await Promise.all([
-          admin.from("evo_project_subprojects").select("id").eq("project_id",report.project_id).eq("is_active",true),
+        const [{data:intelligenceRows,error:intelligenceRowsError},{data:workItems,error:workItemsError},{data:intelligenceWork,error:intelligenceWorkError}]=await Promise.all([
           admin.from("evo_work_report_intelligence_items").select("id,item_type,match_status").eq("report_id",id),
           admin.from("work_report_items").select("id,position_id,quantity,unit").eq("report_id",id),
           admin.from("evo_work_report_intelligence_items").select("id,match_status,matched_position_id,quantity,unit").eq("report_id",id).eq("item_type","work")
         ]);
-        if(subError||intelligenceRowsError||workItemsError||intelligenceWorkError)return res.status(500).json({error:"Verifikimi i projektit dhe pozicioneve dështoi."});
-        if((subprojects||[]).length&&!report.project_subproject_id)return res.status(409).json({error:"Cakto lokacionin/nënprojektin para miratimit."});
+        if(intelligenceRowsError||workItemsError||intelligenceWorkError)return res.status(500).json({error:"Verifikimi i projektit dhe pozicioneve dështoi."});
+        if(!String(report.work_location||"").trim())return res.status(409).json({error:"Cakto lokacionin e punës para miratimit."});
         const unresolved=(intelligenceRows||[]).filter(line=>line.match_status==="needs_review");
         if(unresolved.length)return res.status(409).json({error:"Ka pozicione që kërkojnë klasifikim para miratimit."});
         const hasClassifiedMaterial=(intelligenceRows||[]).some(line=>line.item_type==="material"&&["matched","resolved"].includes(line.match_status));
