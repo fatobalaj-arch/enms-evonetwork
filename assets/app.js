@@ -3020,7 +3020,7 @@ function reportTable(list){
    : esc(project?.name||"Në verifikim");
   const hasClassifiedContent=items.length>0||intelligence.some(line=>line.item_type==="material"&&["matched","resolved"].includes(line.match_status));
   const emptyReportNote=admin()&&r.status==="pending"&&!assignmentMissing&&!hasClassifiedContent&&!unresolved.length?'<div class="small muted">Raporti duhet të ketë së paku një pozicion pune ose material të klasifikuar.</div>':"";
-  const reviewActions=admin()&&r.status==="pending"&&!assignmentMissing&&!unresolved.length&&hasClassifiedContent?'<button onclick="reviewReport(\\''+r.id+'\\',\\'approved\\')">Mirato</button><button class="danger" onclick="reviewReport(\\''+r.id+'\\',\\'rejected\\')">Refuzo</button>':"";
+  const reviewActions=admin()&&r.status==="pending"&&!assignmentMissing&&!unresolved.length&&hasClassifiedContent?'<button onclick="reviewReport(\''+r.id+'\',\'approved\')">Mirato</button><button class="danger" onclick="reviewReport(\''+r.id+'\',\'rejected\')">Refuzo</button>':"";
   return '<tr class="report-row"><td data-label="Data">'+esc(r.report_date||"—")+'</td><td data-label="Punëtori">'+esc(worker?.full_name||worker?.email||"—")+'</td><td data-label="Projekti">'+projectCell+'</td><td data-label="Përshkrimi / pozicionet" class="report-detail">'+(detail?'<div>'+esc(detail)+'</div>':"")+rawDescription+intelligenceHtml+reviewNote+unresolvedNote+emptyReportNote+'</td><td data-label="Statusi">'+pill(r.status||"pending")+'</td><td data-label="Veprime"><div class="actions">'+reviewActions+'</div></td></tr>';
  }).join("")+'</tbody></table></div>';
 }
