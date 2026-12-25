@@ -47,7 +47,7 @@
     if(!position)return "unknown";
     const category=norm(position.category),name=norm(position.name);
     if(/\bmateriale?\b/.test(category)||isMaterialDescription(name))return "material";
-    return position.contract_item_id?"work":"unknown";
+    return "work";
   }
 
   function fiberCount(value){
@@ -212,7 +212,7 @@
     const targetCode=expectedContractCode(description,qtyUnit,sourceText);
     const candidates=(positions||[]).filter(p=>p&&p.is_active!==false&&unit(p.unit)===qtyUnit);
     if(targetCode){
-      const matches=candidates.filter(p=>normalizeCode(p.contract_item_code||p.code)===normalizeCode(targetCode));
+      const matches=candidates.filter(p=>normalizeCode(p.code)===normalizeCode(targetCode));
       if(matches.length===1)return {position:matches[0],contractCode:targetCode};
       return {position:null,candidates:matches,reason:matches.length?"duplicate_contract_code":"contract_position_not_found",contractCode:targetCode};
     }
@@ -311,18 +311,18 @@
       const itemType=classify(position,descriptor);
       const price=position&&priceByPosition instanceof Map?priceByPosition.get(position.id):null;
       const validPrice=price!==undefined&&price!==null&&Number.isFinite(Number(price))&&Number(price)>=0;
-      const matchStatus=itemType==="material"?"matched":position&&itemType==="work"&&validPrice?"matched":"needs_review";
-      const resolvedUnit=position?(position.contract_item_unit||position.unit||normalizedUnit):normalizedUnit;
+      const matchStatus=itemType==="material"?"matched":position&&itemType==="work"?"matched":"needs_review";
+      const resolvedUnit=position?(position.unit||normalizedUnit):normalizedUnit;
       parsed.push({
         source_text:part,item_name:descriptor,quantity,unit:resolvedUnit,
         dimensions:fiberCount(descriptor+" "+part)?fiberCount(descriptor+" "+part)+"F":null,
         item_type:itemType,
         matched_position_id:position?.id||null,
-        contract_item_id:position?.contract_item_id||null,
-        contract_item_code:position?.contract_item_code||found.contractCode||null,
+        contract_item_id:null,
+        contract_item_code:null,
         match_status:matchStatus,
-        match_reason:matchStatus==="needs_review"?(found.reason||(!validPrice&&itemType==="work"?"contract_price_missing":"position_not_confirmed")):null,
-        approved_unit_price:itemType==="work"&&validPrice?Number(price):null
+        match_reason:matchStatus==="needs_review"?(found.reason||"position_not_confirmed"):null,
+        approved_unit_price:null
       });
     }
     return parsed;
