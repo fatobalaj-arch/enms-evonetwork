@@ -750,6 +750,8 @@ assert.match(projectWorkspace, /project_work_entries/,
   "project workspace must preserve operational work-entry history");
 assert.match(projectWorkspace, /evo_historical_work_import_lines/,
   "project workspace must preserve imported position and quantity history");
+assert.doesNotMatch(projectWorkspace, /renderProjectTextReports/,
+  "project workspace must not expose the duplicate legacy text-report module");
 assert.match(projectWorkspace, /approved_quantity/,
   "GPON report views must preserve approved quantities without approved prices");
 console.log("PASS dashboard project-open recovery regression guards.\n");
