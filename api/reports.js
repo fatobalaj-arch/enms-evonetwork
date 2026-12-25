@@ -139,8 +139,9 @@ async function submitHandler(req, res) {
     let projectId = isWorker ? "" : String(body.project_id || "");
     const reportDate = String(body.report_date || "");
     const description = String(body.description || "").slice(0, 5000);
-    const workLocation = String(body.work_location || "").trim().slice(0, 300);
-    if (workLocation.length < 2) return res.status(400).json({ error: "Shëno lokacionin e punës para dërgimit të raportit." });
+    const suppliedWorkLocation = String(body.work_location || "").trim();
+    const workLocationNeedsReview = suppliedWorkLocation.length < 2;
+    const workLocation = workLocationNeedsReview ? "[Lokacion për plotësim]" : suppliedWorkLocation.slice(0, 300);
     const clientSubmissionId = String(body.client_submission_id || "");
     const items = isWorker ? [] : body.items;
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientSubmissionId)) {
@@ -280,7 +281,8 @@ async function submitHandler(req, res) {
       const { data: freeReport, error: freeReportError } = await admin.from("work_reports").insert({
         worker_id: authData.user.id, project_id: projectId || null, project_subproject_id: null, work_location: workLocation, report_date: reportDate, description,
         status: "pending",
-        review_note: isWorker ? "Raport ditor i dërguar për kontroll. " + reportIntelligenceNote(parsedIntelligenceLines)
+        review_note: workLocationNeedsReview ? "Lokacioni i punës duhet plotësuar nga administratori. " + reportIntelligenceNote(parsedIntelligenceLines)
+          : isWorker ? "Raport ditor i dërguar për kontroll. " + reportIntelligenceNote(parsedIntelligenceLines)
           : !projectId ? "Në verifikim nga administratori: projekti nuk u identifikua me siguri. " + reportIntelligenceNote(parsedIntelligenceLines)
           : reportIntelligenceNote(parsedIntelligenceLines),
         client_submission_id: clientSubmissionId,
