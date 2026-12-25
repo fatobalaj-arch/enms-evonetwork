@@ -268,13 +268,13 @@ assert.match(priorityApi, /if\(p\.role!=="worker"\)/,
 assert.match(priorityApi, /task\.claimed_by!==auth\.user\.id/,
   "only the worker who claimed an intervention may complete it");
 assert.match(priorityApi, /evo_complete_intervention_report/,
-  "intervention completion must keep using the atomic financial-report RPC");
+  "intervention completion must keep using the atomic operational-report RPC");
 assert.match(priorityApi, /reportIntel\.parse/,
-  "intervention free text must be parsed server-side against the signed contract");
+  "intervention free text must be parsed server-side against the operational work catalogue");
 assert.match(priorityApi, /p_intelligence_items/,
   "intervention report classification must be stored atomically with the report");
-assert.match(priorityApi, /evo_catalog_contract_mappings/,
-  "intervention positions must be mapped through the project's active contract");
+assert.doesNotMatch(priorityApi, /evo_catalog_contract_mappings|evo_contract_items|evo_contracts|contract_id|unit_price/,
+  "intervention positions must not require project contracts or prices");
 assert.match(priorityApi, /targetProjectId/,
   "intervention completion must validate the worker-selected destination project");
 assert.match(priorityApi, /p_project_id:targetProject\.id/,
@@ -283,14 +283,15 @@ const interventionIntelligenceMigration = read("supabase/migrations/202612062151
 assert.match(interventionIntelligenceMigration, /evo_work_report_intelligence_items/,
   "intervention free-text classification must be saved with the work report");
 assert.match(interventionIntelligenceMigration, /evo_normalize_report_unit/,
-  "intervention billing must validate against normalized contract units");
+  "historical intervention unit validation must remain available for legacy records");
 assert.doesNotMatch(interventionIntelligenceMigration, /2\.10::numeric/,
   "intervention billing must never fall back to a hardcoded FDB price");
-assert.match(interventionIntelligenceMigration, /evo_sync_intervention_finance_from_row/,
-  "intervention finance must be recalculated after admin resolution");
+const interventionOperationalCompletionMigration = read("supabase/migrations/20261226224500_evo_intervention_operational_completion.sql");
+assert.match(interventionOperationalCompletionMigration, /drop trigger if exists evo_sync_intervention_finance_work_items/i,
+  "new intervention work reports must not update the historical finance ledger");
 const interventionPriceGuard = read("supabase/migrations/20261206215502_evo_intervention_contract_price_guard_20261206.sql");
 assert.match(interventionPriceGuard, /ci\.unit_price is not null/,
-  "intervention work may only be billed when the signed contract has an exact price");
+  "legacy finance-ledger writes must still reject missing signed contract prices");
 const interventionRoutingMigration = read("supabase/migrations/20261206194500_route_intervention_reports_to_selected_project.sql");
 assert.match(interventionRoutingMigration, /where name = 'Intervenimet' and status = 'active'/,
   "the intervention ticket must remain under the dedicated Intervenimet project");
