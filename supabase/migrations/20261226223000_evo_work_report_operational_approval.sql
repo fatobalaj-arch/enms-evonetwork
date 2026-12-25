@@ -187,7 +187,6 @@ set search_path to ''
 as $function$
 declare
   v_unresolved integer := 0;
-  v_active_subprojects integer := 0;
   v_work_items integer := 0;
   v_material_items integer := 0;
 begin
@@ -196,12 +195,8 @@ begin
       raise exception 'Raporti nuk mund të miratohet pa projekt të caktuar.'
         using errcode = '23514';
     end if;
-
-    select count(*) into v_active_subprojects
-    from public.evo_project_subprojects s
-    where s.project_id = new.project_id and s.is_active is true;
-    if v_active_subprojects > 0 and new.project_subproject_id is null then
-      raise exception 'Raporti nuk mund të miratohet pa lokacion/nënprojekt të caktuar.'
+    if nullif(trim(coalesce(new.work_location,'')),'') is null then
+      raise exception 'Raporti nuk mund të miratohet pa lokacion të punës.'
         using errcode = '23514';
     end if;
 
