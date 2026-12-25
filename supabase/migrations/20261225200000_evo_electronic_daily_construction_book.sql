@@ -248,4 +248,111 @@ $schedule$;
 drop trigger if exists evo_work_report_item_contract_link on public.work_report_items;
 drop trigger if exists evo_work_report_contract_approval_guard on public.work_reports;
 
+
+-- Capture GPON and free-text reports into the same daily diary. These snapshots
+-- contain measured work only; legacy contract fields are deliberately ignored.
+create or replace function private.evo_capture_other_report_in_construction_book(p_source_type text,p_report_id uuid)
+returns void language plpgsql security definer set search_path = '' as $
+declare
+  v_project_id uuid;
+  v_report_date date;
+  v_worker_name text;
+  v_location text;
+  v_status text;
+  v_snapshot jsonb;
+  v_day_id uuid;
+begin
+  if p_source_type='gpon' then
+    select r.project_id,r.report_date,coalesce(r.submitter_name,'Punëtor pa emër'),
+           coalesce(r.location,''),r.status
+      into v_project_id,v_report_date,v_worker_name,v_location,v_status
+    from public.evo_gpon_reports r where r.id=p_report_id;
+    if not found or v_project_id is null then return; end if;
+    select jsonb_build_object(
+      'report_id',p_report_id,'report_date',v_report_date,'worker_name',v_worker_name,
+      'project_id',v_project_id,'project_name',(select name from public.projects where id=v_project_id),
+      'location',v_location,'description',r.description,'status',v_status,
+      'items',coalesce((select jsonb_agg(jsonb_build_object(
+        'position_code',i.position_code,'position_name',i.position_name,
+        'quantity',coalesce(i.approved_quantity,i.quantity),'unit',i.unit,'description',i.note
+      ) order by i.created_at,i.id) from public.evo_gpon_report_items i where i.report_id=p_report_id),'[]'::jsonb)
+    ) into v_snapshot from public.evo_gpon_reports r where r.id=p_report_id;
+  elsif p_source_type='text' then
+    select r.project_id,r.work_date,coalesce(p.full_name,'Punëtor pa emër'),
+           coalesce(r.location,''),r.status
+      into v_project_id,v_report_date,v_worker_name,v_location,v_status
+    from public.evo_project_text_reports r
+    left join public.profiles p on p.id=r.worker_id
+    where r.id=p_report_id;
+    if not found or v_project_id is null then return; end if;
+    select jsonb_build_object(
+      'report_id',p_report_id,'report_date',v_report_date,'worker_name',v_worker_name,
+      'project_id',v_project_id,'project_name',(select name from public.projects where id=v_project_id),
+      'location',v_location,'description',r.description,'status',v_status,
+      'items',coalesce((select jsonb_agg(jsonb_build_object(
+        'line_no',i.line_no,'item_name',i.item_name,'source_text',i.source_text,
+        'quantity',i.quantity,'unit',i.unit,'dimensions',i.dimensions
+      ) order by i.line_no,i.id) from public.evo_project_text_report_items i where i.report_id=p_report_id),'[]'::jsonb)
+    ) into v_snapshot from public.evo_project_text_reports r where r.id=p_report_id;
+  else
+    raise exception 'Lloj burimi i panjohur.';
+  end if;
+
+  insert into public.evo_construction_book_days(project_id,diary_date)
+  values(v_project_id,v_report_date)
+  on conflict(project_id,diary_date) do nothing;
+  select id into v_day_id from public.evo_construction_book_days
+  where project_id=v_project_id and diary_date=v_report_date;
+  if not found or exists(select 1 from public.evo_construction_book_days where id=v_day_id and status='closed') then
+    return;
+  end if;
+
+  perform set_config('app.evo_diary_sync','true',true);
+  insert into public.evo_construction_book_daily_entries
+    (day_id,source_report_type,source_report_id,worker_name,project_location,report_status,snapshot)
+  values(v_day_id,p_source_type,p_report_id,v_worker_name,v_location,v_status,v_snapshot)
+  on conflict (source_report_type,source_report_id,(coalesce(source_item_id,'00000000-0000-0000-0000-000000000000'::uuid)))
+  do update set worker_name=excluded.worker_name,project_location=excluded.project_location,
+    report_status=excluded.report_status,snapshot=excluded.snapshot,updated_at=now()
+  where exists(select 1 from public.evo_construction_book_days d where d.id=excluded.day_id and d.status='open');
+  perform set_config('app.evo_diary_sync','false',true);
+end;
+$;
+
+create or replace function private.evo_capture_other_report_trigger()
+returns trigger language plpgsql security definer set search_path = '' as $
+declare v_report_id uuid;
+begin
+  if TG_TABLE_NAME in ('evo_gpon_reports','evo_project_text_reports') then
+    v_report_id := case when TG_OP='DELETE' then old.id else new.id end;
+  else
+    v_report_id := case when TG_OP='DELETE' then old.report_id else new.report_id end;
+  end if;
+  perform private.evo_capture_other_report_in_construction_book(TG_ARGV[0],v_report_id);
+  if TG_OP='DELETE' then return old; end if;
+  return new;
+end;
+$;
+
+drop trigger if exists evo_cb_capture_gpon_report on public.evo_gpon_reports;
+create trigger evo_cb_capture_gpon_report
+after insert or update on public.evo_gpon_reports
+for each row execute function private.evo_capture_other_report_trigger('gpon');
+drop trigger if exists evo_cb_capture_gpon_items on public.evo_gpon_report_items;
+create trigger evo_cb_capture_gpon_items
+after insert or update or delete on public.evo_gpon_report_items
+for each row execute function private.evo_capture_other_report_trigger('gpon');
+
+drop trigger if exists evo_cb_capture_text_report on public.evo_project_text_reports;
+create trigger evo_cb_capture_text_report
+after insert or update on public.evo_project_text_reports
+for each row execute function private.evo_capture_other_report_trigger('text');
+drop trigger if exists evo_cb_capture_text_items on public.evo_project_text_report_items;
+create trigger evo_cb_capture_text_items
+after insert or update or delete on public.evo_project_text_report_items
+for each row execute function private.evo_capture_other_report_trigger('text');
+
+revoke all on function private.evo_capture_other_report_in_construction_book(text,uuid) from public,anon,authenticated;
+revoke all on function private.evo_capture_other_report_trigger() from public,anon,authenticated;
+
 commit;
