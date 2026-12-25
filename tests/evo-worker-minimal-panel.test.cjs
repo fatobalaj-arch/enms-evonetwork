@@ -45,6 +45,12 @@ assert.ok(positionTableStart >= 0 && positionTableEnd > positionTableStart, "wor
 const positionTableSource = app.slice(positionTableStart, positionTableEnd);
 assert.doesNotMatch(positionTableSource, /priceFor|Çmimi|€/i, "work position catalogue must show work descriptions and units, not contract prices");
 
+assert.doesNotMatch(html, /evoContractShortcut|Kontratat dhe çmimet/,
+  "the contract and price shortcut must be absent from the application header");
+assert.doesNotMatch(app, /loadDefaultContractSettings|openEvoContractSettings|evoContractShortcut/,
+  "the retired contract settings shortcut must not remain callable from the application");
+assert.match(app, /finances:"Shpenzimet"/, "the retained internal finance page must be labelled Shpenzimet");
+
 const reportApi = fs.readFileSync(path.join(root, "api/reports.js"), "utf8");
 assert.match(reportApi, /const workLocation = isWorker \? String\(body\.work_location \|\| ""\)/,
   "worker report API must accept a bounded work location");
