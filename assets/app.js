@@ -322,6 +322,12 @@ async function refresh(){
  // Administratori po shkruan njoftim: mos e rifresko/rindërto dashboard-in dhe mos humb draftin.
  if(page==="dashboard"&&$("directorNoticeCreate"))return;
  try{
+  // Nise API-të e pavarura menjëherë, paralelisht me leximet bazë.
+  // Kjo heq pritjen e panevojshme në fund të rifreskimit të panelit.
+  const operationalResultsPromise=Promise.allSettled([
+   priorityApi({action:"list"}),
+   installationApi({action:"list"})
+  ]);
   // Ngarko të dhënat bazë të panelit veçmas nga katalogu opsional.
   // Një problem te katalogu nuk duhet t'i kthejë projektet/raportet në zero.
   const baseResults=await Promise.allSettled([
@@ -398,12 +404,8 @@ async function refresh(){
   }else{
    cache.profiles=profile?[profile]:[];cache.prices=[];
   }
-  // These two independent APIs used to run one after the other. Start both together
-  // so the dashboard waits for the slower request only once, without changing payloads.
-  const [priorityResult,installationResult]=await Promise.allSettled([
-   priorityApi({action:"list"}),
-   installationApi({action:"list"})
-  ]);
+  // Përdor rezultatet e API-ve që nisën paralelisht me ngarkimin bazë.
+  const [priorityResult,installationResult]=await operationalResultsPromise;
   if(priorityResult.status==="fulfilled"){
    const pd=priorityResult.value;cache.priorityTasks=pd.tasks||[];cache.priorityUpdates=pd.updates||[];cache.priorityWorkers=pd.workers||[];cache.priorityError=null;
   }else{const pe=priorityResult.reason;cache.priorityError=pe?.message||"Intervenimet nuk u lexuan.";console.error("[EVO priority refresh]",pe)}
