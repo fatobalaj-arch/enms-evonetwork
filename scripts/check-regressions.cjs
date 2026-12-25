@@ -604,8 +604,8 @@ assert.match(dailyReportIntelligence, /const gallery=has\([\s\S]*?if\(gallery&&!
   "ADSS indoor/gallery laying without duct pulling must map to position 31.x");
 assert.match(dailyReportIntelligence, /ADSS without a stated installation method must be reviewed/,
   "ADSS without an explicit installation method must remain unresolved instead of being guessed");
-assert.match(intelligenceTests, /expectedWorkCode/ ,
-  "daily intelligence tests must exercise conservative operational code mapping");
+assert.match(intelligenceTests, /matched_position_id, "flet12"/,
+  "daily intelligence tests must exercise conservative operational position matching");
 assert.match(dailyReportManagementApi, /evo_resolve_work_report_intelligence_item/,
   "ambiguous daily report lines must be resolved through the protected server-side transaction");
 assert.match(app, /cache\.intelligenceItems/,
