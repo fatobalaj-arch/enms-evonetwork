@@ -67,7 +67,7 @@
     return match?match[1]+"x"+match[2]:null;
   }
 
-  function expectedContractCode(description,qtyUnit,sourceText){
+  function expectedWorkCode(description,qtyUnit,sourceText){
     const d=norm(description),s=norm(sourceText),all=(d+" "+s).trim();
     const has=re=>re.test(all);
     const fibers=fiberCount(all);
@@ -277,7 +277,7 @@
     });
   }
 
-  function parse(description,positions,priceByPosition){
+  function parse(description,positions){
     const pieces=splitWorkOperations(description).map(x=>x.trim()).filter(Boolean);
     const parsed=[];
     const quantityPattern=/(\d+(?:[.,]\d+)?)\s*(metra\s+kub|meter\s+kub|metra\s+katror|meter\s+katror|m³|m3|m²|m2|kg|kilogram|konsumator(?:ë|e)?|klient(?:ë|e|a)?|orë|ore|kilomet(?:er|ra|ër)|km|metra?|metër|meter|m|copë|cope|copa|pcs?|njësi|njesi|fije|fib(?:er|re)|fundore|kapse\s+flat|kapse|fdb|ftb|xhunt(?:a)?|spais|spajs|splaisime|spajsime|k\.?o\.?|puset(?:a|e|ë|at)?|puseta(?:t)?|pusetë|vrima|vrimë|shtylla|shtyllë|riparime|riparim|suvatime|suvatim|kabinete?|dollape?|odf|patch\s*panel|rack|splitter|spliter|mbajtëse|mbajtese|priza|prizë|kuti|kapak|drop|ont|cpe|stb|gpon|pigtail)(?=$|[^\p{L}\p{N}])/iu;
@@ -309,8 +309,6 @@
       const found=matchPosition(descriptor,normalizedUnit,positions,part);
       const position=found.position;
       const itemType=classify(position,descriptor);
-      const price=position&&priceByPosition instanceof Map?priceByPosition.get(position.id):null;
-      const validPrice=price!==undefined&&price!==null&&Number.isFinite(Number(price))&&Number(price)>=0;
       const matchStatus=itemType==="material"?"matched":position&&itemType==="work"?"matched":"needs_review";
       const resolvedUnit=position?(position.unit||normalizedUnit):normalizedUnit;
       parsed.push({
@@ -319,7 +317,7 @@
         item_type:itemType,
         matched_position_id:position?.id||null,
         contract_item_id:null,
-        contract_item_code:position?.code||null,
+        contract_item_code:null,
         match_status:matchStatus,
         match_reason:matchStatus==="needs_review"?(found.reason||"position_not_confirmed"):null,
         approved_unit_price:null
