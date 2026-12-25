@@ -242,13 +242,11 @@ if(evoGlobalSearchInput){
 function evoWorkerCanOpenPage(target){
  return ["dashboard","priorities","installations","projects","reports","annualleave"].includes(String(target||""));
 }
-const EVO_FINANCE_ENABLED=false; // Temporary operational pause; preserves finance data and database history.
 const evoAdminOnlyPages=new Set(["core","workers","terms","finances","buildingbook","materials","guidelines","adminconfig"]);
 async function go(p,fromPop=false){
  // Resolve and persist the destination synchronously, before optional admin-label loading.
  // This prevents a refresh from briefly treating the previous/default dashboard as active.
  // Enforce role-based navigation centrally, including deep links and browser history.
- if(p==="finances"&&!EVO_FINANCE_ENABLED)p="dashboard";
  if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";
  page=p;
  try{localStorage.setItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""),p)}catch(_){}
@@ -1330,7 +1328,6 @@ async function ensureEvoXlsx(){
  return window.__evoXlsxPromise;
 }
 async function renderFinanceManagement(){
- if(!EVO_FINANCE_ENABLED){$("view").innerHTML=msg("Moduli financiar është përkohësisht i çaktivizuar. Të dhënat dhe kontratat janë ruajtur.","error");return}
  if(!admin()){$("view").innerHTML=msg("Vetëm administratori ka qasje.","error");return}
  if(window.__evoFinanceSection==="payroll"){financeSection="payroll";window.__evoFinanceSection=null}
  const v=$("view"),eur=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"}),today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"}),month=today.slice(0,7);
