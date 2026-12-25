@@ -509,6 +509,12 @@ assert.doesNotMatch(reportApi, /evo_project_subprojects|projectSubprojectId|loca
   "daily report submission must not depend on legacy subproject matching");
 assert.match(reportApi, /work_location: workLocation/,
   "daily report persistence must store the plain-text work location");
+assert.match(reportApi, /workLocationNeedsReview = suppliedWorkLocation\.length < 2/,
+  "older queued reports without a location must be preserved and flagged instead of discarded");
+assert.match(reportApi, /\[Lokacion për plotësim\]/,
+  "missing legacy report locations must remain blocked until an administrator fills them");
+assert.match(reportApprovalHandler, /report\.work_location==="\[Lokacion për plotësim\]"/,
+  "the server must reject report approval while the location placeholder remains");
 assert.doesNotMatch(dailyReportForm, /ri-position|reportitems|parseEvoConstructionWork/,
   "worker report UI must not impose legacy position selectors or a second client parser");
 assert.match(reportApi, /evo_work_report_intelligence_items/,
@@ -636,6 +642,10 @@ assert.doesNotMatch(operationalReportMigration, /update public\.work_report_item
 const operationalApprovalTrigger = section(operationalReportMigration, "create or replace function public.evo_block_unresolved_report_intelligence()", "$function$;");
 assert.match(operationalApprovalTrigger, /new\.work_location/,
   "database approval must require a plain-text work location");
+assert.match(operationalApprovalTrigger, /new\.work_location = '\[Lokacion për plotësim\]'/,
+  "database approval must reject the legacy location placeholder");
+assert.match(interventionOperationalMigration, /\[Lokacion për plotësim\]/,
+  "legacy interventions without a location must still be closable but remain pending location correction");
 assert.doesNotMatch(operationalApprovalTrigger, /evo_project_subprojects|project_subproject_id/,
   "database approval must not depend on the legacy subproject catalogue");
 assert.match(operationalReportMigration, /drop trigger if exists evo_billing_refresh_work_report_total/i,
