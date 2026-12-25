@@ -319,7 +319,7 @@
         item_type:itemType,
         matched_position_id:position?.id||null,
         contract_item_id:null,
-        contract_item_code:null,
+        contract_item_code:position?.code||null,
         match_status:matchStatus,
         match_reason:matchStatus==="needs_review"?(found.reason||"position_not_confirmed"):null,
         approved_unit_price:null
