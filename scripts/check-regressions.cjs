@@ -522,8 +522,8 @@ assert.match(dailyReportManagementApi, /async function reclassifyPendingFreeText
   "assigning a project must re-run the free-text report classifier against the operational work catalogue");
 assert.match(dailyReportManagementApi, /reportIntelligence\.parse\(report\.description,\s*positions,\s*new Map\(\)\)/,
   "project assignment must parse the original report against the active work catalogue without prices");
-assert.doesNotMatch(section(dailyReportManagementApi, "async function reclassifyPendingFreeTextReport", "function applyMobileCors"), /evo_catalog_contract_mappings|evo_contract_items|unit_price/,
-  "free-text reclassification must not depend on project contracts or prices");
+assert.doesNotMatch(section(dailyReportManagementApi, "async function reclassifyPendingFreeTextReport", "function applyMobileCors"), /evo_catalog_contract_mappings|evo_contract_items|evo_contracts|\.contract_id|unit_price\s*:/,
+  "free-text reclassification must not look up project contracts or prices");
 assert.match(dailyReportManagementApi, /evo_work_report_intelligence_items[\s\S]*?upsert\(intelligenceRows,\s*\{\s*onConflict:\s*"report_id,line_no"\s*\}\)/,
   "reclassification must update parsed line history idempotently without deleting report intelligence");
 assert.match(dailyReportManagementApi, /work_report_items[\s\S]*?insert\(\{ \.\.\.item, report_id: report\.id \}\)/,
@@ -609,6 +609,12 @@ assert.match(dailyReportUnitMigration, /evo_normalize_report_unit/,
   "admin resolution must normalize work units consistently");
 assert.match(operationalReportMigration, /unit = v_position\.unit/,
   "resolved work entries must use the operational catalogue unit");
+assert.match(operationalReportMigration, /create or replace function public\.evo_resolve_work_report_intelligence_item/,
+  "manual work-position resolution must use the new operational-only transaction");
+assert.doesNotMatch(section(operationalReportMigration, "create or replace function public.evo_resolve_work_report_intelligence_item", "$function$;"), /evo_contracts|evo_contract_items|evo_catalog_contract_mappings|unit_price\s*:/,
+  "manual work-position resolution must not query or write contract pricing");
+assert.doesNotMatch(operationalReportMigration, /update public\.work_report_items|delete from public\.work_report_items/i,
+  "the migration must not rewrite or delete historical work-report items");
 assert.match(reportApi, /line\.item_type === "material" \? null/,
   "recognised material lines must not retain contract price mappings");
 assert.ok(app.includes('$("topTitle").textContent="Projektet";'),
