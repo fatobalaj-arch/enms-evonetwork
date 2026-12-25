@@ -34,7 +34,7 @@ assert.match(reportApi, /if \(!projectId && !isWorker\)/,
   "worker daily reports must not infer or depend on a project");
 assert.match(reportApi, /work_location: workLocation \|\| null/,
   "worker report location must be saved with the report for diary capture");
-const diaryMigration = fs.readFileSync(path.join(root, "supabase/migrations/20261225210000_evo_daily_report_work_location.sql"), "utf8");
+const diaryMigration = fs.readFileSync(path.join(root, "supabase/pending_migrations/20261225210000_evo_daily_report_work_location.sql"), "utf8");
 assert.match(diaryMigration, /add column if not exists work_location text/i);
 assert.match(diaryMigration, /coalesce\(r\.work_location,''\)/,
   "construction diary capture must use the worker-supplied location");
