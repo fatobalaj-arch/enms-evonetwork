@@ -986,3 +986,5 @@ assert.match(interventionContractSnapshotGuard, /insert into public\.evo_worker_
 assert.match(interventionContractSnapshotGuard, /insert into public\.evo_worker_priority_task_feed[\s\S]*?from public\.evo_priority_tasks/,
   "existing intervention tasks must seed the safe realtime feed");
 console.log("PASS worker report column minimization and realtime feed backfill.");
+
+// Consolidated operational-report and project-workspace regression guards.
