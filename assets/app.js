@@ -2520,10 +2520,10 @@ async function renderProjectInterventions(projectId,root){
    return lines.map(item=>{
     const position=positionById.get(item.position_id),name=position?.name||"Pozicion";
     const quantity=Number(item.quantity||0);
-    return '<tr><td>'+esc(report.report_date||task.due_date||"—")+'</td><td>'+esc(task.title)+'</td><td>'+esc(worker?.full_name||"—")+'</td><td>'+esc(name)+'</td><td>'+quantity.toLocaleString("sq-AL",{maximumFractionDigits:3})+' '+esc(item.unit||position?.unit||"")+'</td>';
+    return '<tr><td>'+esc(report.report_date||task.due_date||"—")+'</td><td>'+esc(task.title)+'</td><td>'+esc(worker?.full_name||"—")+'</td><td>'+esc(name)+'</td><td>'+quantity.toLocaleString("sq-AL",{maximumFractionDigits:3})+' '+esc(item.unit||position?.unit||"")+'</td></tr>';
    });
   });
-  const archiveHead='<section class="card"><div><h3>Arkivi i intervenimeve të përfunduara</h3><p class="small muted">Ruhet historiku i punëve, pozicioneve dhe sasive. Raportet ditore, GPON dhe instalimet nuk përfshihen.</p></div>';
+  const archiveHead='<div class="card"><h3>Arkivi i intervenimeve të përfunduara</h3><p class="small muted">Ruhet historiku i punëve, pozicioneve dhe sasive. Raportet ditore, GPON dhe instalimet nuk përfshihen.</p></div>';
   const archiveTable='<div class="tablewrap"><table><thead><tr><th>Data</th><th>Intervenimi</th><th>Punëtori</th><th>Pozicioni</th><th>Sasia</th></tr></thead><tbody>'+(archiveRows.join("")||'<tr><td colspan="5" class="muted">Nuk ka ende intervenime të përfunduara të arkivuara.</td></tr>')+'</tbody></table></div>';
   const missingArchive=closedTasks.filter(task=>!reports.has(task.id));
   root.insertAdjacentHTML("beforeend",'<section class="card"><details class="evo-compact-section"><summary><b>Intervenimet</b><span class="small muted"> · Në pritje: '+pendingTasks.length+' · Në proces: '+inProgressTasks.length+' · Përfunduara: '+closedTasks.length+'</span></summary><div class="evo-compact-content">'+(tasks.length?cards:'<p class="muted">Nuk ka intervenime të regjistruara për këtë projekt.</p>')+(missingArchive.length?'<p class="small muted">'+missingArchive.length+' intervenim(e) të mbyllura presin raportin e arkivit.</p>':"")+'</div></details></section><section class="card"><details class="evo-compact-section"><summary><b>Arkivi i intervenimeve të përfunduara</b><span class="small muted"> · '+archivedTasks.length+'</span></summary><div class="evo-compact-content">'+archiveHead+archiveTable+'</div></details></section>');
