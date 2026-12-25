@@ -24,7 +24,7 @@ async function reclassifyPendingFreeTextReport(admin, report, project) {
     .eq("is_active", true);
   if (positionsError) throw positionsError;
   const positions = catalogPositions || [];
-  const parsed = reportIntelligence.parse(report.description, positions, new Map());
+  const parsed = reportIntelligence.parse(report.description, positions);
   if (!parsed.length) return { reclassified: false, reason: "no_quantified_work_lines" };
 
   const residentialProjectId = "e380332b-917e-4ceb-8391-b05b2b582f69";
