@@ -2558,6 +2558,9 @@ async function render(){
   v.innerHTML=shell("Raportet e punës",admin()?"Historiku i raporteve sipas datës, punëtorit ose projektit. Çmimet e reja llogariten nga kontrata bazë. Vetëm për administratorin.":"",admin()?'<div class="row"><button class="primary" onclick="formReport()">+ Raport i ri</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':"")+
    '<div id="reportform"></div>'+(admin()?reportArchiveHtml():"");
   if(admin()){renderReportArchive();loadMonthlyReportArchives()}else formReport();
+ }else if(page==="diary"){
+  if(!admin()){go("dashboard");return}
+  await renderConstructionDiary();
  }else if(page==="buildingbook"){
   if(!admin()){go("dashboard");return}
   await renderBuildingBook();
