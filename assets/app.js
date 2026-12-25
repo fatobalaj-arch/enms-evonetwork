@@ -3080,13 +3080,13 @@ async function resolveWorkReportIntelligenceItem(itemId,asMaterial){
  const line=cache.intelligenceItems.find(item=>item.id===itemId);
  if(!line||line.match_status!=="needs_review"){alert("Rreshti nuk është më në pritje të klasifikimit. Rifresko raportet.");return}
  const positionId=asMaterial?null:document.getElementById("evoResolvePosition_"+itemId)?.value||"";
- if(!asMaterial&&!positionId){alert("Zgjidh pozicionin përkatës nga kontrata.");return}
+ if(!asMaterial&&!positionId){alert("Zgjidh pozicionin përkatës nga katalogu i punimeve.");return}
  const question=asMaterial
   ?"Konfirmo që ky rresht është material dhe nuk duhet të faturohet si punë."
-  :"EVO do ta lidhë këtë rresht me pozicionin dhe çmimin e kontratës aktive. Vazhdon?";
+  :"EVO do ta lidhë këtë rresht me pozicionin përkatës të punës. Vazhdon?";
  if(!confirm(question))return;
  const ok=await adminAction({action:"resolve_work_report_intelligence_item",item_id:itemId,position_id:positionId,as_material:!!asMaterial});
- if(ok)alert(asMaterial?"Rreshti u klasifikua si material pa çmim pune.":"Rreshti u lidh me pozicionin dhe çmimin e kontratës.");
+ if(ok)alert(asMaterial?"Rreshti u klasifikua si material pa çmim pune.":"Rreshti u lidh me pozicionin e punës.");
 }
 
 
