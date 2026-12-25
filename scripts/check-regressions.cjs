@@ -52,8 +52,8 @@ assert.match(sharedRowsReader, /table==="work_report_items"\?\(admin\(\)\?"evo_a
 assert.doesNotMatch(sharedRowsReader, /db\.from\(table\)/,
   "shared report reads must not fall back to raw base tables");
 const priorityTaskApi = read("api/priority-tasks.js");
-assert.match(app, /function evoWorkerCanOpenPage\(target\)[\s\S]*?return \["dashboard","priorities","installations","projects","reports","annualleave"\]/,
-  "workers must retain personal work areas and access the active project registry without opening admin-only pages");
+assert.match(app, /function evoWorkerCanOpenPage\(target\)[\s\S]*?return \["dashboard","installations","reports","annualleave"\]/,
+  "workers must retain the simplified daily work areas without project and intervention pages");
 const workerProjects = section(app, "function projectTable(){", "window.deleteProjectFromAdmin");
 assert.match(workerProjects, /p\.status!==\"archived\"/,
   "workers may see only non-archived projects supplied by the active-project RLS policy");
@@ -81,12 +81,8 @@ assert.match(app, /x\.sourceSheet\|\|\"\"/,
 assert.match(app, /përsëritet në projekt[\s\S]*?kontrollo nëse është pozicion i njëjtë apo rresht i dyfishuar/,
   "duplicate position codes across sheets must be flagged for review");
 const index = read("index.html");
-assert.match(index, /<button data-page="projects"><span>▣<\/span><span>Projektet<\/span><\/button>/,
-  "workers must have a direct Projects shortcut in the mobile navigation");
-assert.doesNotMatch(index, /#app\[data-role="worker"\] #nav button\[data-page="projects"\]/,
-  "the worker desktop navigation must not hide the Projects page");
-assert.match(index, /#app\[data-role="worker"\] #evoMobileNav\{grid-template-columns:repeat\(6,/,
-  "the worker mobile navigation must allocate a slot for Projects");
+assert.doesNotMatch(index, /data-page="projects"|data-page="priorities"/,
+  "projects and interventions must be removed from desktop and mobile navigation");
 
 const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
 const interventionSection = app.slice(app.indexOf("async function renderProjectInterventions("));
