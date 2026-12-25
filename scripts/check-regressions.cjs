@@ -532,6 +532,10 @@ assert.match(reportApprovalHandler, /aggregateByPosition/,
   "report approval must reconcile classified positions, quantities and units");
 assert.doesNotMatch(reportApprovalHandler, /contract_item_id|unit_price|calculated_total|evo_contract_items|evo_contracts/,
   "report approval must not require contracts, prices, or financial totals");
+assert.match(reportApprovalHandler, /report\.work_location/,
+  "report approval must validate the plain-text work location instead of a legacy subproject");
+assert.doesNotMatch(reportApprovalHandler, /evo_project_subprojects|project_subproject_id/,
+  "report approval must not depend on the legacy subproject catalogue");
 assert.doesNotMatch(section(dailyReportManagementApi, "async function reclassifyPendingFreeTextReport", "function applyMobileCors"), /contract_item_id|unit_price|evo_catalog_contract_mappings|evo_contract_items|evo_contracts/,
   "free-text report reclassification must remain independent of contract pricing");
 assert.doesNotMatch(section(reportApi, "const residentialProjectId", "if (project && isInterventionDescription"), /evo_contract_items|evo_catalog_contract_mappings|unit_price/,
@@ -552,8 +556,8 @@ assert.match(dailyReportAssignmentMigration, /alter column project_id drop not n
   "the database must allow unassigned free-text reports to be retained for review");
 assert.match(dailyReportAssignmentMigration, /Raporti nuk mund të miratohet pa projekt të caktuar/,
   "the database must prohibit approval until the report has a project");
-assert.match(dailyReportAssignmentMigration, /lokacion\/nënprojekt të caktuar/,
-  "the database must prohibit approval until required project locations are assigned");
+assert.match(operationalReportMigration, /work_location/,
+  "the database must require the plain-text work location before approval, without a subproject selector");
 assert.match(priorityTasksApi, /target_subproject_id:null/,
   "new interventions must save the selected project and plain-text location without a subproject");
 assert.doesNotMatch(priorityTasksApi, /targetSubprojectsError|Drejtori duhet ta caktojë nënprojektin/,
