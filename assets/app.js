@@ -3492,17 +3492,19 @@ async function formReport(){
  const reportForm=$("reportform");
  if(!reportForm)return;
  const today=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
- reportForm.innerHTML='<div class="card"><form id="fr" style="display:grid;gap:12px" novalidate><div class="field full"><label for="workReportDescription">Raporti i punës *</label><textarea id="workReportDescription" name="description" maxlength="5000" minlength="3" rows="6" placeholder="Shkruaj shkurt çfarë pune ke kryer sot..." required></textarea></div><div id="reportFeedback" role="status" aria-live="polite"></div><button class="primary" type="submit" id="submitWorkReport">Dërgo raportin</button></form></div>';
+ reportForm.innerHTML='<div class="card"><form id="fr" style="display:grid;gap:12px" novalidate><div class="field"><label for="workReportLocation">Lokacioni i punës</label><input id="workReportLocation" name="work_location" maxlength="250" placeholder="Fshati, rruga ose zona (opsionale)"></div><div class="field full"><label for="workReportDescription">Raporti i punës *</label><textarea id="workReportDescription" name="description" maxlength="5000" minlength="3" rows="6" placeholder="Shkruaj shkurt çfarë pune ke kryer sot..." required></textarea></div><div id="reportFeedback" role="status" aria-live="polite"></div><button class="primary" type="submit" id="submitWorkReport">Dërgo raportin</button></form></div>';
  const reportDraftKey="evo_work_report_draft_v1:"+session.user.id;
  const form=$("fr");
  const feedback=$("reportFeedback");
  const descriptionField=form.elements.namedItem("description");
+ const locationField=form.elements.namedItem("work_location");
  const showFeedback=(message,isError)=>{feedback.innerHTML='<div class="notice '+(isError?"error":"success")+'" style="margin:0">'+esc(message)+'</div>';};
- const saveReportDraft=()=>{try{localStorage.setItem(reportDraftKey,JSON.stringify({description:descriptionField.value||"",saved_at:new Date().toISOString()}))}catch(error){console.warn("[EVO report draft]",error)}};
+ const saveReportDraft=()=>{try{localStorage.setItem(reportDraftKey,JSON.stringify({description:descriptionField.value||"",work_location:locationField.value||"",saved_at:new Date().toISOString()}))}catch(error){console.warn("[EVO report draft]",error)}};
  try{
   const saved=JSON.parse(localStorage.getItem(reportDraftKey)||"null");
   if(saved&&typeof saved.description==="string"){
    descriptionField.value=saved.description;
+   if(typeof saved.work_location==="string")locationField.value=saved.work_location;
    if(saved.description)showFeedback("Drafti i fundit u rikthye.",false);
   }
  }catch(error){console.warn("[EVO report draft restore]",error)}
@@ -3515,7 +3517,7 @@ async function formReport(){
   if(authError||!authData.session){showFeedback("Sesioni ka skaduar. Hyr përsëri dhe provo ruajtjen.",true);return}
   const submitButton=$("submitWorkReport");
   if(submitButton){submitButton.disabled=true;submitButton.textContent="Duke dërguar..."}
-  const payload={client_submission_id:crypto.randomUUID(),project_id:null,project_subproject_id:null,report_date:today,description:freeText,items:[]};
+  const payload={client_submission_id:crypto.randomUUID(),project_id:null,project_subproject_id:null,report_date:today,work_location:String(locationField.value||"").trim(),description:freeText,items:[]};
   saveReportDraft();
   try{
    if(!navigator.onLine){
