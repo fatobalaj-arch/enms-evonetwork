@@ -104,7 +104,7 @@ declare
 begin
   if p_type='work' then
     select r.report_date,coalesce(p.full_name,'Punëtor pa emër'),
-           coalesce(r.location,''),r.status
+           ''::text,r.status
       into v_day,v_worker,v_location,v_status
     from public.work_reports r
     left join public.profiles p on p.id=r.worker_id
