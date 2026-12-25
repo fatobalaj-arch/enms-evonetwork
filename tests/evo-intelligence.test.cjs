@@ -60,10 +60,9 @@ const reportPositions = [
   { id: "fdb", code: "40.0", name: "Montimi i kutive shpërndarëse dhe xhuntave", category: "Punët ndërtimore dhe profesionale", unit: "copë", is_active: true },
   { id: "splice", code: "41.0", name: "Spllajsimi i fijeve", category: "Punët ndërtimore dhe profesionale", unit: "fije", is_active: true }
 ];
-const reportPrices = new Map([["flet12", 0.16], ["pull12", 0.26], ["blow12", 0.16], ["lay24", 0.21], ["lay72", 0.32], ["fdb", 2.10], ["splice", 1.16]]);
 const parsedReport = reportIntel.parse(
   "Sot kemi shtrirë 1800m FLET 12 fije, 58 fundore, 5 fije spais, 1 xhunt 24f, montuar 5 FDB dhe 12 kapse FLAT",
-  reportPositions, reportPrices
+  reportPositions
 );
 assert.equal(parsedReport.length, 6);
 const cableLine = parsedReport.find(x => x.matched_position_id === "flet12");
@@ -96,13 +95,13 @@ assert.equal(kapseLine.approved_unit_price, null);
 assert.equal(reportIntel.parse("200m FLET 12f shtrirë", reportPositions, new Map())[0].matched_position_id, "flet12");
 assert.equal(reportIntel.parse("200m FLET 12f futur në gyp", reportPositions, new Map())[0].matched_position_id, "pull12");
 assert.equal(reportIntel.parse("200m FLET 12f fryrje", reportPositions, new Map())[0].matched_position_id, "blow12");
-assert.equal(reportIntel.parse("200m FLET 12f", reportPositions, reportPrices)[0].match_status, "needs_review");
+assert.equal(reportIntel.parse("200m FLET 12f", reportPositions)[0].match_status, "needs_review");
 assert.equal(reportIntel.parse("200m kabllo pa pozicion të lidhur", [], new Map())[0].match_status, "needs_review");
-assert.equal(reportIntel.parse("58 K.O.", reportPositions, reportPrices)[0].item_type, "material");
-assert.equal(reportIntel.parse("100000001m FLET 12f shtrirë", reportPositions, reportPrices).length, 0);
+assert.equal(reportIntel.parse("58 K.O.", reportPositions)[0].item_type, "material");
+assert.equal(reportIntel.parse("100000001m FLET 12f shtrirë", reportPositions).length, 0);
 assert.equal(reportIntel.parse("200m FLET 12f shtrirjen", reportPositions, new Map())[0].matched_position_id, "flet12");
 assert.equal(reportIntel.parse("200m Indoor 24f shtrirë", reportPositions, new Map())[0].matched_position_id, "lay24");
-const adssWithoutMethod = reportIntel.parse("200m ADSS 72f shtrirë", reportPositions, reportPrices)[0];
+const adssWithoutMethod = reportIntel.parse("200m ADSS 72f shtrirë", reportPositions)[0];
 assert.equal(adssWithoutMethod.matched_position_id, null);
 assert.equal(adssWithoutMethod.match_status, "needs_review");
 
