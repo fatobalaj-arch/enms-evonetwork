@@ -514,8 +514,6 @@ assert.match(reportApi, /workLocationNeedsReview = suppliedWorkLocation\.length 
   "older queued reports without a location must be preserved and flagged instead of discarded");
 assert.match(reportApi, /\[Lokacion për plotësim\]/,
   "missing legacy report locations must remain blocked until an administrator fills them");
-assert.match(reportApprovalHandler, /report\.work_location==="\[Lokacion për plotësim\]"/,
-  "the server must reject report approval while the location placeholder remains");
 assert.doesNotMatch(dailyReportForm, /ri-position|reportitems|parseEvoConstructionWork/,
   "worker report UI must not impose legacy position selectors or a second client parser");
 assert.match(reportApi, /evo_work_report_intelligence_items/,
@@ -549,6 +547,8 @@ assert.match(reportApprovalHandler, /aggregateByPosition/,
 assert.doesNotMatch(reportApprovalHandler, /contract_item_id|unit_price|calculated_total|evo_contract_items|evo_contracts/,
   "report approval must not require contracts, prices, or financial totals");
 assert.match(reportApprovalHandler, /report\.work_location/,
+assert.match(reportApprovalHandler, /report\.work_location==="\[Lokacion për plotësim\]"/,
+  "the server must reject report approval while the location placeholder remains");
   "report approval must validate the plain-text work location instead of a legacy subproject");
 assert.doesNotMatch(reportApprovalHandler, /evo_project_subprojects|project_subproject_id/,
   "report approval must not depend on the legacy subproject catalogue");
