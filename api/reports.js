@@ -1,6 +1,6 @@
 const { createClient } = require("@supabase/supabase-js");
 const webpush = require("web-push");
-const { isInterventionDescription, isGenericInterventionProject, matchProjectsFromReport } = require("../lib/evo-intelligence.cjs");
+const { normalizeUnit, isInterventionDescription, isGenericInterventionProject, matchProjectsFromReport } = require("../lib/evo-intelligence.cjs");
 const reportIntelligence = require("../assets/evo-report-intelligence.js");
 const { requireEvoOwner } = require("../lib/evo-owner-auth.cjs");
 
@@ -15,12 +15,13 @@ function buildReportIntelligenceRows(reportId, lines, workerId) {
     dimensions: line.dimensions || null,
     item_type: ["work", "material"].includes(line.item_type) ? line.item_type : "unknown",
     matched_position_id: line.item_type === "material" ? null : line.matched_position_id || null,
-    contract_item_id: null,
-    contract_item_code: null,
+    contract_item_id: line.item_type === "material" ? null : line.contract_item_id || null,
+    contract_item_code: line.item_type === "material" ? null : line.contract_item_code || null,
     match_status: line.match_status === "matched" ? "matched" : "needs_review",
     match_reason: line.match_reason || null,
-    unit_price_snapshot: null,
-    line_total: null,
+    unit_price_snapshot: line.item_type === "work" && line.approved_unit_price != null ? Number(line.approved_unit_price) : null,
+    line_total: line.item_type === "work" && line.approved_unit_price != null && line.quantity != null
+      ? Number(line.quantity) * Number(line.approved_unit_price) : null,
     created_by: workerId
   }));
 }
@@ -216,7 +217,7 @@ async function submitHandler(req, res) {
     let project = null;
     if (projectId) {
       const { data, error: projectError } = await admin
-        .from("projects").select("id,name,status").eq("id", projectId).maybeSingle();
+        .from("projects").select("id,name,status,contract_id").eq("id", projectId).maybeSingle();
       if (projectError) {
         console.error("[ENMS report project lookup]", { code: projectError.code, message: projectError.message, details: projectError.details, hint: projectError.hint });
         return res.status(500).json({ error: "Nuk u verifikua projekti në databazë: " + projectError.message, diagnostic_code: projectError.code || "UNKNOWN" });
@@ -265,10 +266,60 @@ async function submitHandler(req, res) {
         return res.status(500).json({ error: "Katalogu i punëve nuk mund të lexohet për analizën automatike.", diagnostic_code: catalogPositionsError.code || "REPORT_INTELLIGENCE_CATALOG_FAILED" });
       }
 
-      const mappedPositions = (catalogPositions || [])
-        .filter(position => position.is_active !== false)
-        .map(position => ({ ...position, contract_item_id: null, contract_item_code: null }));
+      let mappedPositions = (catalogPositions || []).filter(position => position.is_active !== false);
       const priceByPosition = new Map();
+      if (project?.contract_id) {
+        const { data: linkedContract, error: linkedContractError } = await admin
+          .from("evo_contracts").select("id,status").eq("id", project.contract_id).maybeSingle();
+        if (linkedContractError) {
+          console.error("[EVO free-text contract]", { code: linkedContractError.code, message: linkedContractError.message });
+          return res.status(500).json({ error: "Kontrata e projektit nuk mund të verifikohet.", diagnostic_code: linkedContractError.code || "REPORT_INTELLIGENCE_CONTRACT_FAILED" });
+        }
+        if (linkedContract?.status === "active") {
+          const sourceCatalogIds = [...new Set(mappedPositions.map(position => position.source_catalog_id).filter(Boolean))];
+          const { data: mappings, error: mappingsError } = sourceCatalogIds.length
+            ? await admin.from("evo_catalog_contract_mappings").select("catalog_item_id,contract_item_id").eq("contract_id", project.contract_id).in("catalog_item_id", sourceCatalogIds)
+            : { data: [], error: null };
+          if (mappingsError) {
+            console.error("[EVO free-text mappings]", { code: mappingsError.code, message: mappingsError.message });
+            return res.status(500).json({ error: "Lidhjet e katalogut me kontratën nuk mund të lexohen.", diagnostic_code: mappingsError.code || "REPORT_INTELLIGENCE_MAPPING_FAILED" });
+          }
+          const mappingByCatalog = new Map(), mappingCounts = new Map();
+          for (const mapping of mappings || []) {
+            mappingCounts.set(mapping.catalog_item_id, (mappingCounts.get(mapping.catalog_item_id) || 0) + 1);
+            mappingByCatalog.set(mapping.catalog_item_id, mapping.contract_item_id);
+          }
+          const contractItemIds = [...new Set((mappings || []).map(mapping => mapping.contract_item_id).filter(Boolean))];
+          const { data: contractItems, error: contractItemsError } = contractItemIds.length
+            ? await admin.from("evo_contract_items").select("id,item_code,unit,unit_price").eq("contract_id", project.contract_id).in("id", contractItemIds)
+            : { data: [], error: null };
+          if (contractItemsError) {
+            console.error("[EVO free-text prices]", { code: contractItemsError.code, message: contractItemsError.message });
+            return res.status(500).json({ error: "Çmimet e kontratës nuk mund të lexohen.", diagnostic_code: contractItemsError.code || "REPORT_INTELLIGENCE_PRICE_FAILED" });
+          }
+          const contractItemById = new Map((contractItems || []).map(item => [item.id, item]));
+          mappedPositions = mappedPositions.map(position => {
+            const catalogId = String(position.source_catalog_id || "");
+            const contractItemId = mappingByCatalog.get(catalogId);
+            const contractItem = contractItemId && mappingCounts.get(catalogId) === 1 ? contractItemById.get(contractItemId) : null;
+            const unitMatches = contractItem && normalizeUnit(position.unit) === normalizeUnit(contractItem.unit);
+            if (unitMatches) {
+              const price = Number(contractItem.unit_price);
+              if (Number.isFinite(price) && price >= 0) priceByPosition.set(position.id, price);
+            }
+            return {
+              ...position,
+              contract_item_id: unitMatches ? contractItem.id : null,
+              contract_item_code: unitMatches ? contractItem.item_code : null,
+              contract_item_unit: unitMatches ? contractItem.unit : null
+            };
+          });
+        } else {
+          mappedPositions = mappedPositions.map(position => ({ ...position, contract_item_id: null, contract_item_code: null }));
+        }
+      } else {
+        mappedPositions = mappedPositions.map(position => ({ ...position, contract_item_id: null, contract_item_code: null }));
+      }
 
       parsedIntelligenceLines = reportIntelligence.parse(description, mappedPositions, priceByPosition);
       const mappedPositionById = new Map(mappedPositions.map(position => [position.id, position]));
@@ -398,9 +449,76 @@ async function submitHandler(req, res) {
       if (!item.unit) item.unit = unitByPosition.get(item.position_id);
     }
 
-    // The electronic diary records quantities and work descriptions only.
-    // Contract pricing is intentionally not part of worker report submission.
+    // Resolve every new work-report line against the contract attached to its project.
+    // The historical work_position_prices table is intentionally not used here:
+    // approved work must carry an immutable contract-item link and price snapshot.
+    if (!project || !project.contract_id) {
+      return res.status(409).json({ error: "Cakto një projekt të vlefshëm me kontratë aktive para regjistrimit të pozicioneve." });
+    }
+    const { data: linkedContract, error: linkedContractError } = await admin
+      .from("evo_contracts")
+      .select("id,status")
+      .eq("id", project.contract_id)
+      .maybeSingle();
+    if (linkedContractError) {
+      console.error("[ENMS report active contract lookup]", { code: linkedContractError.code, message: linkedContractError.message });
+      return res.status(500).json({ error: "Kontrata e projektit nuk mund të verifikohet.", diagnostic_code: linkedContractError.code || "CONTRACT_LOOKUP_FAILED" });
+    }
+    if (!linkedContract || linkedContract.status !== "active") {
+      return res.status(409).json({ error: "Projekti nuk është i lidhur me një kontratë aktive. Raporti nuk u ruajt." });
+    }
+    const sourceCatalogIds = [...new Set(positions.map(position => String(position.source_catalog_id || "")).filter(Boolean))];
+    if (sourceCatalogIds.length !== positions.length) {
+      return res.status(409).json({ error: "Një ose më shumë pozicione nuk janë të lidhura me katalogun zyrtar të kontratës." });
+    }
+    const { data: mappings, error: mappingsError } = await admin
+      .from("evo_catalog_contract_mappings")
+      .select("catalog_item_id,contract_item_id")
+      .eq("contract_id", project.contract_id)
+      .in("catalog_item_id", sourceCatalogIds);
+    if (mappingsError) {
+      console.error("[ENMS report contract mappings]", { code: mappingsError.code, message: mappingsError.message });
+      return res.status(500).json({ error: "Lidhjet me çmimoren e kontratës nuk mund të lexohen.", diagnostic_code: mappingsError.code || "CONTRACT_MAPPING_LOOKUP_FAILED" });
+    }
+    const mappingByCatalog = new Map();
+    const duplicateCatalogMappings = new Set();
+    for (const mapping of mappings || []) {
+      if (mappingByCatalog.has(mapping.catalog_item_id)) duplicateCatalogMappings.add(mapping.catalog_item_id);
+      mappingByCatalog.set(mapping.catalog_item_id, mapping.contract_item_id);
+    }
+    const contractItemByPosition = new Map();
+    const contractItemIds = [];
+    for (const position of positions) {
+      const catalogId = String(position.source_catalog_id || "");
+      const contractItemId = mappingByCatalog.get(catalogId);
+      if (!contractItemId || duplicateCatalogMappings.has(catalogId)) {
+        return res.status(409).json({ error: "Pozicioni '" + position.name + "' nuk ka një lidhje unike me kontratën aktive. Raporti nuk u ruajt; kërkohet kontroll nga administratori." });
+      }
+      contractItemByPosition.set(position.id, contractItemId);
+      contractItemIds.push(contractItemId);
+    }
+    const { data: contractItems, error: contractItemsError } = await admin
+      .from("evo_contract_items")
+      .select("id,unit,unit_price")
+      .eq("contract_id", project.contract_id)
+      .in("id", [...new Set(contractItemIds)]);
+    if (contractItemsError) {
+      console.error("[ENMS report contract items]", { code: contractItemsError.code, message: contractItemsError.message });
+      return res.status(500).json({ error: "Çmimet e kontratës nuk mund të lexohen.", diagnostic_code: contractItemsError.code || "CONTRACT_PRICE_LOOKUP_FAILED" });
+    }
+    const contractItemById = new Map((contractItems || []).map(item => [item.id, item]));
     const contractPriceByPosition = new Map();
+    // Shared unit normalization is used by the global EVO intelligence engine.
+    for (const item of cleanItems) {
+      const contractItem = contractItemById.get(contractItemByPosition.get(item.position_id));
+      if (!contractItem || contractItem.unit_price === null || !Number.isFinite(Number(contractItem.unit_price)) || Number(contractItem.unit_price) < 0) {
+        return res.status(409).json({ error: "Pozicioni nuk ka çmim të vlefshëm në kontratën aktive. Raporti nuk u ruajt." });
+      }
+      if (normalizeUnit(item.unit) !== normalizeUnit(contractItem.unit)) {
+        return res.status(409).json({ error: "Njësia e pozicionit nuk përputhet me kontratën aktive. Kontrollo katalogun para raportimit." });
+      }
+      contractPriceByPosition.set(item.position_id, Number(contractItem.unit_price));
+    }
 
     const { data: report, error: reportError } = await admin
       .from("work_reports")
@@ -413,7 +531,9 @@ async function submitHandler(req, res) {
         status: "pending",
         review_note: parsedIntelligenceLines.length ? reportIntelligenceNote(parsedIntelligenceLines) : null,
         client_submission_id: clientSubmissionId,
-        calculated_total: null
+        calculated_total: parsedIntelligenceLines.some(line => line.match_status !== "matched")
+          ? null
+          : cleanItems.reduce((sum, item) => sum + item.quantity * contractPriceByPosition.get(item.position_id), 0)
       })
       .select("id").single();
     if (reportError && reportError.code === "23505") {
@@ -429,8 +549,8 @@ async function submitHandler(req, res) {
     const rows = cleanItems.map(item => ({
       ...item,
       report_id: report.id,
-      contract_item_id: null,
-      unit_price: null
+      contract_item_id: contractItemByPosition.get(item.position_id),
+      unit_price: contractPriceByPosition.get(item.position_id)
     }));
     const { error: itemsError } = await admin.from("work_report_items").insert(rows);
     if (itemsError) {
