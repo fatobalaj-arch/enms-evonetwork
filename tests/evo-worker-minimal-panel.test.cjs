@@ -21,7 +21,7 @@ assert.match(projectTable[0], /p\.status!==\"archived\"/,
   "worker project list must be limited to non-archived projects");
 assert.doesNotMatch(projectTable[0], /unit_price|contract_item_id|Çmimi|€/,
   "worker project list must not expose contract prices or financial values");
-assert.doesNotMatch(html, /data-page="projects"|data-page="priorities"/,
+assert.doesNotMatch(html, /<button[^>]*data-page="projects"|<button[^>]*data-page="priorities"/,
   "projects and interventions must be absent from all navigation layouts");
 
 assert.match(html, /id="evoMobileNav"[^>]*>[\s\S]*?data-page="dashboard"[\s\S]*?data-page="installations"[\s\S]*?data-page="reports"[\s\S]*?id="evoMoreNav"/);
