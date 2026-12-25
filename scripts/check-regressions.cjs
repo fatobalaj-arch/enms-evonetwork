@@ -805,19 +805,9 @@ assert.match(expenseSubmitSql, /if not v_task\.is_active then\s+raise exception/
 console.log("PASS intervention expense submission access and ownership regression guards.");
 
 
-// Contract-specific included-accessory rules must never leak into a different contract.
-assert.doesNotMatch(app, /a40660b1-d9f6-461a-b1a1-9b201d3d577a/,
-  "the finance overview must not hardcode a contract-item UUID");
-assert.match(app, /contract\?\.contract_code===\"TK-LOT4-FERIZAJ\"/,
-  "the Telekom LOT4 accessory-inclusion rule must be explicitly scoped to its contract");
-assert.match(app, /\.eq\(\"contract_id\",contract\.id\)\.eq\(\"item_code\",\"32\.0\"\)/,
-  "the included accessory rate must be resolved within the selected contract");
-assert.match(app, /hasTelekomAccessoryRule&&\//,
-  "the GPON accessory exclusion must apply only when the selected contract confirms the rule");
-assert.match(app, /if\(!hasTelekomAccessoryRule\)return false/,
-  "material-evidence exclusions must not be reused for another contract without confirmation");
-console.log("PASS contract-scoped accessory and material evidence rules.");
-
+// Internal finance is independent of contract-specific accessory pricing.
+assert.doesNotMatch(app.slice(app.indexOf("async function renderFinanceManagement(){"), app.indexOf("let dashboardOpenDetail=")), /TK-LOT4-FERIZAJ|hasTelekomAccessoryRule|contract_id/,
+  "contract-specific accessory pricing must not remain in internal finance");
 
 // Intervention expense price snapshots and totals must remain admin-only.
 assert.match(interventionContractSnapshotGuard, /drop policy if exists evo_intervention_expense_reports_realtime_read[\s\S]*?create policy evo_intervention_expense_reports_admin_read[\s\S]*?using \(private\.is_admin\(\)\)/,
