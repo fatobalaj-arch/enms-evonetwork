@@ -224,3 +224,9 @@ begin
   return new;
 end;
 $function$;
+
+-- Stop maintaining financial totals on work reports. Posted billing entries
+-- remain untouched as historical records; the operational report flow no longer
+-- derives or refreshes calculated_total from that legacy ledger.
+drop trigger if exists evo_billing_refresh_work_report_total on public.evo_billing_entries;
+drop trigger if exists zzz_evo_work_report_refresh_total on public.work_reports;
