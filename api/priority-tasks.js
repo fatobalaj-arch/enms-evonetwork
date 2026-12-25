@@ -85,7 +85,6 @@ module.exports=async function handler(req,res){
    if(taskError)throw taskError;
    if(!task||task.claimed_by!==auth.user.id)return send(res,403,{error:"Vetëm punëtori përgjegjës mund ta mbyllë intervenimin."});
    if(task.project_id!==interventionProject.id)return send(res,409,{error:"Intervenimi nuk është në regjistrin e duhur."});
-   if(String(task.location||"").trim().length<2)return send(res,409,{error:"Intervenimi nuk ka lokacion të caktuar nga drejtori. Kontakto drejtorin."});
    const targetProjectId=String(task.target_project_id||"");
    if(!uuid.test(targetProjectId))return send(res,409,{error:"Ky intervenim ende nuk është lidhur me projekt nga drejtori. Kontakto drejtorin."});
    const {data:targetProject,error:targetProjectError}=await db.from("projects").select("id,name,status").eq("id",targetProjectId).eq("status","active").maybeSingle();
