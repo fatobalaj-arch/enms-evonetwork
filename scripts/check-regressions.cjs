@@ -219,34 +219,13 @@ assert.match(app, /<h3>Intervenim i ri<\/h3>/,
 assert.match(dashboardRender, /else if\(page==="finances"\)\{\s*if\(!admin\(\)\)\{go\("dashboard"\);return\}/,
   "workers opening the finance route directly must be redirected to the dashboard");
 
-const financeManagement = section(app, "async function renderFinanceManagement(){", "async function ");
-assert.match(closeoutWorker, /norm\(r\.name\)==="fundore"[\s\S]*?String\(item\.code\)\.trim\(\)==="24\.2"[\s\S]*?10\.5mm/,
-  "closeout worker must resolve Fundore to material catalog position 24.2");
-assert.doesNotMatch(closeoutWorker, /accessory=\["fundore"/,
-  "closeout worker must not classify Fundore as an accessory included in work position 32.0");
+const financeManagement = section(app, "async function renderFinanceManagement(){", "function financeSummary(){");
 assert.match(financeManagement, /^async function renderFinanceManagement\(\)\{\s*if\(!admin\(\)\)/,
   "finance management must retain its independent administrator-only guard");
-
-assert.match(app, /async function loadDefaultContractSettings\(\)/,
-  "the Projects page must provide the default-contract settings panel");
-assert.match(app, /if\(admin\(\)\)\{await loadDefaultContractSettings\(\);\}/,
-  "the Projects page must await the single contract settings panel without a subproject manager");
-assert.match(financeManagement, /Kontrata e zgjedhur këtu përdoret vetëm për projektet e reja/,
-  "the finance contract selector must describe the deployed new-project-only behavior");
-assert.match(financeManagement, /Vendos kontratën për projektet e reja/,
-  "the finance contract action must not claim to reassign existing active projects");
-assert.doesNotMatch(financeManagement, /Kontrata e zgjedhur këtu bëhet burimi automatik i çmimeve për çdo projekt aktiv/,
-  "the finance contract selector must not imply that existing project contracts are rewritten");
-assert.match(financeManagement, /data\?\.applies_to&&data\.applies_to!=="new_projects_only"/,
-  "the finance contract UI must reject an unexpected server-side contract scope");
-assert.match(financeManagement, /source_module==="historical_pdf_import"/,
-  "posted historical PDF billing lines must be loaded from the central billing ledger");
-assert.match(financeManagement, /historicalImportTotal[\s\S]*?workTotal[\s\S]*?historicalImportTotal/,
-  "historical PDF billing must contribute to recognized work realization");
-assert.match(financeManagement, /historicalAmount[\s\S]*?\+historicalAmount\+installationAmount/,
-  "historical PDF billing must be included in the per-project recognized amount");
-assert.match(financeManagement, /Importe historike \(PDF\)/,
-  "the director finance overview must show historical PDF imports separately");
+assert.match(financeManagement, /data-fin-tab="overview"[\s\S]*?data-fin-tab="expenses"[\s\S]*?data-fin-tab="payroll"/,
+  "internal finance must expose only overview, operating expenses, and payroll");
+assert.doesNotMatch(financeManagement, /evo_contract|contract|contract_item|billing|project_work_entries|evo_billing_entries|interventionExpenseApi|evo_intervention_finance|historical_pdf_import/i,
+  "the finance module must contain no contract, project billing, or intervention billing functionality");
 
 const dashboardInterventions = section(app, "function dashboardInterventionsHtml(){", "function priorityExpenseFormHtml");
 assert.match(dashboardInterventions, /data-priority-claim/,
