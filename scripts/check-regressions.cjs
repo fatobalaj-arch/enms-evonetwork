@@ -580,7 +580,7 @@ assert.match(interventionOperationalMigration, /drop trigger if exists evo_sync_
   "new intervention reports must not trigger changes to historical intervention finance ledgers");
 assert.match(interventionOperationalMigration, /calculated_total,review_note[\s\S]*?null/,
   "new intervention reports must not calculate project-finance totals");
-assert.match(dailyReportIntelligence, /expectedContractCode/,
+assert.match(dailyReportIntelligence, /expectedWorkCode/,
   "cable classification must resolve through official contract item codes, not guessed labels");
 assert.match(dailyReportIntelligence, /return range\?"29\."\+range:null/,
   "duct pulling must map only when fibre range and operation are known");
