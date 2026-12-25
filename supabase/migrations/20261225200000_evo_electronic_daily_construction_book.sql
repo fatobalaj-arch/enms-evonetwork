@@ -126,3 +126,101 @@ revoke all on function public.evo_close_construction_book_days() from public,ano
 grant execute on function public.evo_close_construction_book_days() to service_role;
 
 commit;
+
+-- One diary row per source report; the JSON snapshot intentionally excludes all
+-- contract identifiers and prices. Reports remain in their source tables.
+create unique index if not exists evo_cb_daily_entries_report_uidx
+  on public.evo_construction_book_daily_entries
+  (source_report_type,source_report_id,(coalesce(source_item_id,'00000000-0000-0000-0000-000000000000'::uuid)));
+
+create or replace function private.evo_capture_work_report_in_construction_book(p_report_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_report public.work_reports%rowtype;
+  v_day_id uuid;
+  v_snapshot jsonb;
+  v_worker_name text;
+  v_location text;
+begin
+  select * into v_report from public.work_reports where id=p_report_id;
+  if not found or v_report.project_id is null then return; end if;
+
+  insert into public.evo_construction_book_days(project_id,diary_date)
+  values(v_report.project_id,v_report.report_date)
+  on conflict(project_id,diary_date) do nothing;
+
+  select id into v_day_id from public.evo_construction_book_days
+  where project_id=v_report.project_id and diary_date=v_report.report_date;
+  if not found then return; end if;
+
+  -- A closed day is immutable: later edits are handled only as director corrections.
+  if exists(select 1 from public.evo_construction_book_days where id=v_day_id and status='closed') then
+    return;
+  end if;
+
+  select coalesce(p.full_name,'Punëtor pa emër'),coalesce(sp.name,pr.name,'')
+    into v_worker_name,v_location
+  from public.projects pr
+  left join public.profiles p on p.id=v_report.worker_id
+  left join public.evo_project_subprojects sp on sp.id=v_report.project_subproject_id
+  where pr.id=v_report.project_id;
+
+  select jsonb_build_object(
+    'report_id',v_report.id,
+    'report_date',v_report.report_date,
+    'worker_id',v_report.worker_id,
+    'worker_name',v_worker_name,
+    'project_id',v_report.project_id,
+    'project_name',(select name from public.projects where id=v_report.project_id),
+    'location',v_location,
+    'description',v_report.description,
+    'status',v_report.status,
+    'review_note',v_report.review_note,
+    'items',coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'position_id',i.position_id,
+        'position_name',wp.name,
+        'quantity',i.quantity,
+        'unit',i.unit,
+        'description',i.description
+      ) order by i.created_at,i.id)
+      from public.work_report_items i
+      left join public.work_positions wp on wp.id=i.position_id
+      where i.report_id=v_report.id
+    ),'[]'::jsonb)
+  ) into v_snapshot;
+
+  insert into public.evo_construction_book_daily_entries
+    (day_id,source_report_type,source_report_id,worker_name,project_location,report_status,snapshot)
+  values(v_day_id,'work',v_report.id,v_worker_name,v_location,v_report.status,v_snapshot)
+  on conflict (source_report_type,source_report_id,(coalesce(source_item_id,'00000000-0000-0000-0000-000000000000'::uuid)))
+  do update set worker_name=excluded.worker_name,project_location=excluded.project_location,
+    report_status=excluded.report_status,snapshot=excluded.snapshot,updated_at=now()
+  where exists(select 1 from public.evo_construction_book_days d where d.id=excluded.day_id and d.status='open');
+end;
+$$;
+
+create or replace function private.evo_capture_work_report_trigger()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.evo_capture_work_report_in_construction_book(
+    case when TG_TABLE_NAME='work_reports' then new.id else new.report_id end
+  );
+  return new;
+end;
+$$;
+
+drop trigger if exists evo_cb_capture_work_report on public.work_reports;
+create trigger evo_cb_capture_work_report
+after insert or update of report_date,project_id,project_subproject_id,description,status,review_note
+on public.work_reports for each row
+execute function private.evo_capture_work_report_trigger();
+
+drop trigger if exists evo_cb_capture_work_report_items on public.work_report_items;
+create trigger evo_cb_capture_work_report_items
+after insert or update or delete on public.work_report_items
+for each row
+execute function private.evo_capture_work_report_trigger();
+
+revoke all on function private.evo_capture_work_report_in_construction_book(uuid) from public,anon,authenticated;
+revoke all on function private.evo_capture_work_report_trigger() from public,anon,authenticated;
