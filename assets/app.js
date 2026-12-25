@@ -2425,8 +2425,8 @@ let gponExpansionRecords=[];
 async function renderProjectDailyReports(projectId,root){
  const reportSource=admin()?"evo_admin_work_reports":"evo_worker_work_reports";
  const reportFields=admin()
-  ?"id,worker_id,project_id,report_date,description,status,review_note,created_at"
-  :"id,worker_id,project_id,report_date,description,status,created_at";
+  ?"id,worker_id,project_id,report_date,work_location,description,status,review_note,created_at"
+  :"id,worker_id,project_id,report_date,work_location,description,status,created_at";
  const {data:reports,error}=await db.from(reportSource).select(reportFields)
   .eq("project_id",projectId).is("source_intervention_task_id",null)
   .order("report_date",{ascending:false}).order("created_at",{ascending:false});
@@ -2449,7 +2449,7 @@ async function renderProjectDailyReports(projectId,root){
    const position=positionById.get(item.position_id);
    return '<li>'+esc(position?.name||"Pozicion")+' — '+Number(item.quantity||0).toLocaleString("sq-AL",{maximumFractionDigits:3})+' '+esc(item.unit||position?.unit||"")+(item.description?' · '+esc(item.description):"")+'</li>';
   }).join("");
-  return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(report.report_date)+'</b><span class="pill">'+esc(statusLabel[report.status]||report.status||"Pa status")+'</span></div><div class="small muted">'+esc(worker?.full_name||worker?.email||"Punëtor")+'</div>'+(report.description?'<p>'+esc(report.description)+'</p>':"")+(detail?'<ul>'+detail+'</ul>':'<p class="small muted">Pa pozicione të regjistruara.</p>')+(admin()&&report.review_note?'<p class="small muted">Shënim i administratorit: '+esc(report.review_note)+'</p>':"")+'</article>';
+  return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(report.report_date)+'</b><span class="pill">'+esc(statusLabel[report.status]||report.status||"Pa status")+'</span></div><div class="small muted">'+esc(worker?.full_name||worker?.email||"Punëtor")+(report.work_location?' · Lokacioni: '+esc(report.work_location):"")+'</div>'+(report.description?'<p>'+esc(report.description)+'</p>':"")+(detail?'<ul>'+detail+'</ul>':'<p class="small muted">Pa pozicione të regjistruara.</p>')+(admin()&&report.review_note?'<p class="small muted">Shënim i administratorit: '+esc(report.review_note)+'</p>':"")+'</article>';
  }).join("");
  root.insertAdjacentHTML("beforeend",'<section class="card"><details class="evo-compact-section"><summary><b>Raportet ditore nga terreni</b><span class="small muted"> · '+list.length+'</span></summary><div class="evo-compact-content">'+(cards||'<p class="muted">Nuk ka ende raporte ditore për këtë projekt.</p>')+'</div></details></section>');
 }
@@ -3011,6 +3011,7 @@ function reportTable(list){
    const resolver=admin()&&line.match_status==="needs_review"&&line.quantity!=null&&line.unit?'<div class="actions" style="display:flex;flex-wrap:wrap;gap:6px"><select id="evoResolvePosition_'+esc(line.id)+'" aria-label="Pozicioni i punës" style="max-width:340px"><option value="">Zgjidh pozicionin e punës…</option>'+options+'</select><button type="button" onclick="resolveWorkReportIntelligenceItem(\''+esc(line.id)+'\',false)">Lidhe me pozicionin</button><button type="button" class="secondary" onclick="resolveWorkReportIntelligenceItem(\''+esc(line.id)+'\',true)">Shëno material</button></div>':"";
    return '<div style="border-top:1px solid var(--border,#333);padding-top:7px"><div><b>'+esc(line.item_name||line.source_text||"Rresht")+'</b> · '+esc(qty)+' · '+esc(label)+'</div>'+(line.match_status==="needs_review"?'<div class="muted">'+esc(reason)+'</div>':"")+resolver+'</div>';
   }).join("")+'</div></details>':"";
+  const locationLabel=r.work_location?'<div class="small muted">Lokacioni: '+esc(r.work_location)+'</div>':"";
   const rawDescription=r.description?'<div class="small muted">Raporti origjinal: '+esc(r.description)+'</div>':"";
   const reviewNote=admin()&&r.review_note?'<div class="small muted">'+esc(r.review_note)+'</div>':"";
   const unresolvedNote=admin()&&unresolved.length?'<div class="small" style="color:var(--warning,#d97706)">Nuk mund të miratohet: '+unresolved.length+' rreshta presin klasifikim.</div>':"";
@@ -3021,7 +3022,7 @@ function reportTable(list){
   const hasClassifiedContent=items.length>0||intelligence.some(line=>line.item_type==="material"&&["matched","resolved"].includes(line.match_status));
   const emptyReportNote=admin()&&r.status==="pending"&&!assignmentMissing&&!hasClassifiedContent&&!unresolved.length?'<div class="small muted">Raporti duhet të ketë së paku një pozicion pune ose material të klasifikuar.</div>':"";
   const reviewActions=admin()&&r.status==="pending"&&!assignmentMissing&&!unresolved.length&&hasClassifiedContent?'<button onclick="reviewReport(\''+r.id+'\',\'approved\')">Mirato</button><button class="danger" onclick="reviewReport(\''+r.id+'\',\'rejected\')">Refuzo</button>':"";
-  return '<tr class="report-row"><td data-label="Data">'+esc(r.report_date||"—")+'</td><td data-label="Punëtori">'+esc(worker?.full_name||worker?.email||"—")+'</td><td data-label="Projekti">'+projectCell+'</td><td data-label="Përshkrimi / pozicionet" class="report-detail">'+(detail?'<div>'+esc(detail)+'</div>':"")+rawDescription+intelligenceHtml+reviewNote+unresolvedNote+emptyReportNote+'</td><td data-label="Statusi">'+pill(r.status||"pending")+'</td><td data-label="Veprime"><div class="actions">'+reviewActions+'</div></td></tr>';
+  return '<tr class="report-row"><td data-label="Data">'+esc(r.report_date||"—")+'</td><td data-label="Punëtori">'+esc(worker?.full_name||worker?.email||"—")+'</td><td data-label="Projekti">'+projectCell+'</td><td data-label="Përshkrimi / pozicionet" class="report-detail">'+(detail?'<div>'+esc(detail)+'</div>':"")+locationLabel+rawDescription+intelligenceHtml+reviewNote+unresolvedNote+emptyReportNote+'</td><td data-label="Statusi">'+pill(r.status||"pending")+'</td><td data-label="Veprime"><div class="actions">'+reviewActions+'</div></td></tr>';
  }).join("")+'</tbody></table></div>';
 }
 
