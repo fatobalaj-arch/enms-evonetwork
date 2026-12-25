@@ -625,6 +625,15 @@ assert.doesNotMatch(section(operationalReportMigration, "create or replace funct
   "manual work-position resolution must not query or write contract pricing");
 assert.doesNotMatch(operationalReportMigration, /update public\.work_report_items|delete from public\.work_report_items/i,
   "the migration must not rewrite or delete historical work-report items");
+const operationalApprovalTrigger = section(operationalReportMigration, "create or replace function public.evo_block_unresolved_report_intelligence()", "$function$;");
+assert.match(operationalApprovalTrigger, /new\.work_location/,
+  "database approval must require a plain-text work location");
+assert.doesNotMatch(operationalApprovalTrigger, /evo_project_subprojects|project_subproject_id/,
+  "database approval must not depend on the legacy subproject catalogue");
+assert.match(app, /id="reportLocation_/,
+  "the director must be able to enter a plain-text location when assigning an unassigned report");
+assert.match(dailyReportManagementApi, /work_location:workLocation/,
+  "the report assignment API must persist the director-entered work location");
 assert.match(reportApi, /line\.item_type === "material" \? null/,
   "recognised material lines must not retain contract price mappings");
 assert.ok(app.includes('$("topTitle").textContent="Projektet";'),
