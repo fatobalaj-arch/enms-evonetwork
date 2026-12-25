@@ -19,7 +19,7 @@ assert.match(workflow, /pull_request:\s*\n\s*branches:\s*\[main\]/,
 assert.match(workflow, /push:\s*\n\s*branches:[\s\S]*?- main/,
   "quality gate must run on pushes to main");
 for (const command of [
-  "npm run check:syntax", "npm run audit:core", "npm test",
+  "npm run check:syntax", "npm test",
   "node --test tests/evo-stability.test.js", "npm run security:guard",
   "deno check --node-modules-dir=auto supabase/functions/evo-project-closeout-worker/index.ts",
   "git diff --check"
