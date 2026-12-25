@@ -110,7 +110,7 @@ const dailyReports = section(app, "async function renderProjectDailyReports", "a
 assert.match(dailyReports, /is\("source_intervention_task_id",\s*null\)/,
   "ordinary daily reports must exclude intervention archive rows");
 
-const interventionRegister = section(app, "async function renderProjectInterventions", "async function renderProjectTextReports");
+const interventionRegister = section(app, "async function renderProjectInterventions", "async function openProjectWork");
 assert.match(interventionRegister, /not\("source_intervention_task_id",\s*"is",\s*null\)/,
   "intervention archive must include only reports linked to intervention tasks");
 assert.match(interventionRegister, /filter\(task\s*=>\s*reports\.has\(task\.id\)\)/,
