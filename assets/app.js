@@ -2079,12 +2079,10 @@ function directorPremiumSummaryHtml(){
   '<div class="evo-status-grid" aria-label="Treguesit kryesorë">'+
    '<div class="evo-status-card total"><span class="evo-status-icon">⌁</span><span><small>Instalime në listë</small><b>'+installations.length+'</b></span></div>'+
    '<div class="evo-status-card pending"><span class="evo-status-icon">⚒</span><span><small>Intervenime të hapura</small><b>'+(pending+progress)+'</b></span></div>'+
-   '<div class="evo-status-card projects"><span class="evo-status-icon">▱</span><span><small>Projekte aktive</small><b>'+activeProjects.length+'</b></span></div>'+
    '<div class="evo-status-card progress"><span class="evo-status-icon">♙</span><span><small>Punëtorë aktivë</small><b>'+workers.length+'</b></span></div>'+
    '<div class="evo-status-card done"><span class="evo-status-icon">✓</span><span><small>Raporte të aprovuara</small><b>'+approvedReports+'</b></span></div>'+
   '</div>'+
   '<div class="evo-dashboard-actions">'+
-   '<button class="evo-action-primary" type="button" onclick="go(\'priorities\')"><span>＋</span>Hap intervenim të ri</button>'+
    '<button type="button" onclick="go(\'installations\')"><span>⌁</span>Instalimet</button>'+
    '<button type="button" onclick="go(\'reports\')"><span>▤</span>Raportet</button>'+
    '<button type="button" onclick="openEvoContractSettings()"><span>▱</span>Kontratat &amp; çmimet</button>'+
@@ -2094,17 +2092,12 @@ function directorPremiumSummaryHtml(){
    '<section class="evo-dashboard-panel evo-install-overview"><div class="evo-panel-heading"><div><h2>Instalimet e fundit</h2><p>Lista qendrore e instalimeve dhe statuset aktuale</p></div><button type="button" onclick="go(\'installations\')">Shiko të gjitha →</button></div>'+
     (installRows||'<div class="evo-dashboard-empty">Nuk ka instalime të regjistruara.</div>')+
     '<div class="evo-install-overview-foot"><span>'+openInstallations+' aktive / '+completedInstallations+' të kryera</span><button type="button" onclick="go(\'installations\')">Hap instalimet</button></div></section>'+
-   '<section class="evo-dashboard-panel evo-project-overview"><div class="evo-panel-heading"><div><h2>Projektet aktive</h2><p>Projektet që janë në realizim</p></div><button type="button" onclick="go(\'projects\')">Shiko të gjitha →</button></div>'+
-    (activeProjects.length?activeProjects.slice(0,5).map(project=>'<button class="evo-home-project-row" type="button" onclick="openProjectFromDashboard(\''+esc(project.id)+'\')"><span class="evo-home-project-mark">▱</span><span><b>'+esc(project.name||"Projekt pa emër")+'</b><small>'+esc(project.location||"Lokacion i papërcaktuar")+'</small></span><span class="evo-home-project-arrow">›</span></button>').join(""):'<div class="evo-dashboard-empty">Nuk ka projekte aktive.</div>')+
    '</section>'+
   '</div>'+
   directorTodayWorkSummaryHtml()+
   directorTodayInstallationActivityHtml()+
-  dashboardProjectsHtml()+
-  '<section class="evo-dashboard-panel evo-weekly-activity"><div class="evo-panel-heading"><div><h2>Aktiviteti i raporteve · 7 ditët e fundit</h2><p>Raportet e punës të regjistruara sipas ditës</p></div><span class="evo-weekly-total">'+weeklyTotal+' raporte</span></div><div class="evo-weekly-chart">'+weeklyBars+'</div></section>'+
+    '<section class="evo-dashboard-panel evo-weekly-activity"><div class="evo-panel-heading"><div><h2>Aktiviteti i raporteve · 7 ditët e fundit</h2><p>Raportet e punës të regjistruara sipas ditës</p></div><span class="evo-weekly-total">'+weeklyTotal+' raporte</span></div><div class="evo-weekly-chart">'+weeklyBars+'</div></section>'+
   monthlySummaryHtml+
-  '<section class="evo-interventions-section"><div class="evo-interventions-heading"><h2>Intervenimet</h2><button type="button" onclick="go(\'priorities\')">Të gjitha statuset⌄</button></div>'+
-   (rows||'<div class="evo-empty-interventions">Nuk ka intervenime të regjistruara.</div>')+
   '</section>'+
  '</section>';
 }
