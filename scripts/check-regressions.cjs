@@ -197,8 +197,10 @@ assert.ok(gponApi.includes('if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(reportDate)'),
   "GPON report dates must validate actual YYYY-MM-DD digits, not a literal backslash-d sequence");
 
 const dashboardRender = section(app, "async function render(){", "let gponExpansionRecords");
-assert.doesNotMatch(dashboardRender, /page==="priorities"|renderPriorityTasks\(\)|dashboardInterventionsHtml\(\)/,
+assert.doesNotMatch(dashboardRender, /dashboardInterventionsHtml\(\)/,
   "the active dashboard must not render interventions or priority tasks");
+assert.match(app, /if\(\["projects","priorities","gpon"\]\.includes\(String\(page\|\|""\)\)\)\{await go\("dashboard"\);return;\}/,
+  "direct render attempts must redirect removed project and intervention pages to the dashboard");
 assert.match(dashboardRender, /if\(page==="dashboard"\)\{[\s\S]*?directorPremiumSummaryHtml\(\)/,
   "the dashboard route must retain the director dashboard");
 
