@@ -500,6 +500,14 @@ assert.match(reportApi, /calculated_total: null/,
 const dailyReportForm = section(app, "async function formReport(){", "function formWorker(){");
 assert.match(dailyReportForm, /items:\[\]/,
   "worker daily report submission must send free text without forcing catalogue line items");
+assert.match(dailyReportForm, /work_location:workLocation/,
+  "worker daily report submission must send the required plain-text work location");
+assert.match(dailyReportForm, /workLocation\.length<2/,
+  "worker daily report form must validate the work location before submission");
+assert.doesNotMatch(reportApi, /evo_project_subprojects|projectSubprojectId|locationNeedsReview/,
+  "daily report submission must not depend on legacy subproject matching");
+assert.match(reportApi, /work_location: workLocation/,
+  "daily report persistence must store the plain-text work location");
 assert.doesNotMatch(dailyReportForm, /ri-position|reportitems|parseEvoConstructionWork/,
   "worker report UI must not impose legacy position selectors or a second client parser");
 assert.match(reportApi, /evo_work_report_intelligence_items/,
