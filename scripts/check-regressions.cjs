@@ -493,7 +493,7 @@ const dailyReportUnitMigration = read("supabase/migrations/20261206213253_evo_re
 const dailyReportAssignmentMigration = read("supabase/migrations/20261220193000_evo_unassigned_report_review.sql");
 const dailyReportManagementApi = read("api/workers/manage.js");
 const priorityTasksApi = read("api/priority-tasks.js");
-assert.match(reportApi, /reportIntelligence\.parse\(description,\s*mappedPositions,\s*priceByPosition\)/,
+assert.match(reportApi, /reportIntelligence\.parse\(description,\s*mappedPositions\)/,
   "daily free-text reports must use the shared work-catalogue intelligence parser");
 assert.match(reportApi, /calculated_total: null/,
   "new daily work reports must not calculate or store project-finance totals");
@@ -524,7 +524,7 @@ assert.match(dailyReportManagementApi, /assign_work_report_project[\s\S]*?work_l
   "the administrator API must assign a daily report to a project and plain-text work location");
 assert.match(dailyReportManagementApi, /async function reclassifyPendingFreeTextReport/,
   "assigning a project must re-run the free-text report classifier against the operational work catalogue");
-assert.match(dailyReportManagementApi, /reportIntelligence\.parse\(report\.description,\s*positions,\s*new Map\(\)\)/,
+assert.match(dailyReportManagementApi, /reportIntelligence\.parse\(report\.description,\s*positions\)/,
   "project assignment must parse the original report against the active work catalogue without prices");
 assert.doesNotMatch(section(dailyReportManagementApi, "async function reclassifyPendingFreeTextReport", "function applyMobileCors"), /evo_catalog_contract_mappings|evo_contract_items|evo_contracts|\.contract_id|unit_price\s*:/,
   "free-text reclassification must not look up project contracts or prices");
