@@ -52,8 +52,8 @@ assert.match(sharedRowsReader, /table==="work_report_items"\?\(admin\(\)\?"evo_a
 assert.doesNotMatch(sharedRowsReader, /db\.from\(table\)/,
   "shared report reads must not fall back to raw base tables");
 const priorityTaskApi = read("api/priority-tasks.js");
-assert.match(app, /function evoWorkerCanOpenPage\(target\)[\s\S]*?return \["dashboard","priorities","installations","projects","reports","annualleave"\]/,
-  "workers must retain personal work areas and access the active project registry without opening admin-only pages");
+assert.match(app, /function evoWorkerCanOpenPage\(target\)[\s\S]*?return \["dashboard","installations","reports","annualleave"\]/,
+  "workers must retain the simplified daily work areas without project and intervention pages");
 const workerProjects = section(app, "function projectTable(){", "window.deleteProjectFromAdmin");
 assert.match(workerProjects, /p\.status!==\"archived\"/,
   "workers may see only non-archived projects supplied by the active-project RLS policy");
@@ -81,12 +81,8 @@ assert.match(app, /x\.sourceSheet\|\|\"\"/,
 assert.match(app, /përsëritet në projekt[\s\S]*?kontrollo nëse është pozicion i njëjtë apo rresht i dyfishuar/,
   "duplicate position codes across sheets must be flagged for review");
 const index = read("index.html");
-assert.match(index, /<button data-page="projects"><span>▣<\/span><span>Projektet<\/span><\/button>/,
-  "workers must have a direct Projects shortcut in the mobile navigation");
-assert.doesNotMatch(index, /#app\[data-role="worker"\] #nav button\[data-page="projects"\]/,
-  "the worker desktop navigation must not hide the Projects page");
-assert.match(index, /#app\[data-role="worker"\] #evoMobileNav\{grid-template-columns:repeat\(6,/,
-  "the worker mobile navigation must allocate a slot for Projects");
+assert.doesNotMatch(index, /<button[^>]*data-page="projects"|<button[^>]*data-page="priorities"/,
+  "projects and interventions must be removed from desktop and mobile navigation");
 
 const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
 const interventionSection = app.slice(app.indexOf("async function renderProjectInterventions("));
@@ -201,20 +197,18 @@ assert.ok(gponApi.includes('if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(reportDate)'),
   "GPON report dates must validate actual YYYY-MM-DD digits, not a literal backslash-d sequence");
 
 const dashboardRender = section(app, "async function render(){", "let gponExpansionRecords");
-assert.match(dashboardRender, /else if\(page==="priorities"\)\{\s*renderPriorityTasks\(\);/,
-  "the interventions page must render the shared three-stage intervention register");
+assert.doesNotMatch(dashboardRender, /dashboardInterventionsHtml\(\)/,
+  "the active dashboard must not render interventions or priority tasks");
+assert.match(app, /if\(\["projects","priorities","gpon"\]\.includes\(String\(page\|\|""\)\)\)\{await go\("dashboard"\);return;\}/,
+  "direct render attempts must redirect removed project and intervention pages to the dashboard");
 assert.match(dashboardRender, /if\(page==="dashboard"\)\{[\s\S]*?directorPremiumSummaryHtml\(\)/,
-  "the dashboard route must render the current director dashboard, while interventions remain a separate page");
+  "the dashboard route must retain the director dashboard");
 
 const refresh = section(app, "async function refresh(){", "async function interventionExpenseApi");
-assert.match(refresh, /priorityApi\(\{action:"list"\}\)/,
-  "dashboard refresh must fetch the intervention list");
-assert.match(refresh, /cache\.priorityTasks=pd\.tasks\|\|\[\]/,
-  "fetched interventions must populate the dashboard cache before render");
-assert.doesNotMatch(app, /Detyrë e re prioritare|Cakto detyrë prioritare/,
-  "the separate priority-task feature and shortcut must not appear in the EVO UI");
-assert.match(app, /<h3>Intervenim i ri<\/h3>/,
-  "the intervention creation workflow must remain available under intervention terminology");
+assert.doesNotMatch(refresh, /priorityApi\(\{action:"list"\}\)|cache\.priorityTasks=pd\.tasks/,
+  "removed intervention lists must not load or populate the active dashboard cache");
+assert.doesNotMatch(app, /<button[^>]*data-page="priorities"|<button[^>]*data-page="projects"/,
+  "project and intervention shortcuts must be absent from active navigation");
 
 assert.match(dashboardRender, /else if\(page==="finances"\)\{\s*if\(!admin\(\)\)\{go\("dashboard"\);return\}/,
   "workers opening the finance route directly must be redirected to the dashboard");
@@ -227,19 +221,8 @@ assert.match(financeManagement, /data-fin-tab="overview"[\s\S]*?data-fin-tab="ex
 assert.doesNotMatch(financeManagement, /evo_contract|contract|contract_item|billing|project_work_entries|evo_billing_entries|interventionExpenseApi|evo_intervention_finance|historical_pdf_import/i,
   "the finance module must contain no contract, project billing, or intervention billing functionality");
 
-const dashboardInterventions = section(app, "function dashboardInterventionsHtml(){", "function priorityExpenseFormHtml");
-assert.match(dashboardInterventions, /data-priority-claim/,
-  "workers must retain the take-responsibility control on open interventions");
-assert.doesNotMatch(dashboardInterventions, /data-intervention-close-form/,
-  "workers must not see the financial report form inside interventions");
-assert.match(dashboardInterventions, /Raporto ODF te Objektet banesore – Faza 3/,
-  "ODF intervention tasks must route workers to the residential buildings phase 3 project");
-assert.match(dashboardInterventions, /Merr përsipër/,
-  "the worker claim action label must remain available");
-assert.match(dashboardInterventions, /Raporto punën dhe mbyll intervenimin/,
-  "the worker completion action must remain available");
-assert.match(dashboardInterventions, /data-priority-action/,
-  "worker intervention cards must open the project-aware free-text completion flow");
+assert.doesNotMatch(dashboardRender, /dashboardInterventionsHtml\(\)/,
+  "intervention cards must not appear on the active dashboard");
 assert.doesNotMatch(app.slice(app.indexOf("async function renderFinanceManagement(){"), app.indexOf("let dashboardOpenDetail=")), /interventionFinanceApproved|evo_intervention_finance|Në shqyrtim/,
   "the internal finance module must not include intervention billing totals or approval rows");
 const interventionCompletion = section(app, "function showPriorityCompletionForm(taskId){", "function shell(");

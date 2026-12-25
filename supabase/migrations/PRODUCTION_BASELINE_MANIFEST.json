@@ -1,7 +1,7 @@
 {
   "source": "Supabase production supabase_migrations.schema_migrations, read-only export",
-  "captured_on": "2026-12-21",
-  "live_migration_count": 276,
+  "captured_on": "2026-12-25",
+  "live_migration_count": 278,
   "pending_migrations": [],
   "migrations": [
     {
@@ -1659,6 +1659,18 @@
       "name": "optimize_worker_feed_rls_and_priority_task_fk_index",
       "checksum": "cb8c1635002024680480615a03bda6d4",
       "statement_count": 3
+    },
+    {
+      "version": "20261225201940",
+      "name": "evo_construction_diary_20261225",
+      "checksum": "0c2e5a69282a1b14adfcbb01400c12a2",
+      "statement_count": 1
+    },
+    {
+      "version": "20261225211636",
+      "name": "evo_daily_report_work_location_20261225",
+      "checksum": "ae20c0f93ea1c1f8f7380cf4b9356c7e",
+      "statement_count": 1
     }
   ],
   "archived_legacy_file_count": 108
