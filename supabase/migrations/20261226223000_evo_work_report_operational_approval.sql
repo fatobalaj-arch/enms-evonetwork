@@ -53,6 +53,10 @@ begin
   if v_item.match_status <> 'needs_review' then
     raise exception 'Ky rresht është klasifikuar më parë.' using errcode = '23514';
   end if;
+  if v_project_id is null then
+    raise exception 'Cakto projektin para klasifikimit të rreshtit.'
+      using errcode = '23514';
+  end if;
 
   if coalesce(p_as_material, false) then
     update public.evo_work_report_intelligence_items
@@ -69,10 +73,6 @@ begin
         updated_at = now()
     where id = p_item_id;
   else
-    if v_project_id is null then
-      raise exception 'Cakto projektin para klasifikimit të pozicionit të punës.'
-        using errcode = '23514';
-    end if;
     if p_position_id is null or v_item.quantity is null or v_item.quantity <= 0
        or nullif(trim(coalesce(v_item.unit, '')), '') is null then
       raise exception 'Rreshti nuk ka sasi ose njësi të vlefshme për t’u lidhur me katalogun.'
