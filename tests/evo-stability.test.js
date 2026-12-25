@@ -353,7 +353,7 @@ test("pending report reclassification syncs operational work lines without contr
   assert.ok(reclassify.includes("existingWorkByPosition"));
   assert.ok(reclassify.includes("groupedWork.values()"));
   assert.ok(reclassify.includes("matched_position_id"));
-  assert.ok(reclassify.includes("position_id: line.matched_position_id")===false);
+  assert.ok(reclassify.includes("position_id: line.matched_position_id"));
   assert.ok(reclassify.includes("contract_item_id: null") && reclassify.includes("unit_price_snapshot: null"));
   assert.ok(reclassify.includes("calculated_total: null"));
   assert.ok(!/unit_price:\s*Number\(|calculated_total:\s*total/.test(reclassify));
