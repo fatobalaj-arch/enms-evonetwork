@@ -201,7 +201,6 @@ begin
   perform set_config('app.evo_diary_sync','false',true);
 end;
 $;
-
 create or replace function private.evo_capture_work_report_trigger()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
@@ -212,7 +211,6 @@ begin
   return new;
 end;
 $;
-
 drop trigger if exists evo_cb_capture_work_report on public.work_reports;
 create trigger evo_cb_capture_work_report
 after insert or update of report_date,project_id,project_subproject_id,description,status,review_note
