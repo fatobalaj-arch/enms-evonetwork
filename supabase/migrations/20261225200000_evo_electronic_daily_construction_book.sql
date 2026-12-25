@@ -204,11 +204,12 @@ create or replace function private.evo_capture_work_report_trigger()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   perform private.evo_capture_work_report_in_construction_book(
-    case when TG_TABLE_NAME='work_reports' then new.id else new.report_id end
+    case when TG_TABLE_NAME='work_reports' then new.id when TG_OP='DELETE' then old.report_id else new.report_id end
   );
+  if TG_OP='DELETE' then return old; end if;
   return new;
 end;
-$$;
+$;
 
 drop trigger if exists evo_cb_capture_work_report on public.work_reports;
 create trigger evo_cb_capture_work_report
