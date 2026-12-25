@@ -7,10 +7,11 @@ const app = fs.readFileSync(path.join(root, "assets/app.js"), "utf8");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const allow = app.match(/function evoWorkerCanOpenPage\(target\)\s*\{([\s\S]*?)\n\}/);
 assert.ok(allow, "worker page authorization allowlist must exist");
-for (const page of ["dashboard", "priorities", "installations", "reports", "annualleave"]) {
+for (const page of ["dashboard", "installations", "reports", "annualleave"]) {
   assert.ok(allow[1].includes('"'+page+'"'), "worker must retain "+page);
 }
-assert.ok(allow[1].includes('"projects"'), "worker must see the active project registry");
+assert.ok(!allow[1].includes('"projects"'), "worker daily panel must not expose projects");
+assert.ok(!allow[1].includes('"priorities"'), "worker daily panel must not expose priorities or interventions");
 for (const page of ["positions", "workers", "finances", "buildingbook", "materials", "terms", "guidelines", "core", "gpon"]) {
   assert.ok(!allow[1].includes('"'+page+'"'), "worker must not access "+page);
 }
@@ -20,10 +21,10 @@ assert.match(projectTable[0], /p\.status!==\"archived\"/,
   "worker project list must be limited to non-archived projects");
 assert.doesNotMatch(projectTable[0], /unit_price|contract_item_id|Çmimi|€/,
   "worker project list must not expose contract prices or financial values");
-assert.match(html, /<button data-page="projects"><span>▣<\/span><span>Projektet<\/span><\/button>/,
-  "worker mobile navigation must include the active project registry");
+assert.doesNotMatch(html, /data-page="projects"|data-page="priorities"/,
+  "projects and interventions must be absent from all navigation layouts");
 
-assert.match(html, /id="evoMobileNav"[^>]*>[\s\S]*?data-page="dashboard"[\s\S]*?data-page="installations"[\s\S]*?data-page="reports"[\s\S]*?data-page="priorities"[\s\S]*?id="evoMoreNav"/);
+assert.match(html, /id="evoMobileNav"[^>]*>[\s\S]*?data-page="dashboard"[\s\S]*?data-page="installations"[\s\S]*?data-page="reports"[\s\S]*?id="evoMoreNav"/);
 assert.match(html, /id="evo-worker-minimal-panel"/);
 
 const workerApi = fs.readFileSync(path.join(root, "api/workers/manage.js"), "utf8");
