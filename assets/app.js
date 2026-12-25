@@ -246,7 +246,8 @@ async function go(p,fromPop=false){
  // Resolve and persist the destination synchronously, before optional admin-label loading.
  // This prevents a refresh from briefly treating the previous/default dashboard as active.
  // Enforce role-based navigation centrally, including deep links and browser history.
- if(String(p||"")==="diary"||["projects","priorities","gpon"].includes(String(p||"")))p="dashboard";
+ if(String(p||"")==="diary")p="dashboard";
+ if(["projects","priorities","gpon"].includes(String(p||"")))p="dashboard";
  if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";
  page=p;
  try{localStorage.setItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""),p)}catch(_){}
