@@ -396,7 +396,12 @@ async function submitHandler(req, res) {
 
     const unitByPosition = new Map(positions.map(position => [position.id, String(position.unit || "").trim()]));
     for (const item of cleanItems) {
-      if (!item.unit) item.unit = unitByPosition.get(item.position_id);
+      const catalogueUnit = unitByPosition.get(item.position_id);
+      if (!item.unit) item.unit = catalogueUnit;
+      if (normalizeUnit(item.unit) !== normalizeUnit(catalogueUnit)) {
+        return res.status(400).json({ error: "Njësia e raportuar nuk përputhet me njësinë e pozicionit në katalog. Kontrollo të dhënat para dërgimit." });
+      }
+      item.unit = catalogueUnit;
     }
 
     const { data: report, error: reportError } = await admin
