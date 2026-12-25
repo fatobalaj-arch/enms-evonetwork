@@ -1331,8 +1331,8 @@ async function renderFinanceManagement(){
  if(!admin()){$("view").innerHTML=msg("Vetëm administratori ka qasje.","error");return}
  if(window.__evoFinanceSection==="payroll"){financeSection="payroll";window.__evoFinanceSection=null}
  const v=$("view"),eur=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"}),today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"}),month=today.slice(0,7);
- v.innerHTML=shell("Financat","Kontratat, shpenzimet operative dhe pagat — të ndara.",'<button id="finRefresh">↻ Rifresko</button>')+
- '<div class="row" style="gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" data-fin-tab="overview">Përmbledhja financiare</button><button type="button" data-fin-tab="contracts">Kontratat</button><button type="button" data-fin-tab="payments">Pagesat e projekteve</button><button type="button" data-fin-tab="expenses">Shpenzimet operative</button><button type="button" data-fin-tab="payroll">Pagat mujore</button><button type="button" data-fin-tab="interventions">Financat e intervenimeve</button><button type="button" data-fin-tab="expense_reports">Raportet e shpenzimeve</button></div><div id="finBody"></div>';
+ v.innerHTML=shell("Financat","Evidenca e brendshme e shpenzimeve dhe pagave.",'<button id="finRefresh">↻ Rifresko</button>')+
+ '<div class="row" style="gap:8px;flex-wrap:wrap;margin:12px 0"><button type="button" data-fin-tab="overview">Përmbledhja</button><button type="button" data-fin-tab="expenses">Shpenzimet</button><button type="button" data-fin-tab="payroll">Pagat</button></div><div id="finBody"></div>';
  const root=$("finBody");
  const selectedPayrollMonth=String(window.__evoPayrollMonth||month);
  const requestedAbsenceWorkerId=String(window.__evoAbsenceWorkerId||"");
@@ -1340,315 +1340,40 @@ async function renderFinanceManagement(){
  const payrollEnsurePromise=financeSection==="payroll"?db.rpc("evo_ensure_monthly_payroll",{p_month:selectedPayrollMonth+"-01"}):Promise.resolve({error:null});
  $("finRefresh").onclick=()=>renderFinanceManagement();
  v.querySelectorAll("[data-fin-tab]").forEach(b=>{b.classList.toggle("primary",b.dataset.finTab===financeSection);b.onclick=()=>{financeSection=b.dataset.finTab;renderFinanceManagement()}});
- // Independent finance reads and the intervention expense API are started together.
+ // This internal finance module reads only operating expenses and payroll.
  const financeSettled=await Promise.allSettled([
-  db.from("evo_project_finance").select("*"),
-  db.from("evo_project_payments").select("*").order("paid_on",{ascending:false}),
   db.from("evo_operating_expenses").select("*").order("expense_date",{ascending:false}),
   db.from("evo_worker_payroll").select("*").order("payroll_month",{ascending:false}),
-  db.from("evo_intervention_finance").select("*").order("closed_at",{ascending:false}),
-  db.from("evo_intervention_finance_items").select("*"),
-  db.from("evo_gpon_reports").select("*"),
-  db.from("evo_admin_gpon_report_items").select("*"),
-  db.from("project_work_entries").select("*"),
-  db.from("evo_billing_entries").select("id,source_module,project_id,source_record_id,source_line_key,item_code,description_snapshot,unit_snapshot,quantity,unit_price_snapshot,total_amount,billing_status,posted_at").eq("billing_status","posted"),
-  interventionExpenseApi({action:"list"}),
   payrollEnsurePromise
  ]);
- const financeResults=financeSettled.slice(0,10).map(x=>x.status==="fulfilled"?x.value:{data:[],error:x.reason});
- const interventionExpenseSettled=financeSettled[10];
- const payrollEnsureSettled=financeSettled[11];
- const payrollEnsureResult=payrollEnsureSettled.status==="fulfilled"?payrollEnsureSettled.value:{error:payrollEnsureSettled.reason};
- const [fr,pr,er,wr,ir,iir,gponReportsResult,gponItemsResult,projectEntriesResult,billingResult]=financeResults;
- const financeFailures=["Financat e projektit","Pagesat","Shpenzimet operative","Pagat","Financat e intervenimeve","Pozicionet e intervenimeve","Raportet GPON","Pozicionet GPON","Regjistri i punëve","Faturimi"].flatMap((name,i)=>financeResults[i]?.error?[name+": "+financeResults[i].error.message]:[]);
- if(payrollEnsureResult.error)financeFailures.push("Gjenerimi automatik i pagave: "+payrollEnsureResult.error.message);
- const financeWarning=financeFailures.length?'<div class="notice error"><b>Disa burime financiare nuk u lexuan.</b><br>'+financeFailures.map(esc).join("<br>")+'<br>Të dhënat e tjera të lexuara shfaqen më poshtë; kontrollo burimet e shënuara.</div>':"";
-
- let interventionExpenseReports=[],interventionExpenseItems=[],interventionExpenseTasks=[],interventionExpenseWorkers=[],interventionExpensePositions=[];
- if(interventionExpenseSettled.status==="fulfilled"){
-  const expenseResult=interventionExpenseSettled.value;
-  interventionExpenseReports=expenseResult.reports||[];
-  interventionExpenseItems=expenseResult.items||[];
-  interventionExpenseTasks=expenseResult.tasks||[];
-  interventionExpenseWorkers=expenseResult.workers||[];
-  interventionExpensePositions=expenseResult.positions||[];
- }else console.error("[EVO intervention finance reports]",interventionExpenseSettled.reason);
- const finance=fr.data||[],payments=pr.data||[],expenses=er.data||[],payroll=wr.data||[],interventionFinance=ir.data||[],interventionItems=iir.data||[];
- let workerAbsences=[],workerAbsenceArchives=[],workerAbsenceLoadError=null;
- if(financeSection==="payroll"){
-  const absenceMonthStart=selectedPayrollMonth+"-01";
-  const absenceMonthEnd=new Date(Date.UTC(Number(selectedPayrollMonth.slice(0,4)),Number(selectedPayrollMonth.slice(5,7)),1)).toISOString().slice(0,10);
-  const [absenceRowsResult,absenceArchiveResult]=await Promise.all([
-   db.from("evo_worker_absences").select("*").gte("absence_date",absenceMonthStart).lt("absence_date",absenceMonthEnd).order("absence_date",{ascending:false}),
-   db.from("evo_worker_absence_monthly_closeouts").select("*").order("absence_month",{ascending:false})
-  ]);
-  if(absenceRowsResult.error||absenceArchiveResult.error){
-   workerAbsenceLoadError=[absenceRowsResult.error?.message,absenceArchiveResult.error?.message].filter(Boolean).join("; ");
-  }else{
-   workerAbsences=absenceRowsResult.data||[];
-   workerAbsenceArchives=absenceArchiveResult.data||[];
-  }
- }
- const interventionWorkReportByTask=new Map((cache.reports||[]).filter(report=>!!report.source_intervention_task_id).map(report=>[report.source_intervention_task_id,report]));
- const interventionFinanceApproved=financeRow=>{const report=interventionWorkReportByTask.get(financeRow.priority_task_id);return !report||report.status==="approved";};
- const gponReports=gponReportsResult.data||[],gponItems=gponItemsResult.data||[],projectEntries=projectEntriesResult.data||[],interventionReportIds=new Set((cache.reports||[]).filter(r=>!!r.source_intervention_task_id).map(r=>r.id)),workReportBilling=(billingResult.data||[]).filter(x=>x.source_module==="work_report"&&!interventionReportIds.has(x.source_record_id)),installationBilling=(billingResult.data||[]).filter(x=>x.source_module==="installation");
- const pname=id=>cache.projects.find(p=>p.id===id)?.name||"Projekt";
+ const expenseRead=financeSettled[0].status==="fulfilled"?financeSettled[0].value:{data:[],error:financeSettled[0].reason};
+ const payrollRead=financeSettled[1].status==="fulfilled"?financeSettled[1].value:{data:[],error:financeSettled[1].reason};
+ const payrollEnsureRead=financeSettled[2].status==="fulfilled"?financeSettled[2].value:{error:financeSettled[2].reason};
+ const financeFailures=[expenseRead.error?"Shpenzimet: "+expenseRead.error.message:"",payrollRead.error?"Pagat: "+payrollRead.error.message:"",payrollEnsureRead.error?"Gjenerimi i pagave: "+payrollEnsureRead.error.message:""].filter(Boolean);
+ const financeWarning=financeFailures.length?'<div class="notice error"><b>Disa të dhëna financiare nuk u lexuan.</b><br>'+financeFailures.map(esc).join("<br>")+'</div>':"";
+ const expenses=expenseRead.data||[],payroll=payrollRead.data||[];
  const workerName=id=>cache.profiles.find(p=>p.id===id)?.full_name||cache.profiles.find(p=>p.id===id)?.email||"Punëtor";
- const activeProjects=cache.projects.filter(p=>p.status==="active");
- const opts=activeProjects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("");
  const workers=cache.profiles.filter(p=>p.role==="worker"&&p.is_active!==false).map(p=>'<option value="'+esc(p.id)+'">'+esc(workerName(p.id))+'</option>').join("");
  const tabs=v.querySelectorAll("[data-fin-tab]");tabs.forEach(b=>b.classList.toggle("primary",b.dataset.finTab===financeSection));
  if(financeSection==="overview"){
-  const settingsResult=await db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle();
-  if(settingsResult.error){root.innerHTML=financeWarning+msg("Cilësimet e kontratës nuk u lexuan: "+settingsResult.error.message,"error");return}
-  const defaultContractId=settingsResult.data?.default_contract_id||null;
-  let contractResult=defaultContractId?await db.from("evo_contracts").select("*").eq("id",defaultContractId).maybeSingle():await db.from("evo_contracts").select("*").eq("status","active").order("created_at",{ascending:false}).limit(1).maybeSingle();
-  if(contractResult.error){root.innerHTML=financeWarning+msg("Kontrata qendrore nuk u lexua: "+contractResult.error.message,"error");return}
-  const contract=contractResult.data;
-  // Project-position finance is a live derived summary: every admin add/edit/deactivate
-  // is reflected on the next finance refresh without rewriting approved contract terms.
-  const [projectPositionsResult,contractPlanItemsResult]=await Promise.all([
-   db.from("project_positions").select("id,project_id,planned_quantity,is_active,contract_item_id"),
-   contract?db.from("evo_contract_items").select("id,unit_price").eq("contract_id",contract.id):Promise.resolve({data:[],error:null})
-  ]);
-  if(projectPositionsResult.error)throw projectPositionsResult.error;
-  if(contractPlanItemsResult.error)throw contractPlanItemsResult.error;
-  const liveProjectPositions=projectPositionsResult.data||[];
-  const liveProjectPositionPrices=new Map((contractPlanItemsResult.data||[]).map(x=>[x.id,Number(x.unit_price)]));
-  const isTelekomLot4Contract=contract?.contract_code==="TK-LOT4-FERIZAJ";
-  const accessoryContractResult=isTelekomLot4Contract?await db.from("evo_contract_items").select("item_code,unit,unit_price,description").eq("contract_id",contract.id).eq("item_code","32.0").ilike("description","%ankoruese%").maybeSingle():{data:null,error:null};
-  const accessoryContractItem=accessoryContractResult.data||null;
-  const hasTelekomAccessoryRule=isTelekomLot4Contract&&!!accessoryContractItem;
-  const accessoryContractRate=hasTelekomAccessoryRule&&Number.isFinite(Number(accessoryContractItem.unit_price))?eur(accessoryContractItem.unit_price)+"/"+(accessoryContractItem.unit==="metër"?"m":esc(accessoryContractItem.unit))+" · poz. "+esc(accessoryContractItem.item_code):"Kërkon verifikim të kontratës";
-  const approvedGponReports=gponReports.filter(r=>r.status==="approved");
-  const approvedGponIds=new Set(approvedGponReports.map(r=>r.id));
-  const approvedGponItems=gponItems.filter(x=>approvedGponIds.has(x.report_id));
-  const linkedSourceIds=new Set([...approvedGponItems.map(x=>x.source_report_item_id),...projectEntries.map(x=>x.source_report_item_id)].filter(Boolean));
-  const independentProjectEntries=projectEntries.filter(x=>!x.source_report_item_id);
-  const gponPrice=x=>{const p=x.approved_unit_price??x.unit_price;return p===null||p===undefined||p===""?null:Number(p)};
-  // Kapse FLAT, fundore dhe pajisjet ankoruese janë evidencë e materialit të implementuar,
-  // jo pozicione të veçanta të faturueshme. Mos i paraqit si mungesë çmimi dhe mos i faturo dy herë:
-  // pozicioni 32.0 i kontratës përfshin pajisjet ankoruese në çmimin e kabllos ajrore.
-  const isGponImplementedAccessory=x=>hasTelekomAccessoryRule&&/^(fundore|kapse flat|pajisje ankoruese adss|pajisje ankoruese për flet)$/i.test(String(x.position_name||"").trim());
-  const implementedGponAccessories=approvedGponItems.filter(isGponImplementedAccessory);
-  const contractReviewGponItems=approvedGponItems.filter(x=>!isGponImplementedAccessory(x));
-  const pricedGponItems=contractReviewGponItems.filter(x=>!!x.contract_item_id&&gponPrice(x)!==null&&Number.isFinite(gponPrice(x)));
-  const unpricedGponItems=contractReviewGponItems.filter(x=>!x.contract_item_id||gponPrice(x)===null||!Number.isFinite(gponPrice(x)));
-  const gponReportById=new Map(approvedGponReports.map(r=>[r.id,r]));
-  const unpricedGponRows=unpricedGponItems.map(x=>{const r=gponReportById.get(x.report_id);return '<tr><td>'+esc(r?.report_date||"")+'</td><td>'+esc(r?.location||"")+'</td><td>'+esc(x.position_name||"")+'</td><td>'+Number(x.approved_quantity??x.quantity??0).toLocaleString("sq-AL")+' '+esc(x.unit||"")+'</td><td><span class="badge warning">Kërkon lidhje me kontratën</span></td></tr>';}).join("");
-  const implementedGponRows=implementedGponAccessories.map(x=>{const r=gponReportById.get(x.report_id);return '<tr><td>'+esc(r?.report_date||"")+'</td><td>'+esc(r?.location||"")+'</td><td>'+esc(x.position_name||"")+'</td><td>'+Number(x.approved_quantity??x.quantity??0).toLocaleString("sq-AL")+' '+esc(x.unit||"")+'</td><td><span class="badge">Material i implementuar · i përfshirë në kontratë</span></td><td><b>'+accessoryContractRate+'</b><div class="small muted">Nuk llogaritet çmim për copë</div></td></tr>';}).join("");
-  const gponTotal=pricedGponItems.reduce((sum,x)=>sum+Number(x.approved_quantity??x.quantity??0)*gponPrice(x),0);
-  const approved=cache.reports.filter(r=>r.status==="approved"&&!r.source_intervention_task_id);
-  const approvedIds=new Set(approved.map(r=>r.id));
-  const approvedItems=cache.items.filter(x=>approvedIds.has(x.report_id)&&!linkedSourceIds.has(x.id));
-  const isMaterialEvidenceOnlyWorkItem=x=>{if(!hasTelekomAccessoryRule)return false;const name=String(cache.positions.find(p=>p.id===x.position_id)?.name||x.description||"").trim();return /^1x8,\s*sc\/upc$/i.test(name)||/^sc\/upc\s*-\s*sc\/apc,\s*\d+\s*m$/i.test(name)};
-  const financeApprovedItems=approvedItems.filter(x=>!isMaterialEvidenceOnlyWorkItem(x));
-  const billedWorkLineIds=new Set(workReportBilling.map(x=>x.source_line_key));
-  const priced=workReportBilling;
-  const unlinkedPricedWorkItems=financeApprovedItems.filter(x=>!x.contract_item_id&&x.unit_price!==null&&Number.isFinite(Number(x.unit_price)));
-  const unlinkedPricedWorkRows=unlinkedPricedWorkItems.map(x=>{const r=approved.find(y=>y.id===x.report_id),p=cache.projects.find(y=>y.id===r?.project_id),pos=cache.positions.find(y=>y.id===x.position_id);return '<tr><td>'+esc(r?.report_date||"")+'</td><td>'+esc(p?.name||"")+'</td><td>'+esc(pos?.name||x.description||"Pozicion pa emër")+'</td><td>'+Number(x.quantity||0).toLocaleString("sq-AL")+' '+esc(x.unit||"")+'</td><td>'+eur(x.unit_price)+'</td><td><span class="badge warning">Pa lidhje kontraktuale</span></td></tr>'}).join("");
-  const pricedProjectEntries=independentProjectEntries.filter(x=>x.approved_unit_price_snapshot!==null&&x.approved_unit_price_snapshot!==undefined);
-  const unpricedProjectEntries=independentProjectEntries.filter(x=>x.approved_unit_price_snapshot===null||x.approved_unit_price_snapshot===undefined);
-  const unpriced=financeApprovedItems.filter(x=>!x.contract_item_id||x.unit_price===null||!Number.isFinite(Number(x.unit_price))).concat(unpricedGponItems,unpricedProjectEntries);
-  const projectEntryTotal=pricedProjectEntries.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.approved_unit_price_snapshot||0),0);
-  const historicalImportBilling=(billingResult.data||[]).filter(x=>x.source_module==="historical_pdf_import");
-  const historicalImportTotal=historicalImportBilling.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
-  const workTotal=workReportBilling.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price_snapshot||0),0)+gponTotal+projectEntryTotal+historicalImportTotal;
-  const installationTotal=installationBilling.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
-  const expenseTaskIds=new Set(interventionExpenseReports.map(x=>x.priority_task_id));
-  const legacyInterventionFinance=interventionFinance.filter(x=>!expenseTaskIds.has(x.priority_task_id));
-  const approvedLegacyInterventionFinance=legacyInterventionFinance.filter(interventionFinanceApproved);
-  const approvedInterventionExpenseReports=interventionExpenseReports.filter(x=>x.status==="approved");
-  const approvedInterventionReportIds=new Set(approvedInterventionExpenseReports.map(x=>x.id));
-  const approvedInterventionExpenseItems=interventionExpenseItems.filter(x=>approvedInterventionReportIds.has(x.report_id));
-  const interventionTotal=approvedLegacyInterventionFinance.reduce((sum,x)=>sum+Number(x.total_amount||0),0)+approvedInterventionExpenseReports.reduce((sum,x)=>sum+Number(x.calculated_total||0),0);
-  const expenseTotal=expenses.reduce((sum,x)=>sum+Number(x.amount||0),0);
-  const payrollTotal=payroll.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
-  const payrollPaid=payroll.reduce((sum,x)=>sum+Number(x.paid_amount||0),0);
-  const paidTotal=payments.reduce((sum,x)=>sum+Number(x.amount||0),0);
-  const completedInstallations=cache.installations.filter(x=>x.status==="completed");
-  const installationProjectRows=[...new Set(completedInstallations.map(x=>x.batch_id))].map(batchId=>{const batch=cache.installationBatches.find(b=>b.id===batchId);const project=cache.projects.find(p=>p.id===batch?.project_id);const count=completedInstallations.filter(x=>x.batch_id===batchId).length;return '<tr><td>'+esc(project?.name||batch?.title||"Projekt pa emër")+'</td><td>'+count+'</td></tr>';}).join("");
-  const linked=contract?cache.projects.filter(p=>p.contract_id===contract.id&&p.status!=="archived"):[];
-  const interventionTaskProject=new Map([...(cache.priorityTasks||[]),...(interventionExpenseTasks||[])].map(t=>[t.id,t.project_id||null]));
-  const projectRows=cache.projects.filter(p=>p.status!=="archived").map(p=>{
-   const gpReports=approvedGponReports.filter(r=>r.project_id===p.id),gpIds=new Set(gpReports.map(r=>r.id));
-   const gpItems=approvedGponItems.filter(x=>gpIds.has(x.report_id));
-   const gpAmount=gpItems.filter(x=>!!x.contract_item_id&&gponPrice(x)!==null&&Number.isFinite(gponPrice(x))).reduce((sum,x)=>sum+Number(x.approved_quantity??x.quantity??0)*gponPrice(x),0);
-   const gpUnknown=gpItems.filter(x=>!isGponImplementedAccessory(x)&&(!x.contract_item_id||gponPrice(x)===null||!Number.isFinite(gponPrice(x)))).length;
-   const reps=approved.filter(r=>r.project_id===p.id),ids=new Set(reps.map(r=>r.id));
-   const its=approvedItems.filter(x=>ids.has(x.report_id));
-   const financialIts=its.filter(x=>!isMaterialEvidenceOnlyWorkItem(x));
-   const projectWorkBilling=workReportBilling.filter(x=>x.project_id===p.id);
-   const ledger=independentProjectEntries.filter(x=>x.project_id===p.id),ledgerAmount=ledger.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.approved_unit_price_snapshot||0),0);
-   const unknown=financialIts.filter(x=>!billedWorkLineIds.has(x.id)).length+gpUnknown+ledger.filter(x=>x.approved_unit_price_snapshot===null||x.approved_unit_price_snapshot===undefined).length;
-   const historicalRows=historicalImportBilling.filter(x=>x.project_id===p.id);
-   const historicalAmount=historicalRows.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
-   const installationRows=installationBilling.filter(x=>x.project_id===p.id);
-   const installationAmount=installationRows.reduce((sum,x)=>sum+Number(x.total_amount||0),0);
-   const projectInterventions=approvedLegacyInterventionFinance.filter(x=>interventionTaskProject.get(x.priority_task_id)===p.id);
-   const projectExpenseReports=approvedInterventionExpenseReports.filter(x=>interventionTaskProject.get(x.priority_task_id)===p.id);
-   const projectExpenseReportIds=new Set(projectExpenseReports.map(x=>x.id));
-   const projectExpenseItems=approvedInterventionExpenseItems.filter(x=>projectExpenseReportIds.has(x.report_id));
-   const projectInterventionAmount=projectInterventions.reduce((sum,x)=>sum+Number(x.total_amount||0),0)+projectExpenseReports.reduce((sum,x)=>sum+Number(x.calculated_total||0),0);
-   const projectInterventionUnknown=projectExpenseItems.filter(x=>x.unit_price_snapshot===null||x.unit_price_snapshot===undefined||!Number.isFinite(Number(x.unit_price_snapshot))).length;
-   const workBillingAmount=projectWorkBilling.reduce((sum,x)=>sum+Number(x.quantity||0)*Number(x.unit_price_snapshot||0),0);
-   const amount=workBillingAmount+gpAmount+ledgerAmount+historicalAmount+installationAmount+projectInterventionAmount;
-   const activeProjectPositions=liveProjectPositions.filter(x=>x.project_id===p.id&&x.is_active!==false);
-   const pricedPlan=activeProjectPositions.filter(x=>x.contract_item_id&&liveProjectPositionPrices.has(x.contract_item_id));
-   const plannedPositionValue=pricedPlan.reduce((sum,x)=>sum+Number(x.planned_quantity||0)*liveProjectPositionPrices.get(x.contract_item_id),0);
-   const unpricedPlan=activeProjectPositions.length-pricedPlan.length;
-   return '<tr><td>'+esc(p.name)+'</td><td>'+ (reps.length+projectInterventions.length+projectExpenseReports.length) +'</td><td>'+ (its.length+projectExpenseItems.length) +'</td><td>'+ (unknown+projectInterventionUnknown) +'</td><td>'+eur(plannedPositionValue)+'</td><td>'+unpricedPlan+'</td><td>'+eur(historicalAmount)+'</td><td>'+eur(installationAmount)+'</td><td>'+eur(projectInterventionAmount)+'</td><td>'+eur(amount)+'</td></tr>';
-  }).join("");
+  const monthExpenses=expenses.filter(x=>String(x.expense_date||"").startsWith(month));
+  const monthPayroll=payroll.filter(x=>String(x.payroll_month||"").startsWith(month));
+  const expenseTotal=monthExpenses.reduce((s,x)=>s+Number(x.amount||0),0);
+  const payrollTotal=monthPayroll.reduce((s,x)=>s+Number(x.total_amount||0),0);
+  const payrollPaid=monthPayroll.reduce((s,x)=>s+Number(x.paid_amount||0),0);
+  const byCategory=new Map();
+  for(const item of monthExpenses){const key=item.category||"Pa kategori";byCategory.set(key,(byCategory.get(key)||0)+Number(item.amount||0));}
+  const categoryRows=[...byCategory].sort((a,b)=>b[1]-a[1]).map(([name,amount])=>'<tr><td>'+esc(name)+'</td><td>'+eur(amount)+'</td></tr>').join("");
   root.innerHTML=financeWarning+'<div class="grid">'+
-   stat("Kontrata Telekom",eur(contract?.contract_total_gross||0),"Vlera e kontratës kryesore")+
-   stat("Raporte pune të aprovuara",String(approved.length+approvedGponReports.length),"Të gjitha projektet")+
-   stat("Instalime të përfunduara",String(completedInstallations.length),"Sipas listave të Telekomit")+
-   stat("Importe historike (PDF)",eur(historicalImportTotal),historicalImportBilling.length+" rreshta të faturuar")+
-   stat("Faturimi i instalimeve",eur(installationTotal),installationBilling.length+" pozicione 42.0 / 43.0")+
-   stat("Realizim me çmim të regjistruar",eur(workTotal+installationTotal),(priced.length+pricedGponItems.length+installationBilling.length+historicalImportBilling.length)+" pozicione me çmim")+
-   stat("Pozicione për verifikim",String(unpriced.length),"Pa çmim ose pa lidhje kontraktuale")+
-   stat("Intervenime të mbyllura",eur(interventionTotal),(approvedLegacyInterventionFinance.length+approvedInterventionExpenseReports.length)+" raporte financiare të aprovuara")+
-   stat("Shpenzime operative",eur(expenseTotal),"Regjistri i shpenzimeve")+
-   stat("Paga të papaguara",eur(payrollTotal-payrollPaid),"Paga totale minus pagesat")+
-   stat("Pagesa të pranuara",eur(paidTotal),"Pagesat e regjistruara për projekte")+
-   '</div><section class="card"><h3>Instalimet e përfunduara</h3><p class="small muted">Numërohen veçmas nga realizimi i punëve ndërtimore, që të mos llogariten dy herë.</p><div class="tablewrap"><table><thead><tr><th>Projekti / lista</th><th>Instalime të përfunduara</th></tr></thead><tbody>'+installationProjectRows+'</tbody></table></div></section><section class="card"><h3>Gjendja sipas projekteve të kontratës</h3><p class="small muted">Vlera e planifikuar e pozicioneve aktive rillogaritet drejtpërdrejt nga katalogu dhe çmimet e projektit pas çdo shtimi, ndryshimi ose çaktivizimi. Kjo është vlerë planifikuese, jo faturim. Vlera e realizimit përfshin vetëm pozicionet e aprovuara që kanë çmim të ruajtur. Pozicionet pa çmim shfaqen veçmas dhe nuk vlerësohen me hamendje.</p><div class="tablewrap"><table><thead><tr><th>Projekti</th><th>Raporte</th><th>Pozicione</th><th>Pa çmim / lidhje</th><th>Vlera e planifikuar e pozicioneve aktive</th><th>Pozicione aktive pa çmim</th><th>Importe historike (PDF)</th><th>Instalimet (42.0 + 43.0)</th><th>Intervenimet</th><th>Vlera e njohur</th></tr></thead><tbody>'+projectRows+'</tbody></table></div></section>'+
-   '<section class="card"><h3>Përmbledhja e llogaritjes</h3><p>Realizimi i punëve me çmime të ruajtura (përfshirë importet historike): <b>'+eur(workTotal)+'</b></p><p>Importet historike nga PDF: <b>'+eur(historicalImportTotal)+'</b></p><p>Faturimi i instalimeve të mbyllura: <b>'+eur(installationTotal)+'</b> (42.0 + 43.0, pa drop)</p><p>Financat e intervenimeve: <b>'+eur(interventionTotal)+'</b></p><p>Shpenzimet operative të regjistruara: <b>'+eur(expenseTotal)+'</b></p><p>Pagat e papaguara: <b>'+eur(payrollTotal-payrollPaid)+'</b></p><p class="small muted">Këto kategori mbahen të ndara për të mos numëruar dy herë të njëjtën punë. Realizimi i kontratës do të plotësohet kur pozicionet pa çmim të lidhen saktë me listën zyrtare të kontratës.</p></section>'+(implementedGponAccessories.length?'<section class="card"><h3>Materiale GPON të implementuara</h3><p class="small muted">Kapse FLAT, fundore dhe pajisjet ankoruese shfaqen me tarifën kontraktuale ku përfshihen: pozicioni 32.0 për kabllon ajrore. Tarifa është për metër kabllo, jo për copë pajisjeje; vlera nuk shtohet përsëri në total që të shmanget faturimi i dyfishtë.</p><div class="tablewrap"><table><thead><tr><th>Data</th><th>Lokacioni</th><th>Pozicioni</th><th>Sasia</th><th>Klasifikimi</th><th>Tarifa kontraktuale</th></tr></thead><tbody>'+implementedGponRows+'</tbody></table></div></section>':'')+(unpricedGponItems.length?'<section class="card"><h3>Pozicionet GPON pa çmim ose lidhje – kërkojnë verifikim</h3><p class="small muted">Këto rreshta janë të aprovuar, por nuk kanë një çmim dhe lidhje kontraktuale të konfirmuar. Nuk futen në realizimin e kontratës.</p><div class="tablewrap"><table><thead><tr><th>Data</th><th>Lokacioni</th><th>Pozicioni</th><th>Sasia</th><th>Gjendja</th></tr></thead><tbody>'+unpricedGponRows+'</tbody></table></div></section>':'')+'<p class="small muted">Çmimet e vjetra dhe rreshtat historikë pa lidhje nuk përdoren më si burim financiar. Për raportet e reja përdoret vetëm çmimi i kontratës bazë; evidenca historike ruhet e pandryshuar.</p>';
- }else if(financeSection==="contracts"){
-  const [contractsResult,settingsResult,itemsResult]=await Promise.all([
-   db.from("evo_contracts").select("*").eq("category","Punët ndërtimore dhe profesionale").order("created_at",{ascending:false}),
-   db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle(),
-   db.from("evo_contract_items").select("*").order("item_code")
-  ]);
-  const readError=[contractsResult,settingsResult,itemsResult].find(x=>x.error);
-  if(readError){root.innerHTML=financeWarning+msg("Kontratat nuk u lexuan: "+readError.error.message,"error");return}
-  const contracts=contractsResult.data||[],defaultContractId=settingsResult.data?.default_contract_id||null;
-  const contract=contracts.find(x=>x.id===defaultContractId)||contracts.find(x=>x.status==="active")||null;
-  if(!contract){root.innerHTML=financeWarning+msg("Nuk ka kontratë aktive. Regjistro kontratën e parë për ta lidhur me projektet.","error");return}
-  const contractItems=(itemsResult.data||[]).filter(x=>x.contract_id===contract.id);
-  const linked=cache.projects.filter(p=>p.contract_id===contract.id&&p.status!=="archived");
-  const estimated=contractItems.reduce((sum,x)=>sum+Number(x.estimated_quantity||0)*Number(x.unit_price||0),0);
-  const contractOptions=contracts.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===defaultContractId?'selected':'')+' '+(c.status!=="active"?'disabled':'')+'>'+esc(c.client_name+' · '+c.title+' ('+c.contract_code+')'+(c.status!=="active"?' · Joaktive':''))+'</option>').join("");
-  root.innerHTML=financeWarning+'<section class="card"><h3>Regjistro kontratë të re nga Excel</h3><p class="small muted">Ngarko kontratën tënde. EVO lexon kodin, përshkrimin, njësinë, sasinë dhe çmimin. Kontrata e re ruhet veçmas derisa ta aktivizosh.</p><div class="grid"><div class="field"><label>Klienti</label><input id="evoImportClient" placeholder="IPKO / Telekom"></div><div class="field"><label>Kodi i kontratës</label><input id="evoImportCode" placeholder="p.sh. IPKO-2027"></div><div class="field"><label>Emri i kontratës</label><input id="evoImportTitle" placeholder="Punët ndërtimore dhe profesionale"></div><div class="field"><label>Skedari Excel</label><input id="evoImportFile" type="file" accept=".xlsx,.xls"></div></div><div id="evoImportStatus" class="small muted">Zgjidh skedarin dhe kontrolloje para ruajtjes.</div><button type="button" id="evoImportPreview">Kontrollo Excel-in</button><button type="button" id="evoImportSave" class="primary" disabled>Ruaje kontratën</button></section><section class="card"><h3>Kontrata qendrore e EVO-s</h3><p class="muted">Kontrata e zgjedhur këtu përdoret vetëm për projektet e reja. Projektet ekzistuese dhe raportet historike nuk ndryshohen. Ndërrimi i parazgjedhjes ruhet në historik.</p><div class="field"><label>Kontrata bazë për projektet e reja</label><select id="evoDefaultContract">'+contractOptions+'</select></div><div class="field"><label>Shënim për ndryshimin (opsional)</label><input id="evoContractChangeNote" maxlength="500" placeholder="p.sh. Kalim nga Telekomi në IPKO"></div><button type="button" class="primary" id="evoApplyDefaultContract">Vendos kontratën për projektet e reja</button><p class="small muted">Projektet e mbyllura dhe raportet historike nuk ndryshohen nga ky veprim.</p></section>'+
-   '<div class="grid">'+stat("Kontrata e parazgjedhur",esc(contract.client_name),"Burimi qendror i çmimeve")+stat("Linja kontraktuale",String(contractItems.length),"48 pozicione kryesore / "+contractItems.length+" nënpozicione")+stat("Projekte aktive të lidhura",String(linked.filter(p=>p.status==="active").length),"Nga "+cache.projects.filter(p=>p.status==="active").length+" projekte aktive")+'</div>'+
-   '<section class="card"><h3>'+esc(contract.title)+'</h3><p class="muted">Kategoria: '+esc(contract.category)+' · '+(contract.vat_included?'Çmimet me TVSH':'Çmimet pa TVSH')+' · '+esc(contract.currency||"EUR")+'</p><h2>'+eur(contract.contract_total_gross)+'</h2><p class="small muted">Vlera e kontratës ruhet vetëm një herë. Sasia e vlerësuar është kufiri kontraktual, jo realizimi i projektit.</p></section>'+
-   '<section class="card"><h3>Projektet e lidhura me kontratën</h3><div class="tablewrap"><table><thead><tr><th>Nr.</th><th>Projekti</th><th>Statusi</th><th>Hapur më</th><th>Mbyllur më</th></tr></thead><tbody>'+linked.map(p=>'<tr><td>'+esc(p.project_number??"—")+'</td><td>'+esc(p.name)+'</td><td>'+esc(p.status||"—")+'</td><td>'+esc(p.opened_at?new Date(p.opened_at).toLocaleDateString("sq-AL"):"—")+'</td><td>'+esc(p.closed_at?new Date(p.closed_at).toLocaleDateString("sq-AL"):"—")+'</td></tr>').join("")+'</tbody></table></div></section>'+
-   '<section class="card"><h3>Lista e çmimeve të kontratës</h3><p class="small muted">Çmimet importohen nga kontrata e zgjedhur. Raportet lidhen me kodin kontraktual dhe njësinë përkatëse.</p><div class="tablewrap"><table><thead><tr><th>Kodi</th><th>Poz.</th><th>Përshkrimi</th><th>Specifikimi</th><th>Njësia</th><th>Sasia</th><th>Çmimi / njësi</th></tr></thead><tbody>'+contractItems.map(x=>'<tr><td>'+esc(x.item_code)+'</td><td>'+esc(x.position_no||"—")+'</td><td>'+esc(x.description)+'</td><td>'+esc(x.specification||"—")+'</td><td>'+esc(x.unit)+'</td><td>'+Number(x.estimated_quantity||0).toLocaleString("sq-AL")+'</td><td>'+eur(x.unit_price)+'</td></tr>').join("")+'</tbody></table></div></section>';
-  let importRows=null,importFilename="";
-  $("evoImportPreview").onclick=async()=>{const file=$("evoImportFile").files?.[0],status=$("evoImportStatus"),save=$("evoImportSave");save.disabled=true;importRows=null;if(!file){status.textContent="Zgjidh Excel-in.";return}if(!/\.xlsx?$/i.test(file.name)||file.size>12*1024*1024){status.textContent="Lejohet .xlsx ose .xls deri në 12 MB.";return}try{const XLSX=await installImportScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js","XLSX");const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});importRows=evoReadContractExcel(wb,XLSX);importFilename=file.name;status.textContent="U lexuan "+importRows.length+" pozicione në "+wb.SheetNames.length+" fletë. Kontrollo të dhënat para ruajtjes.";save.disabled=false}catch(e){status.textContent="Gabim në Excel: "+(e.message||e)}};
-  $("evoImportSave").onclick=async()=>{const client=$("evoImportClient").value.trim(),code=$("evoImportCode").value.trim(),title=$("evoImportTitle").value.trim(),btn=$("evoImportSave");if(!importRows?.length||!client||!code||!title){alert("Plotëso të gjitha fushat dhe kontrollo Excel-in.");return}if(!confirm("Ruhet kontratë e re me "+importRows.length+" pozicione. Kontrata aktuale nuk ndryshohet. Vazhdo?"))return;btn.disabled=true;let id=null;try{const {data,error}=await db.from("evo_contracts").insert({contract_code:code,title,client_name:client,category:"Punët ndërtimore dhe profesionale",source_file:importFilename,currency:"EUR",vat_included:true,status:"active"}).select("id").single();if(error)throw error;id=data.id;const rows=importRows.map(({sheet,...x})=>({...x,contract_id:id}));for(let i=0;i<rows.length;i+=100){const result=await db.from("evo_contract_items").insert(rows.slice(i,i+100));if(result.error)throw result.error}const [catalogResult,positionsResult,itemsResult]=await Promise.all([db.from("lot4_ferizaj_catalog").select("id,code,unit"),db.from("work_positions").select("id,source_catalog_id,unit,is_active").eq("is_active",true),db.from("evo_contract_items").select("id,item_code,unit").eq("contract_id",id)]);if(catalogResult.error||positionsResult.error||itemsResult.error)throw (catalogResult.error||positionsResult.error||itemsResult.error);const catalogByCode=new Map(catalogResult.data.map(x=>[evoContractNorm(x.code),x]));const importedByCode=new Map(itemsResult.data.map(x=>[evoContractNorm(x.item_code),x]));const mappings=[];const missing=[];for(const pos of positionsResult.data){const cat=catalogResult.data.find(x=>x.id===pos.source_catalog_id);const ci=cat?importedByCode.get(evoContractNorm(cat.code)):null;if(!cat||!ci||evoContractNorm(ci.unit)!==evoContractNorm(pos.unit||cat.unit)){missing.push(cat?.code||pos.id);continue}mappings.push({catalog_item_id:cat.id,contract_id:id,contract_item_id:ci.id})}if(missing.length)throw Error("Kontrata u lexua, por nuk mund të aktivizohet: "+missing.length+" pozicione aktive nuk përputhen saktësisht me kodin dhe njësinë. Mungesat: "+missing.slice(0,12).join(", "));for(let i=0;i<mappings.length;i+=100){const result=await db.from("evo_catalog_contract_mappings").insert(mappings.slice(i,i+100));if(result.error)throw result.error}alert("Kontrata u importua dhe "+mappings.length+" pozicione aktive u lidhën automatikisht me katalogun EVO. Tani mund ta zgjedhësh te Kontrata qendrore dhe ta aktivizosh.");await renderFinanceManagement()}catch(e){if(id){await db.from("evo_catalog_contract_mappings").delete().eq("contract_id",id);await db.from("evo_contract_items").delete().eq("contract_id",id);await db.from("evo_contracts").delete().eq("id",id)}alert("Importimi dështoi: "+(e.message||e))}finally{btn.disabled=false}};  $("evoApplyDefaultContract").onclick=async()=>{
-   const btn=$("evoApplyDefaultContract"),nextId=$("evoDefaultContract").value,note=$("evoContractChangeNote").value.trim();
-   if(!nextId||nextId===defaultContractId){alert("Zgjidh një kontratë tjetër aktive.");return}
-   if(!confirm("Kontrata e re do të përdoret vetëm për projektet e reja. Projektet ekzistuese, raportet dhe historiku financiar nuk ndryshohen. Vazhdo?"))return;
-   btn.disabled=true;
-   try{const {data,error}=await db.rpc("evo_set_default_contract",{p_contract_id:nextId,p_note:note||null});if(error)throw error;if(data?.success===false)throw new Error("Serveri nuk e konfirmoi ruajtjen.");if(data?.applies_to&&data.applies_to!=="new_projects_only")throw new Error("Serveri ktheu një mënyrë zbatimi të papritur. Verifiko cilësimet para vazhdimit.");alert("Kontrata bazë u ruajt për projektet e reja. Projektet ekzistuese nuk u ndryshuan.");await renderFinanceManagement()}
-   catch(e){alert("Kontrata nuk u ndryshua: "+(e.message||e))}
-   finally{btn.disabled=false}
-  };
- }else if(financeSection==="payments"){
-  const projectFinanceMap=new Map(finance.map(x=>[x.project_id,x]));
-  const projectPaymentRows=cache.projects.map(p=>{
-   const pf=projectFinanceMap.get(p.id),rows=payments.filter(x=>x.project_finance_id===pf?.id);
-   const paid=rows.reduce((sum,x)=>sum+Number(x.amount||0),0);
-   const net=Number(pf?.net_amount||0),gross=Number(pf?.contract_gross||0),balance=net-paid,termsReady=gross>0&&net>0;
-   const netDisplay=termsReady?eur(net):'<span class="muted">Në pritje të vlerës së konfirmuar</span>';
-   const balanceDisplay=termsReady?eur(balance):'<span class="muted">Nuk llogaritet</span>';
-   const termsStatus=termsReady?'<span class="pill green">Vlerat e regjistruara</span>':'<span class="pill amber">Në pritje të vlerave</span>';
-   return '<tr><td>'+esc(p.name)+'</td><td>'+rows.length+'</td><td>'+eur(paid)+'</td><td>'+netDisplay+'</td><td>'+balanceDisplay+'</td><td>'+termsStatus+'</td></tr>';
-  }).join("");
-  const initialFinanceProject=cache.projects[0]?.id||"",initialFinance=projectFinanceMap.get(initialFinanceProject);
-  const financeField=(name,label,value,required=false)=>'<div class="field"><label>'+label+'</label><input name="'+name+'" type="number" min="0" step="0.01" inputmode="decimal" value="'+esc(value==null?"":String(value))+'" '+(required?"required":"")+'></div>';
-  root.innerHTML=financeWarning+'<div class="grid">'+stat("Pagesa të pranuara",eur(paidTotal),"Të gjitha projektet")+stat("Regjistrime pagesash",String(payments.length),"Historiku i pagesave")+stat("Llogari financiare",String(finance.length),"Regjistra të krijuar për projekte")+stat("Kushte financiare të plotësuara",String(finance.filter(x=>Number(x.contract_gross)>0&&Number(x.net_amount)>0).length)+"/"+cache.projects.length,"Vlerat bruto dhe neto të konfirmuara")+'</div>'+
-   '<section class="card"><h3>Regjistro vlerat financiare të projektit</h3><form id="projectFinanceTermsForm" class="formgrid"><div class="field full"><label>Projekti</label><select name="project_id" id="projectFinanceTermsProject" required>'+cache.projects.map(p=>'<option value="'+esc(p.id)+'" '+(p.id===initialFinanceProject?"selected":"")+'>'+esc(p.name)+'</option>').join("")+'</select></div>'+financeField("contract_gross","Vlera bruto e kontratës (€)",Number(initialFinance?.contract_gross||0)>0?initialFinance.contract_gross:null,true)+financeField("deduction_1_18","Zbritja 1.18 – shuma (€)",Number(initialFinance?.deduction_1_18||0)>0?initialFinance.deduction_1_18:null)+financeField("agreement_20","Marrëveshja 20% – shuma (€)",Number(initialFinance?.agreement_20||0)>0?initialFinance.agreement_20:null)+financeField("net_amount","Vlera neto kontraktuale (€)",Number(initialFinance?.net_amount||0)>0?initialFinance.net_amount:null,true)+'<div class="field full"><label>Shënime / referencë marrëveshjeje</label><input name="notes" maxlength="2000" value="'+esc(initialFinance?.notes||"")+'"></div><button class="primary">Ruaj vlerat financiare</button></form><p class="small muted">Llogaria financiare krijohet automatikisht si strukturë bosh. Vlerat 0 nuk nënkuptojnë kontratë të konfirmuar. Plotëso vetëm shumat bruto/neto të miratuara për atë projekt; kontrata kryesore ruhet veçmas dhe nuk kopjohet në çdo projekt. EVO nuk supozon formulën e zbritjeve. Pa vlerë neto të regjistruar, mbetja e pagesave nuk llogaritet.</p></section>'+
-   '<section class="card"><h3>Regjistro pagesë të projektit</h3><form id="projectPaymentForm" class="formgrid"><div class="field"><label>Projekti</label><select name="project_id" required><option value="">Zgjidh projektin</option>'+cache.projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("")+'</select></div><div class="field"><label>Data e pagesës</label><input name="paid_on" type="date" value="'+today+'" required></div><div class="field"><label>Shuma (€)</label><input name="amount" type="number" min="0.01" step="0.01" required></div><div class="field"><label>Referenca</label><input name="reference" maxlength="160" placeholder="Nr. transaksionit / faturës"></div><div class="field full"><label>Shënime</label><input name="notes" maxlength="1000"></div><button class="primary">Ruaj pagesën</button></form><p class="small muted">Çdo pagesë ruhet si regjistrim më vete. Pagesat e pjesshme lejohen; historiku nuk mbishkruhet.</p></section>'+
-   '<section class="card"><h3>Gjendja e pagesave sipas projekteve</h3><div class="tablewrap"><table><thead><tr><th>Projekti</th><th>Pagesa</th><th>Shuma e pranuar</th><th>Netto kontraktuale</th><th>Mbetja / teprica</th><th>Kushtet financiare</th></tr></thead><tbody>'+projectPaymentRows+'</tbody></table></div></section>'+
-   '<section class="card"><h3>Historiku i pagesave</h3><div class="tablewrap"><table><thead><tr><th>Data</th><th>Projekti</th><th>Shuma</th><th>Referenca</th><th>Shënime</th></tr></thead><tbody>'+payments.map(x=>{const pf=finance.find(y=>y.id===x.project_finance_id),p=cache.projects.find(y=>y.id===pf?.project_id);return '<tr><td>'+esc(x.paid_on||"—")+'</td><td>'+esc(p?.name||"Projekt i arkivuar")+'</td><td>'+eur(x.amount)+'</td><td>'+esc(x.reference||"—")+'</td><td>'+esc(x.notes||"—")+'</td></tr>'}).join("")+'</tbody></table></div>'+(payments.length?"":'<p class="muted">Nuk ka ende pagesa të regjistruara.</p>')+'</section>';
-  const termsForm=$("projectFinanceTermsForm"),termsProject=$("projectFinanceTermsProject");
-  const populateTerms=()=>{const pf=projectFinanceMap.get(termsProject.value);for(const key of ["contract_gross","deduction_1_18","agreement_20","net_amount","notes"]){const field=termsForm.elements.namedItem(key);if(field)field.value=pf?.[key]==null||(["contract_gross","deduction_1_18","agreement_20","net_amount"].includes(key)&&Number(pf[key])===0)?"":String(pf[key])}};
-  termsProject.addEventListener("change",populateTerms);
-  termsForm.onsubmit=async ev=>{
-   ev.preventDefault();const form=ev.currentTarget,btn=ev.submitter||form.querySelector("button");if(btn)btn.disabled=true;
-   try{
-    const fd=new FormData(form),projectId=String(fd.get("project_id")||"");
-    if(!cache.projects.some(p=>p.id===projectId))throw Error("Zgjidh një projekt ekzistues.");
-    const money=(key,label,required=false)=>{const raw=String(fd.get(key)||"").trim();if(!raw){if(required)throw Error("Plotëso "+label+".");return null;}const n=Number(raw);if(!Number.isFinite(n)||n<0||Math.round(n*100)!==n*100)throw Error(label+" duhet të jetë vlerë pozitive me maksimum dy shifra dhjetore.");return n;};
-    const gross=money("contract_gross","vlerën bruto",true),deduction=money("deduction_1_18","zbritjen 1.18"),agreement=money("agreement_20","marrëveshjen 20%"),net=money("net_amount","vlerën neto",true);
-    if(gross<=0||net<=0)throw Error("Vlera bruto dhe vlera neto duhet të jenë më të mëdha se zero.");
-    const {data,error}=await db.from("evo_project_finance").update({contract_gross:gross,deduction_1_18:deduction,agreement_20:agreement,net_amount:net,notes:String(fd.get("notes")||"").trim()||null,updated_at:new Date().toISOString()}).eq("project_id",projectId).select("id").maybeSingle();
-    if(error)throw error;if(!data)throw Error("Llogaria financiare e projektit mungon. Rifresko EVO-n dhe kontrollo krijimin automatik të financës.");
-    alert("Vlerat financiare të projektit u ruajtën.");await renderFinanceManagement();
-   }catch(error){alert("Vlerat financiare nuk u ruajtën: "+(error.message||error));if(btn)btn.disabled=false}
-  };
-  $("projectPaymentForm").onsubmit=async ev=>{
-   ev.preventDefault();const form=ev.currentTarget,btn=ev.submitter||form.querySelector("button[type=submit],button:not([type])");if(btn)btn.disabled=true;
-   try{
-    const fd=new FormData(form),projectId=String(fd.get("project_id")||""),amount=Number(fd.get("amount")),paidOn=String(fd.get("paid_on")||"");
-    if(!cache.projects.some(p=>p.id===projectId))throw Error("Zgjidh një projekt ekzistues.");
-    if(!Number.isFinite(amount)||amount<=0||Math.round(amount*100)!==amount*100)throw Error("Shuma duhet të jetë pozitive dhe me maksimum dy shifra dhjetore.");
-    const dateParts=paidOn.split("-").map(Number),validDate=/^\\d{4}-\\d{2}-\\d{2}$/.test(paidOn)&&dateParts.length===3&&dateParts.every(Number.isInteger)&&new Date(Date.UTC(dateParts[0],dateParts[1]-1,dateParts[2])).toISOString().slice(0,10)===paidOn;
-    if(!validDate)throw Error("Data e pagesës nuk është e vlefshme.");
-    const pf=projectFinanceMap.get(projectId);if(!pf?.id)throw Error("Llogaria financiare e projektit nuk u gjet. Rifresko EVO-n dhe provo përsëri.");
-    const {error}=await db.from("evo_project_payments").insert({project_finance_id:pf.id,amount,paid_on:paidOn,reference:String(fd.get("reference")||"").trim()||null,notes:String(fd.get("notes")||"").trim()||null,created_by:session.user.id});
-    if(error)throw error;
-    alert("Pagesa u regjistrua me sukses.");await renderFinanceManagement();
-   }catch(error){alert("Pagesa nuk u ruajt: "+(error.message||error));if(btn)btn.disabled=false}
-  };
+   stat("Shpenzime këtë muaj",eur(expenseTotal),monthExpenses.length+" regjistrime")+
+   stat("Paga këtë muaj",eur(payrollTotal),"Paga të evidentuara")+
+   stat("Paga të paguara",eur(payrollPaid),"Mbetur: "+eur(payrollTotal-payrollPaid))+
+   '</div><section class="card"><h3>Shpenzimet sipas kategorisë — '+esc(month)+'</h3><div class="tablewrap"><table><thead><tr><th>Kategoria</th><th>Gjithsej</th></tr></thead><tbody>'+categoryRows+'</tbody></table></div>'+(categoryRows?"":'<p class="muted">Nuk ka shpenzime për këtë muaj.</p>')+'</section>'+
+   '<section class="card"><h3>Shpenzimet e fundit</h3><div class="tablewrap"><table><thead><tr><th>Data</th><th>Kategoria</th><th>Përshkrimi</th><th>Shuma</th></tr></thead><tbody>'+expenses.slice(0,15).map(x=>'<tr><td>'+esc(x.expense_date||"—")+'</td><td>'+esc(x.category||"—")+'</td><td>'+esc(x.description||"")+'</td><td>'+eur(x.amount)+'</td></tr>').join("")+'</tbody></table></div></section>';
  }else if(financeSection==="expenses"){
   const monthExpenses=expenses.filter(x=>String(x.expense_date||"").startsWith(month)),sum=monthExpenses.reduce((s,x)=>s+Number(x.amount),0);
   root.innerHTML=financeWarning+'<div class="grid">'+stat("Shpenzime këtë muaj",eur(sum),"Vetëm regjistrimet e muajit")+stat("Regjistrime",String(monthExpenses.length),"Këtë muaj")+stat("Shpenzime gjithsej",eur(expenses.reduce((s,x)=>s+Number(x.amount),0)),"Historiku")+'</div><section class="card"><h3>Regjistro shpenzim</h3><form id="fe" class="formgrid"><div class="field"><label>Data</label><input name="expense_date" type="date" value="'+today+'" required></div><div class="field"><label>Kategoria</label><select name="category"><option value="">Pa kategori</option><option>Karburant</option><option>Material</option><option>Qira</option><option>Servis / mirëmbajtje</option><option>Transport</option><option>Tjetër</option></select></div><div class="field"><label>Përshkrimi</label><input name="description" maxlength="500" required></div><div class="field"><label>Shuma (€)</label><input name="amount" type="number" min=".01" step=".01" required></div><div class="field full"><label>Shënime</label><input name="notes" maxlength="1000"></div><button class="primary">Ruaj shpenzimin</button></form></section><section class="card"><h3>Historiku i shpenzimeve</h3><div class="tablewrap"><table><thead><tr><th>Data</th><th>Kategoria</th><th>Përshkrimi</th><th>Shuma</th><th>Shënime</th></tr></thead><tbody>'+expenses.map(x=>'<tr><td>'+esc(x.expense_date)+'</td><td>'+esc(x.category||"—")+'</td><td>'+esc(x.description)+'</td><td>'+eur(x.amount)+'</td><td>'+esc(x.notes||"—")+'</td></tr>').join("")+'</tbody></table></div></section>';
   $("fe").onsubmit=async ev=>{ev.preventDefault();const btn=ev.submitter;btn.disabled=true;try{const fd=new FormData(ev.currentTarget),amount=Number(fd.get("amount")),description=String(fd.get("description")||"").trim();if(!(amount>0)||description.length<2)throw Error("Kontrollo përshkrimin dhe shumën.");const {error}=await db.from("evo_operating_expenses").insert({expense_date:String(fd.get("expense_date")),category:String(fd.get("category")||"").trim()||null,description,amount,notes:String(fd.get("notes")||"").trim()||null,created_by:session.user.id});if(error)throw error;await renderFinanceManagement()}catch(x){alert("Shpenzimi nuk u ruajt: "+x.message)}finally{btn.disabled=false}};
- }else if(financeSection==="expense_reports"){
-  root.innerHTML=financeWarning+'<p class="muted">Duke ngarkuar raportet e shpenzimeve...</p>';
-  try{
-   const data=await interventionExpenseApi({action:"list"});
-   const reports=data.reports||[],items=data.items||[],tasks=data.tasks||[],workers=data.workers||[],positions=data.positions||[];
-   const taskMap=new Map(tasks.map(x=>[x.id,x])),workerMap=new Map(workers.map(x=>[x.id,x.full_name||"Punëtor"])),positionMap=new Map(positions.map(x=>[x.id,x.name]));
-   const rows=reports.map(report=>{
-    const task=taskMap.get(report.priority_task_id),lines=items.filter(x=>x.report_id===report.id);
-    const detail=lines.map(x=>'<tr><td>'+esc(positionMap.get(x.position_id)||"Pozicion i arkivuar")+'</td><td>'+esc(String(x.quantity))+' '+esc(x.unit)+'</td><td>'+eur(x.unit_price_snapshot)+'</td><td>'+eur(x.line_total)+'</td></tr>').join("");
-    const state=({pending:"Në pritje",approved:"Aprovuar",rejected:"Refuzuar",review_required:"Kërkon lidhje manuale"}[report.status]||report.status);
-    const actions=["pending","review_required"].includes(report.status)?'<button type="button" data-expense-review="approved" data-report-id="'+esc(report.id)+'">Kontrollo dhe aprovo</button><button type="button" data-expense-review="rejected" data-report-id="'+esc(report.id)+'">Refuzo</button>':"";
-    return '<tr><td>'+esc(new Date(report.submitted_at).toLocaleString("sq-AL"))+'</td><td>'+esc(workerMap.get(report.worker_id)||"Punëtor")+'</td><td>'+esc(task?.title||"Intervenim")+' · '+esc(task?.location||"")+'</td><td>'+esc(state)+'</td><td>'+eur(report.calculated_total)+'</td><td><details><summary>Shiko '+lines.length+' pozicione</summary><div class="tablewrap"><table><thead><tr><th>Pozicioni</th><th>Sasia</th><th>Çmimi</th><th>Totali</th></tr></thead><tbody>'+detail+'</tbody></table></div></details>'+actions+(report.review_note?'<div class="small muted">'+esc(report.review_note)+'</div>':"")+'</td></tr>';
-   }).join("");
-   root.innerHTML=financeWarning+'<section class="card"><h3>Raportet e shpenzimeve të intervenimeve</h3><p class="small muted">Raportet krijohen vetëm kur punëtori i dërgon. Mbyllja e intervenimit pa shpenzime nuk krijon raport financiar.</p><div class="tablewrap"><table><thead><tr><th>Data</th><th>Punëtori</th><th>Intervenimi</th><th>Statusi</th><th>Totali</th><th>Detajet / Veprimet</th></tr></thead><tbody>'+ (rows||"")+'</tbody></table></div>'+(reports.length?"":'<p class="muted">Nuk ka raporte shpenzimesh të dërguara.</p>')+'</section>';
-   root.querySelectorAll("[data-expense-review]").forEach(button=>button.addEventListener("click",async()=>{
-    const decision=button.dataset.expenseReview;
-    const note=decision==="rejected"?prompt("Arsyeja e refuzimit (opsionale):")||"":prompt(decision==="approved"?"Shënim për aprovimin (opsionale):":"Shënim:")||"";
-    button.disabled=true;
-    try{const result=await interventionExpenseApi({action:"review",report_id:button.dataset.reportId,decision,note});if(result.status==="review_required")alert("Raporti u ruajt për verifikim manual. Nuk u postua në financa sepse pozicionet nuk kanë lidhje unike me kontratën.");await renderFinanceManagement();}
-    catch(error){button.disabled=false;alert(error.message||"Raporti nuk u verifikua.");}
-   }));
-  }catch(error){root.innerHTML=financeWarning+msg("Raportet nuk u ngarkuan: "+esc(error.message||error),"error")}
- }else if(financeSection==="interventions"){
-  const expenseTaskIds=new Set(interventionExpenseReports.map(x=>x.priority_task_id));
-  const legacyFinance=interventionFinance.filter(x=>!expenseTaskIds.has(x.priority_task_id));
-  const approvedExpenseReports=interventionExpenseReports.filter(x=>x.status==="approved");
-  const total=legacyFinance.reduce((s,x)=>s+Number(x.total_amount||0),0)+approvedExpenseReports.reduce((s,x)=>s+Number(x.calculated_total||0),0);
-  const taskMap=new Map(cache.priorityTasks.map(x=>[x.id,x]));
-  const expenseTaskMap=new Map(interventionExpenseTasks.map(x=>[x.id,x]));
-  const expenseWorkerMap=new Map(interventionExpenseWorkers.map(x=>[x.id,x]));
-  const expensePositionMap=new Map(interventionExpensePositions.map(x=>[x.id,x]));
-  const legacyRows=legacyFinance.map(f=>{
-   const task=taskMap.get(f.priority_task_id),items=interventionItems.filter(x=>x.intervention_finance_id===f.id);
-   const report=interventionWorkReportByTask.get(f.priority_task_id),needsReview=!!report&&report.status!=="approved";
-   const detail=items.map(x=>{const position=cache.historyPositions.find(p=>p.id===x.position_id);return '<div class="intervention-print-item">'+esc(position?.name||"Pozicion i arkivuar")+': '+esc(x.quantity)+' '+esc(x.unit)+' × '+eur(x.unit_price)+' = <b>'+eur(x.line_total)+'</b></div>'}).join("");
-   const worker=cache.profiles.find(p=>p.id===f.worker_id);
-   const date=f.closed_at?new Date(f.closed_at).toLocaleDateString("sq-AL"):"—";
-   const client=task?.client_name||"Emri i klientit nuk është regjistruar";
-   const totalCell=needsReview?'<span class="badge warning">'+(report?.status==="rejected"?"Refuzuar":"Në shqyrtim")+'</span>':eur(f.total_amount);
-   return '<tr><td>'+esc(date)+'</td><td>'+esc(client)+'</td><td><b>'+esc(task?.title||"Intervenim i arkivuar")+'</b><div class="small muted">'+esc(task?.resolution_note||report?.review_note||"")+'</div></td><td>'+esc(task?.location||"—")+'</td><td>'+esc(worker?.full_name||"Punëtor")+'</td><td>'+(detail||'<span class="muted">Pa pozicione të detajuara</span>')+'</td><td class="money">'+totalCell+'</td></tr>';
-  });
-  const approvedExpenseRows=approvedExpenseReports.map(report=>{
-   const task=expenseTaskMap.get(report.priority_task_id),worker=expenseWorkerMap.get(report.worker_id);
-   const items=interventionExpenseItems.filter(x=>x.report_id===report.id);
-   const detail=items.map(x=>'<div class="intervention-print-item">'+esc(expensePositionMap.get(x.position_id)?.name||"Pozicion i arkivuar")+': '+esc(x.quantity)+' '+esc(x.unit)+' × '+eur(x.unit_price_snapshot)+' = <b>'+eur(x.line_total)+'</b></div>').join("");
-   const date=task?.closed_at?new Date(task.closed_at).toLocaleDateString("sq-AL"):new Date(report.submitted_at).toLocaleDateString("sq-AL");
-   const client=task?.client_name||"Emri i klientit nuk është regjistruar";
-   return '<tr><td>'+esc(date)+'</td><td>'+esc(client)+'</td><td><b>'+esc(task?.title||"Intervenim")+'</b><div class="small muted">'+esc(task?.resolution_note||"")+'</div></td><td>'+esc(task?.location||"—")+'</td><td>'+esc(worker?.full_name||"Punëtor")+'</td><td>'+(detail||'<span class="muted">Pa pozicione të detajuara</span>')+'</td><td class="money">'+eur(report.calculated_total)+'</td></tr>';
-  });
-  const printRows=[...legacyRows,...approvedExpenseRows].join("");
-  root.innerHTML=financeWarning+'<div class="grid no-print">'+stat("Vlera e intervenimeve",eur(total),"Financa të ndara nga projektet")+stat("Intervenime të mbyllura",String(approvedLegacyFinance.length+approvedExpenseReports.length),"Me regjistrim financiar të aprovuar")+stat("Pozicione të llogaritura",String(interventionItems.filter(x=>approvedLegacyFinanceIds.has(x.intervention_finance_id)).length+interventionExpenseItems.filter(x=>approvedExpenseReports.some(r=>r.id===x.report_id)).length),"Sipas sasive të aprovuara")+'</div><section class="card no-print"><div class="row" style="justify-content:space-between;align-items:center"><div><h3>Financat e intervenimeve</h3><p class="small muted">Regjistër i veçantë vetëm për administratorin. Çmimet ruhen sipas regjistrimit financiar të intervenimit.</p></div><button type="button" class="primary" id="printInterventionFinance">Shtyp A4 / Ruaj PDF</button></div><div class="tablewrap"><table><thead><tr><th>Data</th><th>Klienti / shënimi</th><th>Intervenimi</th><th>Lokacioni</th><th>Punëtori</th><th>Detajet e punimeve</th><th>Totali</th></tr></thead><tbody>'+printRows+'</tbody></table></div></section><section id="interventionFinancePrint" class="intervention-print"><header><h1>EVONETWORK — FINANCAT E INTERVENIMEVE</h1><p>Regjistër i intervenimeve të mbyllura dhe vlerave financiare</p><p>Data e printimit: '+esc(new Date().toLocaleDateString("sq-AL"))+'</p></header><table><thead><tr><th>Data e intervenimit</th><th>Emri i klientit / shënimi</th><th>Intervenimi</th><th>Lokacioni</th><th>Punëtori</th><th>Pozicionet dhe çmimet</th><th>Gjithsej</th></tr></thead><tbody>'+printRows+'</tbody><tfoot><tr><th colspan="6">TOTALI I INTERVENIMEVE</th><th class="money">'+eur(total)+'</th></tr></tfoot></table><footer><span>Përgatiti: Administratori</span><span>Nënshkrimi: __________________</span></footer></section>';
-  if(!document.getElementById("evoInterventionPrintStyles")){const style=document.createElement("style");style.id="evoInterventionPrintStyles";style.textContent='@media screen{.intervention-print{display:none}}@media print{@page{size:A4 landscape;margin:12mm}body *{visibility:hidden!important}#interventionFinancePrint,#interventionFinancePrint *{visibility:visible!important}#interventionFinancePrint{display:block!important;position:absolute;left:0;top:0;width:100%;color:#111;background:#fff;font:10px Arial,sans-serif}#interventionFinancePrint h1{font-size:16px;margin:0 0 5px}#interventionFinancePrint header{margin-bottom:12px}#interventionFinancePrint header p{margin:3px 0}#interventionFinancePrint table{width:100%;border-collapse:collapse;table-layout:fixed}#interventionFinancePrint th,#interventionFinancePrint td{border:1px solid #555;padding:6px 5px;vertical-align:top;overflow-wrap:anywhere}#interventionFinancePrint th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;text-align:left}#interventionFinancePrint .money{text-align:right;white-space:nowrap;font-weight:bold}#interventionFinancePrint .intervention-print-item{margin:0 0 3px}#interventionFinancePrint footer{display:flex;justify-content:space-between;margin-top:24px}.no-print{display:none!important}}';document.head.appendChild(style)}
-  const printButton=root.querySelector("#printInterventionFinance");if(printButton)printButton.onclick=()=>window.print();
  }else if(financeSection==="payroll"){
   const payrollMonth=selectedPayrollMonth+"-01",monthRows=payroll.filter(x=>x.payroll_month===payrollMonth),owed=monthRows.reduce((s,x)=>s+Number(x.total_amount),0),paid=monthRows.reduce((s,x)=>s+Number(x.paid_amount),0);
   const closeoutResult=await db.from("evo_worker_payroll_closeouts").select("*").eq("payroll_month",payrollMonth).maybeSingle();
@@ -1759,40 +1484,6 @@ async function renderFinanceManagement(){
 
  }
 }
-function financeSummary(){
- const todayLocal=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
- const approved=cache.reports.filter(r=>r.status==="approved"&&(r.report_date||"").startsWith(selectedFinanceMonth)&&r.report_date<=todayLocal);
- const ids=new Set(approved.map(r=>r.id));
- const daily=new Map();
- let total=0,unpriced=0,invalid=0;
- for(const report of approved){if(report.report_date)daily.set(report.report_date,{amount:0,items:0,unpriced:0});}
- for(const item of cache.items.filter(i=>ids.has(i.report_id))){
-  const report=approved.find(r=>r.id===item.report_id);
-  const price=item.unit_price==null?null:Number(item.unit_price);
-  const quantity=Number(item.quantity);
-  if(price===null||!Number.isFinite(price)){unpriced++;if(report?.report_date&&daily.has(report.report_date))daily.get(report.report_date).unpriced++;continue}
-  if(!Number.isFinite(quantity)){invalid++;continue}
-  const amount=quantity*price;
-  total+=amount;
-  if(report?.report_date&&daily.has(report.report_date)){const row=daily.get(report.report_date);row.amount+=amount;row.items++;}
- }
- const euro=n=>Number(n||0).toLocaleString("sq-AL",{style:"currency",currency:"EUR"});
- const dates=[...daily.keys()].sort();
- const dailyRows=dates.map(date=>{
-  const row=daily.get(date);
-  return '<tr><td>'+date+'</td><td>'+row.items+'</td><td>'+euro(row.amount)+'</td><td>'+row.unpriced+'</td></tr>';
- }).join("");
- return '<div class="card"><div class="row" style="justify-content:space-between"><div><h3>Vlera e punimeve të aprovuara</h3><p class="small muted">Përmbledhje e realizimeve sipas raporteve të aprovuara. Kjo nuk është llogaritje e financave të kontratës së projektit.</p></div><div class="field" style="min-width:170px"><label>Muaji i raportit</label><input type="month" value="'+selectedFinanceMonth+'" onchange="setFinanceMonth(this.value)"></div></div>'+
- '<div class="grid">'+stat("Vlera e punimeve",euro(total),"Vetëm raportet e aprovuara")+
- stat("Raporte të aprovuara",String(approved.length),"Për muajin e zgjedhur")+
- stat("Pozicione pa çmim",String(unpriced),"Nuk përfshihen në vlerë")+
- stat("Sasi të pavlefshme",String(invalid),"Duhet kontrolluar në raport")+'</div>'+
- (unpriced?'<div class="notice">Kujdes: '+unpriced+' pozicione të aprovuara nuk kanë çmim historik dhe nuk janë përfshirë në vlerën e punimeve.</div>':"")+
- (invalid?'<div class="notice error">Kujdes: '+invalid+' pozicione kanë sasi të pavlefshme dhe kërkojnë kontroll.</div>':"")+
- '<h3>Detajet ditore</h3><div class="tablewrap">'+(dates.length?'<table><thead><tr><th>Data</th><th>Pozicione me çmim</th><th>Vlera e punimeve</th><th>Pa çmim</th></tr></thead><tbody>'+dailyRows+'</tbody></table>':empty("Nuk ka raporte të miratuara për këtë muaj."))+'</div>'+
- '<div class="small muted" style="margin-top:12px">TVSH-ja, zbritja 1.18%, zbritja 20%, pagesat e pranuara, bilanci i kontratës, shpenzimet operative dhe pagat nuk llogariten këtu. Ato do të paraqiten në modulet e tyre të ndara, sipas të dhënave reale të secilit projekt.</div></div>';
-}
-
 let dashboardOpenDetail=null;
 function toggleDashboardDetail(key){dashboardOpenDetail=dashboardOpenDetail===key?null:key;render()}
 function dashboardDetailHtml(){
