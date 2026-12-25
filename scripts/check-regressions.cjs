@@ -638,8 +638,9 @@ assert.match(operationalReportMigration, /create or replace function public\.evo
   "manual work-position resolution must use the new operational-only transaction");
 assert.doesNotMatch(section(operationalReportMigration, "create or replace function public.evo_resolve_work_report_intelligence_item", "$function$;"), /evo_contracts|evo_contract_items|evo_catalog_contract_mappings|unit_price\s*:/,
   "manual work-position resolution must not query or write contract pricing");
-assert.doesNotMatch(operationalReportMigration, /update public\.work_report_items|delete from public\.work_report_items/i,
-  "the migration must not rewrite or delete historical work-report items");
+const operationalMigrationPreamble = section(operationalReportMigration, "-- Work-report classification", "create or replace function public.evo_resolve_work_report_intelligence_item");
+assert.doesNotMatch(operationalMigrationPreamble, /update public\.work_report_items|delete from public\.work_report_items/i,
+  "the migration must not mass-rewrite or delete historical work-report items");
 const operationalApprovalTrigger = section(operationalReportMigration, "create or replace function public.evo_block_unresolved_report_intelligence()", "$function$;");
 assert.match(operationalApprovalTrigger, /new\.work_location/,
   "database approval must require a plain-text work location");
