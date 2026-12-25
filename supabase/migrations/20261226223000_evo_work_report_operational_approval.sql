@@ -175,3 +175,57 @@ revoke all on function public.evo_resolve_work_report_intelligence_item(uuid,uui
   from public, anon, authenticated;
 grant execute on function public.evo_resolve_work_report_intelligence_item(uuid,uuid,boolean,uuid)
   to service_role;
+
+-- Keep the database approval gate aligned with the operational report workflow.
+-- A report must still have a project, required location, no unresolved lines,
+-- and at least one classified work position or implemented material.
+
+create or replace function public.evo_block_unresolved_report_intelligence()
+returns trigger
+language plpgsql
+set search_path to ''
+as $function$
+declare
+  v_unresolved integer := 0;
+  v_active_subprojects integer := 0;
+  v_work_items integer := 0;
+  v_material_items integer := 0;
+begin
+  if new.status = 'approved' and old.status is distinct from new.status then
+    if new.project_id is null then
+      raise exception 'Raporti nuk mund të miratohet pa projekt të caktuar.'
+        using errcode = '23514';
+    end if;
+
+    select count(*) into v_active_subprojects
+    from public.evo_project_subprojects s
+    where s.project_id = new.project_id and s.is_active is true;
+    if v_active_subprojects > 0 and new.project_subproject_id is null then
+      raise exception 'Raporti nuk mund të miratohet pa lokacion/nënprojekt të caktuar.'
+        using errcode = '23514';
+    end if;
+
+    select count(*) into v_unresolved
+    from public.evo_work_report_intelligence_items i
+    where i.report_id = new.id and i.match_status = 'needs_review';
+    if v_unresolved > 0 then
+      raise exception 'Raporti ka % rreshta që kërkojnë klasifikim. Zgjidhi para miratimit.', v_unresolved
+        using errcode = '23514';
+    end if;
+
+    select count(*) into v_work_items
+    from public.work_report_items i
+    where i.report_id = new.id;
+    select count(*) into v_material_items
+    from public.evo_work_report_intelligence_items i
+    where i.report_id = new.id
+      and i.item_type = 'material'
+      and i.match_status in ('matched','resolved');
+    if v_work_items = 0 and v_material_items = 0 then
+      raise exception 'Raporti duhet të ketë së paku një pozicion pune ose material të klasifikuar.'
+        using errcode = '23514';
+    end if;
+  end if;
+  return new;
+end;
+$function$;
