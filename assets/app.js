@@ -1413,7 +1413,7 @@ async function renderFinanceManagement(){
    stat("Paga të paguara",eur(payrollPaid),"Mbetur: "+eur(payrollTotal-payrollPaid))+
    '</div><section class="card"><h3>Shpenzimet sipas kategorisë — '+esc(month)+'</h3><div class="tablewrap"><table><thead><tr><th>Kategoria</th><th>Gjithsej</th></tr></thead><tbody>'+categoryRows+'</tbody></table></div>'+(categoryRows?"":'<p class="muted">Nuk ka shpenzime për këtë muaj.</p>')+'</section>'+
    '<section class="card"><h3>Shpenzimet e fundit</h3><div class="tablewrap"><table><thead><tr><th>Data</th><th>Kategoria</th><th>Përshkrimi</th><th>Shuma</th></tr></thead><tbody>'+expenses.slice(0,15).map(x=>'<tr><td>'+esc(x.expense_date||"—")+'</td><td>'+esc(x.category||"—")+'</td><td>'+esc(x.description||"")+'</td><td>'+eur(x.amount)+'</td></tr>').join("")+'</tbody></table></div></section>';
-else if(financeSection==="contracts"){
+ }else if(financeSection==="contracts"){
   const [contractsResult,settingsResult,itemsResult]=await Promise.all([
    db.from("evo_contracts").select("*").eq("category","Punët ndërtimore dhe profesionale").order("created_at",{ascending:false}),
    db.from("evo_contract_settings").select("default_contract_id").eq("singleton",true).maybeSingle(),
