@@ -3017,7 +3017,7 @@ function reportTable(list){
   const unresolvedNote=admin()&&unresolved.length?'<div class="small" style="color:var(--warning,#d97706)">Nuk mund të miratohet: '+unresolved.length+' rreshta presin klasifikim.</div>':"";
   const assignmentMissing=!r.project_id;
   const projectCell=admin()&&r.status==="pending"
-   ? '<div>'+esc(project?.name||"Pa projekt")+'</div><div class="report-assignment" style="display:grid;gap:6px;min-width:190px"><select id="reportProject_'+esc(r.id)+'" aria-label="Projekti i raportit"><option value="">Zgjidh projektin…</option>'+cache.projects.filter(p=>p.status==="active").map(p=>'<option value="'+esc(p.id)+'" '+(r.project_id===p.id?'selected':'')+'>'+esc(p.name)+'</option>').join("")+'</select><button type="button" onclick="assignWorkReportProject(\''+esc(r.id)+'\')">Ruaj projektin</button></div>'
+   ? '<div>'+esc(project?.name||"Pa projekt")+'</div><div class="report-assignment" style="display:grid;gap:6px;min-width:190px"><select id="reportProject_'+esc(r.id)+'" aria-label="Projekti i raportit"><option value="">Zgjidh projektin…</option>'+cache.projects.filter(p=>p.status==="active").map(p=>'<option value="'+esc(p.id)+'" '+(r.project_id===p.id?'selected':'')+'>'+esc(p.name)+'</option>').join("")+'</select><input id="reportLocation_'+esc(r.id)+'" value="'+esc(r.work_location||"")+'" maxlength="300" placeholder="Lokacioni i punës" aria-label="Lokacioni i punës"><button type="button" onclick="assignWorkReportProject(\''+esc(r.id)+'\')">Ruaj projektin dhe lokacionin</button></div>'
    : esc(project?.name||"Në verifikim");
   const hasClassifiedContent=items.length>0||intelligence.some(line=>line.item_type==="material"&&["matched","resolved"].includes(line.match_status));
   const emptyReportNote=admin()&&r.status==="pending"&&!assignmentMissing&&!hasClassifiedContent&&!unresolved.length?'<div class="small muted">Raporti duhet të ketë së paku një pozicion pune ose material të klasifikuar.</div>':"";
@@ -3029,9 +3029,11 @@ function reportTable(list){
 async function assignWorkReportProject(reportId){
  if(!admin()){alert("Vetëm administratori mund ta caktojë projektin.");return}
  const projectId=document.getElementById("reportProject_"+reportId)?.value||"";
+ const workLocation=document.getElementById("reportLocation_"+reportId)?.value.trim()||"";
  if(!projectId){alert("Zgjidh projektin për raportin.");return}
- if(!confirm("Cakto raportin në projektin e zgjedhur?"))return;
- await adminAction({action:"assign_work_report_project",report_id:reportId,project_id:projectId,project_subproject_id:null});
+ if(workLocation.length<2){alert("Shëno lokacionin e punës.");return}
+ if(!confirm("Cakto projektin dhe lokacionin e raportit?"))return;
+ await adminAction({action:"assign_work_report_project",report_id:reportId,project_id:projectId,work_location:workLocation});
 }
 async function resolveWorkReportIntelligenceItem(itemId,asMaterial){
  if(!admin()){alert("Vetëm administratori mund t’i klasifikojë rreshtat.");return}
