@@ -3031,7 +3031,7 @@ async function assignWorkReportProject(reportId){
  const projectId=document.getElementById("reportProject_"+reportId)?.value||"";
  const workLocation=document.getElementById("reportLocation_"+reportId)?.value.trim()||"";
  if(!projectId){alert("Zgjidh projektin për raportin.");return}
- if(workLocation.length<2){alert("Shëno lokacionin e punës.");return}
+ if(workLocation.length<2||workLocation==="[Lokacion për plotësim]"){alert("Shëno lokacionin e saktë të punës.");return}
  if(!confirm("Cakto projektin dhe lokacionin e raportit?"))return;
  await adminAction({action:"assign_work_report_project",report_id:reportId,project_id:projectId,work_location:workLocation});
 }
