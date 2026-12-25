@@ -219,7 +219,7 @@ assert.match(app, /<h3>Intervenim i ri<\/h3>/,
 assert.match(dashboardRender, /else if\(page==="finances"\)\{\s*if\(!admin\(\)\)\{go\("dashboard"\);return\}/,
   "workers opening the finance route directly must be redirected to the dashboard");
 
-const financeManagement = section(app, "async function renderFinanceManagement(){", "function financeSummary(){");
+const financeManagement = section(app, "async function renderFinanceManagement(){", "let dashboardOpenDetail=");
 assert.match(financeManagement, /^async function renderFinanceManagement\(\)\{\s*if\(!admin\(\)\)/,
   "finance management must retain its independent administrator-only guard");
 assert.match(financeManagement, /data-fin-tab="overview"[\s\S]*?data-fin-tab="expenses"[\s\S]*?data-fin-tab="payroll"/,
