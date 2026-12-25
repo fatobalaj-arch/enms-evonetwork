@@ -2594,8 +2594,8 @@ async function openProjectWork(projectId){
  try{
   const entriesTable=admin()?"project_work_entries":"evo_worker_project_work_entries";
   const [positionsResult,entriesResult,catalogResult]=await Promise.all([
-   db.from("project_positions").select("*").eq("project_id",projectId).order("sort_order"),
-   db.from(entriesTable).select("*").eq("project_id",projectId).order("work_date",{ascending:false}),
+   db.from("project_positions").select("id,project_id,code,name,category,unit,planned_quantity,is_active,sort_order").eq("project_id",projectId).order("sort_order"),
+   db.from(entriesTable).select("id,project_id,project_position_id,quantity,location,note,work_date,worker_id").eq("project_id",projectId).order("work_date",{ascending:false}),
    db.from("work_positions").select("id,code,name,category,unit,is_active").eq("is_active",true).order("name")
   ]);
   if(positionsResult.error)throw positionsResult.error;
