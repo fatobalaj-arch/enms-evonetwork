@@ -2394,7 +2394,7 @@ async function renderConstructionDiary(){
  const v=$("view");
  v.innerHTML=shell("Ditari Ndërtimor","Evidencë ditore e punimeve, e pavarur nga projektet. Raportet mblidhen sipas datës; pas orës 23:00 dita mbyllet automatikisht.",'<div class="row"><button class="primary" id="evoDiaryLoad">Shfaq ditarin</button><button id="evoDiaryPrint">Printo A4</button></div>')+
  '<section class="card"><div class="formgrid"><div class="field"><label for="evoDiaryFrom">Nga data</label><input id="evoDiaryFrom" type="date"></div><div class="field"><label for="evoDiaryTo">Deri më</label><input id="evoDiaryTo" type="date"></div></div><p class="muted small">Ky modul nuk kërkon dhe nuk shfaq projekte apo kontrata. Libri Ndërtimor dhe kolaudimi mbeten modul tjetër.</p><div id="evoDiaryStatus" class="muted small" role="status"></div></section><section id="evoDiaryResults"></section>';
- const today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Pristina"});
+ const today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"});
  $("evoDiaryFrom").value=today;$("evoDiaryTo").value=today;
  let printRows=[];
  const load=async()=>{
