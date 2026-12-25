@@ -241,12 +241,12 @@ if(evoGlobalSearchInput){
 function evoWorkerCanOpenPage(target){
  return ["dashboard","installations","reports","annualleave"].includes(String(target||""));
 }
-const evoAdminOnlyPages=new Set(["workers","terms","finances","buildingbook","diary","materials","guidelines","adminconfig"]);
+const evoAdminOnlyPages=new Set(["workers","terms","finances","buildingbook","materials","guidelines","adminconfig"]);
 async function go(p,fromPop=false){
  // Resolve and persist the destination synchronously, before optional admin-label loading.
  // This prevents a refresh from briefly treating the previous/default dashboard as active.
  // Enforce role-based navigation centrally, including deep links and browser history.
- if(["projects","priorities","gpon"].includes(String(p||"")))p="dashboard";
+ if(String(p||"")==="diary"||["projects","priorities","gpon"].includes(String(p||"")))p="dashboard";
  if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";
  page=p;
  try{localStorage.setItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""),p)}catch(_){}
@@ -254,7 +254,7 @@ async function go(p,fromPop=false){
  if(admin()&&!window.__evoAdminLabelsLoaded&&typeof window.loadEvoAdminLabels==="function"){try{await window.loadEvoAdminLabels()}catch(error){console.warn("[EVO admin labels] Konfigurimi nuk u ngarkua.",error)}}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  $("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",terms:"Pranimi i kushteve",finances:"Raporti financiar",buildingbook:"Kolaudimi dhe Libri Ndërtimor",diary:"Ditari Ndërtimor",materials:"Materialet / Depoja",guidelines:"Kushtet e punës",adminconfig:"Konfigurimi EVO",annualleave:admin()?"Pushimet vjetore":"Pushimet e mia"};
+ const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",terms:"Pranimi i kushteve",finances:"Raporti financiar",buildingbook:"Kolaudimi dhe Libri Ndërtimor",materials:"Materialet / Depoja",guidelines:"Kushtet e punës",adminconfig:"Konfigurimi EVO",annualleave:admin()?"Pushimet vjetore":"Pushimet e mia"};
  $("topTitle").textContent=admin()?(window.evoAdminPageLabels?.[p]||names[p]||p):(names[p]||p);
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -2389,51 +2389,6 @@ async function evoBuildLibriWord(templateFile,items){
  return await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
 }
 let evoLibriPreview=null;
-async function renderConstructionDiary(){
- if(!admin()){$("view").innerHTML=msg("Vetëm administratori ka qasje në Ditari Ndërtimor.","error");return}
- const v=$("view");
- v.innerHTML=shell("Ditari Ndërtimor","Evidencë ditore e punimeve, e pavarur nga projektet. Raportet mblidhen sipas datës; pas orës 23:00 dita mbyllet automatikisht.",'<div class="row"><button class="primary" id="evoDiaryLoad">Shfaq ditarin</button><button id="evoDiaryPrint">Printo A4</button></div>')+
- '<section class="card"><div class="formgrid"><div class="field"><label for="evoDiaryFrom">Nga data</label><input id="evoDiaryFrom" type="date"></div><div class="field"><label for="evoDiaryTo">Deri më</label><input id="evoDiaryTo" type="date"></div></div><p class="muted small">Ky modul nuk kërkon dhe nuk shfaq projekte apo kontrata. Libri Ndërtimor dhe kolaudimi mbeten modul tjetër.</p><div id="evoDiaryStatus" class="muted small" role="status"></div></section><section id="evoDiaryResults"></section>';
- const today=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Pristina"});
- $("evoDiaryFrom").value=today;$("evoDiaryTo").value=today;
- let printRows=[];
- const load=async()=>{
-  const from=$("evoDiaryFrom").value,to=$("evoDiaryTo").value,status=$("evoDiaryStatus"),root=$("evoDiaryResults");
-  if(!from||!to||from>to){status.textContent="Zgjidh interval të vlefshëm datash.";return}
-  status.textContent="Duke ngarkuar ditarin…";root.innerHTML="";
-  const {data:days,error:dayError}=await db.from("evo_construction_diary_days").select("id,diary_date,status,closed_at,closed_by").gte("diary_date",from).lte("diary_date",to).order("diary_date",{ascending:true});
-  if(dayError){status.textContent="Ditari nuk u lexua. Kontrollo nëse migrimi është instaluar në databazë.";console.error("[EVO diary]",dayError);return}
-  const ids=(days||[]).map(x=>x.id);let entries=[];
-  if(ids.length){const {data,error}=await db.from("evo_construction_diary_entries").select("id,day_id,source_report_type,worker_name,work_location,report_status,snapshot,captured_at").in("day_id",ids).order("captured_at",{ascending:true});if(error){status.textContent="Raportet e ditarit nuk u lexuan.";console.error("[EVO diary entries]",error);return}entries=data||[]}
-  printRows=(days||[]).map(day=>({...day,entries:entries.filter(e=>e.day_id===day.id)}));
-  let corrections=[];
-  const entryIds=entries.map(e=>e.id);
-  if(entryIds.length){const {data,error}=await db.from("evo_construction_diary_corrections").select("id,entry_id,reason,before_snapshot,after_snapshot,created_at,changed_by").in("entry_id",entryIds).order("created_at",{ascending:false});if(error){status.textContent="Ditari u lexua, por historiku i korrigjimeve nuk u lexua.";console.error("[EVO diary corrections]",error);return}corrections=data||[]}
-  const correctionHtml=id=>{const rows=corrections.filter(x=>x.entry_id===id);return rows.length?'<details class="small"><summary>Historiku i korrigjimeve ('+rows.length+')</summary>'+rows.map(x=>'<div class="notice"><b>'+esc(x.created_at)+'</b><p>Arsyeja: '+esc(x.reason)+'</p><p>Para: '+esc(JSON.stringify(x.before_snapshot))+'</p><p>Pas: '+esc(JSON.stringify(x.after_snapshot))+'</p></div>').join("")+'</details>':'<p class="muted small">Pa korrigjime.</p>'};
-  root.innerHTML=printRows.length?printRows.map(day=>'<article class="card"><div class="row" style="justify-content:space-between;align-items:center"><h3>'+esc(day.diary_date)+'</h3><span class="badge">'+(day.status==="closed"?"E mbyllur":"E hapur")+'</span></div>'+(day.entries.length?day.entries.map(e=>{const snap=e.snapshot||{};const items=Array.isArray(snap.items)?snap.items:[];return '<div class="evo-diary-entry" style="padding:12px 0;border-top:1px solid var(--border)"><strong>'+esc(e.worker_name||"Punëtor pa emër")+'</strong><span class="muted"> · '+esc(e.work_location||"Lokacioni nuk është shënuar")+'</span><p>'+esc(snap.description||"")+'</p>'+(items.length?'<div class="tablewrap"><table><thead><tr><th>Pozicioni</th><th>Sasia</th><th>Njësia</th></tr></thead><tbody>'+items.map(x=>'<tr><td>'+esc(x.position||x.position_name||x.description||"—")+'</td><td>'+esc(x.quantity??"—")+'</td><td>'+esc(x.unit||"—")+'</td></tr>').join("")+'</tbody></table></div>':"")+correctionHtml(e.id)+(day.status==="closed"?'<button type="button" class="evo-diary-correct" data-entry="'+esc(e.id)+'">Korrigjo raportin</button>':'')+'</div>'}).join(""):'<p class="muted">Nuk ka raporte të regjistruara për këtë datë.</p>')+'</article>').join(""):'<section class="card"><p class="muted">Nuk ka ditar për intervalin e zgjedhur.</p></section>';
-  root.querySelectorAll(".evo-diary-correct").forEach(button=>button.addEventListener("click",async()=>{
-   const entry=entries.find(x=>x.id===button.dataset.entry);if(!entry)return;
-   const snap=entry.snapshot||{},next={...snap};
-   const description=window.prompt("Përshkrimi i korrigjuar:",String(snap.description||""));if(description===null)return;next.description=description;
-   const location=window.prompt("Lokacioni i korrigjuar:",String(snap.location||entry.work_location||""));if(location===null)return;next.location=location;
-   const reason=window.prompt("Arsyeja e detyrueshme e korrigjimit:");if(reason===null||reason.trim().length<3){status.textContent="Korrigjimi u anulua: arsyeja duhet të ketë së paku 3 karaktere.";return}
-   button.disabled=true;status.textContent="Duke ruajtur korrigjimin…";
-   const {error}=await db.rpc("evo_correct_construction_diary_entry",{p_entry_id:entry.id,p_snapshot:next,p_reason:reason.trim()});
-   if(error){status.textContent="Korrigjimi nuk u ruajt: "+error.message;button.disabled=false;return}
-   await load();
-  }));
-  status.textContent="U gjetën "+printRows.length+" ditë, "+entries.length+" raporte dhe "+corrections.length+" korrigjime.";
- };
- $("evoDiaryLoad").onclick=()=>load().catch(error=>{$("evoDiaryStatus").textContent="Gabim gjatë leximit të ditarit.";console.error(error)});
- $("evoDiaryPrint").onclick=()=>{
-  if(!printRows.length){$("evoDiaryStatus").textContent="Së pari shfaq ditarin për datat e zgjedhura.";return}
-  const content=printRows.map(day=>'<section><h2>Ditari Ndërtimor — '+esc(day.diary_date)+'</h2><p>Statusi: '+(day.status==="closed"?"E mbyllur":"E hapur")+'</p>'+day.entries.map(e=>{const snap=e.snapshot||{};const items=Array.isArray(snap.items)?snap.items:[];return '<div class="entry"><b>Punëtori:</b> '+esc(e.worker_name||"—")+' &nbsp; <b>Lokacioni:</b> '+esc(e.work_location||"—")+'<p>'+esc(snap.description||"")+'</p>'+(items.length?'<table><tr><th>Pozicioni</th><th>Sasia</th><th>Njësia</th></tr>'+items.map(x=>'<tr><td>'+esc(x.position||x.position_name||x.description||"—")+'</td><td>'+esc(x.quantity??"—")+'</td><td>'+esc(x.unit||"—")+'</td></tr>').join("")+'</table>':"")+'</div>'}).join("")+'</section>').join("");
-  const w=window.open("","_blank");if(!w){$("evoDiaryStatus").textContent="Lejo hapjen e dritares për printim.";return}
-  w.document.write('<!doctype html><html lang="sq"><head><meta charset="utf-8"><title>Ditari Ndërtimor</title><style>body{font:12px Arial,sans-serif;color:#111;margin:18mm}h1{text-align:center}h2{font-size:16px;border-bottom:1px solid #333;padding-bottom:6px}section{page-break-after:always}.entry{padding:8px 0;border-bottom:1px solid #aaa}table{width:100%;border-collapse:collapse;margin:8px 0}td,th{border:1px solid #777;padding:5px;text-align:left}p{white-space:pre-wrap}@page{size:A4;margin:15mm}</style></head><body><h1>DITARI NDËRTIMOR</h1><p>Periudha: '+esc($("evoDiaryFrom").value)+' — '+esc($("evoDiaryTo").value)+'</p>'+content+'</body></html>');
-  w.document.close();w.focus();w.print();
- };
- await load();
-}
 async function renderBuildingBook(){
  if(!admin()){$("view").innerHTML=msg("Vetëm administratori ka qasje në këtë modul.","error");return}
  const v=$("view");
@@ -2525,9 +2480,6 @@ async function render(){
   v.innerHTML=shell("Raportet e punës",admin()?"Historiku i raporteve sipas datës, punëtorit ose projektit. Çmimet e reja llogariten nga kontrata bazë. Vetëm për administratorin.":"",admin()?'<div class="row"><button class="primary" onclick="formReport()">+ Raport i ri</button><button class="danger" onclick="resetWorkReports()">Reset punimet</button></div>':"")+
    '<div id="reportform"></div>'+(admin()?reportArchiveHtml():"");
   if(admin()){renderReportArchive();loadMonthlyReportArchives()}else formReport();
- }else if(page==="diary"){
-  if(!admin()){go("dashboard");return}
-  await renderConstructionDiary();
  }else if(page==="buildingbook"){
   if(!admin()){go("dashboard");return}
   await renderBuildingBook();
