@@ -314,7 +314,6 @@ async function submitHandler(req, res) {
     // Work reports are operational records: position, quantity and unit are validated
     // against the active work catalogue. Contract prices are not required.
     if (cleanItems.length === 0) {
-      const allLinesClassified = parsedIntelligenceLines.length > 0 && parsedIntelligenceLines.every(line => line.match_status === "matched");
       const { data: freeReport, error: freeReportError } = await admin.from("work_reports").insert({
         worker_id: authData.user.id, project_id: projectId || null, project_subproject_id: projectSubprojectId || null, report_date: reportDate, description,
         work_location: workLocation || null,
@@ -324,7 +323,7 @@ async function submitHandler(req, res) {
           : locationNeedsReview ? "Në verifikim nga administratori: lokacioni/nënprojekti nuk u identifikua me siguri. " + reportIntelligenceNote(parsedIntelligenceLines)
           : reportIntelligenceNote(parsedIntelligenceLines),
         client_submission_id: clientSubmissionId,
-        calculated_total: allLinesClassified ? 0 : null
+        calculated_total: null
       }).select("id").single();
       if (freeReportError && freeReportError.code === "23505") {
         const { data: duplicateReport } = await admin.from("work_reports").select("id")
