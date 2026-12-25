@@ -744,13 +744,23 @@ assert.match(projectWorkspace, /if\(!project\)/,
   "project workspace renderer must validate the selected project before loading related data");
 assert.doesNotMatch(projectWorkspace, /evo_project_subprojects|projectSubprojectsError/,
   "project workspace must load the project and its work entries without a separate subproject lookup");
+assert.doesNotMatch(projectWorkspace, /evo_contract_items|evo_billing_entries|unit_price|total_amount|Faturimi i kontratës|Çmimi/,
+  "project workspace must remain operational-only with no contract prices or finance panels");
+assert.match(projectWorkspace, /project_work_entries/,
+  "project workspace must preserve operational work-entry history");
+assert.match(projectWorkspace, /evo_historical_work_import_lines/,
+  "project workspace must preserve imported position and quantity history");
+assert.match(projectWorkspace, /approved_quantity/,
+  "GPON report views must preserve approved quantities without approved prices");
 console.log("PASS dashboard project-open recovery regression guards.\n");
 
 
 
 // Worker financial privacy regression guards.
-assert.match(app, /admin\(\)\?db\.from\("evo_material_movements"\)[\s\S]*?Promise\.resolve\(\{data:\[\],error:null\}\)/,
-  "project material movements and unit prices must be admin-only");
+assert.match(projectWorkspace, /admin\(\)\?db\.from\("evo_material_movements"\)[\s\S]*?Promise\.resolve\(\{data:\[\],error:null\}\)/,
+  "project material movements must remain admin-only");
+assert.doesNotMatch(projectWorkspace, /evo_material_movements[\s\S]*?unit_price/,
+  "project material movements must expose quantities only, not unit prices");
 assert.match(interventionCompletion, /alert\("Raporti u ruajt dhe intervenimi u mbyll me sukses\."\)/,
   "worker completion confirmation must remain a plain success message without financial totals");
 assert.doesNotMatch(interventionCompletion, /calculated_total|eur\(/i,
