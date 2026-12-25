@@ -2543,7 +2543,7 @@ async function renderProjectInterventions(projectId,root){
     const qty=line.quantity==null?"":String(line.quantity)+" "+String(line.unit||"");
     const price=line.line_total==null?"":' · '+Number(line.line_total).toLocaleString("sq-AL",{style:"currency",currency:"EUR"});
     const options=cache.positions.filter(position=>position.is_active!==false&&reportUnitKey(position.unit)===reportUnitKey(line.unit)).map(position=>'<option value="'+esc(position.id)+'" '+(line.matched_position_id===position.id?'selected':'')+'>'+esc((position.code?position.code+" · ":"")+position.name)+'</option>').join("");
-    const resolver=admin()&&line.match_status==="needs_review"&&line.quantity!=null&&line.unit?'<div class="actions" style="display:flex;flex-wrap:wrap;gap:6px"><select id="evoResolvePosition_'+esc(line.id)+'" aria-label="Pozicioni i kontratës" style="max-width:340px"><option value="">Zgjidh pozicionin e kontratës…</option>'+options+'</select><button type="button" onclick="resolveWorkReportIntelligenceItem(\''+esc(line.id)+'\',false)">Lidhe me kontratën</button><button type="button" class="secondary" onclick="resolveWorkReportIntelligenceItem(\''+esc(line.id)+'\',true)">Shëno material</button></div>':"";
+    const resolver=admin()&&r.project_id&&line.match_status==="needs_review"&&line.quantity!=null&&line.unit?'<div class="actions" style="display:flex;flex-wrap:wrap;gap:6px"><select id="evoResolvePosition_'+esc(line.id)+'" aria-label="Pozicioni i kontratës" style="max-width:340px"><option value="">Zgjidh pozicionin e kontratës…</option>'+options+'</select><button type="button" onclick="resolveWorkReportIntelligenceItem(\''+esc(line.id)+'\',false)">Lidhe me kontratën</button><button type="button" class="secondary" onclick="resolveWorkReportIntelligenceItem(\''+esc(line.id)+'\',true)">Shëno material</button></div>':"";
     return '<div style="border-top:1px solid var(--border,#333);padding-top:7px"><b>'+esc(line.item_name||line.source_text||"Rresht")+'</b> · '+esc(qty)+' · '+esc(lineLabel)+esc(price)+(line.match_status==="needs_review"?'<div class="muted">'+esc(line.match_reason||"Kontrollo lidhjen me pozicionin e kontratës.")+'</div>':"")+resolver+'</div>';
    }).join("")+'</div></details>':"";
    const billedItems=report?reportItems.filter(item=>item.report_id===report.id):[];
@@ -3078,7 +3078,9 @@ async function assignWorkReportProject(reportId){
 async function resolveWorkReportIntelligenceItem(itemId,asMaterial){
  if(!admin()){alert("Vetëm administratori mund t’i klasifikojë rreshtat.");return}
  const line=cache.intelligenceItems.find(item=>item.id===itemId);
+ const report=line&&cache.reports.find(item=>item.id===line.report_id);
  if(!line||line.match_status!=="needs_review"){alert("Rreshti nuk është më në pritje të klasifikimit. Rifresko raportet.");return}
+ if(!report?.project_id){alert("Cakto projektin e raportit para klasifikimit të pozicioneve.");return}
  const positionId=asMaterial?null:document.getElementById("evoResolvePosition_"+itemId)?.value||"";
  if(!asMaterial&&!positionId){alert("Zgjidh pozicionin përkatës nga katalogu i punimeve.");return}
  const question=asMaterial
