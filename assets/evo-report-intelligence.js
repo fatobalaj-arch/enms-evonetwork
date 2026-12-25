@@ -209,7 +209,7 @@
   }
 
   function matchPosition(description,qtyUnit,positions,sourceText){
-    const targetCode=expectedContractCode(description,qtyUnit,sourceText);
+    const targetCode=expectedWorkCode(description,qtyUnit,sourceText);
     const candidates=(positions||[]).filter(p=>p&&p.is_active!==false&&unit(p.unit)===qtyUnit);
     if(targetCode){
       const matches=candidates.filter(p=>normalizeCode(p.code)===normalizeCode(targetCode));
@@ -222,7 +222,7 @@
     }
     const terms=d.split(" ").filter(x=>x.length>2);
     const suggestions=candidates.map(position=>{
-      const label=norm([position.name,position.contract_item_code].filter(Boolean).join(" "));
+      const label=norm([position.code,position.name].filter(Boolean).join(" "));
       const score=terms.filter(term=>label.includes(term)).length;
       return {position,score};
     }).filter(item=>item.score>=2).sort((a,b)=>b.score-a.score).slice(0,4);
@@ -326,5 +326,5 @@
     return parsed;
   }
 
-  return {normalizeText:norm,normalizeUnit:unit,classify,expectedContractCode,parse};
+  return {normalizeText:norm,normalizeUnit:unit,classify,expectedWorkCode,parse};
 });
