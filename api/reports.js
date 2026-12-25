@@ -235,9 +235,7 @@ async function submitHandler(req, res) {
       }
 
       const mappedPositions = (catalogPositions || []).filter(position => position.is_active !== false);
-      const priceByPosition = new Map();
-
-      parsedIntelligenceLines = reportIntelligence.parse(description, mappedPositions, priceByPosition);
+      parsedIntelligenceLines = reportIntelligence.parse(description, mappedPositions);
       const mappedPositionById = new Map(mappedPositions.map(position => [position.id, position]));
       for (const line of parsedIntelligenceLines) {
         const matchedPosition = line.matched_position_id ? mappedPositionById.get(line.matched_position_id) : null;
@@ -247,8 +245,6 @@ async function submitHandler(req, res) {
           line.match_status = "needs_review";
           line.match_reason = "indoor_only_residential_buildings";
           line.matched_position_id = null;
-          line.contract_item_id = null;
-          line.approved_unit_price = null;
         }
       }
 
