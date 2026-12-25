@@ -431,8 +431,8 @@ module.exports = async function handler(req, res) {
       if(reportError||!report)return res.status(404).json({error:"Raporti nuk u gjet."});
       if(report.status!=="pending")return res.status(409).json({error:"Vetëm raportet në pritje mund të korrigjohen."});
       const workLocation=String(body.work_location||report.work_location||"").trim();
-      if(workLocation.length<2||workLocation.length>300)
-        return res.status(400).json({error:"Shëno lokacionin e punës (2–300 karaktere)."});
+      if(workLocation.length<2||workLocation.length>300||workLocation==="[Lokacion për plotësim]")
+        return res.status(400).json({error:"Shëno lokacionin e saktë të punës (2–300 karaktere)."});
       const {data:project,error:projectError}=await admin.from("projects")
         .select("id,status").eq("id",projectId).maybeSingle();
       if(projectError||!project||project.status!=="active")return res.status(400).json({error:"Zgjidh një projekt aktiv."});
@@ -481,7 +481,7 @@ module.exports = async function handler(req, res) {
           admin.from("evo_work_report_intelligence_items").select("id,match_status,matched_position_id,quantity,unit").eq("report_id",id).eq("item_type","work")
         ]);
         if(intelligenceRowsError||workItemsError||intelligenceWorkError)return res.status(500).json({error:"Verifikimi i projektit dhe pozicioneve dështoi."});
-        if(!String(report.work_location||"").trim())return res.status(409).json({error:"Cakto lokacionin e punës para miratimit."});
+        if(!String(report.work_location||"").trim()||report.work_location==="[Lokacion për plotësim]")return res.status(409).json({error:"Plotëso lokacionin e punës para miratimit."});
         const unresolved=(intelligenceRows||[]).filter(line=>line.match_status==="needs_review");
         if(unresolved.length)return res.status(409).json({error:"Ka pozicione që kërkojnë klasifikim para miratimit."});
         const hasClassifiedMaterial=(intelligenceRows||[]).some(line=>line.item_type==="material"&&["matched","resolved"].includes(line.match_status));
