@@ -750,6 +750,10 @@ assert.doesNotMatch(projectWorkspace, /evo_contract_items|evo_billing_entries|un
   "project workspace must remain operational-only with no contract prices or finance panels");
 assert.match(projectWorkspace, /project_work_entries/,
   "project workspace must preserve operational work-entry history");
+assert.match(projectWorkspace, /Historiku i realizimeve të mëparshme/,
+  "legacy project entries must remain available as read-only history");
+assert.doesNotMatch(projectWorkspace, /projectEntryForm|project_work_entries"\)\.insert/,
+  "new project work must be recorded through the unified daily report workflow, not a duplicate entry form");
 assert.match(projectWorkspace, /project_positions"\)\.select\("id,project_id,code,name,category,unit,planned_quantity,is_active,sort_order"\)/,
   "project position queries must load operational fields only, not contract metadata");
 assert.match(projectWorkspace, /db\.from\(entriesTable\)\.select\("id,project_id,project_position_id,quantity,location,note,work_date,worker_id"\)/,
