@@ -1340,55 +1340,19 @@ async function renderFinanceManagement(){
  const payrollEnsurePromise=financeSection==="payroll"?db.rpc("evo_ensure_monthly_payroll",{p_month:selectedPayrollMonth+"-01"}):Promise.resolve({error:null});
  $("finRefresh").onclick=()=>renderFinanceManagement();
  v.querySelectorAll("[data-fin-tab]").forEach(b=>{b.classList.toggle("primary",b.dataset.finTab===financeSection);b.onclick=()=>{financeSection=b.dataset.finTab;renderFinanceManagement()}});
- // Independent finance reads and the intervention expense API are started together.
+ // This internal finance module reads only operating expenses and payroll.
  const financeSettled=await Promise.allSettled([
-  db.from("evo_project_finance").select("*"),
-  db.from("evo_project_payments").select("*").order("paid_on",{ascending:false}),
   db.from("evo_operating_expenses").select("*").order("expense_date",{ascending:false}),
   db.from("evo_worker_payroll").select("*").order("payroll_month",{ascending:false}),
-  db.from("evo_intervention_finance").select("*").order("closed_at",{ascending:false}),
-  db.from("evo_intervention_finance_items").select("*"),
-  db.from("evo_gpon_reports").select("*"),
-  db.from("evo_admin_gpon_report_items").select("*"),
-  db.from("project_work_entries").select("*"),
-  db.from("evo_billing_entries").select("id,source_module,project_id,source_record_id,source_line_key,item_code,description_snapshot,unit_snapshot,quantity,unit_price_snapshot,total_amount,billing_status,posted_at").eq("billing_status","posted"),
-  interventionExpenseApi({action:"list"}),
   payrollEnsurePromise
  ]);
- const financeResults=financeSettled.slice(0,10).map(x=>x.status==="fulfilled"?x.value:{data:[],error:x.reason});
- const interventionExpenseSettled=financeSettled[10];
- const payrollEnsureSettled=financeSettled[11];
- const payrollEnsureResult=payrollEnsureSettled.status==="fulfilled"?payrollEnsureSettled.value:{error:payrollEnsureSettled.reason};
- const [fr,pr,er,wr,ir,iir,gponReportsResult,gponItemsResult,projectEntriesResult,billingResult]=financeResults;
- const financeFailures=["Financat e projektit","Pagesat","Shpenzimet operative","Pagat","Financat e intervenimeve","Pozicionet e intervenimeve","Raportet GPON","Pozicionet GPON","Regjistri i punëve","Faturimi"].flatMap((name,i)=>financeResults[i]?.error?[name+": "+financeResults[i].error.message]:[]);
- if(payrollEnsureResult.error)financeFailures.push("Gjenerimi automatik i pagave: "+payrollEnsureResult.error.message);
- const financeWarning=financeFailures.length?'<div class="notice error"><b>Disa burime financiare nuk u lexuan.</b><br>'+financeFailures.map(esc).join("<br>")+'<br>Të dhënat e tjera të lexuara shfaqen më poshtë; kontrollo burimet e shënuara.</div>':"";
-
- let interventionExpenseReports=[],interventionExpenseItems=[],interventionExpenseTasks=[],interventionExpenseWorkers=[],interventionExpensePositions=[];
- if(interventionExpenseSettled.status==="fulfilled"){
-  const expenseResult=interventionExpenseSettled.value;
-  interventionExpenseReports=expenseResult.reports||[];
-  interventionExpenseItems=expenseResult.items||[];
-  interventionExpenseTasks=expenseResult.tasks||[];
-  interventionExpenseWorkers=expenseResult.workers||[];
-  interventionExpensePositions=expenseResult.positions||[];
- }else console.error("[EVO intervention finance reports]",interventionExpenseSettled.reason);
- const finance=fr.data||[],payments=pr.data||[],expenses=er.data||[],payroll=wr.data||[],interventionFinance=ir.data||[],interventionItems=iir.data||[];
- let workerAbsences=[],workerAbsenceArchives=[],workerAbsenceLoadError=null;
- if(financeSection==="payroll"){
-  const absenceMonthStart=selectedPayrollMonth+"-01";
-  const absenceMonthEnd=new Date(Date.UTC(Number(selectedPayrollMonth.slice(0,4)),Number(selectedPayrollMonth.slice(5,7)),1)).toISOString().slice(0,10);
-  const [absenceRowsResult,absenceArchiveResult]=await Promise.all([
-   db.from("evo_worker_absences").select("*").gte("absence_date",absenceMonthStart).lt("absence_date",absenceMonthEnd).order("absence_date",{ascending:false}),
-   db.from("evo_worker_absence_monthly_closeouts").select("*").order("absence_month",{ascending:false})
-  ]);
-  if(absenceRowsResult.error||absenceArchiveResult.error){
-   workerAbsenceLoadError=[absenceRowsResult.error?.message,absenceArchiveResult.error?.message].filter(Boolean).join("; ");
-  }else{
-   workerAbsences=absenceRowsResult.data||[];
-   workerAbsenceArchives=absenceArchiveResult.data||[];
-  }
- }
+ const expenseRead=financeSettled[0].status==="fulfilled"?financeSettled[0].value:{data:[],error:financeSettled[0].reason};
+ const payrollRead=financeSettled[1].status==="fulfilled"?financeSettled[1].value:{data:[],error:financeSettled[1].reason};
+ const payrollEnsureRead=financeSettled[2].status==="fulfilled"?financeSettled[2].value:{error:financeSettled[2].reason};
+ const financeFailures=[expenseRead.error?"Shpenzimet: "+expenseRead.error.message:"",payrollRead.error?"Pagat: "+payrollRead.error.message:"",payrollEnsureRead.error?"Gjenerimi i pagave: "+payrollEnsureRead.error.message:""].filter(Boolean);
+ const financeWarning=financeFailures.length?'<div class="notice error"><b>Disa të dhëna financiare nuk u lexuan.</b><br>'+financeFailures.map(esc).join("<br>")+'</div>':"";
+ const expenses=expenseRead.data||[],payroll=payrollRead.data||[];
+ const finance=[],payments=[],interventionFinance=[],interventionItems=[],gponReports=[],gponItems=[],projectEntries=[],workReportBilling=[],installationBilling=[],interventionExpenseReports=[],interventionExpenseItems=[],interventionExpenseTasks=[],interventionExpenseWorkers=[],interventionExpensePositions=[];
  const interventionWorkReportByTask=new Map((cache.reports||[]).filter(report=>!!report.source_intervention_task_id).map(report=>[report.source_intervention_task_id,report]));
  const interventionFinanceApproved=financeRow=>{const report=interventionWorkReportByTask.get(financeRow.priority_task_id);return !report||report.status==="approved";};
  const gponReports=gponReportsResult.data||[],gponItems=gponItemsResult.data||[],projectEntries=projectEntriesResult.data||[],interventionReportIds=new Set((cache.reports||[]).filter(r=>!!r.source_intervention_task_id).map(r=>r.id)),workReportBilling=(billingResult.data||[]).filter(x=>x.source_module==="work_report"&&!interventionReportIds.has(x.source_record_id)),installationBilling=(billingResult.data||[]).filter(x=>x.source_module==="installation");
