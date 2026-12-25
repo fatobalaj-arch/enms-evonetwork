@@ -149,6 +149,13 @@ test("expired push endpoints are cleaned quietly and cleanup errors remain obser
   assert.ok(reportsApi.includes("pushError.statusCode === 404 || pushError.statusCode === 410"));
 });
 
+test("login taps during SDK startup are queued and submitted once auth is ready", () => {
+  assert.ok(app.includes("let evoLoginPending=false;"));
+  assert.ok(app.includes("evoLoginPending=true;"));
+  assert.ok(app.includes("Hyrja do të nisë automatikisht sapo të jetë gati."));
+  assert.ok(app.includes("if(evoLoginPending){evoLoginPending=false;queueMicrotask(()=>window.evoLoginNow());}"));
+});
+
 test("single-flight auth startup state is initialized before auth callbacks", () => {
   const declaration = app.indexOf("let completedStartupToken=null,activeStartupToken=null,activeStartupPromise=null;");
   const callback = app.indexOf("db.auth.onAuthStateChange((event,s)=>");
