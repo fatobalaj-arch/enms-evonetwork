@@ -243,4 +243,10 @@ begin
 end;
 $schedule$;
 
+
+-- Stop automatic contract linking and price validation for new ordinary work
+-- reports. Contract snapshots on historic rows remain intact.
+drop trigger if exists evo_work_report_item_contract_link on public.work_report_items;
+drop trigger if exists evo_work_report_contract_approval_guard on public.work_reports;
+
 commit;
