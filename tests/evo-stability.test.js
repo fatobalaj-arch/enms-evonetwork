@@ -477,3 +477,16 @@ test("EVO restores the last authorized panel immediately after refresh", () => {
   assert.ok(!html.includes("data-page=\"adminconfig\"") && !html.includes("evo-admin-config.js"), "unused EVO configuration must not appear in the navigation or load in the browser");
   assert.ok(app.includes('if(profile?.role==="worker"&&evoAdminOnlyPages.has(requested))return "dashboard";') && app.includes('if(profile?.role==="worker"&&(!evoWorkerCanOpenPage(target)||evoAdminOnlyPages.has(target)))return "dashboard";'), "restoration must retain worker page authorization");
 });
+
+test("administrator navigation keeps expenses visible and folds secondary administration tools", () => {
+  const navStart = html.indexOf('<div id="adminnav"');
+  const navEnd = html.indexOf('</div>', html.indexOf('<details class="evo-nav-more">', navStart));
+  const nav = html.slice(navStart, html.indexOf('</details>', navStart) + '</details>'.length);
+  assert.ok(nav.includes('data-page="finances"'), "operating expenses must be directly visible in management");
+  assert.ok(nav.indexOf('data-page="finances"') < nav.indexOf('<details class="evo-nav-more">'), "expenses must not be hidden in More");
+  assert.ok(nav.includes('data-page="workers"') && nav.includes('data-page="positions"'));
+  assert.ok(nav.includes('data-page="terms"') && nav.includes('data-page="guidelines"'));
+  assert.ok(nav.includes('data-page="buildingbook"') && nav.includes('data-page="materials"'));
+  assert.ok(html.includes('/assets/app.js?v=140'), "menu change must load a fresh application bundle");
+  assert.ok(sw.includes('evo-shell-v68'), "service worker must replace the stale shell cache");
+});
