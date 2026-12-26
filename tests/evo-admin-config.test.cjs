@@ -7,7 +7,7 @@ assert.equal(CONFIG_GROUPS.length, 1);
 const adminConfigApi = fs.readFileSync(require("node:path").join(__dirname, "../api/admin-config.js"), "utf8");
 const app = fs.readFileSync(require("node:path").join(__dirname, "../assets/app.js"), "utf8");
 const adminConfigUi = fs.readFileSync(require("node:path").join(__dirname, "../assets/evo-admin-config.js"), "utf8");
-assert.match(app, /window\\.evoGetSession=async\\(\\)=>\\{const \\{data,error\\}=await db\\.auth\\.getSession\\(\\);if\\(error\\)throw error;return data\\.session;\\}/, "EVO must expose a session bridge to authenticated feature modules");
+assert.ok(app.includes("window.evoGetSession=async()=>{const {data,error}=await db.auth.getSession();if(error)throw error;return data.session;}"), "EVO must expose a session bridge to authenticated feature modules");
 assert.ok(adminConfigUi.includes("window.evoGetSession()"), "admin config must use the shared EVO session bridge");
 assert.ok(!adminConfigUi.includes("evoCoreGetSession"), "admin config must not depend on the retired core-named bridge");
 assert.ok(adminConfigApi.includes("db.authClient.auth.getUser(token)"), "admin config must verify the JWT through the Supabase auth client");
