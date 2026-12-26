@@ -46,7 +46,7 @@ assert.match(workerDashboard, /todayReports\.length/,
   "daily report summary must use the existing worker report feed");
 assert.match(workerDashboard, /id="evo-worker-tasks"/,
   "priority task section must provide a stable scroll target");
-assert.ok(workerDashboard.includes(String.raw`go(\\'installations\\')`) && workerDashboard.includes(String.raw`go(\\'reports\\')`),
+assert.ok(workerDashboard.includes(String.raw\`go(\'installations\')\`) && workerDashboard.includes(String.raw\`go(\'reports\')\`),
   "worker dashboard actions must reuse the existing installations and reports routes");
 assert.ok(workerDashboard.includes("Dërgo raportin</button></article>"),
   "each active project must retain its send-report action and valid HTML structure");
