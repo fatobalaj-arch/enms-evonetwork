@@ -668,8 +668,8 @@ assert.ok(app.includes('$("evoMobileNav")?.querySelectorAll("button[data-page]")
   "GPON shortcut must synchronize mobile navigation active state");
 
 const evoCss = read("assets/evo-one.css");
-const evoHtml = read("index.html"); // Keep the guard aligned with the active v21 stylesheet link.
-assert.ok(evoHtml.includes("/assets/evo-one.css?v=21"),
+const evoHtml = read("index.html"); // Keep the guard aligned with the active v24 stylesheet link.
+assert.ok(evoHtml.includes("/assets/evo-one.css?v=24"),
   "EVO ONE stylesheet cache version must match the current visual layer");
 assert.match(evoCss, /@media\s*\(max-width:1000px\)/,
   "EVO ONE must retain the responsive mobile layout breakpoint");
