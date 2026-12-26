@@ -252,7 +252,7 @@ test("versioned static assets use cache-first and unversioned assets keep networ
   const assetStart = serviceWorker.indexOf('if(url.pathname.startsWith("/assets/")');
   const navigationStart = serviceWorker.indexOf('if(request.mode==="navigate")', assetStart);
   const assetHandler = serviceWorker.slice(assetStart, navigationStart);
-  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v66";'));
+  assert.ok(Number(serviceWorker.match(/const CACHE_NAME="evo-shell-v([0-9]+)"/)?.[1]||0)>=67, "service worker cache must be bumped when shell assets change");
   assert.ok(assetHandler.includes('if(url.searchParams.has("v"))'));
   const versionedStart = assetHandler.indexOf('if(url.searchParams.has("v"))');
   const unversionedStart = assetHandler.indexOf('// Unversioned assets remain network-first');
@@ -271,7 +271,7 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(app.includes("setTimeout(()=>loginController.abort(),25000)"), "client must not abort before bounded server-side authentication completes");
   assert.ok(api.includes("fetch:supabaseFetch(8000)"), "username profile lookup must have a bounded deadline");
   assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
-  assert.ok(html.includes("/assets/app.js?v=138"), "changed login code must bypass stale versioned caches");
+  assert.ok(Number(appAssetVersion)>=139, "changed app code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
   const shellVersion = Number(sw.match(/const CACHE_NAME="evo-shell-v([0-9]+)"/)?.[1] || 0);
   assert.ok(shellVersion >= 60, "mobile shell cache must be versioned after the login and startup changes");
@@ -323,7 +323,7 @@ test("worker dashboard unifies priority tasks, installations, daily reports and 
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
   assert.ok(html.includes("#b51227"));
   assert.match(sw, /const CACHE_NAME="evo-shell-v[0-9]+";/);
-  assert.ok(html.includes("app.js?v=138"));
+  assert.ok(Number(appAssetVersion)>=139, "changed app code must bypass stale versioned caches");
 });
 
 
@@ -376,7 +376,7 @@ test("versioned static assets use cache-first and unversioned assets keep networ
   const assetStart = serviceWorker.indexOf('if(url.pathname.startsWith("/assets/")');
   const navigationStart = serviceWorker.indexOf('if(request.mode==="navigate")', assetStart);
   const assetHandler = serviceWorker.slice(assetStart, navigationStart);
-  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v66";'));
+  assert.ok(Number(serviceWorker.match(/const CACHE_NAME="evo-shell-v([0-9]+)"/)?.[1]||0)>=67, "service worker cache must be bumped when shell assets change");
   assert.ok(assetHandler.includes('if(url.searchParams.has("v"))'));
   const versionedStart = assetHandler.indexOf('if(url.searchParams.has("v"))');
   const unversionedStart = assetHandler.indexOf('// Unversioned assets remain network-first');
@@ -395,9 +395,9 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(app.includes("setTimeout(()=>loginController.abort(),25000)"), "client must not abort before bounded server-side authentication completes");
   assert.ok(api.includes("fetch:supabaseFetch(8000)"), "username profile lookup must have a bounded deadline");
   assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
-  assert.ok(html.includes("/assets/app.js?v=138"), "changed login code must bypass stale versioned caches");
+  assert.ok(Number(appAssetVersion)>=139, "changed app code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
-  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v66"'), "mobile shell cache must be invalidated with the login fix");
+  assert.ok(Number(sw.match(/const CACHE_NAME="evo-shell-v([0-9]+)"/)?.[1]||0)>=67, "mobile shell cache must be invalidated with the login fix");
 });
 
 
@@ -446,7 +446,7 @@ test("worker dashboard unifies priority tasks, installations, daily reports and 
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
   assert.ok(html.includes("#b51227"));
   assert.match(sw, /const CACHE_NAME="evo-shell-v[0-9]+";/);
-  assert.ok(html.includes("app.js?v=138"));
+  assert.ok(Number(appAssetVersion)>=139, "changed app code must bypass stale versioned caches");
 });
 
 
