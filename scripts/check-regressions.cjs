@@ -79,7 +79,7 @@ assert.match(app, /përsëritet në projekt[\s\S]*?kontrollo nëse është pozic
 const index = read("index.html");
 assert.doesNotMatch(index, /<button[^>]*data-page="projects"/,
   "the retired project shortcut must remain absent from desktop and mobile navigation");
-assert.match(index, /id="adminnav"[\\s\\S]*?data-page="priorities"[\\s\\S]*?Detyrat prioritare/,
+assert.match(index, /id="adminnav"[\s\S]*?data-page="priorities"[\s\S]*?Detyrat prioritare/,
   "the director must have a dedicated priority-task navigation entry");
 
 const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
