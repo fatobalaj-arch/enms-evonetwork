@@ -131,3 +131,30 @@ assert.match(reportsRoute, /admin\(\)\?reportArchiveHtml\(\):""/,
   "only administrators may see the report archive on the daily reports page");
 
 console.log("PASS EVO worker minimal panel access and navigation guard");
+
+const operationalApprovalMigration = fs.readFileSync(path.join(root,
+  "supabase/release_candidates/2026-12-26/20261226223000_evo_work_report_operational_approval.sql"), "utf8");
+for (const [trigger, table] of [
+  ["aaa_evo_work_report_contract_mapping_guard", "work_reports"],
+  ["evo_work_report_contract_approval_guard", "work_reports"],
+  ["evo_work_report_item_contract_link", "work_report_items"],
+  ["trg_set_report_item_unit_price", "work_report_items"],
+  ["evo_work_reports_sync_billing", "work_reports"],
+  ["evo_work_report_items_sync_billing", "work_report_items"],
+  ["evo_diary_capture_work", "work_reports"],
+  ["evo_diary_capture_work_items", "work_report_items"],
+  ["evo_diary_capture_gpon", "evo_gpon_reports"],
+  ["evo_diary_capture_gpon_items", "evo_gpon_report_items"],
+  ["evo_diary_capture_text", "evo_project_text_reports"],
+  ["evo_diary_capture_text_items", "evo_project_text_report_items"]
+]) {
+  assert.match(operationalApprovalMigration,
+    new RegExp("drop\\\\s+trigger\\\\s+if\\\\s+exists\\\\s+" + trigger + "\\\\s+on\\\\s+public\\\\." + table, "i"),
+    "operational report release must disable legacy trigger " + trigger);
+}
+assert.match(operationalApprovalMigration, /drop trigger if exists evo_billing_refresh_work_report_total on public\.evo_billing_entries/i);
+assert.match(operationalApprovalMigration, /drop trigger if exists zzz_evo_work_report_refresh_total on public\.work_reports/i);
+assert.doesNotMatch(operationalApprovalMigration, /\\b(delete\\s+from|truncate)\\b/i,
+  "the operational report migration must preserve historical rows");
+assert.doesNotMatch(operationalApprovalMigration, /drop trigger[^;]*construction_book/i,
+  "the separate Construction Book synchronization must remain intact");
