@@ -94,9 +94,9 @@ assert.ok(html.includes('data-page="finances"') && html.includes("<span>Shpenzim
   "the visible administrator navigation must use the Shpenzimet label");
 assert.doesNotMatch(html, /Raportet financiare/,
   "the retired project-finance label must not remain in the navigation");
-assert.doesNotMatch(app, /function dashboardProjectsHtml\\(/,
+assert.ok(!app.includes("function dashboardProjectsHtml("),
   "the unused project finance dashboard must be removed");
-assert.doesNotMatch(app, /async function loadLot4Catalog\\(/,
+assert.ok(!app.includes("async function loadLot4Catalog("),
   "the unused contract-price catalogue loader must be removed");
 
 
