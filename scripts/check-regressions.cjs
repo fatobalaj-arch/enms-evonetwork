@@ -197,16 +197,20 @@ assert.doesNotMatch(dashboardRender, /dashboardInterventionsHtml\(\)/,
 const directorDashboard = section(app, "function directorPremiumSummaryHtml(){", "function workerWelcomeHtml(){");
 assert.doesNotMatch(directorDashboard, /Intervenime të hapura|Intervenime të mbyllura|evo-intervention-row|priorityTasks/,
   "the active director dashboard must not contain legacy intervention counters, rows, or task data");
-assert.match(app, /if\(\["projects","priorities","gpon"\]\.includes\(String\(page\|\|""\)\)\)\{await go\("dashboard"\);return;\}/,
-  "direct render attempts must redirect removed project and intervention pages to the dashboard");
+assert.match(app, /if\(\["projects","gpon"\]\.includes\(String\(page\|\|""\)\)\)\{await go\("dashboard"\);return;\}/,
+  "direct render attempts must redirect the retired project shortcut while keeping the dedicated priority-task page");
 assert.match(dashboardRender, /if\(page==="dashboard"\)\{[\s\S]*?directorPremiumSummaryHtml\(\)/,
   "the dashboard route must retain the director dashboard");
 
 const refresh = section(app, "async function refresh(){", "async function interventionExpenseApi");
-assert.doesNotMatch(refresh, /priorityApi\(\{action:"list"\}\)|cache\.priorityTasks=pd\.tasks/,
-  "removed intervention lists must not load or populate the active dashboard cache");
-assert.doesNotMatch(app, /<button[^>]*data-page="priorities"|<button[^>]*data-page="projects"/,
-  "project and intervention shortcuts must be absent from active navigation");
+assert.match(refresh, /priorityApi\(\{action:"list"\}\)/,
+  "priority tasks must load with the installation data during refresh");
+assert.match(refresh, /cache\.priorityTasks=x\.tasks\|\|\[\]/,
+  "priority task responses must populate the shared cache used by worker and director panels");
+assert.match(app, /else if\(page==="priorities"\)\{\s*renderPriorityTasks\(\);/,
+  "the director priority-task route must remain directly accessible");
+assert.doesNotMatch(app, /<button[^>]*data-page="projects"/,
+  "the retired project shortcut must remain absent from active navigation");
 
 assert.match(dashboardRender, /else if\(page==="finances"\)\{\s*if\(!admin\(\)\)\{go\("dashboard"\);return\}/,
   "workers opening the finance route directly must be redirected to the dashboard");
