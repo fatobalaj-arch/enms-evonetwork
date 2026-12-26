@@ -456,6 +456,17 @@ test("desktop sidebar navigation stays within its width and scrolls vertically",
   assert.ok(html.includes("overflow-wrap:anywhere!important"));
 });
 
+test("every visible navigation destination has a page renderer", () => {
+  const renderStart = app.indexOf("async function render(){");
+  const renderEnd = app.indexOf("\n}\n\n\nlet gponExpansionRecords", renderStart);
+  assert.ok(renderStart >= 0 && renderEnd > renderStart, "main page renderer must be identifiable");
+  const renderer = app.slice(renderStart, renderEnd);
+  const destinations = new Set([...html.matchAll(/data-page="([^"]+)"/g)].map(match => match[1]));
+  for (const page of destinations) {
+    assert.ok(renderer.includes('page==="'+page+'"'), "visible navigation button must open a rendered page: " + page);
+  }
+}); 
+
 test("EVO restores the last authorized panel immediately after refresh", () => {
   assert.ok(app.includes('localStorage.getItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""))'), "startup must recover the signed-in user's last panel when the URL has no page");
   assert.ok(app.includes('localStorage.setItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""),p)'), "navigation must persist the selected panel");
