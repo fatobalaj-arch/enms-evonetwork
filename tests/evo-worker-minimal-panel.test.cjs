@@ -54,12 +54,8 @@ assert.match(workerDashboard, /data-priority-action="true" data-next-status="com
   "workers must be able to report and complete an assigned priority task from the dashboard");
 assert.match(workerDashboard, /Merr përsipër|Raporto punën dhe mbyll intervenimin/,
   "priority task cards must expose the real claim and completion actions");
-const dashboardRenderStart = app.indexOf("async function render(){");
-const dashboardRenderEnd = app.indexOf("function renderPriorityTasks", dashboardRenderStart);
-assert.ok(dashboardRenderStart >= 0 && dashboardRenderEnd > dashboardRenderStart,
-  "dashboard render boundaries must exist");
-assert.match(app.slice(dashboardRenderStart, dashboardRenderEnd), /bindPriorityTaskToggles\(v\)/,
-  "priority claim and completion actions must be bound on the worker dashboard");
+assert.ok(app.includes('v.innerHTML=workerPremiumDashboardHtml();\n   await loadWorkerGuidelines();\n   bindPriorityTaskToggles(v);'),
+  "priority claim and completion actions must be bound immediately after rendering the worker dashboard");
 assert.ok(workerDashboard.includes("go(\\'installations\\')") && workerDashboard.includes("go(\\'reports\\')"),
   "worker dashboard actions must reuse the existing installations and reports routes");
 assert.ok(workerDashboard.includes("Dërgo raportin</button></article>"),
