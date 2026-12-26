@@ -10,6 +10,17 @@ const adminConfigUi = fs.readFileSync(require("node:path").join(__dirname, "../a
 assert.ok(app.includes("window.evoGetSession=async()=>{const {data,error}=await db.auth.getSession();if(error)throw error;return data.session;}"), "EVO must expose a session bridge to authenticated feature modules");
 assert.ok(adminConfigUi.includes("window.evoGetSession()"), "admin config must use the shared EVO session bridge");
 assert.ok(!adminConfigUi.includes("evoCoreGetSession"), "admin config must not depend on the retired core-named bridge");
+const index = fs.readFileSync(require("node:path").join(__dirname, "../index.html"), "utf8");
+const inlineHandlers = new Set([index, app].flatMap(source => [...source.matchAll(/onclick\\s*=\\s*\\\\?["']\\s*([A-Za-z_$][\\w$]*)\\s*\\(/g)].map(match => match[1])));
+const windowExports = new Set(["document"]);
+for (const match of app.matchAll(/Object\\.assign\\(window,\\{([\\s\\S]*?)\\}\\);/g)) {
+  for (const entry of match[1].split(",")) windowExports.add(entry.trim().split(":")[0]);
+}
+for (const match of app.matchAll(/window\\.([A-Za-z_$][\\w$]*)\\s*=/g)) windowExports.add(match[1]);
+for (const handler of inlineHandlers) {
+  assert.ok(windowExports.has(handler), "inline button handler must be globally callable: " + handler);
+}
+
 assert.ok(adminConfigApi.includes("db.authClient.auth.getUser(token)"), "admin config must verify the JWT through the Supabase auth client");
 assert.ok(!adminConfigApi.includes("db.auth.getUser(token)"), "admin config must not call getUser on the Supabase client wrapper");
 assert.equal(validateConfigChange({ group: "modules", values: { admin_page_labels: { buildingbook: "Libri Ndërtimor", adminconfig: "Konfigurimi", positions: "Pozicionet" } } }).valid, true);
