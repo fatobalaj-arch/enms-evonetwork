@@ -252,7 +252,7 @@ test("versioned static assets use cache-first and unversioned assets keep networ
   const assetStart = serviceWorker.indexOf('if(url.pathname.startsWith("/assets/")');
   const navigationStart = serviceWorker.indexOf('if(request.mode==="navigate")', assetStart);
   const assetHandler = serviceWorker.slice(assetStart, navigationStart);
-  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v63";'));
+  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v66";'));
   assert.ok(assetHandler.includes('if(url.searchParams.has("v"))'));
   const versionedStart = assetHandler.indexOf('if(url.searchParams.has("v"))');
   const unversionedStart = assetHandler.indexOf('// Unversioned assets remain network-first');
@@ -271,7 +271,7 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(app.includes("setTimeout(()=>loginController.abort(),25000)"), "client must not abort before bounded server-side authentication completes");
   assert.ok(api.includes("fetch:supabaseFetch(8000)"), "username profile lookup must have a bounded deadline");
   assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
-  assert.ok(html.includes("/assets/app.js?v=135"), "changed login code must bypass stale versioned caches");
+  assert.ok(html.includes("/assets/app.js?v=138"), "changed login code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
   const shellVersion = Number(sw.match(/const CACHE_NAME="evo-shell-v([0-9]+)"/)?.[1] || 0);
   assert.ok(shellVersion >= 60, "mobile shell cache must be versioned after the login and startup changes");
@@ -308,19 +308,22 @@ test("project detail exposes operational work only and keeps administrative regi
   assert.ok(!project.includes("renderProjectTextReports"), "the duplicate legacy project text-report module must stay removed");
 });
 
-test("worker dashboard is limited to installations and daily reports", () => {
-  const dashboard = app.slice(app.indexOf("function workerPremiumDashboardHtml(){"), app.indexOf("\nasync function ensureEvoJsZip"));
+test("worker dashboard unifies priority tasks, installations, daily reports and active projects", () => {
+  const dashboard = app.slice(app.indexOf("function workerPremiumDashboardHtml(){"), app.indexOf("async function ensureEvoJsZip"));
+  assert.ok(dashboard.includes("Detyrat prioritare"));
   assert.ok(dashboard.includes("Instalimet e mia"));
-  assert.ok(dashboard.includes("reports"));
-  assert.ok(dashboard.includes("installations"));
-  assert.ok(!dashboard.includes("project.description"));
-  assert.ok(!dashboard.includes("Intervenimet"));
+  assert.ok(dashboard.includes("Raporti ditor"));
+  assert.ok(dashboard.includes("Projektet aktive"));
+  assert.ok(dashboard.includes('data-priority-claim="true"'));
+  assert.ok(dashboard.includes('data-priority-action="true"'));
+  assert.ok(dashboard.includes("Dërgo raportin"));
+  assert.ok(app.includes("bindPriorityTaskToggles(v);"));
   assert.ok(!html.includes('<span>Intervenimet</span>'));
   assert.ok(!html.includes('<span>Detyrat</span>'));
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
   assert.ok(html.includes("#b51227"));
   assert.match(sw, /const CACHE_NAME="evo-shell-v[0-9]+";/);
-  assert.ok(html.includes("app.js?v=135"));
+  assert.ok(html.includes("app.js?v=138"));
 });
 
 
@@ -373,7 +376,7 @@ test("versioned static assets use cache-first and unversioned assets keep networ
   const assetStart = serviceWorker.indexOf('if(url.pathname.startsWith("/assets/")');
   const navigationStart = serviceWorker.indexOf('if(request.mode==="navigate")', assetStart);
   const assetHandler = serviceWorker.slice(assetStart, navigationStart);
-  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v63";'));
+  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v66";'));
   assert.ok(assetHandler.includes('if(url.searchParams.has("v"))'));
   const versionedStart = assetHandler.indexOf('if(url.searchParams.has("v"))');
   const unversionedStart = assetHandler.indexOf('// Unversioned assets remain network-first');
@@ -392,9 +395,9 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(app.includes("setTimeout(()=>loginController.abort(),25000)"), "client must not abort before bounded server-side authentication completes");
   assert.ok(api.includes("fetch:supabaseFetch(8000)"), "username profile lookup must have a bounded deadline");
   assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
-  assert.ok(html.includes("/assets/app.js?v=135"), "changed login code must bypass stale versioned caches");
+  assert.ok(html.includes("/assets/app.js?v=138"), "changed login code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
-  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v63"'), "mobile shell cache must be invalidated with the login fix");
+  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v66"'), "mobile shell cache must be invalidated with the login fix");
 });
 
 
@@ -428,19 +431,22 @@ test("project detail exposes operational work only and keeps administrative regi
   assert.ok(!project.includes("renderProjectTextReports"), "the duplicate legacy project text-report module must stay removed");
 });
 
-test("worker dashboard is limited to installations and daily reports", () => {
-  const dashboard = app.slice(app.indexOf("function workerPremiumDashboardHtml(){"), app.indexOf("\nasync function ensureEvoJsZip"));
+test("worker dashboard unifies priority tasks, installations, daily reports and active projects", () => {
+  const dashboard = app.slice(app.indexOf("function workerPremiumDashboardHtml(){"), app.indexOf("async function ensureEvoJsZip"));
+  assert.ok(dashboard.includes("Detyrat prioritare"));
   assert.ok(dashboard.includes("Instalimet e mia"));
-  assert.ok(dashboard.includes("reports"));
-  assert.ok(dashboard.includes("installations"));
-  assert.ok(!dashboard.includes("project.description"));
-  assert.ok(!dashboard.includes("Intervenimet"));
+  assert.ok(dashboard.includes("Raporti ditor"));
+  assert.ok(dashboard.includes("Projektet aktive"));
+  assert.ok(dashboard.includes('data-priority-claim="true"'));
+  assert.ok(dashboard.includes('data-priority-action="true"'));
+  assert.ok(dashboard.includes("Dërgo raportin"));
+  assert.ok(app.includes("bindPriorityTaskToggles(v);"));
   assert.ok(!html.includes('<span>Intervenimet</span>'));
   assert.ok(!html.includes('<span>Detyrat</span>'));
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
   assert.ok(html.includes("#b51227"));
-  assert.ok(sw.includes("evo-shell-v63"));
-  assert.ok(html.includes("app.js?v=135"));
+  assert.match(sw, /const CACHE_NAME="evo-shell-v[0-9]+";/);
+  assert.ok(html.includes("app.js?v=138"));
 });
 
 
