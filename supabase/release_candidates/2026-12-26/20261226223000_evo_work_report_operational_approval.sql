@@ -231,3 +231,21 @@ $function$;
 -- derives or refreshes calculated_total from that legacy ledger.
 drop trigger if exists evo_billing_refresh_work_report_total on public.evo_billing_entries;
 drop trigger if exists zzz_evo_work_report_refresh_total on public.work_reports;
+
+-- Remove legacy contract-price enforcement from the operational work-report path.
+-- Keep the contract and billing tables plus all posted historical rows intact.
+drop trigger if exists aaa_evo_work_report_contract_mapping_guard on public.work_reports;
+drop trigger if exists evo_work_report_contract_approval_guard on public.work_reports;
+drop trigger if exists evo_work_report_item_contract_link on public.work_report_items;
+drop trigger if exists trg_set_report_item_unit_price on public.work_report_items;
+drop trigger if exists evo_work_reports_sync_billing on public.work_reports;
+drop trigger if exists evo_work_report_items_sync_billing on public.work_report_items;
+
+-- The Construction Diary module is retired in EVO. Stop future automatic diary
+-- capture while preserving the separate Construction Book synchronization.
+drop trigger if exists evo_diary_capture_work on public.work_reports;
+drop trigger if exists evo_diary_capture_work_items on public.work_report_items;
+drop trigger if exists evo_diary_capture_gpon on public.evo_gpon_reports;
+drop trigger if exists evo_diary_capture_gpon_items on public.evo_gpon_report_items;
+drop trigger if exists evo_diary_capture_text on public.evo_project_text_reports;
+drop trigger if exists evo_diary_capture_text_items on public.evo_project_text_report_items;
