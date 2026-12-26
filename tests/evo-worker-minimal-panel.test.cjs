@@ -27,6 +27,36 @@ assert.doesNotMatch(html, /<button[^>]*data-page="projects"|<button[^>]*data-pag
 assert.match(html, /id="evoMobileNav"[^>]*>[\s\S]*?data-page="dashboard"[\s\S]*?data-page="installations"[\s\S]*?data-page="reports"[\s\S]*?id="evoMoreNav"/);
 assert.match(html, /id="evo-worker-minimal-panel"/);
 
+const workerGuidelinesStart = app.indexOf("async function loadWorkerGuidelines(){");
+const workerGuidelinesEnd = app.indexOf("function workerPremiumDashboardHtml(){", workerGuidelinesStart);
+assert.ok(workerGuidelinesStart >= 0 && workerGuidelinesEnd > workerGuidelinesStart,
+  "worker guidelines loader must remain available");
+const workerGuidelines = app.slice(workerGuidelinesStart, workerGuidelinesEnd);
+assert.match(workerGuidelines, /const today = new Date\(\)/,
+  "worker guidelines must retain the date used to filter current-day reports");
+const workerDashboardStart = app.indexOf("function workerPremiumDashboardHtml(){");
+const workerDashboardEnd = app.indexOf("async function ensureEvoJsZip", workerDashboardStart);
+assert.ok(workerDashboardStart >= 0 && workerDashboardEnd > workerDashboardStart,
+  "the integrated worker dashboard must remain the single dashboard entry point");
+const workerDashboard = app.slice(workerDashboardStart, workerDashboardEnd);
+for (const section of ["Detyrat prioritare", "Instalimet e mia", "Raporti ditor", "Projektet aktive"]) {
+  assert.ok(workerDashboard.includes(section), "worker dashboard must include " + section);
+}
+assert.match(workerDashboard, /todayReports\.length/,
+  "daily report summary must use the existing worker report feed");
+assert.match(workerDashboard, /id="evo-worker-tasks"/,
+  "priority task section must provide a stable scroll target");
+assert.match(workerDashboard, /go\\\('installations\\\')|go\\\('reports\\\')/,
+  "worker dashboard actions must reuse the existing installations and reports routes");
+assert.match(workerDashboard, /Dërgo raportin<\\/button><\\/article>/,
+  "each active project must retain its send-report action and valid HTML structure");
+assert.doesNotMatch(workerDashboard, /<button type="button" <\\/article>/,
+  "active project cards must not contain an unclosed button");
+assert.match(workerDashboard, /split\\\(\\/\\s\+\\/\\\)/,
+  "worker greeting must split names using actual whitespace");
+assert.equal((workerDashboard.match(/id="evo-worker-guidelines-title"/g) || []).length, 1,
+  "worker guidelines must not be duplicated in the dashboard");
+
 assert.doesNotMatch(html, /data-page="diary"|Ditari Ndërtimor/,
   "the unused construction diary must not appear in navigation");
 assert.match(app, /if\(String\(p\|\|\"\"\)===\"diary\"\)p=\"dashboard\"/,
