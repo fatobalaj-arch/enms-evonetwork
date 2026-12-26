@@ -77,8 +77,10 @@ assert.match(app, /x\.sourceSheet\|\|\"\"/,
 assert.match(app, /përsëritet në projekt[\s\S]*?kontrollo nëse është pozicion i njëjtë apo rresht i dyfishuar/,
   "duplicate position codes across sheets must be flagged for review");
 const index = read("index.html");
-assert.doesNotMatch(index, /<button[^>]*data-page="projects"|<button[^>]*data-page="priorities"/,
-  "projects and interventions must be removed from desktop and mobile navigation");
+assert.doesNotMatch(index, /<button[^>]*data-page="projects"/,
+  "the retired project shortcut must remain absent from desktop and mobile navigation");
+assert.match(index, /id="adminnav"[\\s\\S]*?data-page="priorities"[\\s\\S]*?Detyrat prioritare/,
+  "the director must have a dedicated priority-task navigation entry");
 
 const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
 const interventionSection = app.slice(app.indexOf("async function renderProjectInterventions("));
