@@ -4,7 +4,7 @@ These SQL files are staged release candidates only. They are not in `supabase/mi
 
 ## Production rollout (no separate staging project)
 
-1. Confirm a current Supabase database restore point in **Database → Backups** (or confirm PITR recovery coverage) before changing the live schema. Database backups do not include Storage objects; preserve those separately if the release changes Storage.
+1. This Supabase organization is on the **Free** plan, which does not include automatic daily database backups or PITR. Before changing Production, create and verify a manual logical backup with the Supabase CLI (`supabase db dump`) and separately preserve Storage objects if needed. Do not put database passwords or access tokens in source control or chat.
 2. Confirm the live schema, current trigger definitions, migration history and RLS policies match the expected release.
 3. Apply the migrations in timestamp order:
    - `20261226223000_evo_work_report_operational_approval.sql`
