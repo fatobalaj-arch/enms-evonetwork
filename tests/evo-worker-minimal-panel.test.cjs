@@ -32,8 +32,10 @@ const workerGuidelinesEnd = app.indexOf("function workerPremiumDashboardHtml(){"
 assert.ok(workerGuidelinesStart >= 0 && workerGuidelinesEnd > workerGuidelinesStart,
   "worker guidelines loader must remain available");
 const workerGuidelines = app.slice(workerGuidelinesStart, workerGuidelinesEnd);
-assert.match(workerGuidelines, /const today = new Date\(\)/,
-  "worker guidelines must retain the date used to filter current-day reports");
+assert.match(workerGuidelines, /const today=new Intl\.DateTimeFormat\("en-CA",\{timeZone:"Europe\\/Belgrade"/,
+  "worker guidelines must retain the Pristina-timezone date used to filter active notices");
+assert.ok(workerGuidelines.includes("replace(/\\s+/g,\" \")"),
+  "worker guideline duplicate detection must normalize actual whitespace");
 const workerDashboardStart = app.indexOf("function workerPremiumDashboardHtml(){");
 const workerDashboardEnd = app.indexOf("async function ensureEvoJsZip", workerDashboardStart);
 assert.ok(workerDashboardStart >= 0 && workerDashboardEnd > workerDashboardStart,
