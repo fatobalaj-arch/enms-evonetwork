@@ -90,6 +90,15 @@ assert.doesNotMatch(html, /<button[^>]*id="evoContractShortcut"|title="Kontratat
 assert.doesNotMatch(app, /loadDefaultContractSettings|openEvoContractSettings|evoContractShortcut/,
   "the retired contract settings shortcut must not remain callable from the application");
 assert.match(app, /finances:"Shpenzimet"/, "the retained internal finance page must be labelled Shpenzimet");
+assert.match(html, /data-page="finances"[^>]*>[\\s\\S]*?<span>Shpenzimet<\\/span>/,
+  "the visible administrator navigation must use the Shpenzimet label");
+assert.doesNotMatch(html, /Raportet financiare/,
+  "the retired project-finance label must not remain in the navigation");
+assert.doesNotMatch(app, /function dashboardProjectsHtml\\(/,
+  "the unused project finance dashboard must be removed");
+assert.doesNotMatch(app, /async function loadLot4Catalog\\(/,
+  "the unused contract-price catalogue loader must be removed");
+
 
 const reportApi = fs.readFileSync(path.join(root, "api/reports.js"), "utf8");
 assert.match(reportApi, /const suppliedWorkLocation = String\(body\.work_location \|\| ""\)\.trim\(\)/,
