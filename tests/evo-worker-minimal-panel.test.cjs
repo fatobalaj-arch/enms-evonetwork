@@ -46,13 +46,13 @@ assert.match(workerDashboard, /todayReports\.length/,
   "daily report summary must use the existing worker report feed");
 assert.match(workerDashboard, /id="evo-worker-tasks"/,
   "priority task section must provide a stable scroll target");
-assert.match(workerDashboard, /go\\\('installations\\\')|go\\\('reports\\\')/,
+assert.ok(workerDashboard.includes(String.raw`go(\\'installations\\')`) && workerDashboard.includes(String.raw`go(\\'reports\\')`),
   "worker dashboard actions must reuse the existing installations and reports routes");
-assert.match(workerDashboard, /Dërgo raportin<\\/button><\\/article>/,
+assert.ok(workerDashboard.includes("Dërgo raportin</button></article>"),
   "each active project must retain its send-report action and valid HTML structure");
-assert.doesNotMatch(workerDashboard, /<button type="button" <\\/article>/,
+assert.ok(!workerDashboard.includes('<button type="button" </article>'),
   "active project cards must not contain an unclosed button");
-assert.match(workerDashboard, /split\\\(\\/\\s\+\\/\\\)/,
+assert.ok(workerDashboard.includes(String.raw`split(/\s+/)`),
   "worker greeting must split names using actual whitespace");
 assert.equal((workerDashboard.match(/id="evo-worker-guidelines-title"/g) || []).length, 1,
   "worker guidelines must not be duplicated in the dashboard");
