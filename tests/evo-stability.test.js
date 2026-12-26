@@ -471,8 +471,9 @@ test("EVO restores the last authorized panel immediately after refresh", () => {
   assert.ok(app.includes('localStorage.getItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""))'), "startup must recover the signed-in user's last panel when the URL has no page");
   assert.ok(app.includes('localStorage.setItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""),p)'), "navigation must persist the selected panel");
   const goStart = app.indexOf("async function go(p,fromPop=false){");
-  const labelLoad = app.indexOf("await window.loadEvoAdminLabels()", goStart);
   const pageSet = app.indexOf("page=p;", goStart);
-  assert.ok(goStart >= 0 && pageSet > goStart && labelLoad > pageSet, "the active panel must be selected before optional admin label loading");
+  assert.ok(goStart >= 0 && pageSet > goStart, "the active panel must be selected before rendering");
+  assert.ok(!app.includes("loadEvoAdminLabels") && !app.includes("renderEvoAdminConfig") && !app.includes("adminconfig"), "unused EVO configuration module must not load or appear as a route");
+  assert.ok(!html.includes("data-page=\"adminconfig\"") && !html.includes("evo-admin-config.js"), "unused EVO configuration must not appear in the navigation or load in the browser");
   assert.ok(app.includes('if(profile?.role==="worker"&&evoAdminOnlyPages.has(requested))return "dashboard";') && app.includes('if(profile?.role==="worker"&&(!evoWorkerCanOpenPage(target)||evoAdminOnlyPages.has(target)))return "dashboard";'), "restoration must retain worker page authorization");
 });
