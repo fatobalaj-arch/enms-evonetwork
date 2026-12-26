@@ -155,14 +155,13 @@ const evoAuthFetch=async(input,init={})=>{
  return fetch(input,init);
 };
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{global:{fetch:evoAuthFetch}});
-window.evoGetSession=async()=>{const {data,error}=await db.auth.getSession();if(error)throw error;return data.session;};
+
 let session=null,profile=null,page="dashboard";
 let cache={projects:[],subprojects:[],positions:[],historyPositions:[],prices:[],profiles:[],reports:[],items:[],intelligenceItems:[],priorityTasks:[],priorityUpdates:[],priorityWorkers:[],installations:[],installationBatches:[],installationEntries:[],installationWorkers:[],installationError:null};
 const applyEvoTheme=(requested)=>{const allowed=["midnight","light","classic"];let saved=requested;try{saved=saved||localStorage.getItem("evo-theme")}catch(_){}const theme=allowed.includes(saved)?saved:"midnight";document.documentElement.dataset.evoTheme=theme;const colors={midnight:"#050608",light:"#f1f4f8",classic:"#101010"};document.querySelector('meta[name="theme-color"]')?.setAttribute("content",colors[theme]);try{localStorage.setItem("evo-theme",theme)}catch(_){}const selector=document.getElementById("evoThemeSelect");if(selector&&selector.value!==theme)selector.value=theme;return theme;};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const admin=()=>profile?.role==="admin";
-window.evoAdminPageLabels=window.evoAdminPageLabels||{};
 const msg=(s,type="success")=>'<div class="notice '+(type==="error"?"error":"success")+'">'+esc(s)+'</div>';
 function authMessage(s,err=false){$("authmsg").innerHTML=s?msg(s,err?"error":"success"):""}
 $("showSignup").onclick=()=>{$("loginform").classList.add("hidden");$("showSignup").classList.add("hidden");$("signupform").classList.remove("hidden")};
@@ -242,10 +241,9 @@ if(evoGlobalSearchInput){
 function evoWorkerCanOpenPage(target){
  return ["dashboard","installations","reports","annualleave"].includes(String(target||""));
 }
-const evoAdminOnlyPages=new Set(["workers","terms","finances","buildingbook","materials","guidelines","adminconfig"]);
+const evoAdminOnlyPages=new Set(["workers","terms","finances","buildingbook","materials","guidelines"]);
 async function go(p,fromPop=false){
- // Resolve and persist the destination synchronously, before optional admin-label loading.
- // This prevents a refresh from briefly treating the previous/default dashboard as active.
+ // Resolve and persist the destination before rendering.
  // Enforce role-based navigation centrally, including deep links and browser history.
  if(String(p||"")==="diary")p="dashboard";
  if(["projects","priorities","gpon"].includes(String(p||"")))p="dashboard";
@@ -253,10 +251,10 @@ async function go(p,fromPop=false){
  page=p;
  try{localStorage.setItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""),p)}catch(_){}
  try{const url=new URL(window.location.href);url.searchParams.set("page",p);const state={evoPage:p};if(fromPop)history.replaceState(state,"",url.pathname+url.search+url.hash);else history.pushState(state,"",url.pathname+url.search+url.hash)}catch(_){}
- if(admin()&&!window.__evoAdminLabelsLoaded&&typeof window.loadEvoAdminLabels==="function"){try{await window.loadEvoAdminLabels()}catch(error){console.warn("[EVO admin labels] Konfigurimi nuk u ngarkua.",error)}}$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
+$("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  $("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",terms:"Pranimi i kushteve",finances:"Shpenzimet",buildingbook:"Kolaudimi dhe Libri Ndërtimor",materials:"Materialet / Depoja",guidelines:"Kushtet e punës",adminconfig:"Konfigurimi EVO",annualleave:admin()?"Pushimet vjetore":"Pushimet e mia"};
+ const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",terms:"Pranimi i kushteve",finances:"Shpenzimet",buildingbook:"Kolaudimi dhe Libri Ndërtimor",materials:"Materialet / Depoja",guidelines:"Kushtet e punës",annualleave:admin()?"Pushimet vjetore":"Pushimet e mia"};
  $("topTitle").textContent=admin()?(window.evoAdminPageLabels?.[p]||names[p]||p):(names[p]||p);
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -2383,10 +2381,6 @@ async function render(){
  }else if(page==="finances"){
   if(!admin()){go("dashboard");return}
   await renderFinanceManagement()
- }else if(page==="adminconfig"){
-  if(!admin()){go("dashboard");return}
-  if(typeof window.renderEvoAdminConfig!=="function")throw new Error("Moduli i konfigurimit EVO nuk u ngarkua.");
-  await window.renderEvoAdminConfig(v);
  }
 }
 
