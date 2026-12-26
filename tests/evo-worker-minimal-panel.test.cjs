@@ -148,13 +148,13 @@ for (const [trigger, table] of [
   ["evo_diary_capture_text", "evo_project_text_reports"],
   ["evo_diary_capture_text_items", "evo_project_text_report_items"]
 ]) {
-  assert.match(operationalApprovalMigration,
-    new RegExp("drop\\\\s+trigger\\\\s+if\\\\s+exists\\\\s+" + trigger + "\\\\s+on\\\\s+public\\\\." + table, "i"),
+  assert.ok(operationalApprovalMigration.toLowerCase().includes(
+    "drop trigger if exists " + trigger + " on public." + table),
     "operational report release must disable legacy trigger " + trigger);
 }
-assert.match(operationalApprovalMigration, /drop trigger if exists evo_billing_refresh_work_report_total on public\.evo_billing_entries/i);
-assert.match(operationalApprovalMigration, /drop trigger if exists zzz_evo_work_report_refresh_total on public\.work_reports/i);
-assert.doesNotMatch(operationalApprovalMigration, /\\b(delete\\s+from|truncate)\\b/i,
+assert.ok(operationalApprovalMigration.includes("drop trigger if exists evo_billing_refresh_work_report_total on public.evo_billing_entries"));
+assert.ok(operationalApprovalMigration.includes("drop trigger if exists zzz_evo_work_report_refresh_total on public.work_reports"));
+assert.ok(!/delete\\s+from|truncate/i.test(operationalApprovalMigration),
   "the operational report migration must preserve historical rows");
-assert.doesNotMatch(operationalApprovalMigration, /drop trigger[^;]*construction_book/i,
+assert.ok(!/drop trigger[^;]*construction_book/i.test(operationalApprovalMigration),
   "the separate Construction Book synchronization must remain intact");
