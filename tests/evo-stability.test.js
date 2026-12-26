@@ -450,6 +450,12 @@ test("worker dashboard unifies priority tasks, installations, daily reports and 
 });
 
 
+test("desktop sidebar navigation stays within its width and scrolls vertically", () => {
+  assert.ok(html.includes("#app>.side>.nav{width:100%!important;min-width:0!important;max-width:100%!important;overflow-x:hidden!important;overflow-y:auto!important;box-sizing:border-box!important}"));
+  assert.ok(html.includes("#app>.side>.nav button{width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}"));
+  assert.ok(html.includes("overflow-wrap:anywhere!important"));
+});
+
 test("EVO restores the last authorized panel immediately after refresh", () => {
   assert.ok(app.includes('localStorage.getItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""))'), "startup must recover the signed-in user's last panel when the URL has no page");
   assert.ok(app.includes('localStorage.setItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""),p)'), "navigation must persist the selected panel");
