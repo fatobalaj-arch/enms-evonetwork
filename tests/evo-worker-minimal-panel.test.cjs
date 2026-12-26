@@ -46,6 +46,18 @@ assert.match(workerDashboard, /todayReports\.length/,
   "daily report summary must use the existing worker report feed");
 assert.match(workerDashboard, /id="evo-worker-tasks"/,
   "priority task section must provide a stable scroll target");
+assert.match(workerDashboard, /data-priority-claim="true"/,
+  "workers must be able to take an available priority task from the dashboard");
+assert.match(workerDashboard, /data-priority-action="true" data-next-status="completed"/,
+  "workers must be able to report and complete an assigned priority task from the dashboard");
+assert.match(workerDashboard, /Merr përsipër|Raporto punën dhe mbyll intervenimin/,
+  "priority task cards must expose the real claim and completion actions");
+const dashboardRenderStart = app.indexOf("async function render(){");
+const dashboardRenderEnd = app.indexOf("function renderPriorityTasks", dashboardRenderStart);
+assert.ok(dashboardRenderStart >= 0 && dashboardRenderEnd > dashboardRenderStart,
+  "dashboard render boundaries must exist");
+assert.match(app.slice(dashboardRenderStart, dashboardRenderEnd), /bindPriorityTaskToggles\(v\)/,
+  "priority claim and completion actions must be bound on the worker dashboard");
 assert.ok(workerDashboard.includes("go(\\'installations\\')") && workerDashboard.includes("go(\\'reports\\')"),
   "worker dashboard actions must reuse the existing installations and reports routes");
 assert.ok(workerDashboard.includes("Dërgo raportin</button></article>"),
