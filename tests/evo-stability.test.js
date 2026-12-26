@@ -252,7 +252,7 @@ test("versioned static assets use cache-first and unversioned assets keep networ
   const assetStart = serviceWorker.indexOf('if(url.pathname.startsWith("/assets/")');
   const navigationStart = serviceWorker.indexOf('if(request.mode==="navigate")', assetStart);
   const assetHandler = serviceWorker.slice(assetStart, navigationStart);
-  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v66";'));
+  assert.ok(Number(serviceWorker.match(/const CACHE_NAME="evo-shell-v([0-9]+)"/)?.[1]||0)>=67, "service worker cache must be bumped when shell assets change");
   assert.ok(assetHandler.includes('if(url.searchParams.has("v"))'));
   const versionedStart = assetHandler.indexOf('if(url.searchParams.has("v"))');
   const unversionedStart = assetHandler.indexOf('// Unversioned assets remain network-first');
@@ -271,7 +271,7 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(app.includes("setTimeout(()=>loginController.abort(),25000)"), "client must not abort before bounded server-side authentication completes");
   assert.ok(api.includes("fetch:supabaseFetch(8000)"), "username profile lookup must have a bounded deadline");
   assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
-  assert.ok(html.includes("/assets/app.js?v=138"), "changed login code must bypass stale versioned caches");
+  assert.ok(Number(appAssetVersion)>=139, "changed app code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
   const shellVersion = Number(sw.match(/const CACHE_NAME="evo-shell-v([0-9]+)"/)?.[1] || 0);
   assert.ok(shellVersion >= 60, "mobile shell cache must be versioned after the login and startup changes");
@@ -323,7 +323,7 @@ test("worker dashboard unifies priority tasks, installations, daily reports and 
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
   assert.ok(html.includes("#b51227"));
   assert.match(sw, /const CACHE_NAME="evo-shell-v[0-9]+";/);
-  assert.ok(html.includes("app.js?v=138"));
+  assert.ok(Number(appAssetVersion)>=139, "changed app code must bypass stale versioned caches");
 });
 
 
@@ -376,7 +376,7 @@ test("versioned static assets use cache-first and unversioned assets keep networ
   const assetStart = serviceWorker.indexOf('if(url.pathname.startsWith("/assets/")');
   const navigationStart = serviceWorker.indexOf('if(request.mode==="navigate")', assetStart);
   const assetHandler = serviceWorker.slice(assetStart, navigationStart);
-  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v66";'));
+  assert.ok(Number(serviceWorker.match(/const CACHE_NAME="evo-shell-v([0-9]+)"/)?.[1]||0)>=67, "service worker cache must be bumped when shell assets change");
   assert.ok(assetHandler.includes('if(url.searchParams.has("v"))'));
   const versionedStart = assetHandler.indexOf('if(url.searchParams.has("v"))');
   const unversionedStart = assetHandler.indexOf('// Unversioned assets remain network-first');
@@ -395,9 +395,9 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(app.includes("setTimeout(()=>loginController.abort(),25000)"), "client must not abort before bounded server-side authentication completes");
   assert.ok(api.includes("fetch:supabaseFetch(8000)"), "username profile lookup must have a bounded deadline");
   assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
-  assert.ok(html.includes("/assets/app.js?v=138"), "changed login code must bypass stale versioned caches");
+  assert.ok(Number(appAssetVersion)>=139, "changed app code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
-  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v66"'), "mobile shell cache must be invalidated with the login fix");
+  assert.ok(Number(sw.match(/const CACHE_NAME="evo-shell-v([0-9]+)"/)?.[1]||0)>=67, "mobile shell cache must be invalidated with the login fix");
 });
 
 
@@ -446,16 +446,34 @@ test("worker dashboard unifies priority tasks, installations, daily reports and 
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
   assert.ok(html.includes("#b51227"));
   assert.match(sw, /const CACHE_NAME="evo-shell-v[0-9]+";/);
-  assert.ok(html.includes("app.js?v=138"));
+  assert.ok(Number(appAssetVersion)>=139, "changed app code must bypass stale versioned caches");
 });
 
+
+test("desktop sidebar navigation stays within its width and scrolls vertically", () => {
+  assert.ok(html.includes("#app>.side>.nav{width:100%!important;min-width:0!important;max-width:100%!important;overflow-x:hidden!important;overflow-y:auto!important;box-sizing:border-box!important}"));
+  assert.ok(html.includes("#app>.side>.nav button{width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}"));
+  assert.ok(html.includes("overflow-wrap:anywhere!important"));
+});
+
+test("every visible navigation destination has a page renderer", () => {
+  const renderStart = app.indexOf("async function render(){");
+  const renderEnd = app.indexOf("\n}\n\n\nlet gponExpansionRecords", renderStart);
+  assert.ok(renderStart >= 0 && renderEnd > renderStart, "main page renderer must be identifiable");
+  const renderer = app.slice(renderStart, renderEnd);
+  const destinations = new Set([...html.matchAll(/data-page="([^"]+)"/g)].map(match => match[1]));
+  for (const page of destinations) {
+    assert.ok(renderer.includes('page==="'+page+'"'), "visible navigation button must open a rendered page: " + page);
+  }
+}); 
 
 test("EVO restores the last authorized panel immediately after refresh", () => {
   assert.ok(app.includes('localStorage.getItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""))'), "startup must recover the signed-in user's last panel when the URL has no page");
   assert.ok(app.includes('localStorage.setItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""),p)'), "navigation must persist the selected panel");
   const goStart = app.indexOf("async function go(p,fromPop=false){");
-  const labelLoad = app.indexOf("await window.loadEvoAdminLabels()", goStart);
   const pageSet = app.indexOf("page=p;", goStart);
-  assert.ok(goStart >= 0 && pageSet > goStart && labelLoad > pageSet, "the active panel must be selected before optional admin label loading");
+  assert.ok(goStart >= 0 && pageSet > goStart, "the active panel must be selected before rendering");
+  assert.ok(!app.includes("loadEvoAdminLabels") && !app.includes("renderEvoAdminConfig") && !app.includes("adminconfig"), "unused EVO configuration module must not load or appear as a route");
+  assert.ok(!html.includes("data-page=\"adminconfig\"") && !html.includes("evo-admin-config.js"), "unused EVO configuration must not appear in the navigation or load in the browser");
   assert.ok(app.includes('if(profile?.role==="worker"&&evoAdminOnlyPages.has(requested))return "dashboard";') && app.includes('if(profile?.role==="worker"&&(!evoWorkerCanOpenPage(target)||evoAdminOnlyPages.has(target)))return "dashboard";'), "restoration must retain worker page authorization");
 });

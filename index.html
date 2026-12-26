@@ -909,6 +909,11 @@ body::after{opacity:.09!important;background-position:center 48%!important;backg
 #app .side-brand b{font-size:16px}#app .side-brand small{font-size:10px;letter-spacing:1.7px;color:#bcc8d6}
 #app .navlabel{padding:14px 11px 5px!important;color:#71869c!important;font-size:10px!important;font-weight:850!important;letter-spacing:.17em!important}
 #app .nav{display:flex;flex-direction:column;gap:4px}
+/* Keep the desktop sidebar navigation strictly vertical; long labels must wrap inside the sidebar. */
+#app>.side{min-width:0!important;overflow-x:hidden!important}
+#app>.side>.nav{width:100%!important;min-width:0!important;max-width:100%!important;overflow-x:hidden!important;overflow-y:auto!important;box-sizing:border-box!important}
+#app>.side>.nav button{width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+#app>.side>.nav button span{min-width:0!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important}
 #app .nav button{display:grid!important;grid-template-columns:38px minmax(0,1fr);align-items:center;gap:11px!important;min-height:49px;margin:0!important;padding:6px 10px!important;border:1px solid transparent!important;border-radius:12px!important;background:transparent!important;color:#aebdce!important;font-size:14px;font-weight:700;text-align:left}
 #app .nav button span{min-width:0;line-height:1.35;overflow-wrap:anywhere}
 #app .nav button .navicon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(145deg,#f21b36,#b80c28);color:#fff;font-size:17px;font-style:normal;font-weight:900}
@@ -2660,7 +2665,6 @@ body::after,body::before{background-image:none!important}
    <button data-page="reports"><i class="navicon">▤</i><span>Raporti ditor</span></button>
    <button data-page="annualleave"><i class="navicon">▦</i><span>Pushimet e mia</span></button>
    <div id="adminnav" class="evo-admin-navigation hidden"><div class="navlabel">MENAXHIMI</div>
-    <button data-page="adminconfig"><i class="navicon">⚙</i><span>Konfigurimi EVO</span></button>
     <button id="positionsNav" data-page="positions"><i class="navicon">▦</i><span>Katalogu i pozicioneve</span></button>
     <button data-page="workers"><i class="navicon">♙</i><span>Punëtorët</span></button>
     <button data-page="terms"><i class="navicon">✓</i><span>Pranimi i kushteve</span></button>
@@ -2703,8 +2707,7 @@ body::after,body::before{background-image:none!important}
  <nav id="evoMobileNav" aria-label="Navigimi kryesor"><button data-page="dashboard" class="active"><span>⌂</span><span>Paneli</span></button><button data-page="installations"><span>⌁</span><span>Instalimet</span></button><button data-page="reports"><span>▤</span><span>Raporti im</span></button><button type="button" id="evoMoreNav"><span>☰</span><span>Llogaria</span></button></nav>
 </div>
 <script src="/assets/evo-report-intelligence.js?v=4"></script>
-<script src="/assets/evo-admin-config.js?v=3"></script>
-<script src="/assets/app.js?v=138"></script>
+<script src="/assets/app.js?v=139"></script>
 
 
 

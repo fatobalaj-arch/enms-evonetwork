@@ -56,7 +56,7 @@ assert.doesNotMatch(workerProjects, /unit_price|contract_item_id|Çmimi|€/,
 assert.match(app, /const entriesTable=admin\(\)\?\"project_work_entries\":\"evo_worker_project_work_entries\"/,
   "workers must read only their own project work-entry view, not the administrator work-entry table");
 
-assert.match(app, /const evoAdminOnlyPages=new Set\(\["workers","terms","finances","buildingbook","materials","guidelines","adminconfig"\]\)/,
+assert.match(app, /const evoAdminOnlyPages=new Set\(\["workers","terms","finances","buildingbook","materials","guidelines"\]\)/,
   "active administrative pages must be centrally classified as admin-only");
 assert.match(app, /if\(String\(p\|\|""\)==="diary"\)p="dashboard"/,
   "the retired construction diary route must redirect to the dashboard for every role");
