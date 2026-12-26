@@ -1351,3 +1351,9 @@ body:has(#auth.evo-auth-shell:not(.hidden)) #evo-flag-watermark{display:none!imp
  #app[data-role="worker"] .evo-worker-report-actions{justify-content:flex-start!important;width:100%!important}
  #app[data-role="worker"] .evo-worker-report-actions button{flex:1 1 auto!important}
 }
+
+/* Keep the longer priority completion action readable on narrow worker cards. */
+#app[data-role="worker"] .evo-worker-work-item>.evo-worker-secondary-action{max-width:230px!important;white-space:normal!important;line-height:1.25!important;text-align:center!important}
+@media(max-width:650px){
+ #app[data-role="worker"] .evo-worker-work-item>.evo-worker-secondary-action{max-width:100%!important;width:100%!important}
+}
