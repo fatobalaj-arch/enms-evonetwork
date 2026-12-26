@@ -77,24 +77,24 @@ test("daily summary does not convert missing quantities into a displayed zero", 
   assert.ok(!output.includes("<strong>0 m</strong>"));
 });
 
-test("daily free-text report parser maps aerial cable, xhunt and splicing through contract intelligence", () => {
+test("daily free-text report parser maps work through the operational catalogue without prices", () => {
   const reportIntel = require("../assets/evo-report-intelligence.js");
   const positions = [
-    {id:"aerial",name:"Shtrirja ajrore 1-72 fije",unit:"m",contract_item_id:"ci-32",contract_item_code:"32.0",contract_item_unit:"m",is_active:true},
-    {id:"mount",name:"Montimi i ODF/kuti shpërndarëse/xhuntë",unit:"copë",contract_item_id:"ci-40",contract_item_code:"40.0",contract_item_unit:"copë",is_active:true},
-    {id:"splice",name:"Spajsimi i fibrave optike",unit:"fije",contract_item_id:"ci-41",contract_item_code:"41.0",contract_item_unit:"fije",is_active:true}
+    {id:"aerial",code:"32.0",name:"Shtrirja ajrore 1-72 fije",unit:"m",is_active:true},
+    {id:"mount",code:"40.0",name:"Montimi i ODF/kuti shpërndarëse/xhuntë",unit:"copë",is_active:true},
+    {id:"splice",code:"41.0",name:"Spajsimi i fibrave optike",unit:"fije",is_active:true}
   ];
-  const prices = new Map([["aerial",0.34],["mount",2.10],["splice",1.16]]);
-  const parsed = reportIntel.parse("Jan shtrir 1800m ADSS 72 fije ajror, 1 xhunt 24f, 24 fije spajsim",positions,prices);
+  const parsed = reportIntel.parse("Jan shtrir 1800m ADSS 72 fije ajror, 1 xhunt 24f, 24 fije spajsim",positions);
   assert.deepEqual(parsed.map(item => ({
-    code:item.contract_item_code,
+    position_id:item.matched_position_id,
     quantity:item.quantity,
     unit:item.unit,
-    ambiguous:item.match_status!=="matched"
+    ambiguous:item.match_status!=="matched",
+    noPrice:item.approved_unit_price===null
   })),[
-    {code:"32.0",quantity:1800,unit:"m",ambiguous:false},
-    {code:"40.0",quantity:1,unit:"copë",ambiguous:false},
-    {code:"41.0",quantity:24,unit:"fije",ambiguous:false}
+    {position_id:"aerial",quantity:1800,unit:"m",ambiguous:false,noPrice:true},
+    {position_id:"mount",quantity:1,unit:"copë",ambiguous:false,noPrice:true},
+    {position_id:"splice",quantity:24,unit:"fije",ambiguous:false,noPrice:true}
   ]);
 });
 
@@ -190,21 +190,20 @@ test("startup no longer exports the missing install status setter", () => {
 });
 
 
-test("shared contract intelligence resolves exact positions and leaves ambiguous work unpriced", () => {
+test("operational work intelligence resolves exact catalogue positions and leaves ambiguous lines for review", () => {
   const reportIntel = require("../assets/evo-report-intelligence.js");
   const positions = [
-    {id:"duct-pull",name:"Kabllo optike me tërheqje në gyp",unit:"m",contract_item_id:"ci-29-1",contract_item_code:"29.1",contract_item_unit:"m",is_active:true},
-    {id:"splice",name:"Spajsimi i fibrave optike",unit:"fije",contract_item_id:"ci-41",contract_item_code:"41.0",contract_item_unit:"fije",is_active:true}
+    {id:"duct-pull",code:"29.1",name:"Kabllo optike me tërheqje në gyp",unit:"m",is_active:true},
+    {id:"splice",code:"41.0",name:"Spajsimi i fibrave optike",unit:"fije",is_active:true}
   ];
-  const prices = new Map([["duct-pull",0.26],["splice",1.16]]);
-  const pull = reportIntel.parse("200m FLET 12F futje me tërheqje në gyp",positions,prices);
+  const pull = reportIntel.parse("200m FLET 12F futje me tërheqje në gyp",positions);
   assert.equal(pull[0]?.matched_position_id,"duct-pull");
   assert.equal(pull[0]?.quantity,200);
-  assert.equal(pull[0]?.contract_item_code,"29.1");
-  const splice = reportIntel.parse("24 fije spajsim",positions,prices);
+  assert.equal(pull[0]?.approved_unit_price,null);
+  const splice = reportIntel.parse("24 fije spajsim",positions);
   assert.equal(splice[0]?.matched_position_id,"splice");
   assert.equal(splice[0]?.quantity,24);
-  const ambiguous = reportIntel.parse("8 vrima në mur",positions,prices);
+  const ambiguous = reportIntel.parse("8 vrima në mur",positions);
   assert.equal(ambiguous[0]?.match_status,"needs_review");
   assert.equal(ambiguous[0]?.matched_position_id,null);
 });
@@ -253,7 +252,7 @@ test("versioned static assets use cache-first and unversioned assets keep networ
   const assetStart = serviceWorker.indexOf('if(url.pathname.startsWith("/assets/")');
   const navigationStart = serviceWorker.indexOf('if(request.mode==="navigate")', assetStart);
   const assetHandler = serviceWorker.slice(assetStart, navigationStart);
-  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v63";'));
+  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v66";'));
   assert.ok(assetHandler.includes('if(url.searchParams.has("v"))'));
   const versionedStart = assetHandler.indexOf('if(url.searchParams.has("v"))');
   const unversionedStart = assetHandler.indexOf('// Unversioned assets remain network-first');
@@ -272,7 +271,7 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(app.includes("setTimeout(()=>loginController.abort(),25000)"), "client must not abort before bounded server-side authentication completes");
   assert.ok(api.includes("fetch:supabaseFetch(8000)"), "username profile lookup must have a bounded deadline");
   assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
-  assert.ok(html.includes("/assets/app.js?v=135"), "changed login code must bypass stale versioned caches");
+  assert.ok(html.includes("/assets/app.js?v=138"), "changed login code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
   const shellVersion = Number(sw.match(/const CACHE_NAME="evo-shell-v([0-9]+)"/)?.[1] || 0);
   assert.ok(shellVersion >= 60, "mobile shell cache must be versioned after the login and startup changes");
@@ -291,62 +290,62 @@ test("EVO hides retired project and intervention pages while preserving notices 
   assert.ok(app.includes('addEventListener("change",()=>applyEvoTheme(evoThemeSelect.value))'));
 });
 
-test("worker project detail is minimal and administrative registers stay in the administrator view", () => {
-  const start = app.indexOf("async function openProjectWork(projectId)");
-  const end = app.indexOf("\nasync function ", start + 30);
+test("project detail exposes operational work only and keeps administrative registers restricted", () => {
+  const start = app.indexOf("async function openProjectWork(projectId){");
+  const end = app.indexOf("async function editProjectPosition", start);
   assert.ok(start >= 0 && end > start, "project detail loader boundaries must exist");
   const project = app.slice(start, end);
-  assert.ok(project.includes('root.innerHTML=\'<div class="card"><h3>\'+esc(project.name)+\'</h3><p class="small muted">Projekti është aktiv. Për raportim përdor rubrikën “Raporti im”.</p></div>\';'),
-    "worker project detail must contain only the basic project summary and link to the existing report area");
+  assert.ok(project.includes('db.from("project_positions").select("id,project_id,code,name,category,unit,planned_quantity,is_active,sort_order")'));
+  assert.ok(project.includes('Historiku i realizimeve të mëparshme'));
+  assert.ok(!project.includes("projectEntryForm"), "new project work must be recorded through the unified daily report workflow");
   assert.ok(project.includes("if(admin()){\n   await renderProjectDailyReports(projectId,root);"),
-    "daily reports, intervention archive and free-text report review must be administrator-only");
-  assert.ok(project.includes('admin()?db.from("evo_gpon_reports")'),
-    "worker project view must not query GPON report archives");
-  assert.ok(project.includes('admin()?db.from("evo_installation_batches")'),
-    "worker project view must not query installation batch archives");
-  assert.ok(project.includes('admin()?db.from("evo_gpon_expansion_records")'),
-    "worker project view must not query GPON expansion registers");
-  assert.ok(!project.includes('if(!admin()&&project.status==="active")root.insertAdjacentHTML("beforeend",'),
-    "project page must not add a duplicate worker report form");
+    "daily reports and intervention archive must remain administrator-only");
+  assert.ok(project.includes('admin()?db.from("evo_gpon_reports")'));
+  assert.ok(project.includes('admin()?db.from("evo_installation_batches")'));
+  assert.ok(project.includes('admin()?db.from("evo_gpon_expansion_records")'));
+  assert.ok(!/evo_billing_entries|evo_contract_items|unit_price|total_amount|calculated_total/.test(project),
+    "project detail must not load contract prices or project-finance totals");
+  assert.ok(!project.includes("renderProjectTextReports"), "the duplicate legacy project text-report module must stay removed");
 });
 
-test("worker dashboard is limited to installations and daily reports", () => {
-  const dashboard = app.slice(app.indexOf("function workerPremiumDashboardHtml(){"), app.indexOf("\nasync function ensureEvoJsZip"));
+test("worker dashboard unifies priority tasks, installations, daily reports and active projects", () => {
+  const dashboard = app.slice(app.indexOf("function workerPremiumDashboardHtml(){"), app.indexOf("async function ensureEvoJsZip"));
+  assert.ok(dashboard.includes("Detyrat prioritare"));
   assert.ok(dashboard.includes("Instalimet e mia"));
-  assert.ok(dashboard.includes("reports"));
-  assert.ok(dashboard.includes("installations"));
-  assert.ok(!dashboard.includes("project.description"));
-  assert.ok(!dashboard.includes("Intervenimet"));
+  assert.ok(dashboard.includes("Raporti ditor"));
+  assert.ok(dashboard.includes("Projektet aktive"));
+  assert.ok(dashboard.includes('data-priority-claim="true"'));
+  assert.ok(dashboard.includes('data-priority-action="true"'));
+  assert.ok(dashboard.includes("Dërgo raportin"));
+  assert.ok(app.includes("bindPriorityTaskToggles(v);"));
   assert.ok(!html.includes('<span>Intervenimet</span>'));
   assert.ok(!html.includes('<span>Detyrat</span>'));
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
   assert.ok(html.includes("#b51227"));
   assert.match(sw, /const CACHE_NAME="evo-shell-v[0-9]+";/);
-  assert.ok(html.includes("app.js?v=135"));
+  assert.ok(html.includes("app.js?v=138"));
 });
 
 
-test("report approval requires complete contract price snapshots and consistent totals", () => {
+test("report approval validates project, work location, classified lines and quantity reconciliation without finance", () => {
   const api = fs.readFileSync("api/workers/manage.js", "utf8");
   const start = api.indexOf('if(body.action==="review_report")');
   const end = api.indexOf('if(body.action==="resolve_work_report_intelligence_item")', start);
   assert.ok(start >= 0 && end > start, "report approval action boundaries must exist");
   const approval = api.slice(start, end);
-  assert.ok(approval.includes('project_subproject_id,calculated_total'), "approval must read the stored calculated total");
-  assert.ok(approval.includes('from("work_report_items").select("id,position_id,quantity,unit,contract_item_id,unit_price")'));
-  assert.ok(approval.includes('!item.contract_item_id') && approval.includes('item.unit_price===null'));
-  assert.ok(approval.includes('from("evo_work_report_intelligence_items").select("id,item_type,match_status,matched_position_id,contract_item_id,quantity,unit,unit_price_snapshot,line_total")'));
-  assert.ok(approval.includes('item.unit_price_snapshot===null') && approval.includes('item.line_total===null'));
-  assert.ok(approval.includes('!["matched","resolved"].includes(item.match_status)'), "manually resolved work lines with verified snapshots must remain approvable");
-  assert.ok(approval.includes('Math.abs(workItemsTotal-Number(report.calculated_total))>0.01'));
-  assert.ok(approval.includes('Math.abs(intelligenceTotal-Number(report.calculated_total))>0.01'));
-  assert.ok(approval.includes("intelligenceWorkMismatch"), "every matched intelligence work line must reconcile to a billable report item");
-  assert.ok(!approval.includes("Totali financiar i raportit mungon."), "pending totals are finalized by the billing trigger after approval, so null pending totals alone must not block a fully priced report");
-  assert.ok(approval.includes("workByPosition") && approval.includes("intelligenceByPosition"), "reconciliation must compare position, quantity, unit, contract item and price snapshots");
-  assert.ok(approval.includes("Number(item.quantity)*Number(item.unit_price_snapshot)-Number(item.line_total)"), "intelligence line totals must equal quantity multiplied by the immutable unit-price snapshot");
+  assert.ok(approval.includes('project_id,work_location'), "approval must load the assigned project and plain-text work location");
+  assert.ok(approval.includes('report.work_location==="[Lokacion për plotësim]"'), "approval must block placeholder locations");
+  assert.ok(approval.includes('from("work_report_items").select("id,position_id,quantity,unit")'));
+  assert.ok(approval.includes('from("evo_work_report_intelligence_items").select("id,item_type,match_status")'));
+  assert.ok(approval.includes('from("evo_work_report_intelligence_items").select("id,match_status,matched_position_id,quantity,unit")'));
+  assert.ok(approval.includes('unresolved.length') && approval.includes('hasClassifiedMaterial'));
+  assert.ok(approval.includes('invalidWorkItems.length') && approval.includes('invalidIntelligenceWork.length'));
+  assert.ok(approval.includes("workByPosition") && approval.includes("intelligenceByPosition"), "reconciliation must compare work position, quantity and unit");
+  assert.ok(approval.includes("Math.abs(stored.quantity-line.quantity)>0.0001"), "stored work quantities must reconcile with parsed quantities");
+  assert.ok(!/contract_item_id|unit_price|calculated_total|evo_contract_items/.test(approval), "approval must not depend on contracts, prices or finance totals");
 });
 
-test("pending report reclassification synchronizes every matched work line before recalculating totals", () => {
+test("pending report reclassification syncs operational work lines without contract prices", () => {
   const api = fs.readFileSync("api/workers/manage.js", "utf8");
   const start = api.indexOf("async function reclassifyPendingFreeTextReport");
   const end = api.indexOf("function applyMobileCors", start);
@@ -356,9 +355,11 @@ test("pending report reclassification synchronizes every matched work line befor
   assert.ok(reclassify.includes('from("work_report_items")'));
   assert.ok(reclassify.includes("existingWorkByPosition"));
   assert.ok(reclassify.includes("groupedWork.values()"));
-  assert.ok(reclassify.includes("contract_item_id: line.contract_item_id"));
-  assert.ok(reclassify.includes("unit_price: Number(line.approved_unit_price)"));
-  assert.ok(reclassify.includes("calculated_total: total"));
+  assert.ok(reclassify.includes("matched_position_id"));
+  assert.ok(reclassify.includes("position_id: line.matched_position_id"));
+  assert.ok(reclassify.includes("contract_item_id: null") && reclassify.includes("unit_price_snapshot: null"));
+  assert.ok(reclassify.includes("calculated_total: null"));
+  assert.ok(!/unit_price:\s*Number\(|calculated_total:\s*total/.test(reclassify));
 });
 
 test("EVO permanently disables GPS and browser geolocation", () => {
@@ -375,7 +376,7 @@ test("versioned static assets use cache-first and unversioned assets keep networ
   const assetStart = serviceWorker.indexOf('if(url.pathname.startsWith("/assets/")');
   const navigationStart = serviceWorker.indexOf('if(request.mode==="navigate")', assetStart);
   const assetHandler = serviceWorker.slice(assetStart, navigationStart);
-  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v63";'));
+  assert.ok(serviceWorker.includes('const CACHE_NAME="evo-shell-v66";'));
   assert.ok(assetHandler.includes('if(url.searchParams.has("v"))'));
   const versionedStart = assetHandler.indexOf('if(url.searchParams.has("v"))');
   const unversionedStart = assetHandler.indexOf('// Unversioned assets remain network-first');
@@ -394,9 +395,9 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(app.includes("setTimeout(()=>loginController.abort(),25000)"), "client must not abort before bounded server-side authentication completes");
   assert.ok(api.includes("fetch:supabaseFetch(8000)"), "username profile lookup must have a bounded deadline");
   assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
-  assert.ok(html.includes("/assets/app.js?v=135"), "changed login code must bypass stale versioned caches");
+  assert.ok(html.includes("/assets/app.js?v=138"), "changed login code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
-  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v63"'), "mobile shell cache must be invalidated with the login fix");
+  assert.ok(sw.includes('const CACHE_NAME="evo-shell-v66"'), "mobile shell cache must be invalidated with the login fix");
 });
 
 
@@ -412,38 +413,40 @@ test("EVO hides retired project and intervention pages while preserving notices 
   assert.ok(app.includes('addEventListener("change",()=>applyEvoTheme(evoThemeSelect.value))'));
 });
 
-test("worker project detail is minimal and administrative registers stay in the administrator view", () => {
-  const start = app.indexOf("async function openProjectWork(projectId)");
-  const end = app.indexOf("\nasync function ", start + 30);
+test("project detail exposes operational work only and keeps administrative registers restricted", () => {
+  const start = app.indexOf("async function openProjectWork(projectId){");
+  const end = app.indexOf("async function editProjectPosition", start);
   assert.ok(start >= 0 && end > start, "project detail loader boundaries must exist");
   const project = app.slice(start, end);
-  assert.ok(project.includes('root.innerHTML=\'<div class="card"><h3>\'+esc(project.name)+\'</h3><p class="small muted">Projekti është aktiv. Për raportim përdor rubrikën “Raporti im”.</p></div>\';'),
-    "worker project detail must contain only the basic project summary and link to the existing report area");
+  assert.ok(project.includes('db.from("project_positions").select("id,project_id,code,name,category,unit,planned_quantity,is_active,sort_order")'));
+  assert.ok(project.includes('Historiku i realizimeve të mëparshme'));
+  assert.ok(!project.includes("projectEntryForm"), "new project work must be recorded through the unified daily report workflow");
   assert.ok(project.includes("if(admin()){\n   await renderProjectDailyReports(projectId,root);"),
-    "daily reports, intervention archive and free-text report review must be administrator-only");
-  assert.ok(project.includes('admin()?db.from("evo_gpon_reports")'),
-    "worker project view must not query GPON report archives");
-  assert.ok(project.includes('admin()?db.from("evo_installation_batches")'),
-    "worker project view must not query installation batch archives");
-  assert.ok(project.includes('admin()?db.from("evo_gpon_expansion_records")'),
-    "worker project view must not query GPON expansion registers");
-  assert.ok(!project.includes('if(!admin()&&project.status==="active")root.insertAdjacentHTML("beforeend",'),
-    "project page must not add a duplicate worker report form");
+    "daily reports and intervention archive must remain administrator-only");
+  assert.ok(project.includes('admin()?db.from("evo_gpon_reports")'));
+  assert.ok(project.includes('admin()?db.from("evo_installation_batches")'));
+  assert.ok(project.includes('admin()?db.from("evo_gpon_expansion_records")'));
+  assert.ok(!/evo_billing_entries|evo_contract_items|unit_price|total_amount|calculated_total/.test(project),
+    "project detail must not load contract prices or project-finance totals");
+  assert.ok(!project.includes("renderProjectTextReports"), "the duplicate legacy project text-report module must stay removed");
 });
 
-test("worker dashboard is limited to installations and daily reports", () => {
-  const dashboard = app.slice(app.indexOf("function workerPremiumDashboardHtml(){"), app.indexOf("\nasync function ensureEvoJsZip"));
+test("worker dashboard unifies priority tasks, installations, daily reports and active projects", () => {
+  const dashboard = app.slice(app.indexOf("function workerPremiumDashboardHtml(){"), app.indexOf("async function ensureEvoJsZip"));
+  assert.ok(dashboard.includes("Detyrat prioritare"));
   assert.ok(dashboard.includes("Instalimet e mia"));
-  assert.ok(dashboard.includes("reports"));
-  assert.ok(dashboard.includes("installations"));
-  assert.ok(!dashboard.includes("project.description"));
-  assert.ok(!dashboard.includes("Intervenimet"));
+  assert.ok(dashboard.includes("Raporti ditor"));
+  assert.ok(dashboard.includes("Projektet aktive"));
+  assert.ok(dashboard.includes('data-priority-claim="true"'));
+  assert.ok(dashboard.includes('data-priority-action="true"'));
+  assert.ok(dashboard.includes("Dërgo raportin"));
+  assert.ok(app.includes("bindPriorityTaskToggles(v);"));
   assert.ok(!html.includes('<span>Intervenimet</span>'));
   assert.ok(!html.includes('<span>Detyrat</span>'));
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
   assert.ok(html.includes("#b51227"));
-  assert.ok(sw.includes("evo-shell-v63"));
-  assert.ok(html.includes("app.js?v=135"));
+  assert.match(sw, /const CACHE_NAME="evo-shell-v[0-9]+";/);
+  assert.ok(html.includes("app.js?v=138"));
 });
 
 

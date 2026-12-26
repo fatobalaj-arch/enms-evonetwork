@@ -27,19 +27,86 @@ assert.doesNotMatch(html, /<button[^>]*data-page="projects"|<button[^>]*data-pag
 assert.match(html, /id="evoMobileNav"[^>]*>[\s\S]*?data-page="dashboard"[\s\S]*?data-page="installations"[\s\S]*?data-page="reports"[\s\S]*?id="evoMoreNav"/);
 assert.match(html, /id="evo-worker-minimal-panel"/);
 
+const workerGuidelinesStart = app.indexOf("async function loadWorkerGuidelines(){");
+const workerGuidelinesEnd = app.indexOf("function workerPremiumDashboardHtml(){", workerGuidelinesStart);
+assert.ok(workerGuidelinesStart >= 0 && workerGuidelinesEnd > workerGuidelinesStart,
+  "worker guidelines loader must remain available");
+const workerGuidelines = app.slice(workerGuidelinesStart, workerGuidelinesEnd);
+assert.match(workerGuidelines, /const today=new Intl\.DateTimeFormat\("en-CA",\{timeZone:"Europe\/Belgrade"/,
+  "worker guidelines must retain the Pristina-timezone date used to filter active notices");
+assert.ok(workerGuidelines.includes("replace(/\\s+/g,\" \")"),
+  "worker guideline duplicate detection must normalize actual whitespace");
+const workerDashboardStart = app.indexOf("function workerPremiumDashboardHtml(){");
+const workerDashboardEnd = app.indexOf("async function ensureEvoJsZip", workerDashboardStart);
+assert.ok(workerDashboardStart >= 0 && workerDashboardEnd > workerDashboardStart,
+  "the integrated worker dashboard must remain the single dashboard entry point");
+const workerDashboard = app.slice(workerDashboardStart, workerDashboardEnd);
+for (const section of ["Detyrat prioritare", "Instalimet e mia", "Raporti ditor", "Projektet aktive"]) {
+  assert.ok(workerDashboard.includes(section), "worker dashboard must include " + section);
+}
+assert.match(workerDashboard, /todayReports\.length/,
+  "daily report summary must use the existing worker report feed");
+assert.match(workerDashboard, /id="evo-worker-tasks"/,
+  "priority task section must provide a stable scroll target");
+assert.match(workerDashboard, /data-priority-claim="true"/,
+  "workers must be able to take an available priority task from the dashboard");
+assert.match(workerDashboard, /data-priority-action="true" data-next-status="completed"/,
+  "workers must be able to report and complete an assigned priority task from the dashboard");
+assert.match(workerDashboard, /Merr përsipër|Raporto punën dhe mbyll intervenimin/,
+  "priority task cards must expose the real claim and completion actions");
+assert.ok(app.includes('v.innerHTML=workerPremiumDashboardHtml();\n   bindPriorityTaskToggles(v);\n   await loadWorkerGuidelines();'),
+  "priority claim and completion actions must be bound immediately after rendering the worker dashboard");
+assert.ok(workerDashboard.includes("go(\\'installations\\')") && workerDashboard.includes("go(\\'reports\\')"),
+  "worker dashboard actions must reuse the existing installations and reports routes");
+assert.ok(workerDashboard.includes("Dërgo raportin</button></article>"),
+  "each active project must retain its send-report action and valid HTML structure");
+assert.ok(!workerDashboard.includes('<button type="button" </article>'),
+  "active project cards must not contain an unclosed button");
+assert.ok(workerDashboard.includes("split(/\\s+/)"),
+  "worker greeting must split names using actual whitespace");
+assert.equal((workerDashboard.match(/id="evo-worker-guidelines-title"/g) || []).length, 1,
+  "worker guidelines must not be duplicated in the dashboard");
+
+assert.doesNotMatch(html, /data-page="diary"|Ditari Ndërtimor/,
+  "the unused construction diary must not appear in navigation");
+assert.match(app, /if\(String\(p\|\|\"\"\)===\"diary\"\)p=\"dashboard\"/,
+  "direct diary links must redirect to the dashboard");
+assert.doesNotMatch(app, /async function renderConstructionDiary\(/,
+  "the unused construction diary renderer must be removed");
+
+const directorSummaryStart = app.indexOf("function directorPremiumSummaryHtml(){");
+const directorSummaryEnd = app.indexOf("function workerWelcomeHtml(){", directorSummaryStart);
+assert.ok(directorSummaryStart >= 0 && directorSummaryEnd > directorSummaryStart, "director dashboard renderer must exist");
+const directorSummary = app.slice(directorSummaryStart, directorSummaryEnd);
+assert.doesNotMatch(directorSummary, /openEvoContractSettings|Kontratat &amp; çmimet/, "contract and price management must not be promoted from the director dashboard");
+const positionTableStart = app.indexOf("function positionTable(){");
+const positionTableEnd = app.indexOf("async function togglePositionActive", positionTableStart);
+assert.ok(positionTableStart >= 0 && positionTableEnd > positionTableStart, "work position catalogue must remain available");
+const positionTableSource = app.slice(positionTableStart, positionTableEnd);
+assert.doesNotMatch(positionTableSource, /priceFor|Çmimi|€/i, "work position catalogue must show work descriptions and units, not contract prices");
+
+assert.doesNotMatch(html, /<button[^>]*id="evoContractShortcut"|title="Kontratat dhe çmimet"/,
+  "the contract and price shortcut button must be absent from the application header");
+assert.doesNotMatch(app, /loadDefaultContractSettings|openEvoContractSettings|evoContractShortcut/,
+  "the retired contract settings shortcut must not remain callable from the application");
+assert.match(app, /finances:"Shpenzimet"/, "the retained internal finance page must be labelled Shpenzimet");
+assert.ok(html.includes('data-page="finances"') && html.includes("<span>Shpenzimet</span>"),
+  "the visible administrator navigation must use the Shpenzimet label");
+assert.doesNotMatch(html, /Raportet financiare/,
+  "the retired project-finance label must not remain in the navigation");
+assert.ok(!app.includes("function dashboardProjectsHtml("),
+  "the unused project finance dashboard must be removed");
+assert.ok(!app.includes("async function loadLot4Catalog("),
+  "the unused contract-price catalogue loader must be removed");
+
+
 const reportApi = fs.readFileSync(path.join(root, "api/reports.js"), "utf8");
-assert.match(reportApi, /const workLocation = isWorker \? String\(body\.work_location \|\| ""\)/,
-  "worker report API must accept a bounded work location");
+assert.match(reportApi, /const suppliedWorkLocation = String\(body\.work_location \|\| ""\)\.trim\(\)/,
+  "worker report API must accept and normalize a plain-text work location");
 assert.match(reportApi, /if \(!projectId && !isWorker\)/,
   "worker daily reports must not infer or depend on a project");
-assert.match(reportApi, /work_location: workLocation \|\| null/,
-  "worker report location must be saved with the report for diary capture");
-const diaryMigration = fs.readFileSync(path.join(root, "supabase/migrations/20261225211636_evo_daily_report_work_location_20261225.sql"), "utf8");
-assert.match(diaryMigration, /add column if not exists work_location text/i);
-assert.match(diaryMigration, /coalesce\(r\.work_location,''\)/,
-  "construction diary capture must use the worker-supplied location");
-assert.match(diaryMigration, /'location',v_location/,
-  "the construction diary snapshot must preserve the report location");
+assert.match(reportApi, /work_location: workLocation/,
+  "worker report location or administrator-completion placeholder must be saved with the report");
 
 const workerApi = fs.readFileSync(path.join(root, "api/workers/manage.js"), "utf8");
 const termsEvidence = workerApi.match(/if\(body\.action===\"work_terms_evidence\"\)\s*\{([\s\S]*?)\n\s*\}/);
@@ -53,14 +120,16 @@ const dailyReportStart = app.indexOf("async function formReport(){");
 const dailyReportEnd = app.indexOf("function formWorker(){", dailyReportStart);
 assert.ok(dailyReportStart >= 0 && dailyReportEnd > dailyReportStart, "daily report form must remain available to workers");
 const dailyReportForm = app.slice(dailyReportStart, dailyReportEnd);
-assert.match(dailyReportForm, /<input[^>]+name="work_location"/,
-  "worker daily report must allow an optional work location for the construction diary");
+assert.match(dailyReportForm, /<input[^>]+name="work_location"[^>]+required/,
+  "worker daily report must require a plain-text work location");
 assert.match(dailyReportForm, /<textarea[^>]+name="description"/,
   "worker daily report must expose one free-text description field");
 assert.doesNotMatch(dailyReportForm, /<select|type="date"|name="project_id"|name="project_subproject_id"/,
   "worker daily report must not expose project, subproject, or date controls");
-assert.match(dailyReportForm, /project_id:null,project_subproject_id:null,report_date:today,work_location:String\(locationField\.value\|\|""\)\.trim\(\)/,
-  "daily report must submit its optional location without requiring a project");
+assert.match(dailyReportForm, /workLocation\.length<2/,
+  "daily report form must validate the location before submission");
+assert.match(dailyReportForm, /project_id:null,project_subproject_id:null,report_date:today,work_location:workLocation/,
+  "daily report must submit the required plain-text location without requiring a subproject");
 assert.doesNotMatch(dailyReportForm, /EVO i analizon raportin|Nuk ke nevojë të zgjedhësh pozicione|Raportet e dërguara/,
   "internal processing explanations and report archive copy must not appear in the worker form");
 const reportsRouteStart = app.indexOf('else if(page==="reports"){');
@@ -71,3 +140,30 @@ assert.match(reportsRoute, /admin\(\)\?reportArchiveHtml\(\):""/,
   "only administrators may see the report archive on the daily reports page");
 
 console.log("PASS EVO worker minimal panel access and navigation guard");
+
+const operationalApprovalMigration = fs.readFileSync(path.join(root,
+  "supabase/release_candidates/2026-12-26/20261226223000_evo_work_report_operational_approval.sql"), "utf8");
+for (const [trigger, table] of [
+  ["aaa_evo_work_report_contract_mapping_guard", "work_reports"],
+  ["evo_work_report_contract_approval_guard", "work_reports"],
+  ["evo_work_report_item_contract_link", "work_report_items"],
+  ["trg_set_report_item_unit_price", "work_report_items"],
+  ["evo_work_reports_sync_billing", "work_reports"],
+  ["evo_work_report_items_sync_billing", "work_report_items"],
+  ["evo_diary_capture_work", "work_reports"],
+  ["evo_diary_capture_work_items", "work_report_items"],
+  ["evo_diary_capture_gpon", "evo_gpon_reports"],
+  ["evo_diary_capture_gpon_items", "evo_gpon_report_items"],
+  ["evo_diary_capture_text", "evo_project_text_reports"],
+  ["evo_diary_capture_text_items", "evo_project_text_report_items"]
+]) {
+  assert.ok(operationalApprovalMigration.toLowerCase().includes(
+    "drop trigger if exists " + trigger + " on public." + table),
+    "operational report release must disable legacy trigger " + trigger);
+}
+assert.ok(operationalApprovalMigration.includes("drop trigger if exists evo_billing_refresh_work_report_total on public.evo_billing_entries"));
+assert.ok(operationalApprovalMigration.includes("drop trigger if exists zzz_evo_work_report_refresh_total on public.work_reports"));
+assert.ok(!/delete\\s+from|truncate/i.test(operationalApprovalMigration),
+  "the operational report migration must preserve historical rows");
+assert.ok(!/drop trigger[^;]*construction_book/i.test(operationalApprovalMigration),
+  "the separate Construction Book synchronization must remain intact");

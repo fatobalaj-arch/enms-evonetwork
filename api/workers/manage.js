@@ -15,67 +15,16 @@ function supabaseFetch(timeoutMs) {
 }
 
 async function reclassifyPendingFreeTextReport(admin, report, project) {
-  if (!String(report.description || "").trim() || !project?.contract_id) {
-    return { reclassified: false, reason: "project_contract_missing" };
+  if (!String(report.description || "").trim()) {
+    return { reclassified: false, reason: "no_free_text" };
   }
-
-  const { data: contract, error: contractError } = await admin
-    .from("evo_contracts").select("id,status").eq("id", project.contract_id).maybeSingle();
-  if (contractError) throw contractError;
-  if (!contract || contract.status !== "active") {
-    return { reclassified: false, reason: "active_contract_missing" };
-  }
-
   const { data: catalogPositions, error: positionsError } = await admin
     .from("work_positions")
     .select("id,name,category,unit,is_active,source_catalog_id,code")
     .eq("is_active", true);
   if (positionsError) throw positionsError;
   const positions = catalogPositions || [];
-  const sourceCatalogIds = [...new Set(positions.map(position => position.source_catalog_id).filter(Boolean))];
-  const { data: mappings, error: mappingsError } = sourceCatalogIds.length
-    ? await admin.from("evo_catalog_contract_mappings")
-      .select("catalog_item_id,contract_item_id")
-      .eq("contract_id", project.contract_id)
-      .in("catalog_item_id", sourceCatalogIds)
-    : { data: [], error: null };
-  if (mappingsError) throw mappingsError;
-
-  const mappingByCatalog = new Map(), mappingCounts = new Map();
-  for (const mapping of mappings || []) {
-    mappingCounts.set(mapping.catalog_item_id, (mappingCounts.get(mapping.catalog_item_id) || 0) + 1);
-    mappingByCatalog.set(mapping.catalog_item_id, mapping.contract_item_id);
-  }
-  const contractItemIds = [...new Set((mappings || []).map(mapping => mapping.contract_item_id).filter(Boolean))];
-  const { data: contractItems, error: contractItemsError } = contractItemIds.length
-    ? await admin.from("evo_contract_items")
-      .select("id,item_code,unit,unit_price")
-      .eq("contract_id", project.contract_id)
-      .in("id", contractItemIds)
-    : { data: [], error: null };
-  if (contractItemsError) throw contractItemsError;
-
-  const contractItemById = new Map((contractItems || []).map(item => [item.id, item]));
-  const priceByPosition = new Map();
-  const mappedPositions = positions.map(position => {
-    const catalogId = String(position.source_catalog_id || "");
-    const contractItemId = mappingByCatalog.get(catalogId);
-    const contractItem = contractItemId && mappingCounts.get(catalogId) === 1
-      ? contractItemById.get(contractItemId) : null;
-    const unitMatches = contractItem && normalizeUnit(position.unit) === normalizeUnit(contractItem.unit);
-    if (unitMatches) {
-      const price = Number(contractItem.unit_price);
-      if (Number.isFinite(price) && price >= 0) priceByPosition.set(position.id, price);
-    }
-    return {
-      ...position,
-      contract_item_id: unitMatches ? contractItem.id : null,
-      contract_item_code: unitMatches ? contractItem.item_code : null,
-      contract_item_unit: unitMatches ? contractItem.unit : null
-    };
-  });
-
-  const parsed = reportIntelligence.parse(report.description, mappedPositions, priceByPosition);
+  const parsed = reportIntelligence.parse(report.description, positions);
   if (!parsed.length) return { reclassified: false, reason: "no_quantified_work_lines" };
 
   const residentialProjectId = "e380332b-917e-4ceb-8391-b05b2b582f69";
@@ -83,9 +32,9 @@ async function reclassifyPendingFreeTextReport(admin, report, project) {
     "7ef00f5d-9da8-42ad-8e83-c9dc59b0a86d",
     "86363289-888e-4ed0-8ce5-9e10839cb3cd"
   ]);
-  const mappedPositionById = new Map(mappedPositions.map(position => [position.id, position]));
+  const positionById = new Map(positions.map(position => [position.id, position]));
   for (const line of parsed) {
-    const matchedPosition = line.matched_position_id ? mappedPositionById.get(line.matched_position_id) : null;
+    const matchedPosition = line.matched_position_id ? positionById.get(line.matched_position_id) : null;
     const isIndoorCableLine = /\\bindoor\\b/i.test(String(line.item_name || "") + " " + String(line.source_text || ""));
     if (matchedPosition && project.id !== residentialProjectId
       && (residentialIndoorCatalogIds.has(String(matchedPosition.source_catalog_id || "")) || isIndoorCableLine)) {
@@ -93,9 +42,6 @@ async function reclassifyPendingFreeTextReport(admin, report, project) {
       line.match_status = "needs_review";
       line.match_reason = "indoor_only_residential_buildings";
       line.matched_position_id = null;
-      line.contract_item_id = null;
-      line.contract_item_code = null;
-      line.approved_unit_price = null;
     }
   }
 
@@ -113,7 +59,6 @@ async function reclassifyPendingFreeTextReport(admin, report, project) {
   const intelligenceRows = parsed.map((line, index) => {
     const lineNo = index + 1;
     const existing = existingByLine.get(lineNo);
-    const work = line.item_type === "work" && line.match_status === "matched" && line.approved_unit_price != null;
     return {
       ...(existing?.id ? { id: existing.id } : {}),
       report_id: report.id,
@@ -125,12 +70,12 @@ async function reclassifyPendingFreeTextReport(admin, report, project) {
       dimensions: line.dimensions || null,
       item_type: ["work", "material"].includes(line.item_type) ? line.item_type : "unknown",
       matched_position_id: line.item_type === "material" ? null : line.matched_position_id || null,
-      contract_item_id: line.item_type === "material" ? null : line.contract_item_id || null,
-      contract_item_code: line.item_type === "material" ? null : line.contract_item_code || null,
+      contract_item_id: null,
+      contract_item_code: null,
       match_status: line.match_status === "matched" ? "matched" : "needs_review",
       match_reason: line.match_reason || null,
-      unit_price_snapshot: work ? Number(line.approved_unit_price) : null,
-      line_total: work && line.quantity != null ? Number(line.quantity) * Number(line.approved_unit_price) : null,
+      unit_price_snapshot: null,
+      line_total: null,
       created_by: existing?.created_by || report.worker_id,
       reviewed_by: null,
       reviewed_at: null,
@@ -150,9 +95,7 @@ async function reclassifyPendingFreeTextReport(admin, report, project) {
         position_id: line.matched_position_id,
         quantity: Number(line.quantity),
         unit: line.unit,
-        description: String(line.source_text || line.item_name || "").slice(0, 1000),
-        contract_item_id: line.contract_item_id,
-        unit_price: Number(line.approved_unit_price)
+        description: String(line.source_text || line.item_name || "").slice(0, 1000)
       });
     }
   }
@@ -167,8 +110,7 @@ async function reclassifyPendingFreeTextReport(admin, report, project) {
     const existing = existingWorkByPosition.get(item.position_id);
     if (existing) {
       const { error } = await admin.from("work_report_items").update({
-        quantity: item.quantity, unit: item.unit, description: item.description,
-        contract_item_id: item.contract_item_id, unit_price: item.unit_price
+        quantity: item.quantity, unit: item.unit, description: item.description
       }).eq("id", existing.id);
       if (error) throw error;
     } else {
@@ -187,30 +129,26 @@ async function reclassifyPendingFreeTextReport(admin, report, project) {
     const { error } = await admin.from("evo_work_report_intelligence_items").update({
       quantity: null, unit: null, item_type: "unknown", matched_position_id: null,
       contract_item_id: null, contract_item_code: null, match_status: "resolved",
-      match_reason: "superseded_by_contract_reclassification",
+      match_reason: "superseded_by_catalog_reclassification",
       unit_price_snapshot: null, line_total: null, updated_at: new Date().toISOString()
     }).in("id", staleRows.map(row => row.id));
     if (error) throw error;
   }
 
-  const unresolved = parsed.filter(line => line.match_status !== "matched" || line.item_type === "unknown"
-    || (line.item_type === "work" && line.approved_unit_price == null)).length;
+  const unresolved = parsed.filter(line => line.match_status !== "matched" || line.item_type === "unknown").length;
   const matchedWork = parsed.filter(line => line.item_type === "work" && line.match_status === "matched").length;
   const materials = parsed.filter(line => line.item_type === "material").length;
-  const total = unresolved === 0
-    ? [...groupedWork.values()].reduce((sum, item) => sum + item.quantity * item.unit_price, 0)
-    : null;
   const reviewNote = unresolved
-    ? "EVO: " + matchedWork + " pozicione pune të lidhura me kontratën, " + materials
+    ? "EVO: " + matchedWork + " pozicione pune të identifikuara, " + materials
       + " rreshta materiali dhe " + unresolved + " rreshta kërkojnë kontroll."
-    : "EVO: Lidhja automatike me kontratën përfundoi. " + matchedWork
+    : "EVO: Klasifikimi i pozicioneve përfundoi. " + matchedWork
       + " pozicione pune dhe " + materials + " rreshta materiali.";
   const { error: reportUpdateError } = await admin.from("work_reports")
-    .update({ calculated_total: total, review_note: reviewNote })
+    .update({ calculated_total: null, review_note: reviewNote })
     .eq("id", report.id).eq("status", "pending");
   if (reportUpdateError) throw reportUpdateError;
 
-  return { reclassified: true, matched_work: matchedWork, materials, unresolved, calculated_total: total };
+  return { reclassified: true, matched_work: matchedWork, materials, unresolved };
 }
 
 function applyMobileCors(res) {
@@ -481,18 +419,6 @@ module.exports = async function handler(req, res) {
       if(error) return res.status(400).json({error:"Statusi nuk u ndryshua."});
       return res.status(200).json({ok:true});
     }
-    if(body.action==="set_report_item_price") {
-      const itemId=String(body.item_id||"");
-      const price=Number(body.unit_price);
-      if(!itemId||!Number.isFinite(price)||price<0||price>1000000) return res.status(400).json({error:"Çmimi duhet të jetë numër i vlefshëm dhe jo negativ."});
-      const {data:item,error:itemError}=await admin.from("work_report_items").select("id,report_id,unit_price").eq("id",itemId).maybeSingle();
-      if(itemError||!item) return res.status(404).json({error:"Pozicioni i raportit nuk u gjet."});
-      if(item.unit_price!==null) return res.status(409).json({error:"Ky pozicion tashmë ka çmim historik. Nuk lejohet mbishkrimi."});
-      const {data:updated,error:updateError}=await admin.from("work_report_items").update({unit_price:price}).eq("id",itemId).is("unit_price",null).select("id,unit_price").maybeSingle();
-      if(updateError) return res.status(400).json({error:"Çmimi i raportit nuk u ruajt: "+updateError.message});
-      if(!updated) return res.status(409).json({error:"Pozicioni u ndryshua njëkohësisht. Rifresko raportin."});
-      return res.status(200).json({ok:true,item:updated,scope:"report_item_only"});
-    }
     if(body.action==="assign_work_report_project") {
       const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
       const reportId=String(body.report_id||"");
@@ -500,12 +426,15 @@ module.exports = async function handler(req, res) {
       if(!uuid.test(reportId)||!uuid.test(projectId))
         return res.status(400).json({error:"Zgjedhja e projektit nuk është e vlefshme."});
       const {data:report,error:reportError}=await admin.from("work_reports")
-        .select("id,status,project_id,project_subproject_id,description,worker_id")
+        .select("id,status,project_id,work_location,description,worker_id")
         .eq("id",reportId).maybeSingle();
       if(reportError||!report)return res.status(404).json({error:"Raporti nuk u gjet."});
       if(report.status!=="pending")return res.status(409).json({error:"Vetëm raportet në pritje mund të korrigjohen."});
+      const workLocation=String(body.work_location||report.work_location||"").trim();
+      if(workLocation.length<2||workLocation.length>300||workLocation==="[Lokacion për plotësim]")
+        return res.status(400).json({error:"Shëno lokacionin e saktë të punës (2–300 karaktere)."});
       const {data:project,error:projectError}=await admin.from("projects")
-        .select("id,status,contract_id").eq("id",projectId).maybeSingle();
+        .select("id,status").eq("id",projectId).maybeSingle();
       if(projectError||!project||project.status!=="active")return res.status(400).json({error:"Zgjidh një projekt aktiv."});
 
       const {data:priorIntelligence,error:priorIntelligenceError}=await admin
@@ -521,8 +450,8 @@ module.exports = async function handler(req, res) {
       }
 
       const {data:updated,error:updateError}=await admin.from("work_reports")
-        .update({project_id:projectId,project_subproject_id:report.project_id===projectId?report.project_subproject_id:null,
-          review_note:"Administratori caktoi projektin. EVO po lidh përshkrimin e lirë me pozicionet dhe çmimet e kontratës."})
+        .update({project_id:projectId,project_subproject_id:null,work_location:workLocation,
+          review_note:"Administratori caktoi projektin dhe lokacionin. EVO po lidh përshkrimin e lirë me katalogun e pozicioneve të punës."})
         .eq("id",reportId).eq("status","pending").select("id,project_id").maybeSingle();
       if(updateError)return res.status(400).json({error:"Projekti nuk u ruajt: "+updateError.message});
       if(!updated)return res.status(409).json({error:"Raporti ndryshoi njëkohësisht. Rifresko listën."});
@@ -531,67 +460,67 @@ module.exports = async function handler(req, res) {
       try {
         if(String(report.description||"").trim()) classification=await reclassifyPendingFreeTextReport(admin,report,{...project,id:projectId});
       } catch(classificationError) {
-        console.error("[EVO report contract reclassification]",{code:classificationError?.code,message:classificationError?.message});
-        return res.status(500).json({error:"Projekti u ruajt, por lidhja automatike me kontratën dështoi. Rifresko raportin dhe provo përsëri."});
+        console.error("[EVO report catalogue reclassification]",{code:classificationError?.code,message:classificationError?.message});
+        return res.status(500).json({error:"Projekti u ruajt, por klasifikimi automatik i pozicioneve dështoi. Rifresko raportin dhe provo përsëri."});
       }
-      return res.status(200).json({ok:true,report:updated,contract_linking:classification});
+      return res.status(200).json({ok:true,report:updated,work_classification:classification});
     }
     if(body.action==="review_report") {
       const id=String(body.report_id||""),status=String(body.status||""),note=String(body.note||"").slice(0,2000);
       if(!id||!["approved","rejected"].includes(status)) return res.status(400).json({error:"Të dhënat e miratimit nuk janë të vlefshme."});
       if(status==="rejected"&&!note.trim()) return res.status(400).json({error:"Shkruaj arsyen e refuzimit."});
-      const {data:report,error:reportError}=await admin.from("work_reports").select("id,status,project_id,project_subproject_id,calculated_total").eq("id",id).maybeSingle();
+      const {data:report,error:reportError}=await admin.from("work_reports")
+        .select("id,status,project_id,work_location").eq("id",id).maybeSingle();
       if(reportError||!report) return res.status(404).json({error:"Raporti nuk u gjet."});
       if(report.status!=="pending") return res.status(409).json({error:"Ky raport është shqyrtuar më parë."});
       if(status==="approved"&&!report.project_id)return res.status(409).json({error:"Cakto projektin para miratimit të raportit."});
       if(status==="approved"){
-        const [{data:subprojects,error:subError},{data:unresolved,error:unresolvedError},{data:workItems,error:workItemsError},{data:intelligenceWork,error:intelligenceWorkError}]=await Promise.all([
-          admin.from("evo_project_subprojects").select("id").eq("project_id",report.project_id).eq("is_active",true),
-          admin.from("evo_work_report_intelligence_items").select("id").eq("report_id",id).eq("match_status","needs_review"),
-          admin.from("work_report_items").select("id,position_id,quantity,unit,contract_item_id,unit_price").eq("report_id",id),
-          admin.from("evo_work_report_intelligence_items").select("id,item_type,match_status,matched_position_id,contract_item_id,quantity,unit,unit_price_snapshot,line_total").eq("report_id",id).eq("item_type","work")
+        const [{data:intelligenceRows,error:intelligenceRowsError},{data:workItems,error:workItemsError},{data:intelligenceWork,error:intelligenceWorkError}]=await Promise.all([
+          admin.from("evo_work_report_intelligence_items").select("id,item_type,match_status").eq("report_id",id),
+          admin.from("work_report_items").select("id,position_id,quantity,unit").eq("report_id",id),
+          admin.from("evo_work_report_intelligence_items").select("id,match_status,matched_position_id,quantity,unit").eq("report_id",id).eq("item_type","work")
         ]);
-        if(subError||unresolvedError||workItemsError||intelligenceWorkError)return res.status(500).json({error:"Verifikimi i lokacionit dhe pozicioneve dështoi."});
-        if((subprojects||[]).length&&!report.project_subproject_id)return res.status(409).json({error:"Cakto lokacionin/nënprojektin para miratimit."});
-        if((unresolved||[]).length)return res.status(409).json({error:"Ka pozicione që kërkojnë klasifikim para miratimit."});
-        const invalidWorkItems=(workItems||[]).filter(item=>!item.position_id||!Number.isFinite(Number(item.quantity))||Number(item.quantity)<=0||!String(item.unit||"").trim()||!item.contract_item_id||item.unit_price===null||item.unit_price===undefined||!Number.isFinite(Number(item.unit_price))||Number(item.unit_price)<0);
-        if(invalidWorkItems.length)return res.status(409).json({error:"Raporti ka pozicione pune pa lidhje të verifikuar me kontratën ose pa çmim. Nuk mund të aprovohet financiarisht."});
-        const invalidIntelligenceWork=(intelligenceWork||[]).filter(item=>!["matched","resolved"].includes(item.match_status)||!item.matched_position_id||!item.contract_item_id||!Number.isFinite(Number(item.quantity))||Number(item.quantity)<=0||!String(item.unit||"").trim()||item.unit_price_snapshot===null||item.unit_price_snapshot===undefined||item.line_total===null||item.line_total===undefined||!Number.isFinite(Number(item.unit_price_snapshot))||!Number.isFinite(Number(item.line_total))||Math.abs(Number(item.quantity)*Number(item.unit_price_snapshot)-Number(item.line_total))>0.01);
-        const workByPosition=new Map();
-        for(const item of workItems||[]){
-          const key=String(item.position_id||"");
-          const existing=workByPosition.get(key);
-          if(existing){
-            existing.quantity+=Number(item.quantity||0);
-            if(existing.contract_item_id!==item.contract_item_id||Math.abs(existing.unit_price-Number(item.unit_price))>0.0001)existing.invalid=true;
-          }else workByPosition.set(key,{quantity:Number(item.quantity||0),unit:normalizeUnit(item.unit),contract_item_id:item.contract_item_id,unit_price:Number(item.unit_price),invalid:!key});
-        }
-        const intelligenceByPosition=new Map();
-        for(const item of intelligenceWork||[]){
-          const key=String(item.matched_position_id||"");
-          const existing=intelligenceByPosition.get(key);
-          if(existing){
-            existing.quantity+=Number(item.quantity||0);
-            if(existing.contract_item_id!==item.contract_item_id||Math.abs(existing.unit_price-Number(item.unit_price_snapshot))>0.0001)existing.invalid=true;
-          }else intelligenceByPosition.set(key,{quantity:Number(item.quantity||0),unit:normalizeUnit(item.unit),contract_item_id:item.contract_item_id,unit_price:Number(item.unit_price_snapshot),invalid:!key});
-        }
-        let intelligenceWorkMismatch=false;
+        if(intelligenceRowsError||workItemsError||intelligenceWorkError)return res.status(500).json({error:"Verifikimi i projektit dhe pozicioneve dështoi."});
+        if(!String(report.work_location||"").trim()||report.work_location==="[Lokacion për plotësim]")return res.status(409).json({error:"Plotëso lokacionin e punës para miratimit."});
+        const unresolved=(intelligenceRows||[]).filter(line=>line.match_status==="needs_review");
+        if(unresolved.length)return res.status(409).json({error:"Ka pozicione që kërkojnë klasifikim para miratimit."});
+        const hasClassifiedMaterial=(intelligenceRows||[]).some(line=>line.item_type==="material"&&["matched","resolved"].includes(line.match_status));
+        if(!(workItems||[]).length&&!hasClassifiedMaterial)return res.status(409).json({error:"Raporti duhet të ketë së paku një pozicion pune ose material të klasifikuar."});
+
+        const invalidWorkItems=(workItems||[]).filter(item=>!item.position_id
+          ||!Number.isFinite(Number(item.quantity))||Number(item.quantity)<=0
+          ||!String(item.unit||"").trim());
+        if(invalidWorkItems.length)return res.status(409).json({error:"Raporti ka pozicione pa pozicion pune, sasi pozitive ose njësi të vlefshme."});
+
+        const invalidIntelligenceWork=(intelligenceWork||[]).filter(item=>!["matched","resolved"].includes(item.match_status)
+          ||!item.matched_position_id||!Number.isFinite(Number(item.quantity))||Number(item.quantity)<=0
+          ||!String(item.unit||"").trim());
+        if(invalidIntelligenceWork.length)return res.status(409).json({error:"Analiza EVO ka pozicione pune që nuk janë lidhur me katalogun e punimeve."});
+
+        const aggregateByPosition=(items,positionField)=>{
+          const grouped=new Map();
+          for(const item of items||[]){
+            const key=String(item[positionField]||"");
+            const unit=normalizeUnit(item.unit);
+            const current=grouped.get(key);
+            if(!key||!unit)return null;
+            if(current&&(current.unit!==unit)){current.invalid=true;continue;}
+            if(current)current.quantity+=Number(item.quantity);
+            else grouped.set(key,{quantity:Number(item.quantity),unit,invalid:false});
+          }
+          return grouped;
+        };
+        const workByPosition=aggregateByPosition(workItems,"position_id");
+        const intelligenceByPosition=aggregateByPosition(intelligenceWork,"matched_position_id");
+        if(!workByPosition||!intelligenceByPosition)return res.status(409).json({error:"Njësitë ose pozicionet e raportit nuk janë të vlefshme."});
         if((intelligenceWork||[]).length){
-          if(workByPosition.size!==intelligenceByPosition.size)intelligenceWorkMismatch=true;
+          if(workByPosition.size!==intelligenceByPosition.size)return res.status(409).json({error:"Pozicionet e analizës EVO nuk përputhen me pozicionet e ruajtura në raport."});
           for(const [key,line] of intelligenceByPosition){
             const stored=workByPosition.get(key);
-            if(!stored||stored.invalid||line.invalid||stored.contract_item_id!==line.contract_item_id
-              ||Math.abs(stored.quantity-line.quantity)>0.0001
-              ||Math.abs(stored.unit_price-line.unit_price)>0.0001
-              ||stored.unit!==line.unit)intelligenceWorkMismatch=true;
+            if(!stored||stored.invalid||line.invalid||stored.unit!==line.unit||Math.abs(stored.quantity-line.quantity)>0.0001)
+              return res.status(409).json({error:"Sasitë ose njësitë e analizës EVO nuk përputhen me pozicionet e raportit. Kërkohet kontroll."});
           }
         }
-        if(invalidIntelligenceWork.length)return res.status(409).json({error:"Analiza EVO ka pozicione pune pa snapshot kontraktual të plotë. Korrigjo lidhjen para miratimit."});
-        const workItemsTotal=(workItems||[]).reduce((sum,item)=>sum+Number(item.quantity||0)*Number(item.unit_price),0);
-        const intelligenceTotal=(intelligenceWork||[]).reduce((sum,item)=>sum+Number(item.line_total),0);
-        if(report.calculated_total!==null&&Math.abs(workItemsTotal-Number(report.calculated_total))>0.01)return res.status(409).json({error:"Totali i raportit nuk përputhet me pozicionet dhe snapshot-et e çmimeve. Kërkohet auditim."});
-        if((intelligenceWork||[]).length&&report.calculated_total!==null&&Math.abs(intelligenceTotal-Number(report.calculated_total))>0.01)return res.status(409).json({error:"Totali i analizës EVO nuk përputhet me totalin e raportit. Kërkohet auditim."});
-        if(intelligenceWorkMismatch)return res.status(409).json({error:"Pozicionet e analizës EVO nuk përputhen një për një me pozicionet e faturueshme të raportit. Kërkohet auditim para miratimit."});
       }
       const {data:updated,error}=await admin.from("work_reports")
         .update({status,review_note:note,reviewed_by:userData.user.id,reviewed_at:new Date().toISOString()})
@@ -606,7 +535,7 @@ module.exports = async function handler(req, res) {
       const positionId=String(body.position_id||"");
       const asMaterial=body.as_material===true;
       if(!uuid.test(itemId)) return res.status(400).json({error:"Rreshti i raportit nuk u identifikua."});
-      if(!asMaterial&&!uuid.test(positionId)) return res.status(400).json({error:"Zgjidh pozicionin e kontratës ose konfirmo se është material."});
+      if(!asMaterial&&!uuid.test(positionId)) return res.status(400).json({error:"Zgjidh pozicionin e punës ose konfirmo se është material."});
       const {data,error}=await admin.rpc("evo_resolve_work_report_intelligence_item",{
         p_item_id:itemId,
         p_position_id:asMaterial?null:positionId,
