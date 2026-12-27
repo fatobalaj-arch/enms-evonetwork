@@ -271,13 +271,22 @@ async function submitHandler(req, res) {
           ]);
           const ids = (directors || []).map(d => d.id);
           if (ids.length) {
-            const { data: subscriptions } = await admin.from("push_subscriptions").select("subscription").in("user_id", ids);
+            const { data: subscriptions, error: subscriptionsError } = await admin.from("push_subscriptions")
+              .select("id,subscription").in("user_id", ids);
+            if (subscriptionsError) throw subscriptionsError;
             const payload = JSON.stringify({ title: "EVO – Raport i ri i punës",
               body: (workerProfile?.full_name || authData.user.email || "Punëtori") + " dërgoi raport të lirë për " + reportDate + (project?.name ? " · " + project.name : ""),
               url: "/?page=reports", tag: "evo-report-" + freeReport.id });
             for (const target of subscriptions || []) {
               try { await webpush.sendNotification(target.subscription, payload); notificationsSent++; }
-              catch (pushError) { if (pushError.statusCode !== 404 && pushError.statusCode !== 410) console.error("[ENMS free report push]", { message: pushError.message }); }
+              catch (pushError) {
+                if (pushError.statusCode === 404 || pushError.statusCode === 410) {
+                  const { error: cleanupError } = await admin.from("push_subscriptions").delete().eq("id", target.id);
+                  if (cleanupError) console.warn("[ENMS stale push subscription cleanup]", { message: cleanupError.message });
+                  continue; // Expired endpoints are expected and should not flood runtime error logs.
+                }
+                console.error("[ENMS free report push]", { message: pushError.message });
+              }
             }
           }
         } catch (pushError) { console.error("[ENMS free report notification]", { message: pushError?.message }); }
