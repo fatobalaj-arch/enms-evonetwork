@@ -487,5 +487,8 @@ test("administrator navigation keeps expenses visible and folds secondary admini
   assert.ok(!app.includes('materials:"Materialet / Depoja"'), "materials must not remain a named application page");
   assert.ok(!app.includes("renderMaterialManagement"), "materials and depot renderer must be retired, not merely hidden");
   assert.ok(Number(appAssetVersion)>=151, "menu change must load a fresh application bundle");
+  assert.ok(Number(appAssetVersion)>=152, "installation handler fix must load a fresh application bundle");
+  assert.ok(app.startsWith("// Keep the installation-entry handler resolvable"), "installation entry handler must exist before startup");
+  assert.ok(app.includes("window.__evoAddInstallEntry=addInstallEntry"), "private installation handler must be bridged explicitly");
   assert.ok(sw.includes('evo-shell-v76'), "service worker must replace the stale shell cache");
 });
