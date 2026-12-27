@@ -279,15 +279,15 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(Number(appAssetVersion)>=139, "changed app code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
   const shellVersion = Number(sw.match(/const CACHE_NAME="evo-shell-v([0-9]+)"/)?.[1] || 0);
-  assert.ok(shellVersion >= 60, "mobile shell cache must be versioned after the login and startup changes");
+  assert.ok(shellVersion >= 60, "mobile shell cache must be versioned after the retired menu modules were removed");
 });
 
 
-test("EVO hides retired project pages while preserving the restored priority workflow, notices and themes", () => {
+test("EVO hides retired project, catalog and priority pages while preserving notices and themes", () => {
   assert.match(app, /if\(String\(p\|\|""\)==="gpon"\)p="dashboard";/, "the retired GPON shortcut must redirect to the dashboard while the active project workspace remains available");
   assert.doesNotMatch(html, /<button[^>]*data-page="projects"/);
   const adminNavStart = html.indexOf('id="adminnav"');
-  assert.ok(adminNavStart >= 0 && html.indexOf('data-page="priorities"', adminNavStart) > adminNavStart, "priority tasks remain available in administrator navigation");
+  assert.ok(adminNavStart >= 0 && !html.slice(adminNavStart).includes('data-page="priorities"') && !html.slice(adminNavStart).includes('data-page="positions"'), "catalog and priority task entries must be absent from administrator navigation");
   assert.ok(app.includes("showDirectorNoticeForm") && app.includes("Njoftimet nuk u ngarkuan"), "director notices remain a separate announcement flow");
   assert.ok(html.includes('id="evoThemeSelect"'));
   for (const theme of ["midnight", "light", "classic"]) {
@@ -313,16 +313,16 @@ test("project detail exposes operational work only and keeps administrative regi
   assert.ok(!project.includes("renderProjectTextReports"), "the duplicate legacy project text-report module must stay removed");
 });
 
-test("worker dashboard unifies priority tasks, installations, daily reports and active projects", () => {
+test("worker dashboard keeps installations, daily reports and active projects without priority tasks", () => {
   const dashboard = app.slice(app.indexOf("function workerPremiumDashboardHtml(){"), app.indexOf("async function ensureEvoJsZip"));
-  assert.ok(dashboard.includes("Detyrat prioritare"));
+  assert.ok(!dashboard.includes("Detyrat prioritare"));
   assert.ok(dashboard.includes("Instalimet e mia"));
   assert.ok(dashboard.includes("Raporti ditor"));
   assert.ok(dashboard.includes("Projektet aktive"));
-  assert.ok(dashboard.includes('data-priority-claim="true"'));
-  assert.ok(dashboard.includes('data-priority-action="true"'));
+  assert.ok(!dashboard.includes('data-priority-claim="true"'));
+  assert.ok(!dashboard.includes('data-priority-action="true"'));
   assert.ok(dashboard.includes("Dërgo raportin"));
-  assert.ok(app.includes("bindPriorityTaskToggles(v);"));
+  assert.ok(!dashboard.includes("bindPriorityTaskToggles(v);"));
   assert.ok(!html.includes('<span>Intervenimet</span>'));
   assert.ok(!html.includes('<span>Detyrat</span>'));
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
@@ -402,7 +402,7 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
   assert.ok(Number(appAssetVersion)>=139, "changed app code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
-  assert.ok(Number(sw.match(/const CACHE_NAME="evo-shell-v([0-9]+)"/)?.[1]||0)>=67, "mobile shell cache must be invalidated with the login fix");
+  assert.ok(Number(sw.match(/const CACHE_NAME="evo-shell-v([0-9]+)"/)?.[1]||0)>=67, "mobile shell cache must be invalidated with retired menu module removal");
 });
 
 
@@ -410,7 +410,7 @@ test("EVO hides retired project pages while preserving the restored priority wor
   assert.match(app, /if\(String\(p\|\|""\)==="gpon"\)p="dashboard";/, "the retired GPON shortcut must redirect to the dashboard while the active project workspace remains available");
   assert.doesNotMatch(html, /<button[^>]*data-page="projects"/);
   const adminNavStart = html.indexOf('id="adminnav"');
-  assert.ok(adminNavStart >= 0 && html.indexOf('data-page="priorities"', adminNavStart) > adminNavStart, "priority tasks remain available in administrator navigation");
+  assert.ok(adminNavStart >= 0 && !html.slice(adminNavStart).includes('data-page="priorities"') && !html.slice(adminNavStart).includes('data-page="positions"'), "catalog and priority task entries must be absent from administrator navigation");
   assert.ok(app.includes("showDirectorNoticeForm") && app.includes("Njoftimet nuk u ngarkuan"), "director notices remain a separate announcement flow");
   assert.ok(html.includes('id="evoThemeSelect"'));
   for (const theme of ["midnight", "light", "classic"]) {
@@ -436,16 +436,16 @@ test("project detail exposes operational work only and keeps administrative regi
   assert.ok(!project.includes("renderProjectTextReports"), "the duplicate legacy project text-report module must stay removed");
 });
 
-test("worker dashboard unifies priority tasks, installations, daily reports and active projects", () => {
+test("worker dashboard keeps installations, daily reports and active projects without priority tasks", () => {
   const dashboard = app.slice(app.indexOf("function workerPremiumDashboardHtml(){"), app.indexOf("async function ensureEvoJsZip"));
-  assert.ok(dashboard.includes("Detyrat prioritare"));
+  assert.ok(!dashboard.includes("Detyrat prioritare"));
   assert.ok(dashboard.includes("Instalimet e mia"));
   assert.ok(dashboard.includes("Raporti ditor"));
   assert.ok(dashboard.includes("Projektet aktive"));
-  assert.ok(dashboard.includes('data-priority-claim="true"'));
-  assert.ok(dashboard.includes('data-priority-action="true"'));
+  assert.ok(!dashboard.includes('data-priority-claim="true"'));
+  assert.ok(!dashboard.includes('data-priority-action="true"'));
   assert.ok(dashboard.includes("Dërgo raportin"));
-  assert.ok(app.includes("bindPriorityTaskToggles(v);"));
+  assert.ok(!dashboard.includes("bindPriorityTaskToggles(v);"));
   assert.ok(!html.includes('<span>Intervenimet</span>'));
   assert.ok(!html.includes('<span>Detyrat</span>'));
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
@@ -489,13 +489,13 @@ test("administrator navigation keeps expenses visible and folds secondary admini
   const nav = html.slice(navStart, html.indexOf('</details>', navStart) + '</details>'.length);
   assert.ok(nav.includes('data-page="finances"'), "operating expenses must be directly visible in management");
   assert.ok(nav.indexOf('data-page="finances"') < nav.indexOf('<details class="evo-nav-more">'), "expenses must not be hidden in More");
-  assert.ok(nav.includes('data-page="workers"') && nav.includes('data-page="positions"'));
+  assert.ok(nav.includes('data-page="workers"') && !nav.includes('data-page="positions"') && !nav.includes('data-page="priorities"'));
   assert.ok(nav.includes('data-page="terms"') && nav.includes('data-page="guidelines"'));
   assert.ok(nav.includes('data-page="buildingbook"'));
   assert.ok(!nav.includes('data-page="materials"') && !html.includes("Materialet / Depoja"), "materials and depot must be removed from EVO navigation");
-  assert.ok(app.includes('if(String(p||"")==="materials")p="dashboard";'), "legacy materials links must redirect to the dashboard");
+  assert.ok(app.includes('["materials","positions","priorities"].includes(String(p||""))') && app.includes('p="dashboard";'), "legacy links to retired modules must redirect to the dashboard");
   assert.ok(!app.includes('materials:"Materialet / Depoja"'), "materials must not remain a named application page");
   assert.ok(!app.includes("renderMaterialManagement"), "materials and depot renderer must be retired, not merely hidden");
-  assert.ok(html.includes('/assets/app.js?v=146'), "menu change must load a fresh application bundle");
-  assert.ok(sw.includes('evo-shell-v74'), "service worker must replace the stale shell cache");
+  assert.ok(html.includes('/assets/app.js?v=147'), "menu change must load a fresh application bundle");
+  assert.ok(sw.includes('evo-shell-v75'), "service worker must replace the stale shell cache");
 });
