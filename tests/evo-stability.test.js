@@ -275,7 +275,8 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(app.includes('fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Cache-Control":"no-cache"},cache:"no-store",signal:loginController.signal,body:JSON.stringify({action:"login",identity,password})})'), "login must use the shared worker-management handler");
   assert.ok(app.includes("setTimeout(()=>loginController.abort(),25000)"), "client must not abort before bounded server-side authentication completes");
   assert.ok(api.includes("fetch:supabaseFetch(8000)"), "username profile lookup must have a bounded deadline");
-  assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
+  assert.ok(api.includes("setTimeout(()=>authController.abort(),12000)"), "Supabase password authentication must have an explicit bounded deadline");
+  assert.ok(api.includes("/auth/v1/token?grant_type=password"), "login must call the Supabase Auth password-grant endpoint directly");
   assert.ok(Number(appAssetVersion)>=139, "changed app code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
   const shellVersion = Number(sw.match(/const CACHE_NAME="evo-shell-v([0-9]+)"/)?.[1] || 0);
@@ -392,7 +393,7 @@ test("login uses the shared auth route with a client deadline longer than bounde
   assert.ok(app.includes('fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Cache-Control":"no-cache"},cache:"no-store",signal:loginController.signal,body:JSON.stringify({action:"login",identity,password})})'), "login must use the shared worker-management handler");
   assert.ok(app.includes("setTimeout(()=>loginController.abort(),25000)"), "client must not abort before bounded server-side authentication completes");
   assert.ok(api.includes("fetch:supabaseFetch(8000)"), "username profile lookup must have a bounded deadline");
-  assert.ok(api.includes("fetch:supabaseFetch(10000)"), "Supabase password authentication must have a bounded deadline");
+  assert.ok(api.includes("setTimeout(()=>authController.abort(),12000)"), "Supabase password authentication must have an explicit bounded deadline");
   assert.ok(Number(appAssetVersion)>=139, "changed app code must bypass stale versioned caches");
   const sw = fs.readFileSync("public-sw.js", "utf8");
   assert.ok(Number(sw.match(/const CACHE_NAME="evo-shell-v([0-9]+)"/)?.[1]||0)>=67, "mobile shell cache must be invalidated with retired menu module removal");
