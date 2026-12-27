@@ -746,13 +746,12 @@ assert.match(projectWorkspace, /evo_historical_work_import_lines/,
   "project workspace must preserve imported position and quantity history");
 assert.doesNotMatch(projectWorkspace, /renderProjectTextReports/,
   "project workspace must not expose the duplicate legacy text-report module");
-assert.match(projectWorkspace, /approved_quantity/,
-  "GPON report views must preserve approved quantities without approved prices");
-const gponExpansionPage = section(app, "async function openGponExpansion(projectId){", "function kolaudNormalize");
-assert.match(gponExpansionPage, /evo_gpon_expansion_records/,
-  "GPON expansion evidence must remain available");
-assert.doesNotMatch(gponExpansionPage, /evo_project_text_reports|reviewProjectTextReport/,
-  "GPON expansion must not expose the duplicate legacy project text-report module");
+assert.match(closeoutWorker, /rows\("evo_gpon_reports","\\*",q=>q\.eq\("project_id",pid\)\.eq\("status","approved"\)\)/,
+  "approved historical GPON reports must remain included in project closeout reconciliation");
+assert.match(closeoutWorker, /rows\("evo_gpon_report_items"\)/,
+  "historical GPON quantity lines must remain available to the closeout worker");
+assert.match(closeoutWorker, /gItems/,
+  "the closeout snapshot must continue aggregating approved GPON quantity evidence");
 assert.doesNotMatch(app, /async function reviewProjectTextReport|async function renderProjectTextReports/,
   "the duplicate project text-report review module must be removed from the application");
 console.log("PASS dashboard project-open recovery regression guards.\n");
