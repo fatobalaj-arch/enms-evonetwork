@@ -46,8 +46,10 @@ const workerDashboard = app.slice(workerDashboardStart, workerDashboardEnd);
 for (const section of ["Instalimet e mia", "Raporti ditor", "Projektet aktive"]) {
   assert.ok(workerDashboard.includes(section), "worker dashboard must include " + section);
 }
-assert.match(workerDashboard, /todayReports\.length/,
-  "daily report summary must use the existing worker report feed");
+assert.doesNotMatch(workerDashboard, /todayReports\.length|Shiko raportet e mia/,
+  "workers may submit reports but must not see a report history or sent-report count");
+assert.ok(workerDashboard.includes("Arkivi dhe historiku menaxhohen vetëm nga administratori."),
+  "worker dashboard must clearly route report history to the administrator only");
 assert.doesNotMatch(workerDashboard, /evo-worker-tasks|data-priority-claim|data-priority-action|Detyrat prioritare/,
   "priority tasks must not appear in the worker dashboard");
 assert.ok(app.includes('v.innerHTML=workerPremiumDashboardHtml();\n   await loadWorkerGuidelines();'),
