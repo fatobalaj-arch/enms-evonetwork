@@ -2477,8 +2477,7 @@ body:has(#app:not(.hidden)) #auth{display:none!important;visibility:hidden!impor
 #app[data-role="worker"] .navlabel{display:none}
 #app[data-role="worker"] #nav button[data-page="dashboard"],
 #app[data-role="worker"] #nav button[data-page="installations"],
-#app[data-role="worker"] #nav button[data-page="reports"],
-#app[data-role="worker"] #nav button[data-page="priorities"]{display:flex}
+#app[data-role="worker"] #nav button[data-page="reports"]{display:flex}
 @media(min-width:900px){#app[data-role="worker"] .evo-global-header{grid-template-columns:minmax(0,1fr)} }
 </style>
 <style id="evo-albanian-branding-final">
@@ -2491,7 +2490,6 @@ body:has(#app:not(.hidden)) #auth{display:none!important;visibility:hidden!impor
 #app .nav button.active span:first-child{color:#111!important;background:#e21c2b!important;border-radius:8px}
 #app .evo-worker-active-projects article{border-left-color:#e21c2b!important}
 #app .evo-worker-active-projects details summary{color:#f04456}
-#evoMobileNav button[data-page="priorities"] span:last-child{font-size:11px}
 
 /* EVO visual-shell closeout: one restrained shell across admin and worker pages.
    Legacy theme rules above are retained for rollback; these final rules are authoritative. */
@@ -2676,8 +2674,6 @@ body::after,body::before{background-image:none!important}
    <div id="adminnav" class="evo-admin-navigation hidden"><div class="navlabel">MENAXHIMI</div>
     <button data-page="finances"><i class="navicon">€</i><span>Shpenzimet</span></button>
     <button data-page="workers"><i class="navicon">♙</i><span>Punëtorët</span></button>
-    <button id="positionsNav" data-page="positions"><i class="navicon">▦</i><span>Katalogu i pozicioneve</span></button>
-    <button data-page="priorities"><i class="navicon">⚑</i><span>Detyrat prioritare</span></button>
     <details class="evo-nav-more"><summary>Më shumë</summary>
      <button data-page="terms"><i class="navicon">✓</i><span>Pranimi i kushteve</span></button>
      <button data-page="guidelines"><i class="navicon">▤</i><span>Kushtet e punës</span></button>
@@ -2718,7 +2714,7 @@ body::after,body::before{background-image:none!important}
  <nav id="evoMobileNav" aria-label="Navigimi kryesor"><button data-page="dashboard" class="active"><span>⌂</span><span>Paneli</span></button><button data-page="installations"><span>⌁</span><span>Instalimet</span></button><button data-page="reports"><span>▤</span><span>Raporti im</span></button><button type="button" id="evoMoreNav"><span>☰</span><span>Llogaria</span></button></nav>
 </div>
 <script src="/assets/evo-report-intelligence.js?v=4"></script>
-<script src="/assets/app.js?v=146"></script>
+<script src="/assets/app.js?v=147"></script>
 
 
 
