@@ -140,8 +140,8 @@ async function submitHandler(req, res) {
     const reportDate = String(body.report_date || "");
     const description = String(body.description || "").slice(0, 5000);
     const suppliedWorkLocation = String(body.work_location || "").trim();
-    const workLocationNeedsReview = suppliedWorkLocation.length < 2;
-    const workLocation = workLocationNeedsReview ? "[Lokacion për plotësim]" : suppliedWorkLocation.slice(0, 300);
+    const workLocationNeedsReview = false;
+    const workLocation = suppliedWorkLocation.slice(0, 300);
     const clientSubmissionId = String(body.client_submission_id || "");
     const items = isWorker ? [] : body.items;
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientSubmissionId)) {
@@ -214,7 +214,7 @@ async function submitHandler(req, res) {
       if (data.status !== "active") return res.status(400).json({ error: "Projekti '" + (data.name || "") + "' është joaktiv. Administratori duhet ta aktivizojë." });
       project = data;
     }
-    if (!description.trim() && cleanItems.length === 0) {
+    if (!description.trim()) {
       return res.status(400).json({ error: "Shkruaj përshkrimin e punës para se ta dërgosh raportin." });
     }
 
@@ -225,7 +225,7 @@ async function submitHandler(req, res) {
       "86363289-888e-4ed0-8ce5-9e10839cb3cd"
     ]);
     let parsedIntelligenceLines = [];
-    const freeTextIntelligence = cleanItems.length === 0 && Boolean(description.trim());
+    const freeTextIntelligence = false; // EVO stores worker reports as plain text; no catalogue parsing or position matching.
     if (freeTextIntelligence) {
       const { data: catalogPositions, error: catalogPositionsError } = await admin
         .from("work_positions")

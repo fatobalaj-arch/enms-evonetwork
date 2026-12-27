@@ -1,0 +1,2 @@
+drop trigger if exists evo_block_unresolved_intelligence_before_approval on public.work_reports;
+drop function if exists public.evo_block_unresolved_report_intelligence();

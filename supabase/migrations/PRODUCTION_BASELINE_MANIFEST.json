@@ -1,7 +1,7 @@
 {
   "source": "Supabase production supabase_migrations.schema_migrations, read-only export",
-  "captured_on": "2026-12-25",
-  "live_migration_count": 279,
+  "captured_on": "2026-12-27",
+  "live_migration_count": 283,
   "pending_migrations": [],
   "migrations": [
     {
@@ -1676,6 +1676,30 @@
       "version": "20261227130640",
       "name": "remove_evo_material_depot_module",
       "checksum": "98c68969fb1b38e9bb213f4e9e94d541",
+      "statement_count": 1
+    },
+    {
+      "version": "20261227134612",
+      "name": "admin_only_plain_text_report_archive",
+      "checksum": "a3d52160c75a84c977b213eef778dc61",
+      "statement_count": 1
+    },
+    {
+      "version": "20261227135118",
+      "name": "admin_only_report_status_feed",
+      "checksum": "0e786d3062d7784d068a1a665ea9aec6",
+      "statement_count": 1
+    },
+    {
+      "version": "20261227135225",
+      "name": "index_report_edit_history",
+      "checksum": "01dcfa9481e4ae323792cf7880d41e2a",
+      "statement_count": 1
+    },
+    {
+      "version": "20261227135408",
+      "name": "remove_catalogue_approval_gate_from_plain_text_reports",
+      "checksum": "d4185a4e4133bd36ba3dc538f26d2360",
       "statement_count": 1
     }
   ],

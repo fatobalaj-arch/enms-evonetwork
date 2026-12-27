@@ -432,8 +432,8 @@ assert.doesNotMatch(defaultContractMigration, /update public\.projects/i,
   "the historical default-contract migration must not rewrite existing project records");
 console.log("PASS contract-management UI removal guards; historical project records and migrations remain preserved.");
 const reportsRoute = section(app, 'else if(page==="reports"){', 'else if(page==="finances"){');
-assert.match(reportsRoute, /shell\("Raportet e punës",admin\(\)\?"Historiku[\s\S]*?administratori\."\s*:\s*"",admin\(\)\?/ ,
-  "the reports page must keep its descriptive text administrator-only and pass admin actions as the third shell argument");
+assert.match(reportsRoute, /shell\("Raportet e punës",admin\(\)\?"Historiku[\s\S]*?administratori\."\s*:\s*"",\s*""\)/,
+  "the reports page must keep archive description admin-only and no longer expose reset/create shortcuts");
 console.log("PASS reports-page syntax regression guard (shell description and admin/worker actions remain in one valid call).");
 // EVO operational report approval: contracts and prices remain historical-only.
 
@@ -479,85 +479,38 @@ const dailyReportAssignmentMigration = read("supabase/migrations/20261220193000_
 const dailyReportManagementApi = read("api/workers/manage.js");
 const operationalReportMigration = read("supabase/release_candidates/2026-12-26/20261226223000_evo_work_report_operational_approval.sql");
 const priorityTasksApi = read("api/priority-tasks.js");
-assert.match(reportApi, /reportIntelligence\.parse\(description,\s*mappedPositions\)/,
-  "daily free-text reports must use the shared work-catalogue intelligence parser");
+assert.match(reportApi, /const freeTextIntelligence = false/,
+  "worker reports must be stored as plain text without automatic catalogue parsing");
+assert.match(reportApi, /workLocationNeedsReview = false/,
+  "a missing optional location must not block saving a worker report");
 assert.match(reportApi, /calculated_total: null/,
-  "new daily work reports must not calculate or store project-finance totals");
+  "plain-text worker reports must not calculate project-finance totals");
 const dailyReportForm = section(app, "async function formReport(){", "function formWorker(){");
 assert.match(dailyReportForm, /items:\[\]/,
-  "worker daily report submission must send free text without forcing catalogue line items");
+  "worker report submission must send free text without catalogue line items");
 assert.match(dailyReportForm, /work_location:workLocation/,
-  "worker daily report submission must send the required plain-text work location");
-assert.match(dailyReportForm, /workLocation\.length<2/,
-  "worker daily report form must validate the work location before submission");
-assert.doesNotMatch(reportApi, /evo_project_subprojects|projectSubprojectId|locationNeedsReview/,
-  "daily report submission must not depend on legacy subproject matching");
-assert.match(reportApi, /work_location: workLocation/,
-  "daily report persistence must store the plain-text work location");
-assert.match(reportApi, /workLocationNeedsReview = suppliedWorkLocation\.length < 2/,
-  "older queued reports without a location must be preserved and flagged instead of discarded");
-assert.match(reportApi, /\[Lokacion për plotësim\]/,
-  "missing legacy report locations must remain blocked until an administrator fills them");
-assert.doesNotMatch(dailyReportForm, /ri-position|reportitems|parseEvoConstructionWork/,
-  "worker report UI must not impose legacy position selectors or a second client parser");
-assert.match(reportApi, /evo_work_report_intelligence_items/,
-  "daily parsed lines must be persisted separately from billable work-report items");
-assert.match(reportApi, /matched_position_id/,
-  "daily intelligence must preserve the matched operational work-position identity");
-assert.match(reportApi, /else projectId = "";/,
-  "uncertain project inference must retain the report for administrator assignment instead of rejecting the worker submission");
-assert.match(reportApi, /project_id: projectId \|\| null/,
-  "daily reports without a confidently identified project must be persisted with a nullable project link");
-assert.match(reportApi, /work_location: workLocation/,
-  "daily reports must persist the plain-text location supplied by the worker");
-assert.match(dailyReportManagementApi, /assign_work_report_project[\s\S]*?work_location:workLocation/,
-  "the administrator API must assign a daily report to a project and plain-text work location");
-assert.match(dailyReportManagementApi, /async function reclassifyPendingFreeTextReport/,
-  "assigning a project must re-run the free-text report classifier against the operational work catalogue");
-assert.match(dailyReportManagementApi, /reportIntelligence\.parse\(report\.description,\s*positions\)/,
-  "project assignment must parse the original report against the active work catalogue without prices");
-assert.doesNotMatch(section(dailyReportManagementApi, "async function reclassifyPendingFreeTextReport", "function applyMobileCors"), /evo_catalog_contract_mappings|evo_contract_items|evo_contracts|\.contract_id|unit_price\s*:/,
-  "free-text reclassification must not look up project contracts or prices");
-assert.match(dailyReportManagementApi, /evo_work_report_intelligence_items[\s\S]*?upsert\(intelligenceRows,\s*\{\s*onConflict:\s*"report_id,line_no"\s*\}\)/,
-  "reclassification must update parsed line history idempotently without deleting report intelligence");
-assert.match(dailyReportManagementApi, /work_report_items[\s\S]*?insert\(\{ \.\.\.item, report_id: report\.id \}\)/,
-  "automatically matched free-text work must create operational report lines without contract prices");
-assert.match(dailyReportManagementApi, /manual_classification_preserved/,
-  "reclassification must preserve lines already reviewed manually by the director");
-
+  "optional location may be included as supplementary report information");
+assert.doesNotMatch(dailyReportForm, /workLocation\.length<2/,
+  "location must not be a mandatory condition for report submission");
+assert.match(dailyReportManagementApi, /action==="edit_work_report"/,
+  "administrator must be able to edit a report");
+assert.match(dailyReportManagementApi, /action==="delete_work_reports"/,
+  "administrator must be able to delete individual or selected reports");
+assert.match(dailyReportManagementApi, /evo_work_report_edit_history/,
+  "report edits and deletions must be preserved in the audit history");
 const reportApprovalHandler = section(dailyReportManagementApi, 'if(body.action==="review_report")', 'if(body.action==="resolve_work_report_intelligence_item")');
-assert.match(reportApprovalHandler, /aggregateByPosition/,
-  "report approval must reconcile classified positions, quantities and units");
-assert.doesNotMatch(reportApprovalHandler, /contract_item_id|unit_price|calculated_total|evo_contract_items|evo_contracts/,
-  "report approval must not require contracts, prices, or financial totals");
-assert.match(reportApprovalHandler, /report\.work_location/,
-  "report approval must validate the plain-text work location instead of a legacy subproject");
-assert.match(reportApprovalHandler, /report\.work_location==="\[Lokacion për plotësim\]"/,
-  "the server must reject report approval while the location placeholder remains");
-assert.doesNotMatch(reportApprovalHandler, /evo_project_subprojects|project_subproject_id/,
-  "report approval must not depend on the legacy subproject catalogue");
-assert.doesNotMatch(section(dailyReportManagementApi, "async function reclassifyPendingFreeTextReport", "function applyMobileCors"), /evo_catalog_contract_mappings|evo_contract_items|evo_contracts|\.contract_id|unit_price\s*:/,
-  "free-text report reclassification must remain independent of contract pricing");
-assert.doesNotMatch(section(reportApi, "const residentialProjectId", "if (project && isInterventionDescription"), /evo_contract_items|evo_catalog_contract_mappings|unit_price\s*:/,
-  "daily report submission must classify work positions without loading contract prices");
-assert.match(app, /assignWorkReportProject/,
-  "the report archive must expose the simple project assignment control");
-assert.doesNotMatch(app, /projectSubprojectManagement|renderProjectSubprojectManagement|Menaxhimi i nënprojekteve/,
-  "the projects page must not expose a separate subproject management module");
-assert.doesNotMatch(app, /priorityTargetSubproject|reportSubproject_|filterReportSubprojects/,
-  "new intervention and daily-report workflows must not require a subproject selector");
-assert.match(app, /<b>Lokacioni:<\/b> '\+esc\(task\.location\|\|"—"\)/,
-  "intervention details must display the plain-text location on the selected project");
-assert.match(dailyReportManagementApi, /project_subproject_id:null,work_location:workLocation/,
-  "project assignment must store a plain-text work location and avoid the legacy subproject field");
-assert.doesNotMatch(section(dailyReportManagementApi, 'if(body.action==="assign_work_report_project")', 'if(body.action==="review_report")'), /evo_project_subprojects/,
-  "project assignment must not query or require the legacy subproject catalogue");
-assert.match(dailyReportAssignmentMigration, /alter column project_id drop not null/i,
-  "the database must allow unassigned free-text reports to be retained for review");
-assert.match(dailyReportAssignmentMigration, /Raporti nuk mund të miratohet pa projekt të caktuar/,
-  "the database must prohibit approval until the report has a project");
-assert.match(operationalReportMigration, /work_location/,
-  "the database must require the plain-text work location before approval, without a subproject selector");
+assert.doesNotMatch(reportApprovalHandler, /aggregateByPosition|report\.project_id|report\.work_location/,
+  "plain-text report approval must not require project, location, or catalogue positions");
+assert.match(app, /function reportSentDateLabel\(report\)/,
+  "admin archive must show the exact report receipt timestamp");
+assert.match(app, /weekday:"long"/,
+  "admin archive must show the calendar weekday");
+assert.match(app, /function printReportArchive\(\)/,
+  "admin archive must print or save the selected date range as A4 PDF");
+assert.match(app, /function deleteSelectedReportArchive\(\)/,
+  "admin archive must support bulk deletion of selected reports");
+assert.match(app, /Arkivi dhe historiku menaxhohen vetëm nga administratori/,
+  "workers must not be shown their report history");
 assert.match(priorityTasksApi, /target_subproject_id:null/,
   "new interventions must save the selected project and plain-text location without a subproject");
 assert.doesNotMatch(priorityTasksApi, /targetSubprojectsError|Drejtori duhet ta caktojë nënprojektin/,
@@ -929,8 +882,8 @@ console.log("PASS director-owned intervention project assignment and one-field w
 
 
 // Worker daily reports are server-side free text only; project selection stays administrative.
-assert.match(reportsApi, /const isWorker = profile\.role === "worker"[\s\S]*?let projectId = isWorker \? "" : String\(body\.project_id \|\| ""\)[\s\S]*?const suppliedWorkLocation = String\(body\.work_location \|\| ""\)\.trim\(\)[\s\S]*?const workLocation = workLocationNeedsReview \?/,
-  "worker report API must infer the project and preserve missing-location reports for administrator completion");
+assert.match(reportsApi, /const isWorker = profile\.role === "worker"[\s\S]*?let projectId = isWorker \? "" : String\(body\.project_id \|\| ""\)[\s\S]*?const suppliedWorkLocation = String\(body\.work_location \|\| ""\)\.trim\(\)[\s\S]*?const workLocationNeedsReview = false[\s\S]*?const workLocation = suppliedWorkLocation\.slice/,
+  "worker report API must preserve plain text without requiring project, catalogue position, or location");
 assert.doesNotMatch(reportsApi, /projectSubprojectId|evo_project_subprojects/,
   "daily report API must not load or require legacy subprojects");
 assert.match(reportsApi, /if \(profile\.role !== "admin"\) return res\.status\(403\)\.json\(\{ error: "Kjo listë është vetëm për administratorin\." \}\)/,
@@ -941,8 +894,10 @@ console.log("PASS worker free-text-only report API and admin-only project select
 
 assert.doesNotMatch(app, /const workerRealtimeTables=\[[^\]]*evo_priority_tasks/,
   "worker realtime must not expose intervention target-project identifiers");
-assert.match(app, /const workerRealtimeTables=\[[^\]]*evo_worker_report_status_feed[^\]]*evo_worker_priority_task_feed/,
-  "workers must refresh through price-free report and intervention status feeds");
+assert.doesNotMatch(app, /const workerRealtimeTables=\[[^\]]*evo_worker_report_status_feed/,
+  "workers must not receive report-status realtime events");
+assert.match(app, /const adminRealtimeTables=\[[^\]]*work_reports[^\]]*evo_worker_report_status_feed/,
+  "only the administrator realtime channel receives new report and status-feed events");
 assert.doesNotMatch(app, /const adminRealtimeTables=\[[^\]]*evo_priority_tasks/,
   "direct task rows must not be used as a realtime payload for target-project identifiers");
 assert.doesNotMatch(app, /const workerRealtimeTables=\[[^\]]*(work_reports|work_report_items|evo_priority_tasks)/,
