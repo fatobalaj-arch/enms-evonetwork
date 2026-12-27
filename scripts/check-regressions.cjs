@@ -190,7 +190,7 @@ console.log("PASS installation billing regression guards (one installation, sepa
 
 
 
-const dashboardRender = section(app, "async function render(){", "let gponExpansionRecords");
+const dashboardRender = section(app, "async function render(){", "async function renderProjectDailyReports");
 assert.doesNotMatch(dashboardRender, /dashboardInterventionsHtml\(\)/,
   "the active dashboard must not render interventions or priority tasks");
 const directorDashboard = section(app, "function directorPremiumSummaryHtml(){", "function workerWelcomeHtml(){");
