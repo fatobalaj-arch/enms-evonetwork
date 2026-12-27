@@ -495,6 +495,7 @@ test("administrator navigation keeps expenses visible and folds secondary admini
   assert.ok(!nav.includes('data-page="materials"') && !html.includes("Materialet / Depoja"), "materials and depot must be removed from EVO navigation");
   assert.ok(app.includes('if(String(p||"")==="materials")p="dashboard";'), "legacy materials links must redirect to the dashboard");
   assert.ok(!app.includes('materials:"Materialet / Depoja"'), "materials must not remain a named application page");
+  assert.ok(!app.includes("renderMaterialManagement"), "materials and depot renderer must be retired, not merely hidden");
   assert.ok(html.includes('/assets/app.js?v=146'), "menu change must load a fresh application bundle");
   assert.ok(sw.includes('evo-shell-v74'), "service worker must replace the stale shell cache");
 });
