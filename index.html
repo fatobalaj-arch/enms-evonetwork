@@ -2568,6 +2568,26 @@ html,body,#app{color:var(--evo-glass-text)!important;background:radial-gradient(
 @media(max-width:850px){html,body,#app{background-attachment:scroll!important}#app .content{padding-top:18px!important;padding-bottom:calc(124px + env(safe-area-inset-bottom))!important}#app #view .grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}#app #view .evo-dashboard-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}#app #view .evo-dashboard-actions>*{min-width:0!important;width:100%!important}#app #view .evo-approved-stat{min-width:0!important}#app #evoMobileNav{padding-bottom:env(safe-area-inset-bottom)!important}}
 @media(max-width:380px){#app #view .grid,#app #view .evo-dashboard-actions{gap:8px!important}#app #view .card{border-radius:16px!important}}
 @media(prefers-reduced-motion:reduce){#app .side .nav button,#app #view button{transition:none!important}}
+
+/* Dashboard and daily operational summaries share the Glass Modern system. */
+#app .evo-today-work-summary,#app .evo-interventions-section,#app .evo-intervention-row,#app .evo-status-card,#app .evo-dashboard-greeting,#app .evo-date-chip,#app .evo-dashboard-actions button,#app .evo-today-position-row,#app .evo-today-worker-card{background:linear-gradient(145deg,rgba(35,55,88,.44),rgba(15,27,51,.52))!important;color:#edf4ff!important;border:1px solid rgba(177,205,255,.23)!important;box-shadow:0 14px 34px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.08)!important;-webkit-backdrop-filter:blur(22px) saturate(160%)!important;backdrop-filter:blur(22px) saturate(160%)!important}
+#app .evo-today-work-summary h2,#app .evo-today-work-summary h3,#app .evo-interventions-heading h2,#app .evo-status-card b,#app .evo-dashboard-greeting h1,#app .evo-dashboard-greeting h2{color:#f5f8ff!important}
+#app .evo-today-work-stats{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:10px!important}
+#app .evo-today-work-stats>div{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:5px!important;min-width:0!important;padding:12px!important;border:1px solid rgba(177,205,255,.22)!important;border-radius:14px!important;background:rgba(95,137,201,.13)!important}
+#app .evo-today-work-stats small{display:block!important;margin:0!important;font-size:12px!important;line-height:1.35!important;color:#b7c7df!important}
+#app .evo-today-work-stats b{display:block!important;margin:0!important;font-size:24px!important;line-height:1.15!important;color:#f5f8ff!important}
+#app .evo-today-position-row,#app .evo-today-worker-card{border-radius:14px!important}
+#app .evo-today-worker-card header,#app .evo-today-worker-card header b{color:#f2f7ff!important}
+#app .evo-today-project,#app .evo-today-worker-card header span{color:#b7c7df!important}
+#app .evo-today-report-detail{border-top-color:rgba(177,205,255,.20)!important}
+#app .evo-today-report-detail>span{color:#a9e7ff!important}
+#app .evo-today-work-head button,#app .evo-interventions-heading button{background:rgba(112,153,218,.16)!important;color:#eaf3ff!important;border:1px solid rgba(177,205,255,.26)!important;border-radius:12px!important}
+#app .evo-status-card small,#app .evo-intervention-meta,#app .evo-intervention-main small{color:#b7c7df!important}
+#app .evo-status-icon{background:rgba(130,170,230,.17)!important;color:#aeeaff!important;border:1px solid rgba(174,204,255,.20)!important}
+#app .evo-intervention-status{background:rgba(130,170,230,.17)!important;color:#e0edff!important;border:1px solid rgba(174,204,255,.22)!important}
+#app .evo-intervention-row.done .evo-intervention-status{background:rgba(53,186,145,.17)!important;color:#a8f2d9!important}
+#app .evo-intervention-row.progress .evo-intervention-status{background:rgba(230,176,79,.17)!important;color:#ffe0a3!important}
+@media(max-width:850px){#app .evo-today-work-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}#app .evo-today-work-stats>div{padding:11px!important;min-height:68px!important}#app .evo-today-work-stats small{font-size:11px!important}#app .evo-today-work-stats b{font-size:22px!important}}
 </style>
 
 </head><body>
