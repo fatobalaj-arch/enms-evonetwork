@@ -175,156 +175,69 @@ async function submitHandler(req, res) {
     }
 
     const cleanItems = [];
-    for (const item of (Array.isArray(items) ? items : [])) {
-      const positionId = String(item?.position_id || "");
-      const quantity = Number(item?.quantity);
-      const unit = String(item?.unit || "").trim();
-      if (!uuid.test(positionId) || !Number.isFinite(quantity) || quantity <= 0 || quantity > 100000000 || unit.length > 40) {
-        return res.status(400).json({ error: "Njëri nga pozicionet ka të dhëna të pavlefshme." });
-      }
-      cleanItems.push({
-        position_id: positionId,
-        quantity,
-        unit: unit || null,
-        description: String(item?.description || "").slice(0, 1000)
-      });
-    }
-
-    const uniquePositionIds = new Set(cleanItems.map(item => item.position_id));
-    if (uniquePositionIds.size !== cleanItems.length) {
-      return res.status(400).json({ error: "I njëjti pozicion është shtuar më shumë se një herë. Bashko sasitë në një rresht." });
+    if (!description.trim()) {
+      return res.status(400).json({ error: "Shkruaj përshkrimin e punës para se ta dërgosh raportin." });
     }
 
     let project = null;
     if (projectId) {
-      const { data, error: projectError } = await admin
-        .from("projects").select("id,name,status").eq("id", projectId).maybeSingle();
-      if (projectError) {
-        console.error("[ENMS report project lookup]", { code: projectError.code, message: projectError.message, details: projectError.details, hint: projectError.hint });
-        return res.status(500).json({ error: "Nuk u verifikua projekti në databazë: " + projectError.message, diagnostic_code: projectError.code || "UNKNOWN" });
-      }
+      const { data, error: projectError } = await admin.from("projects")
+        .select("id,name,status").eq("id", projectId).maybeSingle();
+      if (projectError) return res.status(500).json({ error: "Projekti nuk mund të verifikohet." });
       if (!data) return res.status(400).json({ error: "Projekti i zgjedhur nuk u gjet në databazë." });
-      if (data.status !== "active") return res.status(400).json({ error: "Projekti '" + (data.name || "") + "' është joaktiv. Administratori duhet ta aktivizojë." });
+      if (data.status !== "active") return res.status(400).json({ error: "Projekti është joaktiv." });
       project = data;
     }
-    if (!description.trim() && cleanItems.length === 0) {
-      return res.status(400).json({ error: "Shkruaj përshkrimin e punës para se ta dërgosh raportin." });
-    }
-
-
-    const residentialProjectId = "e380332b-917e-4ceb-8391-b05b2b582f69";
-    const residentialIndoorCatalogIds = new Set([
-      "7ef00f5d-9da8-42ad-8e83-c9dc59b0a86d",
-      "86363289-888e-4ed0-8ce5-9e10839cb3cd"
-    ]);
-    let parsedIntelligenceLines = [];
-    const freeTextIntelligence = cleanItems.length === 0 && Boolean(description.trim());
-    if (freeTextIntelligence) {
-      const { data: catalogPositions, error: catalogPositionsError } = await admin
-        .from("work_positions")
-        .select("id,name,category,unit,is_active,source_catalog_id,code");
-      if (catalogPositionsError) {
-        console.error("[EVO free-text catalog]", { code: catalogPositionsError.code, message: catalogPositionsError.message });
-        return res.status(500).json({ error: "Katalogu i punëve nuk mund të lexohet për analizën automatike.", diagnostic_code: catalogPositionsError.code || "REPORT_INTELLIGENCE_CATALOG_FAILED" });
-      }
-
-      const mappedPositions = (catalogPositions || []).filter(position => position.is_active !== false);
-      parsedIntelligenceLines = reportIntelligence.parse(description, mappedPositions);
-      const mappedPositionById = new Map(mappedPositions.map(position => [position.id, position]));
-      for (const line of parsedIntelligenceLines) {
-        const matchedPosition = line.matched_position_id ? mappedPositionById.get(line.matched_position_id) : null;
-        const isIndoorCableLine = /\bindoor\b/i.test(String(line.item_name || "") + " " + String(line.source_text || ""));
-        if (matchedPosition && projectId !== residentialProjectId && (residentialIndoorCatalogIds.has(String(matchedPosition.source_catalog_id || "")) || isIndoorCableLine)) {
-          line.item_type = "unknown";
-          line.match_status = "needs_review";
-          line.match_reason = "indoor_only_residential_buildings";
-          line.matched_position_id = null;
-        }
-      }
-
-      const groupedWork = new Map();
-      for (const line of parsedIntelligenceLines) {
-        if (line.item_type !== "work" || line.match_status !== "matched" || !line.matched_position_id) continue;
-        const existing = groupedWork.get(line.matched_position_id);
-        if (existing) {
-          existing.quantity += Number(line.quantity);
-          existing.description = [existing.description, line.source_text].filter(Boolean).join("; ").slice(0, 1000);
-        } else {
-          groupedWork.set(line.matched_position_id, {
-            position_id: line.matched_position_id,
-            quantity: Number(line.quantity),
-            unit: line.unit,
-            description: String(line.source_text || line.item_name || "").slice(0, 1000)
-          });
-        }
-      }
-      cleanItems.push(...groupedWork.values());
-    }
-
     if (project && isInterventionDescription(description) && isGenericInterventionProject(project)) {
       return res.status(400).json({
-        error: "Intervenimi duhet të lidhet me projektin ose nënprojektin ku është kryer puna. Zgjidhe projektin përkatës; mos e regjistro te kategoria e përgjithshme Intervenimet.",
+        error: "Intervenimi duhet të lidhet me projektin ku është kryer puna.",
         diagnostic_code: "INTERVENTION_PROJECT_REQUIRED"
       });
     }
 
-    // Work reports are operational records: position, quantity and unit are validated
-    // against the active work catalogue. Contract prices are not required.
-    if (cleanItems.length === 0) {
-      const { data: freeReport, error: freeReportError } = await admin.from("work_reports").insert({
-        worker_id: authData.user.id, project_id: projectId || null, project_subproject_id: null, work_location: workLocation, report_date: reportDate, description,
-        status: "pending",
-        review_note: workLocationNeedsReview ? "Lokacioni i punës duhet plotësuar nga administratori. " + reportIntelligenceNote(parsedIntelligenceLines)
-          : isWorker ? "Raport ditor i dërguar për kontroll. " + reportIntelligenceNote(parsedIntelligenceLines)
-          : !projectId ? "Në verifikim nga administratori: projekti nuk u identifikua me siguri. " + reportIntelligenceNote(parsedIntelligenceLines)
-          : reportIntelligenceNote(parsedIntelligenceLines),
-        client_submission_id: clientSubmissionId,
-        calculated_total: null
-      }).select("id").single();
-      if (freeReportError && freeReportError.code === "23505") {
-        const { data: duplicateReport } = await admin.from("work_reports").select("id")
-          .eq("client_submission_id", clientSubmissionId).eq("worker_id", authData.user.id).maybeSingle();
-        if (duplicateReport) return res.status(200).json({ ok: true, report_id: duplicateReport.id, duplicate_prevented: true });
-      }
-      if (freeReportError || !freeReport) {
-        console.error("[ENMS free-text report insert]", { code: freeReportError?.code, message: freeReportError?.message });
-        return res.status(400).json({ error: "Raporti nuk u ruajt. Provo përsëri.", diagnostic_code: freeReportError?.code || "FREE_TEXT_REPORT_INSERT_FAILED" });
-      }
-      if (parsedIntelligenceLines.length) {
-        const intelligenceRows = buildReportIntelligenceRows(freeReport.id, parsedIntelligenceLines, authData.user.id);
-        const { error: intelligenceError } = await admin.from("evo_work_report_intelligence_items").insert(intelligenceRows);
-        if (intelligenceError) {
-          const { error: rollbackError } = await admin.from("work_reports").delete().eq("id", freeReport.id);
-          console.error("[EVO free-text intelligence save]", { code: intelligenceError.code, message: intelligenceError.message, rollback: rollbackError?.message || null });
-          return res.status(500).json({ error: "Raporti nuk u ruajt plotësisht; EVO e anuloi regjistrimin për të shmangur raport të paplotë.", diagnostic_code: intelligenceError.code || "REPORT_INTELLIGENCE_SAVE_FAILED" });
-        }
-      }
-      let notificationsSent = 0;
-      if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT) {
-        try {
-          webpush.setVapidDetails(process.env.VAPID_SUBJECT, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
-          const [{ data: workerProfile }, { data: directors }] = await Promise.all([
-            admin.from("profiles").select("full_name").eq("id", authData.user.id).maybeSingle(),
-            admin.from("profiles").select("id").eq("role", "admin").eq("is_active", true)
-          ]);
-          const ids = (directors || []).map(d => d.id);
-          if (ids.length) {
-            const { data: subscriptions } = await admin.from("push_subscriptions").select("subscription").in("user_id", ids);
-            const payload = JSON.stringify({ title: "EVO – Raport i ri i punës",
-              body: (workerProfile?.full_name || authData.user.email || "Punëtori") + " dërgoi raport të lirë për " + reportDate + (project?.name ? " · " + project.name : ""),
-              url: "/?page=reports", tag: "evo-report-" + freeReport.id });
-            for (const target of subscriptions || []) {
-              try { await webpush.sendNotification(target.subscription, payload); notificationsSent++; }
-              catch (pushError) { if (pushError.statusCode !== 404 && pushError.statusCode !== 410) console.error("[ENMS free report push]", { message: pushError.message }); }
-            }
-          }
-        } catch (pushError) { console.error("[ENMS free report notification]", { message: pushError?.message }); }
-      }
-      return res.status(201).json({
-        ok: true,
-        report_id: freeReport.id
-      });
+    // EVO stores the worker's complete free-text report; no work-position catalogue is required.
+    const parsedIntelligenceLines = [];
+    const freeReportPayload = {
+      worker_id: authData.user.id, project_id: projectId || null, project_subproject_id: null,
+      work_location: workLocation, report_date: reportDate, description, status: "pending",
+      review_note: workLocationNeedsReview ? "Lokacioni i punës duhet plotësuar nga administratori."
+        : !projectId ? "Në verifikim nga administratori: cakto projektin."
+        : "Raport i lirë i dërguar për shqyrtim nga drejtori.",
+      client_submission_id: clientSubmissionId, calculated_total: null
+    };
+    const { data: freeReport, error: freeReportError } = await admin.from("work_reports")
+      .insert(freeReportPayload).select("id").single();
+    if (freeReportError && freeReportError.code === "23505") {
+      const { data: duplicateReport } = await admin.from("work_reports").select("id")
+        .eq("client_submission_id", clientSubmissionId).eq("worker_id", authData.user.id).maybeSingle();
+      if (duplicateReport) return res.status(200).json({ ok: true, report_id: duplicateReport.id, duplicate_prevented: true });
     }
+    if (freeReportError || !freeReport) {
+      console.error("[EVO free report insert]", { code: freeReportError?.code, message: freeReportError?.message });
+      return res.status(400).json({ error: "Raporti nuk u ruajt. Provo përsëri." });
+    }
+    let notificationsSent = 0;
+    if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT) {
+      try {
+        webpush.setVapidDetails(process.env.VAPID_SUBJECT, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+        const [{ data: workerProfile }, { data: directors }] = await Promise.all([
+          admin.from("profiles").select("full_name").eq("id", authData.user.id).maybeSingle(),
+          admin.from("profiles").select("id").eq("role", "admin").eq("is_active", true)
+        ]);
+        const ids = (directors || []).map(d => d.id);
+        if (ids.length) {
+          const { data: subscriptions } = await admin.from("push_subscriptions").select("subscription").in("user_id", ids);
+          const payload = JSON.stringify({ title: "EVO – Raport i ri i punës",
+            body: (workerProfile?.full_name || authData.user.email || "Punëtori") + " dërgoi raport për " + reportDate + (project?.name ? " · " + project.name : ""),
+            url: "/?page=reports", tag: "evo-report-" + freeReport.id });
+          for (const target of subscriptions || []) {
+            try { await webpush.sendNotification(target.subscription, payload); notificationsSent++; }
+            catch (pushError) { if (pushError.statusCode !== 404 && pushError.statusCode !== 410) console.error("[EVO report push]", pushError.message); }
+          }
+        }
+      } catch (pushError) { console.error("[EVO report notification]", pushError?.message); }
+    }
+    return res.status(201).json({ ok: true, report_id: freeReport.id });
 
     // This building-only catalog item must never be accepted on unrelated projects.
     const residentialCassettePositionId = "52be6fb6-f7ac-410e-8312-59f9e463719f";
