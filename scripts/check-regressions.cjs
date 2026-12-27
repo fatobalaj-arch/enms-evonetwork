@@ -305,10 +305,8 @@ assert.match(interventionRoutingMigration, /execute replace\(v_definition, v_old
   "the existing atomic completion function must be safely updated without replacing unrelated logic");
 
 const interventionExpensesApi = read("api/intervention-expenses.js");
-assert.match(interventionExpensesApi, /auth\.getUser\(token\)/,
-  "intervention expense API must validate the Supabase JWT");
-assert.match(interventionExpensesApi, /profile\.role !== "admin"/,
-  "intervention expense review and finance reads must remain admin-only");
+assert.match(interventionExpensesApi, /status\(410\)/, "retired intervention finance API must be disabled");
+assert.doesNotMatch(interventionExpensesApi, /evo_intervention_expense_reports|evo_intervention_expense_report_items|evo_intervention_finance|evo_contracts/, "retired API must not query removed tables");
 
 const installationsApi = read("api/installations.js");
 assert.match(installationsApi, /action==="delete_order"[\s\S]*?if\(!admin\)/,
@@ -449,12 +447,8 @@ assert.match(vercelConfig, /"key":\s*"Permissions-Policy"[\s\S]*?"value":\s*"cam
 console.log("PASS GPS removal guard (browser geolocation remains blocked).");
 
 
-const interventionExpenseApiForIntelligence = read("api/intervention-expenses.js");
-assert.match(interventionExpenseApiForIntelligence, /require\("\.\.\/lib\/evo-intelligence\.cjs"\)/,
-  "intervention expense validation must reuse the shared EVO intelligence engine");
-assert.match(interventionExpenseApiForIntelligence, /normalizeUnit\(unit\) !== normalizeUnit\(catalogUnit\)/,
-  "intervention expense unit validation must use the shared unit normalizer");
-console.log("PASS shared intelligence integration guards (daily reports and intervention expense reports).");
+assert.doesNotMatch(app, /interventionExpenseApi|data-intervention-expense-form|priorityExpenseFormHtml/, "retired intervention finance UI must not remain active");
+console.log("PASS retired intervention finance UI and API are disabled.");
 
 
 const gponApiForIntelligence = read("api/gpon/reports.js");
@@ -861,13 +855,9 @@ assert.match(interventionContractSnapshotGuard, /on conflict \(source_module,sou
 console.log("PASS intervention expense contract-snapshot regression guards.");
 
 
-// The worker expense form must be reachable only by the active intervention claimant.
-assert.match(app, /!adminMode&&!closed&&task\.claimed_by===profile\.id\?priorityExpenseFormHtml\(task\.id\)/,
-  "the assigned worker must be able to submit optional intervention expenses before closing the task");
-assert.match(app, /function priorityExpenseFormHtml\(taskId\)[\s\S]*?data-intervention-expense-form=/,
-  "the intervention expense form must remain wired to the expense submission handler");
-assert.match(app, /if\(expenseForm&&root\.contains\(expenseForm\)\)[\s\S]*?interventionExpenseApi\(\{task_id:expenseForm\.dataset\.taskId,items\}\)/,
-  "the worker expense form must submit to the server-side intervention expense API");
+// Intervention cards must auto-fit on desktop, tablet and mobile.
+assert.match(app, /evo-intervention-card-list[\s\S]*?repeat\(auto-fit,minmax\(min\(100%,280px\),1fr\)\)/, "intervention cards must not force three columns on narrow screens");
+assert.doesNotMatch(app, /priorityExpenseFormHtml|data-intervention-expense-form|interventionExpenseApi/, "retired finance controls must not remain in active UI");
 const expenseSubmitSql = interventionContractSnapshotGuard;
 assert.match(expenseSubmitSql, /v_task\.claimed_by is distinct from p_worker_id/,
   "intervention expense submission must be restricted to the worker who claimed the task");
