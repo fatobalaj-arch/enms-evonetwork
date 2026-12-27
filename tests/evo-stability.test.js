@@ -410,7 +410,7 @@ test("EVO hides retired project pages while preserving the restored priority wor
   assert.match(app, /if\(String\(p\|\|""\)==="gpon"\)p="dashboard";/, "the retired GPON shortcut must redirect to the dashboard while the active project workspace remains available");
   assert.doesNotMatch(html, /<button[^>]*data-page="projects"/);
   const adminNavStart = html.indexOf('id="adminnav"');
-  assert.ok(adminNavStart >= 0 && html.indexOf('data-page="priorities"', adminNavStart) > adminNavStart, "priority tasks remain available in administrator navigation");
+  assert.ok(adminNavStart >= 0 && !html.slice(adminNavStart).includes('data-page="priorities"') && !html.slice(adminNavStart).includes('data-page="positions"'), "catalog and priority task entries must be absent from administrator navigation");
   assert.ok(app.includes("showDirectorNoticeForm") && app.includes("Njoftimet nuk u ngarkuan"), "director notices remain a separate announcement flow");
   assert.ok(html.includes('id="evoThemeSelect"'));
   for (const theme of ["midnight", "light", "classic"]) {
@@ -436,16 +436,16 @@ test("project detail exposes operational work only and keeps administrative regi
   assert.ok(!project.includes("renderProjectTextReports"), "the duplicate legacy project text-report module must stay removed");
 });
 
-test("worker dashboard unifies priority tasks, installations, daily reports and active projects", () => {
+test("worker dashboard keeps installations, daily reports and active projects without priority tasks", () => {
   const dashboard = app.slice(app.indexOf("function workerPremiumDashboardHtml(){"), app.indexOf("async function ensureEvoJsZip"));
-  assert.ok(dashboard.includes("Detyrat prioritare"));
+  assert.ok(!dashboard.includes("Detyrat prioritare"));
   assert.ok(dashboard.includes("Instalimet e mia"));
   assert.ok(dashboard.includes("Raporti ditor"));
   assert.ok(dashboard.includes("Projektet aktive"));
-  assert.ok(dashboard.includes('data-priority-claim="true"'));
-  assert.ok(dashboard.includes('data-priority-action="true"'));
+  assert.ok(!dashboard.includes('data-priority-claim="true"'));
+  assert.ok(!dashboard.includes('data-priority-action="true"'));
   assert.ok(dashboard.includes("Dërgo raportin"));
-  assert.ok(app.includes("bindPriorityTaskToggles(v);"));
+  assert.ok(!app.includes("bindPriorityTaskToggles(v);"));
   assert.ok(!html.includes('<span>Intervenimet</span>'));
   assert.ok(!html.includes('<span>Detyrat</span>'));
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
