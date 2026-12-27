@@ -21,8 +21,10 @@ assert.match(projectTable[0], /p\.status!==\"archived\"/,
   "worker project list must be limited to non-archived projects");
 assert.doesNotMatch(projectTable[0], /unit_price|contract_item_id|Çmimi|€/,
   "worker project list must not expose contract prices or financial values");
-assert.doesNotMatch(html, /<button[^>]*data-page="projects"|<button[^>]*data-page="priorities"/,
-  "projects and interventions must be absent from all navigation layouts");
+assert.doesNotMatch(html, /<button[^>]*data-page="projects"/,
+  "the retired project shortcut must remain absent from navigation");
+assert.match(html, /id="adminnav"[\s\S]*?data-page="priorities"[\s\S]*?Detyrat prioritare/,
+  "the administrator must have a dedicated priority-task navigation entry");
 
 assert.match(html, /id="evoMobileNav"[^>]*>[\s\S]*?data-page="dashboard"[\s\S]*?data-page="installations"[\s\S]*?data-page="reports"[\s\S]*?id="evoMoreNav"/);
 assert.match(html, /id="evo-worker-minimal-panel"/);

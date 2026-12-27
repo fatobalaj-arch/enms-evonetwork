@@ -246,7 +246,7 @@ async function go(p,fromPop=false){
  // Resolve and persist the destination before rendering.
  // Enforce role-based navigation centrally, including deep links and browser history.
  if(String(p||"")==="diary")p="dashboard";
- if(["projects","priorities","gpon"].includes(String(p||"")))p="dashboard";
+ if(["projects","gpon"].includes(String(p||"")))p="dashboard";
  if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";
  page=p;
  try{localStorage.setItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""),p)}catch(_){}
@@ -329,7 +329,8 @@ async function refresh(){
   // Nise API-të e pavarura menjëherë, paralelisht me leximet bazë.
   // Kjo heq pritjen e panevojshme në fund të rifreskimit të panelit.
   const operationalResultsPromise=Promise.allSettled([
-   installationApi({action:"list"})
+   installationApi({action:"list"}),
+   priorityApi({action:"list"})
   ]);
   // Ngarko të dhënat bazë të panelit veçmas nga katalogu opsional.
   // Një problem te katalogu nuk duhet t'i kthejë projektet/raportet në zero.
@@ -392,11 +393,16 @@ async function refresh(){
    cache.profiles=profile?[profile]:[];cache.prices=[];
   }
   // Përdor rezultatet e API-ve që nisën paralelisht me ngarkimin bazë.
-  const [installationResult]=await operationalResultsPromise;
-  cache.priorityTasks=[];cache.priorityUpdates=[];cache.priorityWorkers=[];cache.priorityError=null;
+  const [installationResult,priorityResult]=await operationalResultsPromise;
+  cache.priorityError=null;
   if(installationResult.status==="fulfilled"){
    const x=installationResult.value;cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationEvents=x.events||[];cache.installationError=null;
   }else{const error=installationResult.reason;cache.installationError=error?.message||"Gabim";console.error("[EVO installations]",error)}
+  if(priorityResult.status==="fulfilled"){
+   const x=priorityResult.value;cache.priorityTasks=x.tasks||[];cache.priorityUpdates=x.updates||[];cache.priorityWorkers=x.workers||[];
+  }else{
+   cache.priorityTasks=[];cache.priorityUpdates=[];cache.priorityWorkers=[];cache.priorityError=priorityResult.reason?.message||"Gabim";console.error("[EVO priority tasks]",priorityResult.reason);
+  }
   if(!(page==="dashboard"&&$("directorNoticeCreate")))render();
  }catch(e){
   // Keep the application usable, but never hide a failed workers API request.
@@ -2316,7 +2322,7 @@ async function renderBuildingBook(){
 
 async function render(){
  if(!profile)return;
- if(["projects","priorities","gpon"].includes(String(page||""))){await go("dashboard");return;}
+ if(["projects","gpon"].includes(String(page||""))){await go("dashboard");return;}
  if(!admin()&&evoAdminOnlyPages.has(page)){await go("dashboard");return;}
  const v=$("view");
  if(page==="dashboard"){
