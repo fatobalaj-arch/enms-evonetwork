@@ -204,7 +204,7 @@ assert.match(app, /if\(\["projects","gpon"\]\.includes\(String\(page\|\|""\)\)\)
 assert.match(dashboardRender, /if\(page==="dashboard"\)\{[\s\S]*?directorPremiumSummaryHtml\(\)/,
   "the dashboard route must retain the director dashboard");
 
-const refresh = section(app, "async function refresh(){", "async function interventionExpenseApi");
+const refresh = section(app, "async function refresh(){", "async function priorityApi");
 assert.match(refresh, /priorityApi\(\{action:"list"\}\)/,
   "priority tasks must load with the installation data during refresh");
 assert.match(refresh, /cache\.priorityTasks=x\.tasks\|\|\[\]/,
