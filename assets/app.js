@@ -3098,6 +3098,15 @@ async function start(s){
   authBootstrapped=true;console.error("[EVO auth bootstrap]",error);start(null);
   authMessage("Nuk u verifikua sesioni. Kontrollo lidhjen dhe provo përsëri.",true);
  });
+ // Expose handlers and state owned by this private startup scope.
+ // Referencing these names after this closure throws ReferenceError and aborts the script.
+ Object.assign(window,{clearReportArchiveFilters,renderReportArchive,setReportArchiveRange,closeProject,deactivateProjectPosition,deleteProject,deleteWorker,editProjectPosition,editWorker,importLot4ToProject,openProjectFromDashboard,openProjectWork,openWorkerAbsences,reopenProject,resetWorkReports,resetWorkerPassword,reviewReport,setFinanceMonth});
+ Object.defineProperties(window,{
+  reportArchiveFrom:{configurable:true,get:()=>reportArchiveFrom,set:value=>{reportArchiveFrom=value}},
+  reportArchiveTo:{configurable:true,get:()=>reportArchiveTo,set:value=>{reportArchiveTo=value}},
+  reportArchiveWorker:{configurable:true,get:()=>reportArchiveWorker,set:value=>{reportArchiveWorker=value}},
+  reportArchiveQuery:{configurable:true,get:()=>reportArchiveQuery,set:value=>{reportArchiveQuery=value}}
+ });
  // Expose shared application dependencies for the remaining secondary panels.
  Object.defineProperties(window,{
   $:{value:$,configurable:true},
@@ -3129,11 +3138,7 @@ async function start(s){
 };
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bootEvoApp,{once:true});else bootEvoApp();
 
- // Bridge legacy inline HTML handlers to this app's private boot scope.
- // Without this, mobile taps call undefined global functions and appear inert.
- Object.assign(window,{clearReportArchiveFilters,closeProject,deactivateProjectPosition,deleteProject,deleteWorker,editProjectPosition,editWorker,importLot4ToProject,openProjectFromDashboard,openProjectWork,openWorkerAbsences,renderReportArchive,reopenProject,resetWorkReports,resetWorkerPassword,reviewReport,setFinanceMonth,setReportArchiveRange});
- Object.defineProperties(window,{page:{configurable:true,get:()=>page,set:value=>{page=value}},reportArchiveFrom:{configurable:true,get:()=>reportArchiveFrom,set:value=>{reportArchiveFrom=value}},reportArchiveTo:{configurable:true,get:()=>reportArchiveTo,set:value=>{reportArchiveTo=value}},reportArchiveWorker:{configurable:true,get:()=>reportArchiveWorker,set:value=>{reportArchiveWorker=value}},reportArchiveQuery:{configurable:true,get:()=>reportArchiveQuery,set:value=>{reportArchiveQuery=value}}});
-
+ // Private-scope handlers are exposed above before startEnms closes.
 
 
 /* Admin-only plain-text report archive. This replaces the legacy catalogue-driven report view. */
