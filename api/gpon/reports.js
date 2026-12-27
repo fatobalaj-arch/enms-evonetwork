@@ -74,7 +74,7 @@ module.exports=async function(req,res){
   const requestedProjectId=isAdmin?String(body.project_id||req.query?.project_id||""):"";
   let project=null,prErr=null;
   if(UUID.test(requestedProjectId)){
-   const result=await admin.from("projects").select("id,name,status,contract_id").eq("id",requestedProjectId).eq("status","active").maybeSingle();
+   const result=await admin.from("projects").select("id,name,status").eq("id",requestedProjectId).eq("status","active").maybeSingle();
    project=result.data;prErr=result.error;
   }else{
    const {data:linkedReports,error:linkedReportsError}=await admin.from("evo_gpon_reports").select("project_id").not("project_id","is",null).limit(1000);
@@ -82,12 +82,12 @@ module.exports=async function(req,res){
    else{
     const linkedProjectIds=[...new Set((linkedReports||[]).map(x=>x.project_id).filter(Boolean))];
     if(linkedProjectIds.length===1){
-     const result=await admin.from("projects").select("id,name,status,contract_id").eq("id",linkedProjectIds[0]).eq("status","active").maybeSingle();
+     const result=await admin.from("projects").select("id,name,status").eq("id",linkedProjectIds[0]).eq("status","active").maybeSingle();
      project=result.data;prErr=result.error;
     }else if(linkedProjectIds.length>1){
      return res.status(409).json({error:isAdmin?"Raportet GPON janë të lidhura me disa projekte. Zgjidh projektin administrativisht.":"Moduli GPON kërkon verifikim nga drejtori."});
     }else{
-     const result=await admin.from("projects").select("id,name,status,contract_id").eq("name","Rahovica").eq("status","active").maybeSingle();
+     const result=await admin.from("projects").select("id,name,status").eq("name","Rahovica").eq("status","active").maybeSingle();
      project=result.data;prErr=result.error;
     }
    }
