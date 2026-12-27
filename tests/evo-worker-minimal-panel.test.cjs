@@ -77,11 +77,10 @@ const directorSummaryEnd = app.indexOf("function workerWelcomeHtml(){", director
 assert.ok(directorSummaryStart >= 0 && directorSummaryEnd > directorSummaryStart, "director dashboard renderer must exist");
 const directorSummary = app.slice(directorSummaryStart, directorSummaryEnd);
 assert.doesNotMatch(directorSummary, /openEvoContractSettings|Kontratat &amp; çmimet/, "contract and price management must not be promoted from the director dashboard");
-const positionTableStart = app.indexOf("function positionTable(){");
-const positionTableEnd = app.indexOf("async function togglePositionActive", positionTableStart);
-assert.ok(positionTableStart >= 0 && positionTableEnd > positionTableStart, "work position catalogue must remain available");
-const positionTableSource = app.slice(positionTableStart, positionTableEnd);
-assert.doesNotMatch(positionTableSource, /priceFor|Çmimi|€/i, "work position catalogue must show work descriptions and units, not contract prices");
+assert.doesNotMatch(app, /work_positions|project_positions|function positionTable\(|function formPosition\(/,
+  "the retired work-position catalogue must no longer be queried or rendered");
+assert.doesNotMatch(app, /Pozicionet e punës|Shto pozicion nga katalogu|Pozicione në katalog/,
+  "the retired position catalogue must not appear in project or dashboard UI");
 
 assert.doesNotMatch(html, /<button[^>]*id="evoContractShortcut"|title="Kontratat dhe çmimet"/,
   "the contract and price shortcut button must be absent from the application header");
