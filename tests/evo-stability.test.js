@@ -9,7 +9,7 @@ const sw = fs.readFileSync("public-sw.js", "utf8");
 const appAssetVersion = html.split("/assets/app.js?v=")[1]?.split('"')[0];
 
 test("startup bridge does not export retired report handlers", () => {
-  assert.doesNotMatch(app, /\\b(?:showRecentReport|reviewRecentReport)\\b/, "removed legacy report handlers must not abort application initialization");
+  assert.doesNotMatch(app, /\b(?:showRecentReport|reviewRecentReport)\b/, "removed legacy report handlers must not abort application initialization");
 });
 
 
