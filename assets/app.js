@@ -3136,3 +3136,91 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  Object.assign(window,{addInstallEntry,addInstallRow,claimInstall,clearReportArchiveFilters,closeProject,deactivateProjectPosition,deleteProject,deleteWorker,editInstall,editProjectPosition,editWorker,filterPositions,formPosition,formProject,formReport,go,importInstallationFile,importLot4ToProject,openProjectFromDashboard,openProjectWork,openWorkerAbsences,publishInstallations,refresh,releaseInstall,renderReportArchive,reopenInstall,reopenProject,resetWorkReports,resetWorkerPassword,reviewReport,setFinanceMonth,setReportArchiveRange,showDirectorNoticeForm,showInstallationForm,showPriorityTaskForm,toggleDashboardDetail,togglePositionActive,toggleWorker,changeMyPassword,enablePushNotifications});
  Object.defineProperties(window,{page:{configurable:true,get:()=>page,set:value=>{page=value}},reportArchiveFrom:{configurable:true,get:()=>reportArchiveFrom,set:value=>{reportArchiveFrom=value}},reportArchiveTo:{configurable:true,get:()=>reportArchiveTo,set:value=>{reportArchiveTo=value}},reportArchiveWorker:{configurable:true,get:()=>reportArchiveWorker,set:value=>{reportArchiveWorker=value}},reportArchiveQuery:{configurable:true,get:()=>reportArchiveQuery,set:value=>{reportArchiveQuery=value}}});
 
+
+
+/* Admin-only plain-text report archive. This replaces the legacy catalogue-driven report view. */
+let reportArchiveSelected=new Set();
+let reportArchiveFiltered=[];
+function reportSentDateKey(report){
+ if(!report.created_at)return String(report.report_date||"").slice(0,10);
+ return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(report.created_at));
+}
+function reportSentDateLabel(report){
+ if(!report.created_at)return "Ora e dërgimit nuk është e disponueshme";
+ return new Intl.DateTimeFormat("sq-AL",{timeZone:"Europe/Belgrade",weekday:"long",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(report.created_at));
+}
+function reportArchiveHtml(){
+ const workers=cache.profiles.filter(p=>p.role==="worker").sort((a,b)=>String(a.full_name||a.email||"").localeCompare(String(b.full_name||b.email||""),"sq"));
+ return '<section class="card report-archive-card"><div class="report-archive-title"><div><h3>Arkivi i raporteve të punëtorëve</h3><p class="muted small">Qasje vetëm për administratorin. Raportet ruhen si tekst origjinal. Data, dita dhe ora merren nga koha e pranimit në EVO (Europe/Belgrade).</p></div><span class="pill green">'+cache.reports.length+' raporte</span></div><div class="report-archive-filters"><div class="field"><label for="reportArchiveFrom">Nga data e dërgimit</label><input id="reportArchiveFrom" type="date" value="'+esc(reportArchiveFrom)+'" onchange="reportArchiveFrom=this.value;renderReportArchive()"></div><div class="field"><label for="reportArchiveTo">Deri më</label><input id="reportArchiveTo" type="date" value="'+esc(reportArchiveTo)+'" onchange="reportArchiveTo=this.value;renderReportArchive()"></div><div class="field"><label for="reportArchiveWorker">Punëtori</label><select id="reportArchiveWorker" onchange="reportArchiveWorker=this.value;renderReportArchive()"><option value="">Të gjithë punëtorët</option>'+workers.map(w=>'<option value="'+esc(w.id)+'" '+(reportArchiveWorker===w.id?'selected':'')+'>'+esc(w.full_name||w.email||"Punëtor")+'</option>').join("")+'</select></div><div class="field"><label for="reportArchiveQuery">Kërko në raport</label><input id="reportArchiveQuery" type="search" value="'+esc(reportArchiveQuery)+'" placeholder="Emri ose teksti i raportit..." oninput="reportArchiveQuery=this.value;renderReportArchive()"></div></div><div class="report-archive-quick"><button type="button" onclick="clearReportArchiveFilters()">Pastro filtrat</button><button type="button" class="primary" onclick="printReportArchive()">Printo / Ruaj PDF A4</button><button type="button" onclick="selectAllReportArchive()">Përzgjidh të gjitha rezultatet</button><button type="button" class="danger" onclick="deleteSelectedReportArchive()">Fshi të përzgjedhurat</button></div><div id="reportArchiveResults" aria-live="polite"></div></section>';
+}
+function renderReportArchive(){
+ const root=document.getElementById("reportArchiveResults");if(!root)return;
+ const q=String(reportArchiveQuery||"").trim().toLocaleLowerCase("sq");
+ const filtered=(cache.reports||[]).filter(r=>{
+  const date=reportSentDateKey(r);
+  if(reportArchiveFrom&&date<reportArchiveFrom)return false;
+  if(reportArchiveTo&&date>reportArchiveTo)return false;
+  if(reportArchiveWorker&&r.worker_id!==reportArchiveWorker)return false;
+  if(q){const worker=cache.profiles.find(p=>p.id===r.worker_id);if(!(String(worker?.full_name||"")+" "+String(worker?.email||"")+" "+String(r.description||"")).toLocaleLowerCase("sq").includes(q))return false;}
+  return true;
+ }).sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||"")));
+ reportArchiveFiltered=filtered;
+ root.innerHTML='<div class="report-archive-result-head"><b>'+filtered.length+' raport(e) të gjetura</b><span class="small muted">Renditur sipas ditës dhe orës së dërgimit</span></div>'+reportTable(filtered);
+}
+function reportTable(list){
+ if(!list.length)return empty("Nuk ka raporte në këtë periudhë.");
+ return '<div class="report-list"><table class="report-table"><thead><tr><th>Zgjedh</th><th>Dita / Data / Ora</th><th>Punëtori</th><th>Raporti origjinal</th><th>Statusi</th><th>Veprime</th></tr></thead><tbody>'+list.map(r=>{
+  const worker=cache.profiles.find(p=>p.id===r.worker_id);
+  const selected=reportArchiveSelected.has(r.id);
+  return '<tr><td><input type="checkbox" aria-label="Përzgjidh raportin" '+(selected?'checked':'')+' onchange="toggleReportArchiveSelection(\''+esc(r.id)+'\',this.checked)" style="width:auto"></td><td>'+esc(reportSentDateLabel(r))+'</td><td>'+esc(worker?.full_name||worker?.email||"Punëtor")+'</td><td><div style="white-space:pre-wrap;min-width:220px">'+esc(r.description||"")+'</div>'+(r.work_location?'<div class="small muted">Lokacioni: '+esc(r.work_location)+'</div>':"")+'</td><td>'+pill(r.status||"pending")+'</td><td><div class="actions"><button type="button" onclick="editWorkReport(\''+esc(r.id)+'\')">Ndrysho</button><button type="button" class="danger" onclick="deleteWorkReport(\''+esc(r.id)+'\')">Fshi</button><button type="button" onclick="showWorkReportHistory(\''+esc(r.id)+'\')">Historiku</button></div></td></tr>';
+ }).join("")+'</tbody></table></div>';
+}
+function toggleReportArchiveSelection(id,checked){if(checked)reportArchiveSelected.add(id);else reportArchiveSelected.delete(id)}
+function selectAllReportArchive(){for(const r of reportArchiveFiltered)reportArchiveSelected.add(r.id);renderReportArchive()}
+async function reportArchiveAction(payload){
+ if(!admin()){alert("Vetëm administratori mund të menaxhojë raportet.");return false}
+ const {data,error}=await db.auth.getSession();if(error||!data.session){alert("Sesioni ka skaduar. Hyr përsëri.");return false}
+ const response=await fetch("/api/workers/manage",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},cache:"no-store",body:JSON.stringify(payload)});
+ let result={};try{result=await response.json()}catch(_){}
+ if(!response.ok){alert(result.error||"Veprimi nuk u krye.");return false}
+ await refresh();renderReportArchive();return true;
+}
+async function editWorkReport(id){
+ if(!admin())return;
+ const report=cache.reports.find(x=>x.id===id);if(!report)return;
+ const updated=prompt("Ndrysho tekstin e raportit. Versioni i mëparshëm ruhet në historik:",report.description||"");
+ if(updated===null)return;
+ if(!updated.trim()||updated.length>5000){alert("Teksti duhet të ketë 1–5000 karaktere.");return}
+ if(updated===report.description)return;
+ if(await reportArchiveAction({action:"edit_work_report",report_id:id,description:updated}))alert("Raporti u ndryshua. Versioni i vjetër mbetet në historik.");
+}
+async function deleteWorkReport(id){
+ if(!admin())return;
+ const report=cache.reports.find(x=>x.id===id);if(!report)return;
+ if(!confirm("Fshije këtë raport? Kopja e tij do të ruhet në historikun administrativ."))return;
+ const ok=await reportArchiveAction({action:"delete_work_reports",report_ids:[id]});if(ok)reportArchiveSelected.delete(id);
+}
+async function deleteSelectedReportArchive(){
+ if(!admin())return;
+ const ids=[...reportArchiveSelected].filter(id=>reportArchiveFiltered.some(r=>r.id===id));
+ if(!ids.length){alert("Përzgjidh së paku një raport.");return}
+ if(!confirm("Fshiji "+ids.length+" raportet e përzgjedhura? Kopjet ruhen në historikun administrativ."))return;
+ if(await reportArchiveAction({action:"delete_work_reports",report_ids:ids}))reportArchiveSelected.clear();
+}
+async function showWorkReportHistory(id){
+ if(!admin())return;
+ const {data,error}=await db.from("evo_work_report_edit_history").select("action,previous_description,new_description,actor_id,created_at,report_snapshot").eq("report_id",id).order("created_at",{ascending:false}).limit(50);
+ if(error){alert("Historiku nuk u lexua: "+error.message);return}
+ const text=(data||[]).map(x=>new Date(x.created_at).toLocaleString("sq-AL",{timeZone:"Europe/Belgrade"})+" · "+x.action+"\n"+(x.previous_description||x.report_snapshot?.description||"")+(x.new_description?"\n→ "+x.new_description:"")).join("\n\n");
+ alert(text||"Nuk ka ndryshime të regjistruara për këtë raport.");
+}
+function printReportArchive(){
+ if(!admin())return;
+ const reports=reportArchiveFiltered||[];if(!reports.length){alert("Nuk ka raporte për t’u printuar.");return}
+ const w=window.open("","_blank","popup=yes,width=1000,height=800");if(!w){alert("Lejo hapjen e dritares për printim.");return}
+ const safe=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+ const rows=reports.map((r,i)=>{const worker=cache.profiles.find(p=>p.id===r.worker_id);return "<article><h3>"+(i+1)+". "+safe(worker?.full_name||worker?.email||"Punëtor")+"</h3><p class='meta'>"+safe(reportSentDateLabel(r))+"</p><div class='body'>"+safe(r.description||"").replace(/\n/g,"<br>")+"</div></article>"}).join("");
+ w.document.write("<!doctype html><html lang='sq'><head><meta charset='utf-8'><title>Arkivi i raporteve EVO</title><style>@page{size:A4 portrait;margin:15mm}body{font:11pt Arial,sans-serif;color:#111}h1{font-size:20pt;margin:0 0 5mm}h3{font-size:12pt;margin:0 0 2mm}.meta{color:#555;font-size:9pt;margin:0 0 3mm}article{break-inside:avoid;border-bottom:1px solid #bbb;padding:0 0 5mm;margin:0 0 5mm}.body{line-height:1.5;overflow-wrap:anywhere}.toolbar{margin-bottom:10mm}@media print{.toolbar{display:none}}</style></head><body><div class='toolbar'><button onclick='window.print()'>Printo / Ruaj PDF A4</button></div><h1>EvoNetwork 05 – Arkivi i raporteve</h1><p class='meta'>Periudha: "+safe(reportArchiveFrom||"Fillimi")+" – "+safe(reportArchiveTo||"Sot")+" · Raporte: "+reports.length+" · Zona kohore: Europe/Belgrade</p>"+rows+"</body></html>");
+ w.document.close();
+}
+Object.assign(window,{toggleReportArchiveSelection,selectAllReportArchive,deleteSelectedReportArchive,editWorkReport,deleteWorkReport,showWorkReportHistory,printReportArchive});
