@@ -431,10 +431,18 @@ assert.doesNotMatch(app, /Kontratat &amp; çmimet|Menaxho kontratat dhe çmimet/
 assert.doesNotMatch(defaultContractMigration, /update public\.projects/i,
   "the historical default-contract migration must not rewrite existing project records");
 console.log("PASS contract-management UI removal guards; historical project records and migrations remain preserved.");
-const reportsRoute = section(app, 'else if(page==="reports"){', 'else if(page==="finances"){');
-assert.match(reportsRoute, /shell\("Raportet e punës",admin\(\)\?"Historiku[\s\S]*?administratori\."\s*:\s*"",\s*""\)/,
-  "the reports page must keep archive description admin-only and no longer expose reset/create shortcuts");
-console.log("PASS reports-page syntax regression guard (shell description and admin/worker actions remain in one valid call).");
+const reportsRoute = section(app, 'else if(page==="reports"){', 'else if(page==="buildingbook"){');
+assert.match(reportsRoute, /if\(admin\(\)\)\{go\("dashboard"\);return\}/,
+  "the administrator report archive must redirect to the dashboard");
+assert.doesNotMatch(reportsRoute, /reportArchiveHtml|renderReportArchive|loadMonthlyReportArchives/,
+  "the retired administrator report archive must not be rendered");
+assert.match(reportsRoute, /formReport\(\)/,
+  "workers must retain the daily report submission form");
+assert.match(app, /if\(admin\(\)&&String\(p\|\|""\)==="reports"\)p="dashboard"/,
+  "stale administrator report archive links must redirect safely");
+assert.match(read("index.html"), /#app\[data-role="admin"\].*data-page="reports".*display:none/,
+  "the administrator report archive must be hidden from navigation");
+console.log("PASS reports archive retirement; worker daily report submission remains available.");
 // EVO operational report approval: contracts and prices remain historical-only.
 
 
