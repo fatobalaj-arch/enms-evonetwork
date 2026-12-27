@@ -455,7 +455,7 @@ console.log("PASS no-charge historical material classification guard (server clo
 
 
 
-const projectInterventionView = section(app, 'async function renderProjectInterventions(projectId,root){', 'async function openGponExpansion(projectId){');
+const projectInterventionView = section(app, 'async function renderProjectInterventions(projectId,root){', 'async function openProjectWork(projectId){');
 assert.ok(projectInterventionView.includes('const linkedReportTaskIds=new Set(reportByTaskId.keys())'),
   "a project's completed intervention reports must bring their source task into that project's intervention register");
 assert.ok(projectInterventionView.includes('return linkedReportTaskIds.has(task.id)'),
