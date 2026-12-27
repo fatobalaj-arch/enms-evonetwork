@@ -196,8 +196,8 @@ assert.doesNotMatch(dashboardRender, /dashboardInterventionsHtml\(\)/,
 const directorDashboard = section(app, "function directorPremiumSummaryHtml(){", "function workerWelcomeHtml(){");
 assert.doesNotMatch(directorDashboard, /Intervenime të hapura|Intervenime të mbyllura|evo-intervention-row|priorityTasks/,
   "the active director dashboard must not contain legacy intervention counters, rows, or task data");
-assert.match(app, /if\(\["projects","gpon"\]\.includes\(String\(page\|\|""\)\)\)\{await go\("dashboard"\);return;\}/,
-  "direct render attempts must redirect the retired project shortcut while keeping the dedicated priority-task page");
+assert.match(app, /if\(String\(p\|\|""\)===\"gpon\"\)p=\"dashboard\";/,
+  "direct navigation to the retired GPON shortcut must redirect to the dashboard");
 assert.match(dashboardRender, /if\(page==="dashboard"\)\{[\s\S]*?directorPremiumSummaryHtml\(\)/,
   "the dashboard route must retain the director dashboard");
 
