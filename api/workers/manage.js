@@ -219,24 +219,54 @@ module.exports = async function handler(req, res) {
         }
         email=String(matches[0].email).trim().toLowerCase();
       }
-      const loginClient=createClient(url,key,{
-        global:{fetch:supabaseFetch(10000)},
-        auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}
-      });
+      // Use Supabase Auth's password-grant REST endpoint directly. This avoids
+      // SDK-level fetch/retry behavior that previously left mobile login pending
+      // until the browser's 25-second abort, while preserving the same Auth flow.
+      const authController=new AbortController();
+      const authTimeout=setTimeout(()=>authController.abort(),12000);
+      let authResponse,authPayload={};
       const loginStartedAt=Date.now();
-      let loginData=null,loginError=null;
       try {
-        const result=await loginClient.auth.signInWithPassword({email,password});
-        loginData=result.data;loginError=result.error;
+        authResponse=await fetch(url.replace(/\\/+$/,"")+"/auth/v1/token?grant_type=password",{
+          method:"POST",
+          headers:{"Content-Type":"application/json","apikey":key,"Authorization":"Bearer "+key},
+          body:JSON.stringify({email,password}),
+          cache:"no-store",
+          signal:authController.signal
+        });
+        authPayload=await authResponse.json().catch(()=>({}));
       } catch(authRequestError) {
-        console.error("[EVO login auth request failed]",{name:authRequestError?.name||"Error",message:authRequestError?.message||String(authRequestError),elapsedMs:Date.now()-loginStartedAt});
-        return res.status(503).json({error:"Shërbimi i autentikimit nuk u përgjigj. Provo përsëri pas pak."});
+        console.error("[EVO login auth request failed]",{
+          name:authRequestError?.name||"Error",
+          message:authRequestError?.message||String(authRequestError),
+          elapsedMs:Date.now()-loginStartedAt,
+          timedOut:authController.signal.aborted
+        });
+        return res.status(503).json({error:authController.signal.aborted
+          ?"Supabase Auth nuk u përgjigj brenda 12 sekondave. Provo përsëri pas pak."
+          :"Lidhja me Supabase Auth dështoi. Provo përsëri pas pak."});
+      } finally {
+        clearTimeout(authTimeout);
       }
-      if(loginError||!loginData?.session) {
-        console.warn("[EVO login rejected]",{code:loginError?.code||loginError?.status||"NO_SESSION",message:loginError?.message||"Auth returned no session"});
-        return res.status(401).json({error:"Emri/emaili ose fjalëkalimi nuk përputhet me llogarinë."});
+      if(!authResponse?.ok) {
+        const status=authResponse?.status||0;
+        console.warn("[EVO login rejected]",{status,code:authPayload?.code||authPayload?.error_code||"AUTH_REJECTED"});
+        if(status===400||status===401) return res.status(401).json({error:"Emri/emaili ose fjalëkalimi nuk përputhet me llogarinë."});
+        return res.status(503).json({error:"Supabase Auth nuk mund ta përfundojë hyrjen tani. Provo përsëri pas pak."});
       }
-      return res.status(200).json({session:loginData.session});
+      if(!authPayload?.access_token||!authPayload?.refresh_token) {
+        console.error("[EVO login missing session]",{status:authResponse.status});
+        return res.status(503).json({error:"Supabase Auth nuk ktheu sesion të plotë. Provo përsëri."});
+      }
+      const session={
+        access_token:authPayload.access_token,
+        refresh_token:authPayload.refresh_token,
+        token_type:authPayload.token_type||"bearer",
+        expires_in:authPayload.expires_in||3600,
+        expires_at:authPayload.expires_at,
+        user:authPayload.user
+      };
+      return res.status(200).json({session});
     }
     const token=(req.headers.authorization||"").replace(/^Bearer /,"");
     if(!token) return res.status(401).json({error:"Duhet të jeni të kyçur."});
