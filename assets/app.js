@@ -1888,10 +1888,6 @@ async function renderAnnualLeave(){
 }
 function workerPremiumDashboardHtml(){
  const myId=profile?.id;
- const tasks=Array.isArray(cache.priorityTasks)?cache.priorityTasks:[];
- const assigned=tasks.filter(t=>t.claimed_by===myId&&t.is_active);
- const available=tasks.filter(t=>!t.claimed_by&&t.is_active);
- const allTasks=[...assigned,...available].slice(0,4);
  const installations=Array.isArray(cache.installations)?cache.installations:[];
  const myInstallations=installations.filter(x=>x.claimed_by===myId||x.worker_id===myId||x.assigned_worker_id===myId);
  const pendingInstallations=myInstallations.filter(x=>!["completed","done","e kryer"].includes(String(x.status||"").trim().toLocaleLowerCase("sq")));
@@ -1904,14 +1900,6 @@ function workerPremiumDashboardHtml(){
  });
  const activeProjects=(Array.isArray(cache.projects)?cache.projects:[]).filter(p=>String(p.status||"").toLowerCase()==="active").sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"sq"));
  const activeProjectsHtml='<section class="card evo-worker-active-projects" aria-labelledby="evo-worker-active-projects-title"><div class="evo-worker-section-head"><div><h2 id="evo-worker-active-projects-title">Projektet aktive</h2><p>Projektet e hapura për punë në terren.</p></div><span class="evo-worker-count">'+activeProjects.length+'</span></div>'+(activeProjects.length?'<div class="evo-worker-project-grid">'+activeProjects.map(project=>'<article class="evo-worker-project"><b>'+esc(project.name||"Projekt pa emër")+'</b>'+(project.location?'<span>📍 '+esc(project.location)+'</span>':"")+(project.client_name?'<span>Klienti: '+esc(project.client_name)+'</span>':"")+(project.description?'<details><summary>Shiko hollësitë</summary><p>'+esc(project.description)+'</p></details>':"")+'<button type="button" class="evo-worker-secondary-action" onclick="go(\'reports\')">Dërgo raportin</button></article>').join("")+'</div>':'<p class="evo-worker-empty">Për momentin nuk ka projekte aktive.</p>')+'</section>';
- const tasksHtml=allTasks.map(t=>{
-  const mine=t.claimed_by===myId;
-  const action=mine
-   ? '<button type="button" class="evo-worker-secondary-action" data-priority-action="true" data-next-status="completed" data-task-id="'+esc(t.id)+'">Raporto punën dhe mbyll intervenimin</button>'
-   : '<button type="button" class="evo-worker-secondary-action" data-priority-claim="true" data-task-id="'+esc(t.id)+'">Merr përsipër</button>';
-  return '<article class="evo-worker-work-item"><div class="evo-worker-work-copy"><b>'+esc(t.title||"Detyrë prioritare")+'</b><span>📍 '+esc(t.location||"Lokacion i pacaktuar")+'</span>'+(t.description?'<p>'+esc(t.description)+'</p>':"")+'</div><span class="evo-worker-state '+(mine?"is-active":"is-waiting")+'">'+(mine?"Në proces":"Në pritje")+'</span>'+action+'</article>';
- }).join("");
- const tasksSection='<section id="evo-worker-tasks" class="card evo-worker-section" aria-labelledby="evo-worker-tasks-title"><div class="evo-worker-section-head"><div><h2 id="evo-worker-tasks-title">Detyrat prioritare</h2><p>Detyrat e caktuara dhe ato që mund t’i marrësh përsipër.</p></div><span class="evo-worker-count">'+(assigned.length+available.length)+'</span></div>'+(tasksHtml||'<p class="evo-worker-empty">Nuk ka detyra prioritare aktive për momentin.</p>')+'</section>';
  const installationsHtml=pendingInstallations.slice(0,4).map(order=>{
   const label=order.client_name||order.customer_name||order.name||"Instalim";
   const place=order.address||order.location||order.zone||"Lokacioni nuk është shënuar";
