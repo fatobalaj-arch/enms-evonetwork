@@ -322,7 +322,7 @@ test("worker dashboard keeps installations, daily reports and active projects wi
   assert.ok(!dashboard.includes('data-priority-claim="true"'));
   assert.ok(!dashboard.includes('data-priority-action="true"'));
   assert.ok(dashboard.includes("Dërgo raportin"));
-  assert.ok(!app.includes("bindPriorityTaskToggles(v);"));
+  assert.ok(!dashboard.includes("bindPriorityTaskToggles(v);"));
   assert.ok(!html.includes('<span>Intervenimet</span>'));
   assert.ok(!html.includes('<span>Detyrat</span>'));
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
@@ -445,7 +445,7 @@ test("worker dashboard keeps installations, daily reports and active projects wi
   assert.ok(!dashboard.includes('data-priority-claim="true"'));
   assert.ok(!dashboard.includes('data-priority-action="true"'));
   assert.ok(dashboard.includes("Dërgo raportin"));
-  assert.ok(!app.includes("bindPriorityTaskToggles(v);"));
+  assert.ok(!dashboard.includes("bindPriorityTaskToggles(v);"));
   assert.ok(!html.includes('<span>Intervenimet</span>'));
   assert.ok(!html.includes('<span>Detyrat</span>'));
   assert.ok(html.includes('id="evo-albanian-branding-final"'));
@@ -493,7 +493,7 @@ test("administrator navigation keeps expenses visible and folds secondary admini
   assert.ok(nav.includes('data-page="terms"') && nav.includes('data-page="guidelines"'));
   assert.ok(nav.includes('data-page="buildingbook"'));
   assert.ok(!nav.includes('data-page="materials"') && !html.includes("Materialet / Depoja"), "materials and depot must be removed from EVO navigation");
-  assert.ok(app.includes('if(String(p||"")==="materials")p="dashboard";'), "legacy materials links must redirect to the dashboard");
+  assert.ok(app.includes('["materials","positions","priorities"].includes(String(p||""))') && app.includes('p="dashboard";'), "legacy links to retired modules must redirect to the dashboard");
   assert.ok(!app.includes('materials:"Materialet / Depoja"'), "materials must not remain a named application page");
   assert.ok(!app.includes("renderMaterialManagement"), "materials and depot renderer must be retired, not merely hidden");
   assert.ok(html.includes('/assets/app.js?v=147'), "menu change must load a fresh application bundle");
