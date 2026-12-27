@@ -246,7 +246,7 @@ async function go(p,fromPop=false){
  // Resolve and persist the destination before rendering.
  // Enforce role-based navigation centrally, including deep links and browser history.
  if(String(p||"")==="diary")p="dashboard";
- if(["projects","gpon"].includes(String(p||"")))p="dashboard";
+ if(String(p||"")==="gpon")p="dashboard";
  if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";
  page=p;
  try{localStorage.setItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""),p)}catch(_){}
@@ -254,7 +254,7 @@ async function go(p,fromPop=false){
 $("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  $("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",gpon:"Rahovica – Zgjerimi GPON",positions:"Katalogu i pozicioneve",workers:"Punëtorët",terms:"Pranimi i kushteve",finances:"Shpenzimet",buildingbook:"Kolaudimi dhe Libri Ndërtimor",materials:"Materialet / Depoja",guidelines:"Kushtet e punës",annualleave:admin()?"Pushimet vjetore":"Pushimet e mia"};
+ const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",positions:"Katalogu i pozicioneve",workers:"Punëtorët",terms:"Pranimi i kushteve",finances:"Shpenzimet",buildingbook:"Kolaudimi dhe Libri Ndërtimor",materials:"Materialet / Depoja",guidelines:"Kushtet e punës",annualleave:admin()?"Pushimet vjetore":"Pushimet e mia"};
  $("topTitle").textContent=admin()?(window.evoAdminPageLabels?.[p]||names[p]||p):(names[p]||p);
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -300,8 +300,8 @@ function setupEvoRealtime(){
  if(!owner||!profile||!navigator.onLine)return;
  if(window.__evoRealtimeUser===owner&&window.__evoRealtimeChannel)return;
  clearEvoRealtime();
- const workerRealtimeTables=["projects","work_positions","evo_worker_guidelines","profiles","evo_priority_task_updates","evo_worker_report_status_feed","evo_worker_priority_task_feed","evo_installations","evo_installation_events","evo_installation_batches","evo_gpon_reports","evo_gpon_expansion_records"];
- const adminRealtimeTables=["evo_work_report_intelligence_items","evo_gpon_report_items"];
+ const workerRealtimeTables=["projects","work_positions","evo_worker_guidelines","profiles","evo_priority_task_updates","evo_worker_report_status_feed","evo_worker_priority_task_feed","evo_installations","evo_installation_events","evo_installation_batches",];
+ const adminRealtimeTables=["evo_work_report_intelligence_items",];
  const tables=admin()?[...workerRealtimeTables,...adminRealtimeTables]:workerRealtimeTables;
  const scheduleRefresh=()=>{
   if(!navigator.onLine)return;
@@ -1427,217 +1427,6 @@ function dashboardDetailHtml(){
 }
 let dashboardRefreshTimer=null;
 
-async function gponApi(payload){
- const {data,error}=await db.auth.getSession();
- if(error||!data?.session?.access_token)throw new Error("Sesioni ka skaduar. Hyr përsëri.");
- const r=await fetch("/api/gpon/reports",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify(payload)});
- if(payload.action==="export"&&r.ok)return r.blob();
- let x={};try{x=await r.json()}catch(_){}
- if(!r.ok)throw new Error(x.error||"Veprimi GPON dështoi.");
- return x;
-}
-async function renderGponPage(){
- const v=$("view");v.innerHTML=shell("Rahovica – Zgjerimi GPON","Raporte të veçanta nga terreni · Aprovim administrativ · Kolaudim final",'<button type="button" id="gponManualRefresh">↻ Rifresko</button>');
- const gponManualRefresh=$("gponManualRefresh");
- if(gponManualRefresh)gponManualRefresh.onclick=async()=>{gponManualRefresh.disabled=true;gponManualRefresh.textContent="Duke rifreskuar…";try{await renderGponPage();}finally{const current=$("gponManualRefresh");if(current){current.disabled=false;current.textContent="↻ Rifresko";}}};
- try{
-  const data=await gponApi({action:"list"}),reports=data.reports||[],positions=data.positions||[];
-  // GPON approved price snapshots remain immutable; never fall back to legacy project prices.
-  const gponPriceMap=new Map();
-  const gponItemPrice=item=>{
-   const saved=item.approved_unit_price??item.unit_price;
-   if(saved!==null&&saved!==undefined&&saved!=="")return Number(saved);
-   const sameUnit=p=>normalizeGponUnit(item.unit)===normalizeGponUnit(p.unit);
-   let position=positions.find(p=>p.id===item.position_id&&sameUnit(p));
-   // Historical GPON rows may have no position_id. Resolve only a unique exact
-   // name + unit match; never guess from partial names or a different unit.
-   if(!position){
-    const normName=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLocaleLowerCase("sq-AL").replace(/\s+/g," ");
-    const matches=positions.filter(p=>sameUnit(p)&&normName(p.name)===normName(item.position_name));
-    if(matches.length===1)position=matches[0];
-   }
-   return position&&gponPriceMap.has(position.id)?gponPriceMap.get(position.id):null;
-  };
-  const statuses={submitted:"Në pritje",approved:"Aprovuar",returned:"Kthyer për korrigjim"};
-  const quantitySummary=new Map();
-   const normalizeGponProduct=(item)=>{
-    const identity=[item.position_code,item.position_name].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
-    const raw=[identity,item.category||""].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
-    const fiber=(identity.match(/\b(\d{1,3})\s*(?:fije|f|fib(?:er|re))\b/)||identity.match(/\b(?:xhunt|flet|flat|adss)\s*(\d{1,3})\b/)||[])[1];
-    if(/spl[ae]is|spaj(?:sim|sime)|splice|splicing/.test(identity))return "Splaisime";
-    if(/\bhallka\b|\bunaza metalike\b/.test(identity))return "HALLKA – UNAZË METALIKE PKV-22 130–150MM";
-    if(/\badss\b/.test(identity)&&/ankor|mbajt|fundore/.test(identity))return "PAJISJE ANKORUESE ADSS";
-    if(/pajisje ankoruese per flet|\bkapse\s*flat\b/.test(identity))return "PAJISJE ANKORUESE PËR FLET";
-    if(/\bfundore\b/.test(identity))return "PAJISJE ANKORUESE – LLOJI PËR VERIFIKIM";
-    if(/\b(?:xhunt|xhunte)\b/.test(identity))return fiber?("XHUNT "+fiber+"F"):"XHUNT";
-    if(/\bfdb\b|\bf\s*\.?d\s*\.?b\b|\bftb\s*1x8\b|1x8.{0,30}sc\s*\/\s*upc|kuti\s+shperndares.{0,80}spliter\s+te\s+integruar|16\s*fije.*(?:kuti|shperndar|distribut)|(?:kuti|shperndar|distribut).*16\s*fije/.test(identity+" "+raw))return "FDB";
-    if(/\bsplitter\b|\bspliter\b/.test(identity))return "SPLITER";
-    if(/gjetja.*pastrimi.*puset|pastrimi.*puset/.test(identity))return "PASTRIMI I PUSETEVE";
-    // Legacy generic 12F optical-cable labels in GPON reports are FLET 12F, not an unspecified cable type. Apply this rule to every report before aggregation.
-    if(/\bkabllo(?:\s+optike)?\s+12\s*(?:f|fije|fib(?:er|re))\b/.test(identity))return "Flet 12F";
-    if(/\bkabllo optike 12f\b/.test(identity))return "Flet 12F";
-    if(/\b(?:flet|flat)\b/.test(identity))return fiber&&["2","4","8","12"].includes(fiber)?("Flet "+fiber+"F"):"Flet (kapaciteti për verifikim)";
-    if(/\bkabllo optike 72f\b/.test(identity))return "ADSS 72F";
-    if(/\badss\b/.test(identity)||(/kabllot optike ajrore adss/.test(raw)&&fiber))return fiber==="18"?"ADSS (kapaciteti për verifikim)":fiber?("ADSS "+fiber+"F"):"ADSS (lloji për verifikim)";
-    if(/\bkaset(?:e|a)?\b/.test(identity))return "Kasetë";
-    return String(item.position_name||item.position_code||"Pozicion pa emër").trim().replace(/\s+/g," ");
-   };
-   const normalizeGponUnit=(unit)=>{
-    const value=String(unit||"").trim().toLocaleLowerCase("sq-AL");
-    if(["cop","copë","cope","copë.","cop."].includes(value))return "copë";
-    if(["m","metër","meter","metra"].includes(value))return "m";
-    if(["fije","fijë"].includes(value))return "fije";
-    return String(unit||"").trim();
-   };
-   for(const report of reports){
-    // Only approved worker reports feed the official project quantities and financial total.
-    if(report.status!=="approved")continue;
-    for(const item of report.evo_gpon_report_items||[]){
-     const rawProductLabel=[item.position_code,item.position_name,item.category].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
-     if(/statusi i segmentit|segment status|segment infrastructure status/.test(rawProductLabel))continue;
-     const sourceLabel=[item.position_code,item.position_name,item.category].filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
-     if(/splitter|spliter/.test(sourceLabel)&&/test|testim|testu/.test(sourceLabel))continue;
-     const name=normalizeGponProduct(item),unit=normalizeGponUnit(item.unit),rawCategory=String(item.category||"").trim(),identityLabel=[name,rawCategory,sourceLabel].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL");
-     const category=/^ADSS /.test(name)&&(/verifikim/i.test(name)||unit!=="m")?"Për verifikim":/^Flet /.test(name)||/^ADSS /.test(name)?"Kabllo":name==="FDB"||/(^| )(XHUNT|GJUNT|JUNT)/.test(identityLabel)?"FDB dhe gjuntat":/splais|splaisim|spajs|splice|otdr|matje.*fije|fije.*matje/.test(identityLabel)?"Splaisime dhe matje OTDR":/testim.*gyp|test.*gyp|pastrim.*puset|puset.*pastrim/.test(identityLabel)?"Testimi i gypit dhe pastrimi i pusetës":name==="PAJISJE ANKORUESE ADSS"?"Pajisje ankoruese ADSS":name==="PAJISJE ANKORUESE PËR FLET"?"Pajisje ankoruese për FLET":rawCategory;
-     const productKey=name.toLocaleLowerCase("sq-AL").replace(/\s+/g," ").trim();
-     const key=[productKey,unit.toLocaleLowerCase("sq-AL")].join("|");
-     const line=quantitySummary.get(key)||{name,category,unit,reported:0,approved:0,value:0,missingPrice:false,reports:new Set()};
-     line.reported+=Number(item.quantity)||0;
-     const approved=Number(item.approved_quantity??0)||0,price=gponItemPrice(item);
-     line.approved+=approved;
-     if(approved>0){if(price==null||price==="")line.missingPrice=true;else line.value+=approved*price;}
-     line.reports.add(report.id);
-     quantitySummary.set(key,line);
-    }
-   }
-   const summaryRows=[...quantitySummary.values()].sort((x,y)=>(x.category||"").localeCompare(y.category||"","sq")||x.name.localeCompare(y.name,"sq"));
-   const fmtQty=n=>Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:3});
-  let html='<div class="grid"><div class="card"><div class="stat">'+reports.length+'</div><div class="statlabel">Raporte të dorëzuara</div></div><div class="card"><div class="stat">'+reports.filter(x=>x.status==="submitted").length+'</div><div class="statlabel">Në pritje të aprovimit</div></div><div class="card"><div class="stat">'+reports.filter(x=>x.status==="approved").length+'</div><div class="statlabel">Të aprovuara</div></div><div class="card"><div class="stat">'+(data.finalization?"Përfunduar":"Në vazhdim")+'</div><div class="statlabel">Kolaudimi final</div></div></div>';
-  if(admin()){
-   const pendingClassification=[];
-   for(const report of reports){
-    if(!["submitted","returned"].includes(report.status))continue;
-    for(const item of report.evo_gpon_report_items||[]){
-     const raw=String(item.position_name||"").trim();
-     if(/^(flet|flat)$/i.test(raw)||/^flet\s*\(lloji për verifikim\)$/i.test(raw)||/^kabllo\s+flat\s*[–-]\s*tipi i fijeve i paspecifikuar$/i.test(raw)){
-      pendingClassification.push({report,item});
-     }
-    }
-   }
-   if(pendingClassification.length){
-    html+='<div class="card" id="gponVerifyQueue"><h3>Verifikimi dhe korrigjimi i pozicioneve</h3><p class="muted">Pozicionet e paspecifikuara qëndrojnë këtu derisa t’u caktohet lloji i saktë. Zgjidh pozicionin dhe shtyp “Në rregull”. Vetëm pas konfirmimit kalojnë në rubrikën përkatëse.</p>';
-    for(const entry of pendingClassification){
-     const it=entry.item,report=entry.report;
-     const options=positions.filter(p=>/^(flet|flat|kabllo)$/i.test(String(p.category||""))||/\b(flet|flat)\b/i.test(String(p.name||"")));
-     html+='<div class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(it.position_name)+'</b><span class="pill amber">Në verifikim</span></div><p class="muted small">'+esc(report.report_date)+' · '+esc(report.submitter_name)+' · '+esc(report.location||"Pa lokacion")+' · Sasia: <b>'+fmtQty(it.quantity)+' '+esc(it.unit)+'</b></p><div class="formgrid"><div class="field"><label>Korrigjo emërtimin</label><select data-gpon-classify-select="'+it.id+'"><option value="">Zgjedh llojin e saktë</option>'+options.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' ('+esc(p.unit)+')</option>').join("")+'</select></div><div class="field"><label>Veprimi</label><button type="button" class="primary" data-gpon-classify="'+it.id+'">Në rregull – konfirmo</button></div></div></div>';
-    }
-    html+='</div>';
-   }else{
-    html+='<div class="card"><h3>Verifikimi dhe korrigjimi</h3><p class="muted">Nuk ka pozicione të paspecifikuara në pritje të verifikimit.</p></div>';
-   }
-   const approvedPositionCount=summaryRows.filter(x=>x.approved>0).length;
-   html+='<div class="card gpon-position-summary"><h3>Përmbledhja e projektit – vetëm sasitë e miratuara</h3><p class="muted">Në këtë përmbledhje hyjnë vetëm raportet që administratori i ka aprovuar. Raportet e papërpunuara të punëtorëve nuk përfshihen në sasitë ose vlerën e projektit.</p><div class="grid gpon-summary-stats"><div class="card"><div class="stat">'+summaryRows.length+'</div><div class="statlabel">Pozicione të evidentuara</div></div><div class="card"><div class="stat">'+approvedPositionCount+'</div><div class="statlabel">Pozicione me sasi të aprovuar</div></div></div>';
-   if(summaryRows.length){
-    const cableRows=summaryRows.filter(x=>x.category==="Kabllo");
-    const verifyRows=summaryRows.filter(x=>x.category==="Për verifikim");
-    const categoryOrder=["FDB dhe gjuntat","Splaisime dhe matje OTDR","Testimi i gypit dhe pastrimi i pusetës","Pajisje ankoruese ADSS","Pajisje ankoruese për FLET"];
-    const renderSummaryTable=(rows)=>{
-     if(!rows.length)return "";
-     let out='<div class="tablewrap gpon-summary-table"><table class="gpon-summary-grid"><thead><tr><th>Përshkrimi i pozicionit</th><th>Njësia</th><th>Sasia totale e raportuar</th><th>Sasia e aprovuar</th><th>Vlera e aprovuar (€)</th><th>Raporte</th></tr></thead><tbody>';
-     for(const x of rows)out+='<tr><td data-label="Pozicioni"><b>'+esc(x.name)+'</b></td><td data-label="Njësia">'+esc(x.unit)+'</td><td data-label="Sasia e raportuar">'+fmtQty(x.reported)+'</td><td data-label="Sasia e aprovuar"><b>'+fmtQty(x.approved)+'</b></td><td data-label="Vlera e aprovuar (€)">'+(x.missingPrice?'Çmimi mungon':x.value.toLocaleString('sq-AL',{minimumFractionDigits:2,maximumFractionDigits:2}))+'</td><td data-label="Raporte">'+x.reports.size+'</td></tr>';
-     return out+'</tbody></table></div>';
-    };
-    if(cableRows.length)html+='<h3>Rubrika: Kabllot</h3><p class="muted">Të gjitha llojet e kabllove në një tabelë të vetme; secili tip dhe njësi ruhet në rreshtin e vet.</p>'+renderSummaryTable(cableRows);
-    for(const categoryName of categoryOrder){
-     const rows=summaryRows.filter(x=>x.category===categoryName);
-     if(rows.length)html+='<h3>Rubrika: '+esc(categoryName)+'</h3>'+renderSummaryTable(rows);
-    }
-    const knownCategories=["Kabllo","Për verifikim",...categoryOrder];
-    const otherRows=summaryRows.filter(x=>!knownCategories.includes(x.category));
-    if(otherRows.length)html+='<h3>Rubrika: Pozicionet e tjera</h3>'+renderSummaryTable(otherRows);
-    if(verifyRows.length)html+='<h3>Dosja: Për verifikim (jashtë totalit të projektit)</h3><p class="muted">Këto pozicione presin kontrollin tënd dhe nuk përfshihen në totalet e projektit.</p>'+renderSummaryTable(verifyRows);
-   }else html+='<p class="muted">Sasitë do të shfaqen pasi të dorëzohet raporti i parë.</p>';
-
-   const projectValue=summaryRows.reduce((sum,row)=>sum+row.value,0);
-   const missingPriceRows=summaryRows.filter(row=>row.missingPrice&&row.approved>0);
-   html+='<section class="card" style="margin-top:16px;border:1px solid rgba(41,199,223,.45)"><h3>Përmbledhja financiare e projektit</h3><p class="muted">Llogaritja bazohet vetëm në sasitë e aprovuara × çmimin për njësi.</p><div class="stat">'+projectValue.toLocaleString('sq-AL',{minimumFractionDigits:2,maximumFractionDigits:2})+' €</div><div class="statlabel">Vlera e pozicioneve me çmim të regjistruar</div>'+(missingPriceRows.length?'<p class="notice">Kujdes: '+missingPriceRows.length+' pozicione të aprovuara kanë çmim që mungon. Ato nuk janë llogaritur në shumën e mësipërme.</p>':'<p class="muted">Të gjitha pozicionet e aprovuara kanë çmim të regjistruar.</p>')+'</section>';
-   html+='</div>';
-  }
-  if(!admin()){
-   html+='<div class="card"><h3>Raporti i punës</h3><p class="muted">Shkruaj lirshëm punën e realizuar. Raporti i dërgohet administratorit për identifikim dhe verifikim.</p><form id="gponReportForm"><div class="field full"><label>Raporti i punës</label><textarea name="description" rows="6" minlength="5" maxlength="3000" required placeholder="Shkruaj çfarë pune u krye..."></textarea></div><div class="row"><button type="submit" class="primary">Dërgo raportin</button></div><div id="gponFormMsg"></div></form></div>';
-  }else{
-   html+='<div class="card"><h3>Kontrolli i raporteve</h3><p class="muted">Mund t’i ndryshosh emërtimin, rubrikën, njësinë, sasinë e raportuar, sasinë e aprovuar dhe çmimin në çdo evidencë. Çdo ndryshim ruhet në historik. Pas kolaudimit final, ndryshimet bllokohen.</p></div>';
-  }
-  if(data.finalization&&admin())html+='<div class="card"><h3>Kolaudimi final është krijuar</h3><p class="muted">Raporte të përfshira: '+data.finalization.report_count+' · '+new Date(data.finalization.finalized_at).toLocaleString("sq-AL")+'</p><button type="button" class="primary" id="gponExport">Eksporto Excel – UB 21</button></div>';
-  else if(admin())html+='<div class="card"><h3>Kolaudimi final</h3><p class="muted">Butoni aktivizohet vetëm kur të gjitha raportet janë aprovuar. Krijon një përmbledhje të vetme, pa dublikuar raportet.</p><button type="button" class="primary" id="gponFinalize" '+(!reports.length||reports.some(x=>x.status!=="approved")?"disabled":"")+'>Kryej kolaudimin final me një klikim</button><div id="gponFinalizeMsg"></div></div>';
-  if(!admin()){
-   html+='<div class="card"><h3>Raportet e mia</h3><p class="muted">Këtu shfaqen vetëm raportet që ke dorëzuar dhe statusi i tyre.</p>';
-   if(!reports.length)html+='<p class="muted">Ende nuk ke dorëzuar raporte.</p>';
-   for(const r of reports){
-    const status=statuses[r.status]||"Në shqyrtim";
-    html+='<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(r.report_date)+'</b><span class="pill '+(r.status==="approved"?"green":r.status==="returned"?"red":"amber")+'">'+esc(status)+'</span></div><p style="white-space:pre-wrap">'+esc(r.description||"")+'</p></article>';
-   }
-   html+='</div>';
-  }else{
-  const approvedReports=reports.filter(r=>r.status==="approved");
-  html+='<details class="card" open><summary style="cursor:pointer;font-weight:800;font-size:18px">Dosja: Raportet e projektit ('+approvedReports.length+')</summary><p class="muted">Këtu shfaqen vetëm raportet e aprovuara dhe të përfshira në projekt.</p>';
-  if(!approvedReports.length)html+='<p class="muted">Ende nuk ka raporte të aprovuara për projektin.</p>';
-  approvedReports.forEach(r=>{html+='<article class="card" style="margin:10px 0"><b>'+esc(r.submitter_name)+'</b><div class="muted small">'+esc(r.report_date)+' · '+esc(r.location||"Pa lokacion")+'</div><span class="pill green">Aprovuar</span><ul>'+(r.evo_gpon_report_items||[]).map(it=>'<li>'+esc(normalizeGponProduct(it))+' — '+fmtQty(it.approved_quantity??0)+' '+esc(normalizeGponUnit(it.unit))+'</li>').join("")+'</ul></article>';});
-  html+='</details>';
-  html+='<details class="card" open><summary style="cursor:pointer;font-weight:800;font-size:18px">Dosja: Raportet e punëtorëve – origjinale ('+reports.length+')</summary><p class="muted">Këtu ruhen të gjitha raportet e dërguara nga punëtorët, me sasitë origjinale dhe statusin e kontrollit. Këto nuk hyjnë në projekt derisa të aprovohen.</p>';
-  if(!reports.length)html+='<p class="muted">Ende nuk ka raporte të dorëzuara.</p>';
-  for(const r of reports){
-   html+='<article class="card" style="margin:12px 0"><div class="row" style="justify-content:space-between"><div><b>'+esc(r.submitter_name)+'</b><div class="muted small">'+esc(r.report_date)+' · '+esc(r.location||"Lokacion i papërcaktuar")+'</div></div><span class="pill '+(r.status==="approved"?"green":r.status==="returned"?"red":"amber")+'">'+statuses[r.status]+'</span></div><p>'+esc(r.description||"")+'</p><div class="tablewrap"><table><thead><tr><th>Pozicioni / Burimi</th><th>Rubrika</th><th>Njësia</th><th>Sasia raportuar</th><th>Sasia e ofruar</th><th>Sasia e aprovuar</th><th>Çmimi</th>'+(admin()?'<th>Ndrysho</th>':'')+'</tr></thead><tbody>';
-   const reportItems=r.evo_gpon_report_items||[];
-   for(const it of reportItems){
-    const shownName=normalizeGponProduct(it);
-    html+='<tr><td><input type="text" value="'+esc(shownName)+'" data-gpon-edit-name="'+it.id+'" '+(!admin()||data.finalization?'disabled':'')+' style="min-width:170px"><div class="small muted" style="max-width:420px;white-space:normal">'+esc(it.note||"")+'</div></td><td><input type="text" value="'+esc(it.category||"")+'" data-gpon-edit-category="'+it.id+'" '+(!admin()||data.finalization?'disabled':'')+' style="min-width:110px"></td><td><input type="text" value="'+esc(it.unit||"")+'" data-gpon-edit-unit="'+it.id+'" '+(!admin()||data.finalization?'disabled':'')+' style="min-width:65px"></td><td><input type="number" min="0" step="0.001" value="'+Number(it.quantity)+'" data-gpon-edit-quantity="'+it.id+'" '+(!admin()||data.finalization?'disabled':'')+' style="min-width:90px"></td><td>'+(it.offered_quantity??"—")+'</td><td><input type="number" min="0" step="0.001" value="'+Number(it.approved_quantity??it.quantity)+'" data-gpon-edit-approved="'+it.id+'" '+(!admin()||data.finalization?'disabled':'')+' style="min-width:90px"></td><td><input type="number" min="0" step="0.0001" value="'+(gponItemPrice(it)??"")+'" data-gpon-edit-price="'+it.id+'" '+(!admin()||data.finalization?'disabled':'')+' style="min-width:85px"></td>'+(admin()?'<td><button type="button" class="primary" data-gpon-edit-item="'+it.id+'" '+(data.finalization?'disabled':'')+'>Ruaj</button></td>':'')+'</tr>';
-   }
-   html+='</tbody></table></div>';
-   if(admin()&&r.status!=="approved")html+='<div class="row" style="margin-top:12px"><button type="button" class="primary" data-gpon-approve="'+r.id+'">Aprovo raportin</button><button type="button" data-gpon-return="'+r.id+'">Kthe për korrigjim</button></div>';
-   if(r.review_note)html+='<p class="notice">'+esc(r.review_note)+'</p>';
-   html+='</article>';
-  }
-  html+='</details>';
-  }
-v.insertAdjacentHTML("beforeend",html);
-  if(!admin()){
-   $("gponReportForm").onsubmit=async e=>{
-    e.preventDefault();const form=e.currentTarget,fd=new FormData(form),description=String(fd.get("description")||"").trim(),button=form.querySelector('button[type="submit"]');
-    if(description.length<5){$("gponFormMsg").innerHTML=msg("Shkruaj raportin e punës së realizuar.","error");return;}
-    button.disabled=true;button.textContent="Duke dërguar...";
-    try{await gponApi({action:"submit",description});$("gponFormMsg").innerHTML=msg("Raporti u dërgua me sukses për shqyrtim.");form.reset();await renderGponPage();}
-    catch(err){$("gponFormMsg").innerHTML=msg(err.message,"error");}
-    finally{button.disabled=false;button.textContent="Dërgo raportin";}
-   };
-  }
-  if(admin()){
-   document.querySelectorAll("[data-gpon-edit-item]").forEach(b=>b.onclick=async()=>{
-    const id=b.dataset.gponEditItem;
-    const get=key=>document.querySelector('[data-gpon-edit-'+key+'="'+id+'"]')?.value??"";
-    const payload={action:"edit_item",item_id:id,position_name:get("name"),category:get("category"),unit:get("unit"),quantity:Number(get("quantity")),approved_quantity:Number(get("approved")),approved_unit_price:get("price")};
-    if(!payload.position_name.trim()||!payload.unit.trim()||!Number.isFinite(payload.quantity)||!Number.isFinite(payload.approved_quantity)){alert("Kontrollo emërtimin, njësinë dhe sasitë.");return;}
-    b.disabled=true;
-    try{await gponApi(payload);alert("Ndryshimet u ruajtën dhe u regjistruan në historik.");await renderGponPage();}
-    catch(e){alert(e.message);b.disabled=false;}
-   });
-   document.querySelectorAll("[data-gpon-classify]").forEach(b=>b.onclick=async()=>{
-    const itemId=b.dataset.gponClassify,select=document.querySelector('[data-gpon-classify-select="'+itemId+'"]'),positionId=select?.value;
-    if(!positionId){alert("Së pari zgjedh llojin e saktë të pozicionit.");return;}
-    b.disabled=true;
-    try{await gponApi({action:"classify",item_id:itemId,position_id:positionId});await renderGponPage();}
-    catch(e){alert(e.message);b.disabled=false;}
-   });
-   document.querySelectorAll("[data-gpon-approve]").forEach(b=>b.onclick=async()=>{if(!confirm("A t’i aprovosh sasitë e këtij raporti?"))return;b.disabled=true;try{const card=b.closest("article"),items=[...card.querySelectorAll("[data-gpon-qty]")].map(x=>({id:x.dataset.gponQty,approved_quantity:Number(x.value),offered_quantity:card.querySelector(`[data-gpon-offered="${x.dataset.gponQty}"]`)?.value??"",approved_unit_price:card.querySelector(`[data-gpon-price="${x.dataset.gponQty}"]`)?.value??""}));await gponApi({action:"review",report_id:b.dataset.gponApprove,status:"approved",items});await renderGponPage();}catch(e){alert(e.message);b.disabled=false;}});
-   document.querySelectorAll("[data-gpon-return]").forEach(b=>b.onclick=async()=>{const note=prompt("Arsyeja e kthimit për korrigjim:");if(!note?.trim())return;try{await gponApi({action:"review",report_id:b.dataset.gponReturn,status:"returned",note});await renderGponPage();}catch(e){alert(e.message);}});
-   const fin=$("gponFinalize");if(fin)fin.onclick=async()=>{if(!confirm("Konfirmo kolaudimin final të të gjitha raporteve të aprovuara? Ky veprim krijon snapshot final."))return;fin.disabled=true;try{await gponApi({action:"finalize"});await renderGponPage();}catch(e){$("gponFinalizeMsg").innerHTML=msg(e.message,"error");fin.disabled=false;}};
-   const ex=$("gponExport");if(ex)ex.onclick=async()=>{try{const blob=await gponApi({action:"export"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Rahovica-GPON-Kolaudimi.xlsx";a.click();URL.revokeObjectURL(url);}catch(e){alert(e.message);}};
-  }
-  const rahovicaProject=cache.projects.find(p=>/rahovic/i.test(p.name||"")&&/gpon/i.test(p.name||""));
-  if(rahovicaProject)await renderProjectDailyReports(rahovicaProject.id,v);
- }catch(e){v.insertAdjacentHTML("beforeend",msg(e.message,"error"));}
-}
-
 async function openProjectFromDashboard(projectId){
  if(!admin()){alert("Vetëm administratori mund të menaxhojë projektet.");return}
  const id=String(projectId||"").trim();
@@ -2262,7 +2051,7 @@ async function renderBuildingBook(){
 
 async function render(){
  if(!profile)return;
- if(["projects","gpon"].includes(String(page||""))){await go("dashboard");return;}
+ if(String(page||"")==="gpon"){await go("dashboard");return;}
  if(!admin()&&evoAdminOnlyPages.has(page)){await go("dashboard");return;}
  const v=$("view");
  if(page==="dashboard"){
@@ -2329,7 +2118,7 @@ async function render(){
 }
 
 
-let gponExpansionRecords=[];
+
 async function renderProjectDailyReports(projectId,root){
  const reportSource=admin()?"evo_admin_work_reports":"evo_worker_work_reports";
  const reportFields=admin()
@@ -2440,55 +2229,6 @@ async function renderProjectInterventions(projectId,root){
  }
 }
 
-async function openGponExpansion(projectId){
- if(!admin()){alert("Evidenca e zgjerimit GPON është vetëm për administratorin.");return}
- const root=$("projectWorkPanel"),project=cache.projects.find(p=>p.id===projectId);
- if(!root||!project)return;
- root.innerHTML='<div class="card"><p class="muted">Duke ngarkuar evidencën GPON…</p></div>';
- root.scrollIntoView({behavior:"smooth",block:"start"});
- try{
-  const {data,error}=await db.from("evo_gpon_expansion_records").select("*").eq("project_id",projectId).order("work_date",{ascending:false}).order("category",{ascending:true});
-  if(error)throw error;
-  gponExpansionRecords=data||[];
-  const labels={cable:"Kabllo",joint:"Xhunta",splice:"Splaisime",fdb:"FDB",ftb:"FDB",splitter:"Splitter",infrastructure:"Infrastrukturë",equipment:"Pajisje ankoruese / përforcuese"};
-  const statuses={completed:"E kryer",pending:"Në pritje",verify:"Për verifikim"};
-  const done=gponExpansionRecords.filter(x=>x.status==="completed");
-  const meters=done.filter(x=>x.category==="cable"&&x.unit==="m").reduce((n,x)=>n+Number(x.quantity||0),0);
-  const joints=done.filter(x=>x.category==="joint").reduce((n,x)=>n+Number(x.quantity||0),0);
-  const fibers=done.filter(x=>x.category==="splice").reduce((n,x)=>n+Number(x.quantity||0),0);
-  const fdbs=done.filter(x=>x.category==="fdb"||x.category==="ftb").reduce((n,x)=>n+Number(x.quantity||0),0);
-  const equipmentCount=done.filter(x=>x.category==="equipment").reduce((n,x)=>n+Number(x.quantity||0),0);
-  const pending=gponExpansionRecords.filter(x=>x.status!=="completed").length;
-  const fmt=n=>Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:3});
-  root.innerHTML=
-   '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h2 style="margin:0">'+esc(project.name)+'</h2><p class="small muted" style="margin:6px 0 0">Evidencë e rrjetit GPON · vetëm punime infrastrukture dhe rrjeti</p></div><button type="button" onclick="go(\'projects\')">Kthehu te projektet</button></div>'+
-   '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));margin-top:16px">'+
-   '<div class="card" style="margin:0"><div class="small muted">Metrazh kabllosh i raportuar</div><h2>'+fmt(meters)+' m</h2><div class="small muted">Shuma e rreshtave të kryer; jo domosdoshmërisht trase unike</div></div>'+
-   '<div class="card" style="margin:0"><div class="small muted">Xhunta</div><h2>'+fmt(joints)+'</h2></div>'+
-   '<div class="card" style="margin:0"><div class="small muted">Fije të spajsuara</div><h2>'+fmt(fibers)+'</h2></div>'+
-   '<div class="card" style="margin:0"><div class="small muted">FDB</div><h2>'+fmt(fdbs)+'</h2></div>'+
-   '<div class="card" style="margin:0"><div class="small muted">Pajisje ankoruese / përforcuese</div><h2>'+fmt(equipmentCount)+'</h2></div>'+
-   '<div class="card" style="margin:0"><div class="small muted">Në pritje / verifikim</div><h2>'+fmt(pending)+'</h2></div></div>'+
-   '<div class="notice" style="margin-top:14px">Nuk përfshihen instalimet e klientëve, Drop, Dakoni apo punët e projekteve të tjera. Flet 4F nuk ka metrazh të konfirmuar në eksportin e bisedës.</div></div>'+
-   '<div class="card"><div class="row" style="justify-content:space-between;align-items:end;flex-wrap:wrap"><div class="field" style="min-width:180px;flex:1"><label for="gponCategoryFilter">Kategoria</label><select id="gponCategoryFilter"><option value="all">Të gjitha kategoritë</option>'+Object.keys(labels).map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join("")+'</select></div><div class="field" style="min-width:220px;flex:2"><label for="gponSearch">Kërko lokacionin / punimin</label><input id="gponSearch" type="search" placeholder="p.sh. ADSS, Talinoc, 72F…"></div><div class="small muted" id="gponCount"></div></div>'+
-   '<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Data</th><th>Kategoria</th><th>Punimi / tipi</th><th>Sasia</th><th>Lokacioni</th><th>Gjendja</th><th>Detaje</th></tr></thead><tbody id="gponExpansionRows"></tbody></table></div></div>';
-  const draw=()=>{
-   const cat=$("gponCategoryFilter")?.value||"all",q=String($("gponSearch")?.value||"").trim().toLocaleLowerCase("sq");
-   const list=gponExpansionRecords.filter(x=>(cat==="all"||x.category===cat)&&(!q||[x.item_name,x.cable_type,x.location,x.details,x.status].join(" ").toLocaleLowerCase("sq").includes(q)));
-   $("gponCount").textContent=list.length+" / "+gponExpansionRecords.length+" evidenca";
-   $("gponExpansionRows").innerHTML=list.map(x=>'<tr><td>'+esc(x.work_date)+'</td><td>'+esc(labels[x.category]||x.category)+'</td><td><b>'+esc(x.item_name)+'</b>'+(x.cable_type?'<div class="small muted">'+esc(x.cable_type)+'</div>':"")+'</td><td>'+fmt(x.quantity)+' '+esc(x.unit||"")+'</td><td>'+esc(x.location||"—")+'</td><td><span class="pill '+(x.status==="completed"?"green":x.status==="pending"?"amber":"")+'">'+esc(statuses[x.status]||x.status)+'</span></td><td>'+esc(x.details||x.source_excerpt||"—")+'</td></tr>').join("")||'<tr><td colspan="7" class="muted">Nuk ka evidenca për këtë filtër.</td></tr>';
-  };
-  $("gponCategoryFilter").onchange=draw;
-  $("gponSearch").oninput=draw;
-  draw();
-  // GPON expansion records are rendered above; do not append unrelated generic daily-report/approval totals.
- }catch(error){
-  root.innerHTML='<div class="card">'+msg("Evidenca GPON nuk u ngarkua: "+(error?.message||String(error)),"error")+'<button type="button" onclick="openGponExpansion(\''+projectId+'\')">Provo përsëri</button></div>';
- }
-}
-
-function kolaudNormalize(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("sq-AL").replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");}
-
 async function openProjectWork(projectId){
  const root=$("projectWorkPanel"),project=(cache.projects||[]).find(p=>String(p.id)===String(projectId));
  if(!root){alert("Paneli i projektit nuk është inicializuar. Hape përsëri faqen e projekteve.");return}
@@ -2541,28 +2281,12 @@ async function openProjectWork(projectId){
    await renderProjectDailyReports(projectId,root);
    await renderProjectInterventions(projectId,root);
   }
-  const [gponRes,gponReportRes,batchRes,materialRes]=await Promise.all([
-   admin()?db.from("evo_gpon_expansion_records").select("*").eq("project_id",projectId).order("work_date",{ascending:false}).limit(1000):Promise.resolve({data:[],error:null}),
-   admin()?db.from("evo_gpon_reports").select("id,report_date,location,submitter_name,description,status,submitted_at,review_note").eq("project_id",projectId).order("report_date",{ascending:false}).limit(500):Promise.resolve({data:[],error:null}),
+  const [batchRes,materialRes]=await Promise.all([
    admin()?db.from("evo_installation_batches").select("id,title,source,received_on,is_published,created_at").eq("project_id",projectId).order("created_at",{ascending:false}):Promise.resolve({data:[],error:null}),
    admin()?db.from("evo_material_movements").select("id,material_id,movement_type,quantity,unit,worker_id,note,created_at").eq("project_id",projectId).order("created_at",{ascending:false}).limit(500):Promise.resolve({data:[],error:null})
   ]);
-  for(const result of [gponRes,gponReportRes,batchRes,materialRes])if(result.error)throw result.error;
-  const gponRows=gponRes.data||[],gponReports=gponReportRes.data||[],batches=batchRes.data||[],materialRows=materialRes.data||[];
-  const fmtProject=n=>Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:3});
-  if(gponReports.length){
-   const reportIds=gponReports.map(item=>item.id);
-   const reportItemView=admin()?"evo_admin_gpon_report_items":"evo_worker_gpon_report_items";
-   const {data:reportItems,error:itemError}=await db.from(reportItemView).select("report_id,position_code,position_name,category,unit,quantity,approved_quantity,note").in("report_id",reportIds);
-   if(itemError)throw itemError;
-   const itemRows=reportItems||[],reportStatus={submitted:"Në pritje",approved:"Aprovuar",returned:"Kthyer për korrigjim"};
-   root.insertAdjacentHTML("beforeend",'<section class="card"><details class="evo-compact-section"><summary><b>Raportet GPON</b><span class="small muted"> · '+gponReports.length+'</span></summary><div class="evo-compact-content"><h3>Raportet GPON të dërguara</h3>'+gponReports.map(report=>{const rows=itemRows.filter(item=>item.report_id===report.id);return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(report.report_date||"—")+' · '+esc(report.location||"Pa lokacion")+'</b><span class="pill">'+esc(reportStatus[report.status]||report.status||"—")+'</span></div><div class="small muted">'+esc(report.submitter_name||"Punëtor")+'</div>'+(report.description?'<p>'+esc(report.description)+'</p>':"")+(rows.length?'<div class="tablewrap"><table><thead><tr><th>Pozicioni</th><th>Kategoria</th><th>Sasia e raportuar</th><th>Sasia e aprovuar</th></tr></thead><tbody>'+rows.map(item=>'<tr><td>'+esc(item.position_code||"")+' '+esc(item.position_name||"—")+'</td><td>'+esc(item.category||"—")+'</td><td>'+fmtProject(item.quantity)+' '+esc(item.unit||"")+'</td><td>'+fmtProject(item.approved_quantity)+' '+esc(item.unit||"")+'</td></tr>').join("")+'</tbody></table></div>':'<p class="small muted">Raporti nuk ka pozicione të ndara.</p>')+(report.review_note?'<p class="small muted">Shënim: '+esc(report.review_note)+'</p>':"")+'</article>'}).join("")+'</div></details></section>');
-  }
-  if(gponRows.length){
-   const cats={cable:"Kabllo",joint:"Xhunta",splice:"Splaisime",fdb:"FDB",ftb:"FDB",splitter:"Splitter",infrastructure:"Infrastrukturë",equipment:"Pajisje"};
-   const sts={completed:"E kryer",pending:"Në pritje",verify:"Për verifikim"};
-   root.insertAdjacentHTML("beforeend",'<section class="card"><details class="evo-compact-section"><summary><b>Evidenca GPON</b></summary><div class="evo-compact-content"><h3>Evidenca e punimeve GPON</h3><p class="small muted">'+gponRows.length+' evidenca nga regjistri GPON i këtij projekti.</p><div class="tablewrap"><table><thead><tr><th>Data</th><th>Kategoria</th><th>Punimi</th><th>Sasia</th><th>Lokacioni</th><th>Statusi</th></tr></thead><tbody>'+gponRows.map(item=>'<tr><td>'+esc(item.work_date||"—")+'</td><td>'+esc(cats[item.category]||item.category||"—")+'</td><td>'+esc(item.item_name||"—")+(item.cable_type?'<div class="small muted">'+esc(item.cable_type)+'</div>':"")+'</td><td>'+fmtProject(item.quantity)+' '+esc(item.unit||"")+'</td><td>'+esc(item.location||"—")+'</td><td>'+esc(sts[item.status]||item.status||"—")+'</td></tr>').join("")+'</tbody></table></div></div></details></section>');
-  }
+  for(const result of [batchRes,materialRes])if(result.error)throw result.error;
+  const batches=batchRes.data||[],materialRows=materialRes.data||[];
   if(batches.length){
    const batchIds=batches.map(item=>item.id);
    const {data:installRows,error:installError}=await db.from("evo_installations").select("id,batch_id,external_order_no,customer_name,address,area,status,claimed_by,completed_at").in("batch_id",batchIds).order("created_at",{ascending:false}).limit(1000);
@@ -3378,7 +3102,7 @@ async function renderMaterialManagement(){
  $("materialMovementForm").onsubmit=async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const fd=new FormData(e.currentTarget),id=String(fd.get("material_id")),type=String(fd.get("movement_type")),m=materials.find(x=>x.id===id),project=String(fd.get("project_id")||""),worker=String(fd.get("worker_id")||"");const {error}=await db.from("evo_material_movements").insert({material_id:id,movement_type:type,quantity:Number(fd.get("quantity")),unit:m?.unit||"copë",unit_price:Number(m?.unit_price||0),project_id:project||null,worker_id:worker||null,note:String(fd.get("note")||"").trim(),created_by:session.user.id});if(error)throw error;await refresh();go("materials")}catch(err){alert("Lëvizja nuk u regjistrua: "+(err.message||"Gabim"))}finally{b.disabled=false}};
  // Bridge legacy inline HTML handlers to this app's private boot scope.
  // Without this, mobile taps call undefined global functions and appear inert.
- Object.assign(window,{addInstallEntry,addInstallRow,claimInstall,clearReportArchiveFilters,closeProject,deactivateProjectPosition,deleteProject,deleteWorker,editInstall,editProjectPosition,editWorker,filterPositions,formPosition,formProject,formReport,go,importInstallationFile,importLot4ToProject,openGponExpansion,openProjectFromDashboard,openProjectWork,openWorkerAbsences,publishInstallations,refresh,releaseInstall,renderReportArchive,reopenInstall,reopenProject,resetWorkReports,resetWorkerPassword,reviewRecentReport,reviewReport,setFinanceMonth,setReportArchiveRange,showDirectorNoticeForm,showInstallationForm,showPriorityTaskForm,showRecentReport,toggleDashboardDetail,togglePositionActive,toggleWorker,changeMyPassword,enablePushNotifications});
+ Object.assign(window,{addInstallEntry,addInstallRow,claimInstall,clearReportArchiveFilters,closeProject,deactivateProjectPosition,deleteProject,deleteWorker,editInstall,editProjectPosition,editWorker,filterPositions,formPosition,formProject,formReport,go,importInstallationFile,importLot4ToProject,openProjectFromDashboard,openProjectWork,openWorkerAbsences,publishInstallations,refresh,releaseInstall,renderReportArchive,reopenInstall,reopenProject,resetWorkReports,resetWorkerPassword,reviewRecentReport,reviewReport,setFinanceMonth,setReportArchiveRange,showDirectorNoticeForm,showInstallationForm,showPriorityTaskForm,showRecentReport,toggleDashboardDetail,togglePositionActive,toggleWorker,changeMyPassword,enablePushNotifications});
  Object.defineProperties(window,{page:{configurable:true,get:()=>page,set:value=>{page=value}},reportArchiveFrom:{configurable:true,get:()=>reportArchiveFrom,set:value=>{reportArchiveFrom=value}},reportArchiveTo:{configurable:true,get:()=>reportArchiveTo,set:value=>{reportArchiveTo=value}},reportArchiveWorker:{configurable:true,get:()=>reportArchiveWorker,set:value=>{reportArchiveWorker=value}},reportArchiveQuery:{configurable:true,get:()=>reportArchiveQuery,set:value=>{reportArchiveQuery=value}}});
 
 }
