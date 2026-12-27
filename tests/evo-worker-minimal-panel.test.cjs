@@ -23,8 +23,11 @@ assert.doesNotMatch(projectTable[0], /unit_price|contract_item_id|Çmimi|€/,
   "worker project list must not expose contract prices or financial values");
 assert.doesNotMatch(html, /<button[^>]*data-page="projects"/,
   "the retired project shortcut must remain absent from navigation");
-assert.doesNotMatch(html, /data-page="positions"|data-page="priorities"|Detyrat prioritare|Katalogu i pozicioneve/,
-  "the retired catalog and priority task modules must be absent from navigation");
+const adminNav = html.slice(html.indexOf('id="adminnav"'), html.indexOf("</nav>"));
+assert.match(adminNav, /data-page="positions"/, "the catalog must remain available to administrators");
+assert.doesNotMatch(adminNav, /data-page="priorities"|Detyrat prioritare/, "priority tasks must remain retired");
+const mobileNav = html.slice(html.indexOf('id="evoMobileNav"'));
+assert.doesNotMatch(mobileNav, /data-page="positions"|data-page="priorities"/, "workers must not see administrative catalog or priority navigation");
 
 assert.match(html, /id="evoMobileNav"[^>]*>[\s\S]*?data-page="dashboard"[\s\S]*?data-page="installations"[\s\S]*?data-page="reports"[\s\S]*?id="evoMoreNav"/);
 assert.match(html, /id="evo-worker-minimal-panel"/);
