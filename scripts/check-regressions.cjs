@@ -432,8 +432,8 @@ assert.doesNotMatch(defaultContractMigration, /update public\.projects/i,
   "the historical default-contract migration must not rewrite existing project records");
 console.log("PASS contract-management UI removal guards; historical project records and migrations remain preserved.");
 const reportsRoute = section(app, 'else if(page==="reports"){', 'else if(page==="finances"){');
-assert.match(reportsRoute, /shell\("Raportet e punës",admin\(\)\?"Historiku[\s\S]*?administratori\."\s*:\s*"",admin\(\)\?/ ,
-  "the reports page must keep its descriptive text administrator-only and pass admin actions as the third shell argument");
+assert.match(reportsRoute, /shell\("Raportet e punës",admin\(\)\?"Historiku[\s\S]*?administratori\."\s*:\s*"",\s*""\)/,
+  "the reports page must keep archive description admin-only and no longer expose reset/create shortcuts");
 console.log("PASS reports-page syntax regression guard (shell description and admin/worker actions remain in one valid call).");
 // EVO operational report approval: contracts and prices remain historical-only.
 
