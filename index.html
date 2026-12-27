@@ -175,29 +175,7 @@ th, td{border-bottom-color:rgba(226,28,43,.6)}
 .recent-reports{grid-template-columns:minmax(0,1fr)}
 .recent-report{padding:13px}
 }
-html[data-evo-theme="midnight"]{--bg:#071426;--panel:rgba(12,31,54,.94);--panel2:rgba(16,43,72,.96);--line:#287aa0;--text:#edf7ff;--muted:#b8ccdc;--cyan:#42d2e8;--blue:#287fb8;--red:#ef6673}
-html[data-evo-theme="midnight"] .side{background:rgba(5,18,34,.97);border-right-color:#287aa0}
-html[data-evo-theme="midnight"] .card, html[data-evo-theme="midnight"] .authbox{background:rgba(10,29,50,.94);border-color:#287aa0}
-html[data-evo-theme="midnight"] .pagehead h1, html[data-evo-theme="midnight"] h1, html[data-evo-theme="midnight"] h2, html[data-evo-theme="midnight"] h3, html[data-evo-theme="midnight"] .brand b{color:#67d8ec}
-html[data-evo-theme="midnight"] button{border-color:#287aa0;background:#132f4d}
-html[data-evo-theme="midnight"] button.primary{background:#087e9b;border-color:#35c2d7}
-html[data-evo-theme="midnight"] .nav button.active, html[data-evo-theme="midnight"] .nav button:hover{background:#123b59}
-html[data-evo-theme="midnight"] .nav button .navicon{background:#32b9d1;color:#061222}
-html[data-evo-theme="light"]{--bg:#f1f4f8;--panel:#ffffff;--panel2:#f7f9fc;--line:#d6dee8;--text:#182333;--muted:#536174;--cyan:#236da9;--blue:#286fae;--red:#c52e43}
-html[data-evo-theme="light"] .side{background:rgba(255,255,255,.97);border-right-color:#d6dee8}
-html[data-evo-theme="light"] .card, html[data-evo-theme="light"] .authbox{background:#fff;border-color:#d6dee8;box-shadow:0 5px 20px rgba(27,48,73,.07)}
-html[data-evo-theme="light"] .pagehead h1, html[data-evo-theme="light"] h1, html[data-evo-theme="light"] h2, html[data-evo-theme="light"] h3, html[data-evo-theme="light"] .brand b{color:#1e5d91}
-html[data-evo-theme="light"] .statlabel, html[data-evo-theme="light"] th, html[data-evo-theme="light"] label, html[data-evo-theme="light"] .muted{color:#536174}
-html[data-evo-theme="light"] button{background:#edf2f7;color:#182333;border-color:#c8d3df}
-html[data-evo-theme="light"] button.primary{background:#16764c;border-color:#16764c;color:#fff}
-html[data-evo-theme="light"] button.danger{background:#fbeaec;border-color:#d88b96;color:#8d1f30}
-html[data-evo-theme="light"] input, html[data-evo-theme="light"] select, html[data-evo-theme="light"] textarea{background:#fff;color:#182333;border-color:#c8d3df}
-html[data-evo-theme="light"] .nav button{color:#42546a}
-html[data-evo-theme="light"] .nav button.active, html[data-evo-theme="light"] .nav button:hover{background:#e5edf6;color:#174d7b}
-html[data-evo-theme="light"] .nav button .navicon{background:#286fae;color:#fff}
-html[data-evo-theme="light"] .recent-report{background:#f8fafc;border-color:#d6dee8}
-html[data-evo-theme="light"] .recent-report-detail{color:#34445a}
-html[data-evo-theme="light"] .theme-toggle, html[data-evo-theme="light"] .theme-option{background:#f5f7fa;border-color:#d6dee8;color:#182333}
+
 /* Daily report form: readable touch targets and stacked fields on phones. */
 .reportitem{display:grid;grid-template-columns:minmax(0,3fr) minmax(90px,1fr) minmax(90px,1fr) auto;gap:10px;align-items:end}
 .reportitem>.field{min-width:0}
@@ -2557,6 +2535,160 @@ body::after,body::before{background-image:none!important}
  #app .evo-install-row-actions{flex-wrap:wrap!important}
 }
 </style>
+
+<style id="evo-glass-modern">
+/* EVO Glass Modern — visual layer below the existing global header only. */
+#app .side{
+ background:linear-gradient(160deg,rgba(15,24,43,.94),rgba(7,12,25,.90))!important;
+ border-right:1px solid rgba(143,177,255,.20)!important;
+ box-shadow:18px 0 55px rgba(0,0,0,.22)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(145%)!important;
+ backdrop-filter:blur(24px) saturate(145%)!important;
+}
+#app .side .brand .logo{
+ background:linear-gradient(135deg,#8be7ff,#8b9dff)!important;
+ color:#07101f!important;box-shadow:0 8px 24px rgba(91,172,255,.22)!important;
+}
+#app .side .brand b{color:#f4f7ff!important}
+#app .side .brand small{color:#9cacc7!important}
+#app .side .navlabel{color:#7f91b2!important;letter-spacing:1.7px!important}
+#app .side .nav button{
+ color:#c5d0e7!important;border:1px solid transparent!important;
+ background:transparent!important;border-radius:13px!important;
+ transition:background .18s ease,border-color .18s ease,transform .18s ease!important;
+}
+#app .side .nav button:hover{
+ background:rgba(122,159,255,.10)!important;border-color:rgba(142,177,255,.15)!important;
+ transform:translateX(2px)!important;
+}
+#app .side .nav button.active{
+ background:linear-gradient(105deg,rgba(85,151,255,.22),rgba(126,117,255,.10))!important;
+ border:1px solid rgba(132,173,255,.27)!important;
+ box-shadow:inset 3px 0 #8bdfff,0 8px 22px rgba(0,0,0,.12)!important;color:#fff!important;
+}
+#app .side .nav button .navicon{
+ background:rgba(124,171,255,.14)!important;color:#a9dcff!important;
+ border:1px solid rgba(151,190,255,.16)!important;border-radius:9px!important;
+}
+#app .side .evo-nav-more,#app .side .theme-switcher,
+#app .side .sidefoot{
+ border-color:rgba(151,177,224,.14)!important;
+}
+#app .side .evo-nav-more summary{color:#cbd7ef!important}
+#app .side select{
+ background:rgba(19,31,55,.82)!important;color:#eef4ff!important;
+ border:1px solid rgba(144,177,237,.25)!important;border-radius:12px!important;
+}
+#app .side .sidefoot button{
+ background:rgba(115,145,205,.09)!important;color:#dbe5f8!important;
+ border:1px solid rgba(145,176,232,.20)!important;border-radius:12px!important;
+}
+#app .side .sidefoot button:hover{background:rgba(117,164,255,.16)!important}
+#app .content{
+ color:#edf3ff!important;
+ background:radial-gradient(ellipse at 12% 0%,rgba(79,124,207,.10),transparent 42%),
+            radial-gradient(ellipse at 90% 22%,rgba(120,99,209,.08),transparent 38%)!important;
+}
+#app #view .card,#app #view .authbox,#app #view .evo-report-modal-panel,
+#app #view .evo-intervention-card,#app #view .evo-installation-panel,
+#app #view .evo-worker-active-projects,#app #view .recent-report,
+#app #view .dashboard-detail,#app #view .notice{
+ background:linear-gradient(145deg,rgba(28,42,69,.66),rgba(13,22,41,.78))!important;
+ border:1px solid rgba(153,184,245,.20)!important;
+ border-radius:18px!important;
+ box-shadow:0 14px 38px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.045)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(135%)!important;
+ backdrop-filter:blur(18px) saturate(135%)!important;
+}
+#app #view .card:hover,#app #view .recent-report:hover{
+ border-color:rgba(151,202,255,.34)!important;
+}
+#app #view h1,#app #view h2,#app #view h3,#app #view h4{
+ color:#f2f6ff!important;text-shadow:none!important;
+}
+#app #view .statlabel,#app #view label,#app #view th,
+#app #view .muted,#app #view .small.muted{color:#aebbd4!important}
+#app #view .stat{color:#f5f8ff!important}
+#app #view input:not([type=checkbox]):not([type=radio]),
+#app #view select,#app #view textarea{
+ background:rgba(8,16,32,.68)!important;color:#f1f5ff!important;
+ border:1px solid rgba(143,177,237,.25)!important;border-radius:12px!important;
+ box-shadow:inset 0 1px 3px rgba(0,0,0,.18)!important;
+}
+#app #view input:focus,#app #view select:focus,#app #view textarea:focus{
+ border-color:rgba(111,207,255,.78)!important;
+ box-shadow:0 0 0 3px rgba(103,183,255,.12)!important;outline:none!important;
+}
+#app #view button:not(.stat-card){
+ background:linear-gradient(135deg,rgba(74,111,169,.25),rgba(62,77,132,.20))!important;
+ color:#eaf2ff!important;border:1px solid rgba(146,181,238,.26)!important;
+ border-radius:12px!important;box-shadow:0 5px 16px rgba(0,0,0,.12)!important;
+ transition:transform .16s ease,border-color .16s ease,background .16s ease!important;
+}
+#app #view button:not(.stat-card):hover{
+ background:linear-gradient(135deg,rgba(91,147,216,.34),rgba(100,105,183,.28))!important;
+ border-color:rgba(157,204,255,.48)!important;transform:translateY(-1px)!important;
+}
+#app #view button.primary{
+ background:linear-gradient(135deg,#56c9e8,#778bff)!important;
+ color:#071326!important;border-color:rgba(182,231,255,.55)!important;
+ box-shadow:0 8px 22px rgba(84,160,231,.20)!important;
+}
+#app #view button.danger{
+ background:linear-gradient(135deg,rgba(190,74,100,.28),rgba(115,45,76,.26))!important;
+ color:#ffdce5!important;border-color:rgba(240,126,157,.35)!important;
+}
+#app #view .pill{
+ background:rgba(112,154,220,.16)!important;color:#d9eaff!important;
+ border:1px solid rgba(148,185,245,.20)!important;border-radius:30px!important;
+}
+#app #view .pill.green{background:rgba(53,186,145,.15)!important;color:#a8f2d9!important;border-color:rgba(83,218,174,.25)!important}
+#app #view .pill.amber{background:rgba(230,176,79,.15)!important;color:#ffe0a3!important;border-color:rgba(235,190,107,.25)!important}
+#app #view .pill.red{background:rgba(223,94,122,.15)!important;color:#ffc1cf!important;border-color:rgba(238,125,149,.25)!important}
+#app #view table{border-collapse:separate!important;border-spacing:0!important}
+#app #view thead th{
+ background:rgba(86,116,168,.13)!important;color:#aebfdd!important;
+ border-bottom:1px solid rgba(145,177,230,.18)!important;
+}
+#app #view tbody tr{background:rgba(10,19,36,.20)!important}
+#app #view tbody tr:hover{background:rgba(105,148,220,.08)!important}
+#app #view td{border-bottom:1px solid rgba(145,177,230,.12)!important;color:#e0e8f7!important}
+#app #view .notice.success{background:rgba(43,151,119,.14)!important;border-color:rgba(86,214,172,.28)!important}
+#app #view .notice.error{background:rgba(185,69,91,.15)!important;border-color:rgba(234,119,143,.30)!important}
+#app #view .notice:not(.success):not(.error){background:rgba(94,135,204,.12)!important;border-color:rgba(145,177,230,.20)!important}
+#app #view .evo-report-modal,#app #view .modal-backdrop{
+ background:rgba(3,7,16,.70)!important;-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;
+}
+#app #view .evo-report-modal-panel{
+ background:linear-gradient(145deg,rgba(28,42,69,.96),rgba(10,18,34,.97))!important;
+ border-color:rgba(151,194,255,.30)!important;
+}
+#app #evoMobileNav{
+ background:rgba(10,17,32,.91)!important;
+ border-top:1px solid rgba(143,177,237,.22)!important;
+ -webkit-backdrop-filter:blur(22px) saturate(150%)!important;
+ backdrop-filter:blur(22px) saturate(150%)!important;
+ box-shadow:0 -12px 35px rgba(0,0,0,.25)!important;
+}
+#app #evoMobileNav button{
+ color:#aebbd4!important;background:transparent!important;border:1px solid transparent!important;
+}
+#app #evoMobileNav button.active{
+ color:#eaf8ff!important;background:rgba(99,157,237,.15)!important;
+ border-color:rgba(139,193,255,.22)!important;border-radius:12px!important;
+}
+@media(max-width:850px){
+ #app .side{background:linear-gradient(160deg,rgba(14,24,44,.98),rgba(6,11,23,.98))!important}
+ #app .content{padding-top:18px!important}
+ #app #view .card{border-radius:16px!important}
+ #app #view .grid{gap:11px!important}
+ #app #evoMobileNav{padding-bottom:env(safe-area-inset-bottom)!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #app .side .nav button,#app #view button{transition:none!important}
+}
+</style>
+
 </head><body>
 <div id="auth" class="auth evo-auth-shell">
  <main class="authbox evo-auth-card">
@@ -2681,7 +2813,7 @@ body::after,body::before{background-image:none!important}
     </details>
    </div>
   </nav>
-  <div class="theme-switcher" style="padding:10px 4px 4px"><label for="evoThemeSelect" class="small muted" style="display:block;margin-bottom:6px">Pamja e EVO</label><select id="evoThemeSelect" aria-label="Zgjidh temën e EVO" style="width:100%;min-height:40px;border-radius:10px;padding:8px 10px;background:#102238;color:#f5f7fa;border:1px solid rgba(120,150,180,.4)"><option value="midnight">E errët</option><option value="light">E hapur</option><option value="classic">Klasike</option></select></div>
+
   <div class="sidefoot"><div id="who" class="small muted"></div>
    <button type="button" id="changePasswordNav" class="evo-side-secondary" onclick="changeMyPassword()">🔒 Ndrysho fjalëkalimin</button>
    <button id="logout" class="evo-side-logout" type="button">⏻ Dil nga llogaria</button>

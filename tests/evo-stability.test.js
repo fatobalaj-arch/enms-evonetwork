@@ -289,12 +289,8 @@ test("EVO hides retired project, catalog and priority pages while preserving not
   const adminNavStart = html.indexOf('id="adminnav"');
   assert.ok(adminNavStart >= 0 && !html.slice(adminNavStart).includes('data-page="priorities"') && !html.slice(adminNavStart).includes('data-page="positions"'), "catalog and priority task entries must be absent from administrator navigation");
   assert.ok(app.includes("showDirectorNoticeForm") && app.includes("Njoftimet nuk u ngarkuan"), "director notices remain a separate announcement flow");
-  assert.ok(html.includes('id="evoThemeSelect"'));
-  for (const theme of ["midnight", "light", "classic"]) {
-    assert.ok(html.includes('value="' + theme + '"') || app.includes('"' + theme + '"'));
-  }
-  assert.ok(app.includes('localStorage.getItem("evo-theme")'));
-  assert.ok(app.includes('addEventListener("change",()=>applyEvoTheme(evoThemeSelect.value))'));
+  assert.ok(html.includes('id="evo-glass-modern"'), "Glass Modern must be the single active visual system");
+  assert.ok(!html.includes('id="evoThemeSelect"') && !app.includes("applyEvoTheme"), "legacy theme switching must be removed");
 });
 
 test("project detail exposes operational work only and keeps administrative registers restricted", () => {
@@ -408,12 +404,8 @@ test("EVO hides retired project pages while preserving the restored priority wor
   const adminNavStart = html.indexOf('id="adminnav"');
   assert.ok(adminNavStart >= 0 && !html.slice(adminNavStart).includes('data-page="priorities"') && !html.slice(adminNavStart).includes('data-page="positions"'), "catalog and priority task entries must be absent from administrator navigation");
   assert.ok(app.includes("showDirectorNoticeForm") && app.includes("Njoftimet nuk u ngarkuan"), "director notices remain a separate announcement flow");
-  assert.ok(html.includes('id="evoThemeSelect"'));
-  for (const theme of ["midnight", "light", "classic"]) {
-    assert.ok(html.includes('value="' + theme + '"') || app.includes('"' + theme + '"'));
-  }
-  assert.ok(app.includes('localStorage.getItem("evo-theme")'));
-  assert.ok(app.includes('addEventListener("change",()=>applyEvoTheme(evoThemeSelect.value))'));
+  assert.ok(html.includes('id="evo-glass-modern"'), "Glass Modern must be the single active visual system");
+  assert.ok(!html.includes('id="evoThemeSelect"') && !app.includes("applyEvoTheme"), "legacy theme switching must be removed");
 });
 
 test("project detail exposes operational work only and keeps administrative registers restricted", () => {
