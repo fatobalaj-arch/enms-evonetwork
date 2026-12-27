@@ -23,8 +23,8 @@ assert.doesNotMatch(projectTable[0], /unit_price|contract_item_id|Çmimi|€/,
   "worker project list must not expose contract prices or financial values");
 assert.doesNotMatch(html, /<button[^>]*data-page="projects"/,
   "the retired project shortcut must remain absent from navigation");
-assert.match(html, /id="adminnav"[\s\S]*?data-page="priorities"[\s\S]*?Detyrat prioritare/,
-  "the administrator must have a dedicated priority-task navigation entry");
+assert.doesNotMatch(html, /data-page="positions"|data-page="priorities"|Detyrat prioritare|Katalogu i pozicioneve/,
+  "the retired catalog and priority task modules must be absent from navigation");
 
 assert.match(html, /id="evoMobileNav"[^>]*>[\s\S]*?data-page="dashboard"[\s\S]*?data-page="installations"[\s\S]*?data-page="reports"[\s\S]*?id="evoMoreNav"/);
 assert.match(html, /id="evo-worker-minimal-panel"/);
@@ -43,21 +43,15 @@ const workerDashboardEnd = app.indexOf("async function ensureEvoJsZip", workerDa
 assert.ok(workerDashboardStart >= 0 && workerDashboardEnd > workerDashboardStart,
   "the integrated worker dashboard must remain the single dashboard entry point");
 const workerDashboard = app.slice(workerDashboardStart, workerDashboardEnd);
-for (const section of ["Detyrat prioritare", "Instalimet e mia", "Raporti ditor", "Projektet aktive"]) {
+for (const section of ["Instalimet e mia", "Raporti ditor", "Projektet aktive"]) {
   assert.ok(workerDashboard.includes(section), "worker dashboard must include " + section);
 }
 assert.match(workerDashboard, /todayReports\.length/,
   "daily report summary must use the existing worker report feed");
-assert.match(workerDashboard, /id="evo-worker-tasks"/,
-  "priority task section must provide a stable scroll target");
-assert.match(workerDashboard, /data-priority-claim="true"/,
-  "workers must be able to take an available priority task from the dashboard");
-assert.match(workerDashboard, /data-priority-action="true" data-next-status="completed"/,
-  "workers must be able to report and complete an assigned priority task from the dashboard");
-assert.match(workerDashboard, /Merr përsipër|Raporto punën dhe mbyll intervenimin/,
-  "priority task cards must expose the real claim and completion actions");
-assert.ok(app.includes('v.innerHTML=workerPremiumDashboardHtml();\n   bindPriorityTaskToggles(v);\n   await loadWorkerGuidelines();'),
-  "priority claim and completion actions must be bound immediately after rendering the worker dashboard");
+assert.doesNotMatch(workerDashboard, /evo-worker-tasks|data-priority-claim|data-priority-action|Detyrat prioritare/,
+  "priority tasks must not appear in the worker dashboard");
+assert.ok(app.includes('v.innerHTML=workerPremiumDashboardHtml();\n   await loadWorkerGuidelines();'),
+  "the worker dashboard must render without priority task handlers");
 assert.ok(workerDashboard.includes("go(\\'installations\\')") && workerDashboard.includes("go(\\'reports\\')"),
   "worker dashboard actions must reuse the existing installations and reports routes");
 assert.ok(workerDashboard.includes("Dërgo raportin</button></article>"),
