@@ -2121,25 +2121,11 @@ async function renderProjectDailyReports(projectId,root){
   .eq("project_id",projectId).is("source_intervention_task_id",null)
   .order("report_date",{ascending:false}).order("created_at",{ascending:false});
  if(error)throw error;
- const list=reports||[],ids=list.map(x=>x.id);
- let items=[],positions=[];
- if(ids.length){
-  const [ir,pr]=await Promise.all([
-   (admin()?db.from("evo_admin_work_report_items").select("id,report_id,position_id,quantity,unit,description"):db.from("evo_worker_work_report_items").select("report_id,position_id,quantity,unit,description")).in("report_id",ids),
-   db.from("work_positions").select("id,name,unit")
-  ]);
-  if(ir.error)throw ir.error;if(pr.error)throw pr.error;
-  items=ir.data||[];positions=pr.data||[];
- }
- const positionById=new Map(positions.map(position=>[position.id,position]));
+ const list=reports||[];
  const statusLabel={pending:"Në pritje",submitted:"Në pritje",approved:"Aprovuar",rejected:"Refuzuar",returned:"Kthyer për korrigjim"};
  const cards=list.map(report=>{
   const worker=cache.profiles.find(profile=>profile.id===report.worker_id);
-  const detail=items.filter(item=>item.report_id===report.id).map(item=>{
-   const position=positionById.get(item.position_id);
-   return '<li>'+esc(position?.name||"Pozicion")+' — '+Number(item.quantity||0).toLocaleString("sq-AL",{maximumFractionDigits:3})+' '+esc(item.unit||position?.unit||"")+(item.description?' · '+esc(item.description):"")+'</li>';
-  }).join("");
-  return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(report.report_date)+'</b><span class="pill">'+esc(statusLabel[report.status]||report.status||"Pa status")+'</span></div><div class="small muted">'+esc(worker?.full_name||worker?.email||"Punëtor")+(report.work_location?' · Lokacioni: '+esc(report.work_location):"")+'</div>'+(report.description?'<p>'+esc(report.description)+'</p>':"")+(detail?'<ul>'+detail+'</ul>':'<p class="small muted">Pa pozicione të regjistruara.</p>')+(admin()&&report.review_note?'<p class="small muted">Shënim i administratorit: '+esc(report.review_note)+'</p>':"")+'</article>';
+  return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(report.report_date)+'</b><span class="pill">'+esc(statusLabel[report.status]||report.status||"Pa status")+'</span></div><div class="small muted">'+esc(worker?.full_name||worker?.email||"Punëtor")+(report.work_location?' · Lokacioni: '+esc(report.work_location):"")+'</div>'+(report.description?'<p>'+esc(report.description)+'</p>':"")+(admin()&&report.review_note?'<p class="small muted">Shënim i administratorit: '+esc(report.review_note)+'</p>':"")+'</article>';
  }).join("");
  root.insertAdjacentHTML("beforeend",'<section class="card"><details class="evo-compact-section"><summary><b>Raportet ditore nga terreni</b><span class="small muted"> · '+list.length+'</span></summary><div class="evo-compact-content">'+(cards||'<p class="muted">Nuk ka ende raporte ditore për këtë projekt.</p>')+'</div></details></section>');
 }
@@ -2266,34 +2252,6 @@ async function renderProjectDailyReports(projectId,root){
   return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(report.report_date)+'</b><span class="pill">'+esc(statusLabel[report.status]||report.status||"Pa status")+'</span></div><div class="small muted">'+esc(worker?.full_name||worker?.email||"Punëtor")+(report.work_location?' · Lokacioni: '+esc(report.work_location):"")+'</div>'+(report.description?'<p>'+esc(report.description)+'</p>':"")+(admin()&&report.review_note?'<p class="small muted">Shënim i administratorit: '+esc(report.review_note)+'</p>':"")+'</article>';
  }).join("");
  root.insertAdjacentHTML("beforeend",'<section class="card"><details class="evo-compact-section"><summary><b>Raportet ditore nga terreni</b><span class="small muted"> · '+list.length+'</span></summary><div class="evo-compact-content">'+(cards||'<p class="muted">Nuk ka ende raporte ditore për këtë projekt.</p>')+'</div></details></section>');
-}
-function filterPositions(value){
- const query=String(value||"").trim().toLocaleLowerCase("sq");
- const rows=document.querySelectorAll("#view .tablewrap tbody tr");
- let visible=0;
- rows.forEach(row=>{const match=!query||row.textContent.toLocaleLowerCase("sq").includes(query);row.style.display=match?"":"none";if(match)visible++;});
- let emptyRow=document.getElementById("positionSearchEmpty");
- if(!visible&&rows.length){if(!emptyRow){emptyRow=document.createElement("div");emptyRow.id="positionSearchEmpty";emptyRow.className="empty";const wrap=document.querySelector("#view .tablewrap");if(wrap)wrap.appendChild(emptyRow);}emptyRow.textContent="Nuk u gjet asnjë pozicion me këtë kërkim.";}else if(emptyRow)emptyRow.remove();
-}
-function positionTable(){
- if(!cache.positions.length)return empty("Katalogu është bosh.");
- const sorted=[...cache.positions].sort((a,b)=>(a.is_active===false)-(b.is_active===false)||String(a.name||"").localeCompare(String(b.name||""),"sq"));
- const rows=sorted.map(x=>'<tr><td>'+esc(x.code||"—")+'</td><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.category||"—")+'</td><td>'+esc(x.unit||"—")+'</td>'+
- '<td>'+pill(x.is_active!==false)+'</td>'+(admin()?'<td><button type="button" class="'+(x.is_active===false?"primary":"danger")+'" onclick="togglePositionActive(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Aktivizo":"Çaktivizo")+'</button></td>':"")+'</tr>').join("");
- const cards=sorted.map(x=>'<article class="position-mobile-card"><div class="position-mobile-name">'+esc(x.name)+'</div><dl>'+
- '<div><dt>Kodi</dt><dd>'+esc(x.code||"—")+'</dd></div><div><dt>Kategoria</dt><dd>'+esc(x.category||"—")+'</dd></div><div><dt>Njësia</dt><dd>'+esc(x.unit||"—")+'</dd></div>'+
- '<div><dt>Statusi</dt><dd>'+pill(x.is_active!==false)+'</dd></div></dl>'+
- (admin()?'<div class="actions"><button type="button" class="'+(x.is_active===false?"primary":"danger")+'" onclick="togglePositionActive(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Aktivizo":"Çaktivizo")+'</button></div>':"")+'</article>').join("");
- return '<div class="position-desktop-table"><table><thead><tr><th>Kodi</th><th>Pozicioni</th><th>Kategoria</th><th>Njësia</th>'+'<th>Statusi</th>'+(admin()?"<th>Veprime</th>":"")+'</tr></thead><tbody>'+rows+'</table></div><div class="position-mobile-list">'+cards+'</div>';
-}
-async function togglePositionActive(id,activate){
- if(!admin()){alert("Ky veprim lejohet vetëm për administratorin.");return}
- const position=cache.positions.find(x=>x.id===id);if(!position)return;
- const detail=activate?"Pozicioni do të shfaqet përsëri në listën e punëtorëve.":"Pozicioni nuk do të shfaqet më për raportime të reja. Raportet historike dhe të dhënat financiare ruhen.";
- if(!confirm("A dëshiron ta "+(activate?"aktivizosh":"çaktivizosh")+" pozicionin “"+position.name+"”? "+detail))return;
- const result=await db.from("work_positions").update({is_active:activate}).eq("id",id);
- if(result.error){alert("Statusi nuk u ndryshua: "+result.error.message);return}
- await refresh();go("positions");
 }
 function workerTable(){
  const workers=cache.profiles.filter(x=>x.role==="worker").sort((a,b)=>String(a.full_name||"").localeCompare(String(b.full_name||""),"sq"));
