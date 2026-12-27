@@ -335,7 +335,7 @@ async function refresh(){
   // Ngarko të dhënat bazë të panelit veçmas nga katalogu opsional.
   // Një problem te katalogu nuk duhet t'i kthejë projektet/raportet në zero.
   const baseResults=await Promise.allSettled([
-   rows("projects"),rows("work_positions","name"),rows("work_reports","created_at"),rows("work_report_items"),admin()?rows("evo_work_report_intelligence_items"):Promise.resolve([]),
+   rows("projects"),Promise.resolve([]),rows("work_reports","created_at"),rows("work_report_items"),admin()?rows("evo_work_report_intelligence_items"):Promise.resolve([]),
    admin()?rows("evo_project_subprojects","name"):Promise.resolve([])
   ]);
   const [projectsResult,positionsResult,reportsResult,itemsResult,intelligenceResult,subprojectsResult]=baseResults;
@@ -354,7 +354,7 @@ async function refresh(){
   cache.subprojects=subprojectsResult.status==="fulfilled"?(subprojectsResult.value||[]):[];
   if(admin()&&subprojectsResult.status!=="fulfilled")console.error("[EVO report subprojects read]",subprojectsResult.reason);
   cache.catalogDiagnostic=null;
-  let positions=[];
+  cache.positions=[];
   if(admin()){
    // Lexo katalogun dhe sesionin paralelisht; asnjëri nuk varet nga tjetri.
    const [officialCatalogResult,authSessionResult]=await Promise.allSettled([
@@ -2327,9 +2327,7 @@ async function render(){
   v.innerHTML=shell("Projektet",admin()?"Të gjitha projektet menaxhohen në të njëjtën listë. GPON, instalimet dhe intervenimet janë kategori pune brenda projektit.":"",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
    (admin()?'<div id="projectform"></div>':"")+'<div id="archivedProjectsCleanup">'+archivedProjectsCleanupHtml()+'</div><div class="evo-project-list">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
  }else if(page==="positions"){
-  v.innerHTML=shell("Katalogu i pozicioneve","Katalog qendror i punimeve me kode, kategori dhe njësi matëse.",admin()?'<button class="primary" onclick="formPosition()">+ Shto pozicion</button>':"")+
-   (admin()?'<div id="positionform"></div>':"")+'<div class="card"><div class="field" style="max-width:480px;margin-bottom:14px"><label for="positionSearch">Kërko pozicionin</label><input id="positionSearch" type="search" placeholder="Shkruaj shkronjën e parë ose emrin..." oninput="filterPositions(this.value)" autocomplete="off"></div><div class="tablewrap position-catalog-wrap">'+positionTable()+'</div></div>';
-  // Historical LOT 4 price catalog is no longer shown here; the active contract is the sole price source.
+  go("dashboard");return;
  }else if(page==="workers"){
   if(!admin()){v.innerHTML=msg("Nuk keni leje për këtë faqe.","error");return}
   v.innerHTML=shell("Punëtorët","Menaxhimi administrativ i llogarive të punëtorëve.",'<div class="row"><button type="button" id="workerRefreshBtn">↻ Rifresko listën</button><button type="button" class="primary" id="workerRegisterBtn">+ Regjistro punëtor</button></div>')+
@@ -3288,7 +3286,7 @@ async function startSession(s){
   $("rolepill").dataset.role=data.role;
   $("rolepill").textContent=data.role==="worker"?(headerFirstName+" ⌄"):(headerFirstName?"Mirë se erdhe, "+headerFirstName+"!":"Mirë se erdhe!");
   $("enablePushBtn").classList.remove("hidden");
-    $("adminnav").classList.toggle("hidden",!admin());$("positionsNav").classList.toggle("hidden",!admin());
+    $("adminnav").classList.toggle("hidden",!admin());$("positionsNav").classList.add("hidden");
   go(evoLandingPage());
   refresh().catch(error=>console.error("[EVO session refresh]",error));
   syncWorkerPush().catch(error=>console.error("[EVO push]",error));
