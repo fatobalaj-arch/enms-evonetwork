@@ -241,12 +241,13 @@ if(evoGlobalSearchInput){
 function evoWorkerCanOpenPage(target){
  return ["dashboard","installations","reports","annualleave"].includes(String(target||""));
 }
-const evoAdminOnlyPages=new Set(["workers","terms","finances","buildingbook","materials","guidelines"]);
+const evoAdminOnlyPages=new Set(["workers","terms","finances","buildingbook","guidelines"]);
 async function go(p,fromPop=false){
  // Resolve and persist the destination before rendering.
  // Enforce role-based navigation centrally, including deep links and browser history.
  if(String(p||"")==="diary")p="dashboard";
  if(String(p||"")==="gpon")p="dashboard";
+  if(String(p||"")==="materials")p="dashboard";
  if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";
  page=p;
  try{localStorage.setItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""),p)}catch(_){}
@@ -254,7 +255,7 @@ async function go(p,fromPop=false){
 $("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  $("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",positions:"Katalogu i pozicioneve",workers:"Punëtorët",terms:"Pranimi i kushteve",finances:"Shpenzimet",buildingbook:"Kolaudimi dhe Libri Ndërtimor",materials:"Materialet / Depoja",guidelines:"Kushtet e punës",annualleave:admin()?"Pushimet vjetore":"Pushimet e mia"};
+ const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",positions:"Katalogu i pozicioneve",workers:"Punëtorët",terms:"Pranimi i kushteve",finances:"Shpenzimet",buildingbook:"Kolaudimi dhe Libri Ndërtimor",guidelines:"Kushtet e punës",annualleave:admin()?"Pushimet vjetore":"Pushimet e mia"};
  $("topTitle").textContent=admin()?(window.evoAdminPageLabels?.[p]||names[p]||p):(names[p]||p);
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -3015,7 +3016,7 @@ async function enablePushNotifications(){
   alert("Njoftimet u aktivizuan. Rikujtimi ditor dërgohet në ora 18:00.");
  }catch(error){alert(error?.message||"Nuk u aktivizuan njoftimet.");if(button){button.disabled=false;button.textContent="🔔 Aktivizo njoftimet"}}
 }
-function evoLandingPage(){const requested=new URLSearchParams(window.location.search).get("page");const allowed=["dashboard","reports","priorities","installations","projects","positions","workers","finances","materials","buildingbook","guidelines","annualleave"];let saved=null;try{saved=localStorage.getItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""))}catch(_){}const target=allowed.includes(requested)?requested:(allowed.includes(saved)?saved:"dashboard");if(profile?.role==="worker"&&evoAdminOnlyPages.has(requested))return "dashboard";if(profile?.role==="worker"&&(!evoWorkerCanOpenPage(target)||evoAdminOnlyPages.has(target)))return "dashboard";return target}
+function evoLandingPage(){const requested=new URLSearchParams(window.location.search).get("page");const allowed=["dashboard","reports","priorities","installations","projects","positions","workers","finances","buildingbook","guidelines","annualleave"];let saved=null;try{saved=localStorage.getItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""))}catch(_){}const target=allowed.includes(requested)?requested:(allowed.includes(saved)?saved:"dashboard");if(profile?.role==="worker"&&evoAdminOnlyPages.has(requested))return "dashboard";if(profile?.role==="worker"&&(!evoWorkerCanOpenPage(target)||evoAdminOnlyPages.has(target)))return "dashboard";return target}
 async function startSession(s){
  session=s;
  if(!s){clearEvoRealtime();profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
