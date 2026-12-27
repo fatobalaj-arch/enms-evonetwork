@@ -74,26 +74,19 @@ async function optionsHandler(req, res) {
     if (profile.role !== "admin") return res.status(403).json({ error: "Kjo listë është vetëm për administratorin." });
     if (profile.role === "admin" && !requireEvoOwner(authData.user.id, res)) return;
 
-    const [projectsResult, positionsResult] = await Promise.all([
-      admin.from("projects").select("id,name,location,status").eq("status", "active").order("name", { ascending: true }),
-      admin.from("work_positions").select("id,name,code,unit,is_active,source_catalog_id").eq("is_active", true).order("name", { ascending: true })
-    ]);
+    const projectsResult = await admin.from("projects")
+      .select("id,name,location,status").eq("status", "active").order("name", { ascending: true });
     if (projectsResult.error) {
       console.error("[ENMS report options projects]", { code: projectsResult.error.code, message: projectsResult.error.message });
       return res.status(500).json({ error: "Projektet nuk mund të lexohen nga databaza.", diagnostic_code: projectsResult.error.code || "PROJECTS_READ_FAILED" });
     }
-    if (positionsResult.error) {
-      console.error("[ENMS report options positions]", { code: positionsResult.error.code, message: positionsResult.error.message });
-      return res.status(500).json({ error: "Pozicionet nuk mund të lexohen nga databaza.", diagnostic_code: positionsResult.error.code || "POSITIONS_READ_FAILED" });
-    }
     return res.status(200).json({
       ok: true,
-      projects: projectsResult.data || [],
-      positions: positionsResult.data || []
+      projects: projectsResult.data || []
     });
   } catch (error) {
     console.error("[ENMS report options unexpected]", { message: error?.message, stack: error?.stack });
-    return res.status(500).json({ error: "Gabim gjatë ngarkimit të projekteve dhe pozicioneve.", diagnostic_code: "REPORT_OPTIONS_UNEXPECTED" });
+    return res.status(500).json({ error: "Gabim gjatë ngarkimit të projekteve.", diagnostic_code: "REPORT_OPTIONS_UNEXPECTED" });
   }
 }
 
