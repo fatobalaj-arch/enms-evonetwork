@@ -227,7 +227,8 @@ module.exports = async function handler(req, res) {
       let authResponse,authPayload={};
       const loginStartedAt=Date.now();
       try {
-        authResponse=await fetch(url.replace(/\\/+$/,"")+"/auth/v1/token?grant_type=password",{
+        const authBase=url.endsWith("/")?url.slice(0,-1):url;
+        authResponse=await fetch(authBase+"/auth/v1/token?grant_type=password",{
           method:"POST",
           headers:{"Content-Type":"application/json","apikey":key,"Authorization":"Bearer "+key},
           body:JSON.stringify({email,password}),
