@@ -281,7 +281,8 @@ test("login uses the shared auth route with a client deadline longer than bounde
 test("EVO hides retired project pages while preserving the restored priority workflow, notices and themes", () => {
   assert.match(app, /if\(\["projects","gpon"\]/, "retired project pages must be blocked at render entry");
   assert.doesNotMatch(html, /<button[^>]*data-page="projects"/);
-  assert.match(html, /id="adminnav"[\\s\\S]*data-page="priorities"/, "priority tasks remain available in administrator navigation");
+  const adminNavStart = html.indexOf('id="adminnav"');
+  assert.ok(adminNavStart >= 0 && html.indexOf('data-page="priorities"', adminNavStart) > adminNavStart, "priority tasks remain available in administrator navigation");
   assert.ok(app.includes("showDirectorNoticeForm") && app.includes("Njoftimet nuk u ngarkuan"), "director notices remain a separate announcement flow");
   assert.ok(html.includes('id="evoThemeSelect"'));
   for (const theme of ["midnight", "light", "classic"]) {
@@ -405,7 +406,8 @@ test("login uses the shared auth route with a client deadline longer than bounde
 test("EVO hides retired project pages while preserving the restored priority workflow, notices and themes", () => {
   assert.match(app, /if\(\["projects","gpon"\]/, "retired project pages must be blocked at render entry");
   assert.doesNotMatch(html, /<button[^>]*data-page="projects"/);
-  assert.match(html, /id="adminnav"[\\s\\S]*data-page="priorities"/, "priority tasks remain available in administrator navigation");
+  const adminNavStart = html.indexOf('id="adminnav"');
+  assert.ok(adminNavStart >= 0 && html.indexOf('data-page="priorities"', adminNavStart) > adminNavStart, "priority tasks remain available in administrator navigation");
   assert.ok(app.includes("showDirectorNoticeForm") && app.includes("Njoftimet nuk u ngarkuan"), "director notices remain a separate announcement flow");
   assert.ok(html.includes('id="evoThemeSelect"'));
   for (const theme of ["midnight", "light", "classic"]) {
