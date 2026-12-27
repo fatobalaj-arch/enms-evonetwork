@@ -2563,6 +2563,47 @@ async function resolveWorkReportIntelligenceItem(itemId,asMaterial){
 }
 
 
+function formProject(projectId=null){
+ if(!admin()){alert("Vetëm administratori mund të menaxhojë projektet.");return}
+ const root=$("projectform");
+ if(!root){alert("Formulari i projektit nuk është inicializuar. Hape përsëri faqen e projekteve.");return}
+ const project=projectId?(cache.projects||[]).find(p=>String(p.id)===String(projectId)):null;
+ if(projectId&&!project){alert("Projekti nuk u gjet. Rifresko listën dhe provo përsëri.");return}
+ const val=key=>esc(project?.[key]||"");
+ root.innerHTML='<div class="card"><h3>'+(project?"Ndrysho projektin":"Projekt i ri")+'</h3><form id="fproject" class="formgrid"><div class="field"><label>Emri i projektit *</label><input name="name" required maxlength="160" value="'+val("name")+'" placeholder="p.sh. Zgjerimi GPON – Talinoc"></div><div class="field"><label>Klienti</label><input name="client_name" maxlength="160" value="'+val("client_name")+'" placeholder="Klienti"></div><div class="field"><label>Lokacioni</label><input name="location" maxlength="200" value="'+val("location")+'" placeholder="Fshati / zona"></div><div class="field"><label>Statusi</label><select name="status"><option value="active" '+(project?.status==="active"||!project?"selected":"")+'>Aktiv</option><option value="paused" '+(project?.status==="paused"?"selected":"")+'>Pezulluar</option><option value="completed" '+(project?.status==="completed"?"selected":"")+'>Përfunduar</option></select></div><div class="field full"><label>Përshkrimi</label><textarea name="description" maxlength="2000">'+val("description")+'</textarea></div><div class="field"><button class="primary" type="submit">'+(project?"Ruaj ndryshimet":"Ruaj projektin")+'</button> <button type="button" id="cancelProjectForm">Anulo</button></div></form></div>';
+ const form=$("fproject");
+ $("cancelProjectForm")?.addEventListener("click",()=>{root.innerHTML="";});
+ root.scrollIntoView({behavior:"smooth",block:"start"});
+ form.querySelector('input[name="name"]')?.focus({preventScroll:true});
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  const button=form.querySelector('button[type="submit"]');
+  if(!button||button.disabled)return;
+  const values=new FormData(form);
+  const payload={name:String(values.get("name")||"").trim(),client_name:String(values.get("client_name")||"").trim()||null,location:String(values.get("location")||"").trim()||null,status:String(values.get("status")||"active"),description:String(values.get("description")||"").trim()||null};
+  if(payload.name.length<2){alert("Emri i projektit duhet të ketë së paku 2 karaktere.");return}
+  const norm=value=>String(value||"").trim().toLocaleLowerCase("sq");
+  const duplicate=(cache.projects||[]).find(item=>String(item.id)!==String(project?.id||"")&&norm(item.name)===norm(payload.name)&&norm(item.location)===norm(payload.location));
+  if(duplicate){alert("Ekziston tashmë projekti “"+duplicate.name+"” në këtë lokacion. Hape projektin ekzistues për të shtuar punët e reja.");return}
+  button.disabled=true;button.textContent="Duke ruajtur...";
+  try{
+   if(project){
+    const {data:updated,error}=await db.from("projects").update(payload).eq("id",project.id).select("id").maybeSingle();
+    if(error)throw error;
+    if(!updated)throw new Error("Projekti nuk u ndryshua. Kontrollo lejet e administratorit.");
+   }else{
+    const {error}=await db.from("projects").insert(payload);
+    if(error)throw error;
+   }
+   await refresh();
+   await go("projects");
+  }catch(error){
+   alert("Projekti nuk u ruajt: "+(error?.message||"Gabim i panjohur."));
+  }finally{
+   if(button.isConnected){button.disabled=false;button.textContent=project?"Ruaj ndryshimet":"Ruaj projektin"}
+  }
+ };
+}
 async function closeProject(id){
  const project=cache.projects.find(p=>p.id===id);if(!project)return;
  if(!confirm("A dëshiron ta mbyllësh projektin “"+project.name+"”? Raportet, pozicionet dhe historiku ruhen; ky veprim nuk fshin të dhëna."))return;
