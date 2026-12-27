@@ -620,6 +620,8 @@ assert.ok(evoCss.includes("grid-template-columns:repeat(4,minmax(0,1fr))!importa
   "mobile bottom navigation must use four equal columns for its four actions");
 assert.ok(evoCss.includes("html body #app #evoMobileNav"),
   "mobile dock override must outrank legacy inline six-column rules");
+assert.match(evoHtml, /<nav id="evoMobileNav"[^>]*style="[^"]*grid-template-columns:repeat\\(4,minmax\\(0,1fr\\)\\)!important/,
+  "mobile dock must declare four columns inline to override all legacy shell rules");
 assert.match(evoCss, /installationStatusFilter[\s\S]*min-height:47px/,
   "mobile installation search and status filters must remain full-width and touch-friendly");
 assert.match(evoCss, /padding-bottom:calc\(158px \+ env\(safe-area-inset-bottom\)\)/,
