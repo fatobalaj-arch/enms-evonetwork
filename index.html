@@ -2414,6 +2414,9 @@ body{background-image:none!important}
 #adminnav .evo-nav-more[open]>summary:after{content:"−"}
 #adminnav .evo-nav-more>button{padding-left:18px;min-height:42px;font-size:13px}
 #adminnav>button[data-page="finances"]{background:linear-gradient(90deg,rgba(226,28,43,.16),rgba(226,28,43,.04));border:1px solid rgba(226,28,43,.25);color:#fff}
+
+/* The administrator report archive and position catalogue are retired; workers keep the daily submission form. */
+#app[data-role="admin"] #nav button[data-page="reports"],#app[data-role="admin"] #evoMobileNav button[data-page="reports"]{display:none!important}
 </style>
 
 
@@ -2776,7 +2779,7 @@ html,body,#app{color:var(--evo-glass-text)!important;background:radial-gradient(
  <nav id="evoMobileNav" aria-label="Navigimi kryesor"><button data-page="dashboard" class="active"><span>⌂</span><span>Paneli</span></button><button data-page="installations"><span>⌁</span><span>Instalimet</span></button><button data-page="reports"><span>▤</span><span>Raporti im</span></button><button type="button" id="evoMoreNav"><span>☰</span><span>Llogaria</span></button></nav>
 </div>
 <script src="/assets/evo-report-intelligence.js?v=4"></script>
-<script src="/assets/app.js?v=152"></script>
+<script src="/assets/app.js?v=153"></script>
 
 
 
