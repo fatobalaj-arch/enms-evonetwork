@@ -2078,7 +2078,7 @@ async function render(){
  }else if(page==="gpon"){
   go("dashboard");return;
  }else if(page==="projects"){
-  v.innerHTML=shell("Projektet",admin()?"Të gjitha projektet menaxhohen në të njëjtën listë. GPON, instalimet dhe intervenimet janë kategori pune brenda projektit.":"",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
+  v.innerHTML=shell("Projektet",admin()?"Të gjitha projektet menaxhohen në të njëjtën listë. Instalimet dhe intervenimet janë kategori pune brenda projektit.":"",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
    (admin()?'<div id="projectform"></div>':"")+'<div id="archivedProjectsCleanup">'+archivedProjectsCleanupHtml()+'</div><div class="evo-project-list">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
  }else if(page==="positions"){
   go("dashboard");return;
