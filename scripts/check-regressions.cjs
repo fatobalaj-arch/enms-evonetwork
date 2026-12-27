@@ -157,8 +157,8 @@ assert.match(intelligence, /function findDuplicateLines/,
   "global intelligence must expose duplicate-line detection");
 assert.match(reportApi, /require\("\.\.\/lib\/evo-intelligence\.cjs"\)/,
   "daily report validation must reuse the shared intelligence engine");
-assert.match(reportApi, /normalizeUnit\(item\.unit\)/,
-  "daily report contract unit checks must use shared normalization");
+assert.doesNotMatch(reportApi, /normalizeUnit\(item\.unit\)/,
+  "plain-text daily reports must not validate or price catalogue position units");
 assert.match(intelligenceTests, /unit_mismatch/,
   "intelligence regression tests must cover unit conflicts");
 assert.match(intelligenceTests, /fuzzy_match_requires_approval|status, "review"/,
