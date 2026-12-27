@@ -491,7 +491,10 @@ test("administrator navigation keeps expenses visible and folds secondary admini
   assert.ok(nav.indexOf('data-page="finances"') < nav.indexOf('<details class="evo-nav-more">'), "expenses must not be hidden in More");
   assert.ok(nav.includes('data-page="workers"') && nav.includes('data-page="positions"'));
   assert.ok(nav.includes('data-page="terms"') && nav.includes('data-page="guidelines"'));
-  assert.ok(nav.includes('data-page="buildingbook"') && nav.includes('data-page="materials"'));
-  assert.ok(html.includes('/assets/app.js?v=145'), "menu change must load a fresh application bundle");
-  assert.ok(sw.includes('evo-shell-v73'), "service worker must replace the stale shell cache");
+  assert.ok(nav.includes('data-page="buildingbook"'));
+  assert.ok(!nav.includes('data-page="materials"') && !html.includes("Materialet / Depoja"), "materials and depot must be removed from EVO navigation");
+  assert.ok(app.includes('if(String(p||"")==="materials")p="dashboard";'), "legacy materials links must redirect to the dashboard");
+  assert.ok(!app.includes('materials:"Materialet / Depoja"'), "materials must not remain a named application page");
+  assert.ok(html.includes('/assets/app.js?v=146'), "menu change must load a fresh application bundle");
+  assert.ok(sw.includes('evo-shell-v74'), "service worker must replace the stale shell cache");
 });
