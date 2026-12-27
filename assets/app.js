@@ -219,7 +219,8 @@ function renderEvoGlobalSearch(rawQuery){
   await go(pageName);
   if(type==="Instalim"){
    const field=$("installationSearch");
-   if(field){field.value=term;field.dispatchEvent(new Event("input",{bubbles:true}));}else if(type==="Projekt"&&id&&admin()){
+   if(field){field.value=term;field.dispatchEvent(new Event("input",{bubbles:true}));}
+   }else if(type==="Projekt"&&id&&admin()){
    try{await openProjectWork(id)}catch(error){console.error("[EVO global search project]",error)}
   }
  }));
