@@ -303,7 +303,7 @@ function setupEvoRealtime(){
  if(!owner||!profile||!navigator.onLine)return;
  if(window.__evoRealtimeUser===owner&&window.__evoRealtimeChannel)return;
  clearEvoRealtime();
- const workerRealtimeTables=["projects","work_positions","evo_worker_guidelines","profiles","evo_priority_task_updates","evo_worker_priority_task_feed","evo_installations","evo_installation_events","evo_installation_batches",];
+ const workerRealtimeTables=["projects","evo_worker_guidelines","profiles","evo_priority_task_updates","evo_worker_priority_task_feed","evo_installations","evo_installation_events","evo_installation_batches",];
  const adminRealtimeTables=["work_reports","evo_worker_report_status_feed","evo_work_report_intelligence_items",];
  const tables=admin()?[...workerRealtimeTables,...adminRealtimeTables]:workerRealtimeTables;
  const scheduleRefresh=()=>{
@@ -334,19 +334,15 @@ async function refresh(){
   const operationalResultsPromise=Promise.allSettled([
    installationApi({action:"list"})
   ]);
-  // Ngarko të dhënat bazë të panelit veçmas nga katalogu opsional.
-  // Një problem te katalogu nuk duhet t'i kthejë projektet/raportet në zero.
   const baseResults=await Promise.allSettled([
-   rows("projects"),rows("work_positions","name"),admin()?rows("work_reports","created_at"):Promise.resolve([]),admin()?rows("work_report_items"):Promise.resolve([]),admin()?rows("evo_work_report_intelligence_items"):Promise.resolve([]),
+   rows("projects"),admin()?rows("work_reports","created_at"):Promise.resolve([]),admin()?rows("work_report_items"):Promise.resolve([]),admin()?rows("evo_work_report_intelligence_items"):Promise.resolve([]),
    admin()?rows("evo_project_subprojects","name"):Promise.resolve([])
   ]);
-  const [projectsResult,positionsResult,reportsResult,itemsResult,intelligenceResult,subprojectsResult]=baseResults;
-  // Project records remain historical backend data; they are no longer required for daily operations.
+  const [projectsResult,reportsResult,itemsResult,intelligenceResult,subprojectsResult]=baseResults;
   const projects=projectsResult.status==="fulfilled"?(projectsResult.value||[]):[];
-  const allPositions=positionsResult.status==="fulfilled"?(positionsResult.value||[]):[];
   cache.projects=projects;
-  if(positionsResult.status==="fulfilled")cache.historyPositions=allPositions;
-  else console.error("[EVO positions read]",positionsResult.reason);
+  cache.historyPositions=[];
+  cache.positions=[];
   if(reportsResult.status==="fulfilled")cache.reports=reportsResult.value||[];
   else console.error("[EVO reports read]",reportsResult.reason);
   if(itemsResult.status==="fulfilled")cache.items=itemsResult.value||[];
@@ -355,31 +351,6 @@ async function refresh(){
   else {cache.intelligenceItems=[];console.error("[EVO report intelligence read]",intelligenceResult.reason);}
   cache.subprojects=subprojectsResult.status==="fulfilled"?(subprojectsResult.value||[]):[];
   if(admin()&&subprojectsResult.status!=="fulfilled")console.error("[EVO report subprojects read]",subprojectsResult.reason);
-  cache.catalogDiagnostic=null;
-  let positions=[];
-  if(admin()){
-   // Lexo katalogun dhe sesionin paralelisht; asnjëri nuk varet nga tjetri.
-   const [officialCatalogResult,authSessionResult]=await Promise.allSettled([
-    db.from("lot4_ferizaj_catalog").select("id").eq("category","Punët ndërtimore dhe profesionale"),
-    db.auth.getSession()
-   ]);
-   if(authSessionResult.status!=="fulfilled"||authSessionResult.value?.error||!authSessionResult.value?.data?.session?.access_token)throw new Error("Sesioni i administratorit skadoi. Hyr përsëri.");
-   if(officialCatalogResult.status==="fulfilled"&&!officialCatalogResult.value.error){
-    const officialCatalogIds=new Set((officialCatalogResult.value.data||[]).map(x=>x.id));
-    positions=allPositions.filter(p=>p.is_active!==false&&p.source_catalog_id&&officialCatalogIds.has(p.source_catalog_id));
-   }else{
-    const catalogError=officialCatalogResult.status==="rejected"?officialCatalogResult.reason:officialCatalogResult.value.error;
-    cache.catalogDiagnostic=String(catalogError?.message||catalogError||"Katalogu nuk u lexua.");
-    console.error("[EVO catalog read]",catalogError);
-   }
-  }else{
-   // Workers cannot read the priced official catalog (RLS is admin-only).
-   // Their safe work-position list is already protected by work_positions RLS.
-   positions=allPositions.filter(p=>p.is_active!==false&&p.source_catalog_id);
-  }
-  // Keep legacy position labels for historical reports only; they remain inactive and are not offered for new work.
-  cache.positions=positions;
-  if(profile?.role==="worker"){try{localStorage.setItem("evo_report_options_v1:"+session.user.id,JSON.stringify({projects:projects.filter(p=>p.status==="active"),positions,saved_at:new Date().toISOString()}))}catch(_){} }
   if(admin()){
    const {data:authSession}=await db.auth.getSession();
    if(!authSession?.session?.access_token)throw new Error("Sesioni i administratorit skadoi. Hyr përsëri.");
@@ -2255,104 +2226,47 @@ async function openProjectWork(projectId){
  const root=$("projectWorkPanel"),project=(cache.projects||[]).find(p=>String(p.id)===String(projectId));
  if(!root){alert("Paneli i projektit nuk është inicializuar. Hape përsëri faqen e projekteve.");return}
  if(!project){alert("Projekti nuk gjendet në listën e ngarkuar. Rifresko listën e projekteve.");return}
- root.innerHTML='<div class="card"><p class="muted">Duke ngarkuar evidencën e punimeve…</p></div>';
+ root.innerHTML='<div class="card"><p class="muted">Duke ngarkuar evidencën e projektit…</p></div>';
  root.scrollIntoView({behavior:"smooth",block:"start"});
  try{
-  const entriesTable=admin()?"project_work_entries":"evo_worker_project_work_entries";
-  const [positionsResult,entriesResult,catalogResult]=await Promise.all([
-   db.from("project_positions").select("id,project_id,code,name,category,unit,planned_quantity,is_active,sort_order").eq("project_id",projectId).order("sort_order"),
-   db.from(entriesTable).select("id,project_id,project_position_id,quantity,location,note,work_date,worker_id").eq("project_id",projectId).order("work_date",{ascending:false}),
-   admin()?db.from("work_positions").select("id,code,name,category,unit,is_active").eq("is_active",true).order("name"):Promise.resolve({data:[],error:null})
-  ]);
-  if(positionsResult.error)throw positionsResult.error;
-  if(entriesResult.error)throw entriesResult.error;
-  if(catalogResult.error)throw catalogResult.error;
-  const ps=positionsResult.data||[],es=entriesResult.data||[],catalog=(catalogResult.data||[]).filter(item=>item.is_active!==false);
-  const active=ps.filter(position=>position.is_active!==false);
-  const fmt=n=>Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:3});
-  const unitLabel=value=>({m:"metër",meter:"metër",metër:"metër",cope:"copë",copë:"copë",piece:"copë",pieces:"copë",fiber:"fije",fije:"fije"}[String(value||"").toLowerCase()]||value||"—");
-  const categoryLabel=value=>({cable:"Kabllo",fdb:"FDB",equipment:"Pajisje",infrastructure:"Infrastrukturë",splice:"Spajsim",splitter:"Ndarës optik",joint:"Xhunt",material:"Material",construction:"Punë ndërtimore",ftb:"FTB"}[String(value||"").toLowerCase()]||value||"Punë operative");
-  const positionsTable='<div class="tablewrap"><table><thead><tr><th>Nr.</th><th>Kodi</th><th>Pozicioni</th><th>Kategoria</th><th>Njësia</th><th>Sasia e planifikuar</th>'+(admin()?"<th>Veprime</th>":"")+'</tr></thead><tbody>'+active.map((position,index)=>'<tr><td>'+(index+1)+'</td><td>'+esc(position.code||"—")+'</td><td>'+esc(position.name||"—")+'</td><td>'+esc(categoryLabel(position.category))+'</td><td>'+esc(unitLabel(position.unit))+'</td><td>'+fmt(position.planned_quantity)+'</td>'+(admin()?'<td><button type="button" onclick="editProjectPosition(\''+esc(position.id)+'\')">Ndrysho</button> <button type="button" class="danger" onclick="deactivateProjectPosition(\''+esc(position.id)+'\')">Hiq</button></td>':"")+'</tr>').join("")+(active.length?"":'<tr><td colspan="'+(admin()?7:6)+'" class="muted">Nuk ka ende pozicione pune të regjistruara.</td></tr>')+'</tbody></table></div>';
-  const entriesTableHtml='<div class="tablewrap"><table><thead><tr><th>Data</th><th>Pozicioni</th><th>Sasia</th><th>Lokacioni</th><th>Punëtori</th><th>Shënim</th></tr></thead><tbody>'+es.map(entry=>{
-   const position=ps.find(item=>item.id===entry.project_position_id),worker=cache.profiles.find(item=>item.id===entry.worker_id);
-   return '<tr><td>'+esc(entry.work_date||"—")+'</td><td>'+esc(position?.name||"—")+'</td><td>'+fmt(entry.quantity)+' '+esc(unitLabel(position?.unit||""))+'</td><td>'+esc(entry.location||"—")+'</td><td>'+esc(worker?.full_name||worker?.email||"Punëtor")+'</td><td>'+esc(entry.note||"—")+'</td></tr>';
-  }).join("")+(es.length?"":'<tr><td colspan="6" class="muted">Nuk ka ende realizime të regjistruara.</td></tr>')+'</tbody></table></div>';
-  const catalogOptions=catalog.map(position=>'<option value="'+esc(position.id)+'">'+esc((position.code?position.code+" · ":"")+position.name+" · "+unitLabel(position.unit))+'</option>').join("");
-  let officialWorkbookLines=[];
-  if(admin()){
-   const importsResult=await db.from("evo_historical_work_imports").select("id,source_filename,import_status").eq("project_id",projectId).eq("import_status","posted");
-   if(importsResult.error)throw importsResult.error;
-   const importIds=(importsResult.data||[]).map(item=>item.id);
-   if(importIds.length){
-    const linesResult=await db.from("evo_historical_work_import_lines").select("id,line_no,client_location,work_code,description,quantity,unit,item_code,is_billable,worker_name,note,estimated_quantity,section_title").in("import_id",importIds).order("line_no",{ascending:true});
-    if(linesResult.error)throw linesResult.error;
-    officialWorkbookLines=linesResult.data||[];
-   }
-  }
-  let importedHtml="";
-  if(officialWorkbookLines.length){
-   const rows=officialWorkbookLines.map(line=>'<tr><td>'+esc(line.line_no||"—")+'</td><td>'+esc(line.work_code||line.item_code||"—")+'</td><td>'+esc(line.description||"—")+'</td><td>'+esc(line.is_billable===false?"Material":"Punë")+'</td><td>'+esc(unitLabel(line.unit))+'</td><td>'+fmt(line.estimated_quantity)+'</td><td>'+fmt(line.quantity)+'</td><td>'+esc(line.client_location||"—")+'</td></tr>').join("");
-   importedHtml='<section class="card"><details class="evo-compact-section"><summary><b>Evidenca e importuar</b><span class="small muted"> · '+officialWorkbookLines.length+' rreshta</span></summary><div class="evo-compact-content"><p class="small muted">Ruhet renditja dhe evidenca origjinale e sasive. Çmimet dhe llogaritjet financiare nuk shfaqen në EVO.</p><div class="tablewrap"><table><thead><tr><th>Nr.</th><th>Kodi</th><th>Përshkrimi</th><th>Lloji</th><th>Njësia</th><th>Sasia e planifikuar</th><th>Sasia e realizuar</th><th>Lokacioni</th></tr></thead><tbody>'+rows+'</tbody></table></div></div></details></section>';
-  }
-  root.innerHTML='<div class="card"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h2>'+esc(project.name)+'</h2><p class="small muted">'+esc(project.location||"")+'</p></div><span class="pill">'+esc(project.status||"active")+'</span></div><p class="small muted">Pamja operative e projektit: pozicionet, sasitë, lokacionet, raportet dhe historiku i punimeve.</p></div>'+
-   importedHtml+
-   '<section class="card"><details class="evo-compact-section" open><summary><b>Pozicionet e punës</b><span class="small muted"> · '+active.length+'</span></summary><div class="evo-compact-content">'+positionsTable+'</div></details></section>'+
-   (admin()?'<section class="card"><details class="evo-compact-section"><summary><b>Shto pozicion nga katalogu</b></summary><div class="evo-compact-content"><form id="projectPosForm" class="formgrid"><div class="field full"><label>Pozicioni i punës *</label><select name="position_id" required><option value="">Zgjidh pozicionin</option>'+catalogOptions+'</select></div><div class="field"><label>Sasia e planifikuar</label><input name="qty" type="number" min="0" step=".001"></div><button class="primary" type="submit">Ruaj pozicionin</button></form></div></details></section>':"")+
-   '<section class="card"><details class="evo-compact-section"><summary><b>Historiku i realizimeve të mëparshme</b><span class="small muted"> · '+es.length+'</span></summary><div class="evo-compact-content"><p class="small muted">Regjistrimet e vjetra ruhen për historik. Raportet ditore janë mënyra aktuale për evidencimin e punimeve.</p>'+entriesTableHtml+'</div></details></section>';
+  root.innerHTML='<div class="card"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h2>'+esc(project.name)+'</h2><p class="small muted">'+esc(project.location||"")+'</p></div><span class="pill">'+esc(project.status||"active")+'</span></div><p class="small muted">Pamja operative e projektit. Raportet dhe instalimet ruhen veçmas.</p></div>';
   if(admin()){
    await renderProjectDailyReports(projectId,root);
    await renderProjectInterventions(projectId,root);
   }
-  const [batchRes,materialRes]=await Promise.all([
-   admin()?db.from("evo_installation_batches").select("id,title,source,received_on,is_published,created_at").eq("project_id",projectId).order("created_at",{ascending:false}):Promise.resolve({data:[],error:null}),
-   admin()?db.from("evo_material_movements").select("id,material_id,movement_type,quantity,unit,worker_id,note,created_at").eq("project_id",projectId).order("created_at",{ascending:false}).limit(500):Promise.resolve({data:[],error:null})
-  ]);
-  for(const result of [batchRes,materialRes])if(result.error)throw result.error;
-  const batches=batchRes.data||[],materialRows=materialRes.data||[];
-  if(batches.length){
-   const batchIds=batches.map(item=>item.id);
+  const {data:batches,error:batchError}=admin()
+   ?await db.from("evo_installation_batches").select("id,title,source,received_on,is_published,created_at").eq("project_id",projectId).order("created_at",{ascending:false})
+   :{data:[],error:null};
+  if(batchError)throw batchError;
+  const batchRows=batches||[];
+  if(batchRows.length){
+   const batchIds=batchRows.map(item=>item.id);
    const {data:installRows,error:installError}=await db.from("evo_installations").select("id,batch_id,external_order_no,customer_name,address,area,status,claimed_by,completed_at").in("batch_id",batchIds).order("created_at",{ascending:false}).limit(1000);
    if(installError)throw installError;
-   const status={completed:"E kryer",done:"E kryer",pending:"Në pritje",in_progress:"Në proces",open:"E hapur",cancelled:"Anuluar"};
-   root.insertAdjacentHTML("beforeend",'<section class="card"><details class="evo-compact-section"><summary><b>Lotet dhe instalimet</b><span class="small muted"> · '+batches.length+' lote · '+(installRows||[]).length+' instalime</span></summary><div class="evo-compact-content"><div class="tablewrap"><table><thead><tr><th>Loti</th><th>Data</th><th>Burimi</th><th>Klienti</th><th>Adresa</th><th>Statusi</th></tr></thead><tbody>'+(installRows||[]).map(item=>{const batch=batches.find(row=>row.id===item.batch_id);return '<tr><td>'+esc(batch?.title||"—")+'</td><td>'+esc(batch?.received_on||"—")+'</td><td>'+esc(batch?.source||"—")+'</td><td>'+esc(item.customer_name||"—")+'</td><td>'+esc(item.address||item.area||"—")+'</td><td>'+esc(status[item.status]||item.status||"—")+'</td></tr>'}).join("")+'</tbody></table></div></div></details></section>');
+   const status={completed:"E kryer",done:"E kryer",pending:"Në pritje",in_progress:"Në proces",open:"E hapur",cancelled:"Anuluar",available:"E disponueshme",claimed:"E marrë",not_possible:"S’bëhet instalimi"};
+   root.insertAdjacentHTML("beforeend",'<section class="card"><details class="evo-compact-section" open><summary><b>Instalimet e projektit</b><span class="small muted"> · '+batchRows.length+' lote · '+(installRows||[]).length+' instalime</span></summary><div class="evo-compact-content"><div class="tablewrap"><table><thead><tr><th>Loti</th><th>Data</th><th>Klienti</th><th>Adresa</th><th>Statusi</th></tr></thead><tbody>'+(installRows||[]).map(item=>{const batch=batchRows.find(row=>row.id===item.batch_id);return '<tr><td>'+esc(batch?.title||"—")+'</td><td>'+esc(batch?.received_on||"—")+'</td><td>'+esc(item.customer_name||"—")+'</td><td>'+esc(item.address||item.area||"—")+'</td><td>'+esc(status[item.status]||item.status||"—")+'</td></tr>'}).join("")+'</tbody></table></div></div></details></section>');
+  }else{
+   root.insertAdjacentHTML("beforeend",'<section class="card"><b>Instalimet e projektit</b><p class="small muted">Nuk ka lote instalimesh të lidhura me këtë projekt.</p></section>');
   }
-  if(materialRows.length){
-   const materialIds=[...new Set(materialRows.map(item=>item.material_id).filter(Boolean))];
-   const {data:materialCatalog,error:materialError}=await db.from("evo_materials").select("id,name").in("id",materialIds);
-   if(materialError)throw materialError;
-   const materialNames=new Map((materialCatalog||[]).map(item=>[item.id,item.name]));
-   root.insertAdjacentHTML("beforeend",'<section class="card"><details class="evo-compact-section"><summary><b>Lëvizjet e materialeve</b><span class="small muted"> · '+materialRows.length+'</span></summary><div class="evo-compact-content"><div class="tablewrap"><table><thead><tr><th>Data</th><th>Materiali</th><th>Lëvizja</th><th>Sasia</th><th>Punëtori</th><th>Shënim</th></tr></thead><tbody>'+materialRows.map(item=>'<tr><td>'+esc(item.created_at?new Date(item.created_at).toLocaleDateString("sq-AL"):"—")+'</td><td>'+esc(materialNames.get(item.material_id)||"—")+'</td><td>'+esc(item.movement_type==="in"?"Hyrje":item.movement_type==="return"?"Kthim":"Dalje")+'</td><td>'+fmtProject(item.quantity)+' '+esc(item.unit||"")+'</td><td>'+esc(workerName(item.worker_id))+'</td><td>'+esc(item.note||"—")+'</td></tr>').join("")+'</tbody></table></div></div></details></section>');
-  }
-  if(admin()&&$("projectPosForm"))$("projectPosForm").onsubmit=async event=>{
-   event.preventDefault();const data=new FormData(event.currentTarget),catalogPosition=catalog.find(item=>item.id===String(data.get("position_id")||""));
-   const quantityRaw=String(data.get("qty")||"").trim(),quantity=quantityRaw===""?null:Number(quantityRaw);
-   if(!catalogPosition){alert("Zgjidh një pozicion aktiv nga katalogu i punimeve.");return}
-   if(quantity!==null&&(!Number.isFinite(quantity)||quantity<0)){alert("Sasia e planifikuar nuk mund të jetë negative.");return}
-   if(active.some(item=>item.code===catalogPosition.code&&String(item.name||"").trim().toLocaleLowerCase("sq")===String(catalogPosition.name||"").trim().toLocaleLowerCase("sq"))){alert("Ky pozicion është shtuar tashmë në projekt.");return}
-   try{
-    const {error}=await db.from("project_positions").insert({project_id:projectId,contract_item_id:null,source_catalog_id:null,code:catalogPosition.code||null,name:catalogPosition.name,category:catalogPosition.category||"Punë operative",unit:catalogPosition.unit,planned_quantity:quantity});
-    if(error)throw error;await openProjectWork(projectId);
-   }catch(error){alert(error.message||"Pozicioni nuk u ruajt.")}
-  };
-
- }catch(error){root.innerHTML='<div class="card">'+msg("Gabim: "+(error?.message||String(error)),"error")+'</div>'}
+ }catch(error){root.innerHTML='<div class="card">'+msg("Gabim gjatë hapjes së projektit: "+(error?.message||String(error)),"error")+'</div>'}
 }
-async function editProjectPosition(id){
- if(!admin())return;
- const {data,error}=await db.from('project_positions').select('*').eq('id',id).single();if(error){alert(error.message);return}
- const n=prompt('Përshkrimi',data.name);if(n===null)return;const q=prompt('Sasia e planifikuar',data.planned_quantity??'');if(q===null)return;
- const name=n.trim(),qty=q.trim()===''?null:Number(q);
- if(name.length<2||(qty!==null&&(!Number.isFinite(qty)||qty<0))){alert('Të dhënat nuk janë të vlefshme. Sasia nuk mund të jetë negative.');return}
- const {error:ue}=await db.from('project_positions').update({name,planned_quantity:qty}).eq('id',id);
- if(ue){alert(ue.message);return}
- await openProjectWork(data.project_id)
+async function renderProjectDailyReports(projectId,root){
+ const reportSource=admin()?"evo_admin_work_reports":"evo_worker_work_reports";
+ const reportFields=admin()
+  ?"id,worker_id,project_id,report_date,work_location,description,status,review_note,created_at"
+  :"id,worker_id,project_id,report_date,work_location,description,status,created_at";
+ const {data:reports,error}=await db.from(reportSource).select(reportFields)
+  .eq("project_id",projectId).is("source_intervention_task_id",null)
+  .order("report_date",{ascending:false}).order("created_at",{ascending:false});
+ if(error)throw error;
+ const list=reports||[];
+ const statusLabel={pending:"Në pritje",submitted:"Në pritje",approved:"Aprovuar",rejected:"Refuzuar",returned:"Kthyer për korrigjim"};
+ const cards=list.map(report=>{
+  const worker=cache.profiles.find(profile=>profile.id===report.worker_id);
+  return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(report.report_date)+'</b><span class="pill">'+esc(statusLabel[report.status]||report.status||"Pa status")+'</span></div><div class="small muted">'+esc(worker?.full_name||worker?.email||"Punëtor")+(report.work_location?' · Lokacioni: '+esc(report.work_location):"")+'</div>'+(report.description?'<p>'+esc(report.description)+'</p>':"")+(admin()&&report.review_note?'<p class="small muted">Shënim i administratorit: '+esc(report.review_note)+'</p>':"")+'</article>';
+ }).join("");
+ root.insertAdjacentHTML("beforeend",'<section class="card"><details class="evo-compact-section"><summary><b>Raportet ditore nga terreni</b><span class="small muted"> · '+list.length+'</span></summary><div class="evo-compact-content">'+(cards||'<p class="muted">Nuk ka ende raporte ditore për këtë projekt.</p>')+'</div></details></section>');
 }
-async function deactivateProjectPosition(id){if(!admin()||!confirm("Hiqe nga pozicionet aktive? Historiku ruhet."))return;const {data,error}=await db.from("project_positions").update({is_active:false}).eq("id",id).select("project_id").single();if(error){alert(error.message);return}await openProjectWork(data.project_id)}
-async function importLot4ToProject(){
- if(!admin())return;
- alert("Importimi i katalogut historik LOT 4 është çaktivizuar. Përdor katalogun aktiv të pozicioneve të punës.");
-}
-
 function filterPositions(value){
  const query=String(value||"").trim().toLocaleLowerCase("sq");
  const rows=document.querySelectorAll("#view .tablewrap tbody tr");
