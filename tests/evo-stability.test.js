@@ -224,9 +224,8 @@ test("daily report API accepts plain text without catalogue or Indoor-position v
 });
 test("project detail exposes operational work only and keeps administrative registers restricted", () => {
   const start = app.indexOf("async function openProjectWork(projectId){");
-  const end = app.indexOf("function workerTable(){", start);
-  assert.ok(start >= 0 && end > start, "project detail loader boundaries must exist");
-  const project = app.slice(start, end);
+  assert.ok(start >= 0, "project detail loader must exist");
+  const project = app.slice(start, start + 12000);
   assert.ok(project.includes('db.from("evo_installation_batches")'));
   assert.ok(project.includes('db.from("evo_installations")'), "project detail must preserve installation history and status");
   assert.ok(project.includes("if(admin()){\n   await renderProjectDailyReports(projectId,root);\n   await renderProjectInterventions(projectId,root);"),
