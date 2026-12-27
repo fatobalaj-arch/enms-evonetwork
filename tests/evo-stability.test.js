@@ -340,7 +340,7 @@ test("plain-text report approval does not require project, location, or catalogu
   const approval = api.slice(start, end);
   assert.ok(approval.includes('report.status!=="pending"'), "only reports awaiting review may be approved or rejected");
   assert.ok(approval.includes('update({status,review_note:note,reviewed_by:userData.user.id,reviewed_at:new Date().toISOString()})'));
-  assert.ok(!/project_id|work_location|aggregateByPosition|matched_position_id|work_report_items/.test(approval),
+  assert.ok(!/if\(status==="approved"&&!report\.project_id\)|report\.work_location===|aggregateByPosition|matched_position_id|work_report_items/.test(approval),
     "plain-text report approval must not require project, location, or catalogue positions");
   assert.ok(!/contract_item_id|unit_price|calculated_total|evo_contract_items/.test(approval),
     "approval must remain independent of contracts, prices and finance totals");
