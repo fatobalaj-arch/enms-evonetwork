@@ -332,22 +332,18 @@ test("worker dashboard keeps installations, daily reports and active projects wi
 });
 
 
-test("report approval validates project, work location, classified lines and quantity reconciliation without finance", () => {
+test("plain-text report approval does not require project, location, or catalogue classification", () => {
   const api = fs.readFileSync("api/workers/manage.js", "utf8");
   const start = api.indexOf('if(body.action==="review_report")');
   const end = api.indexOf('if(body.action==="resolve_work_report_intelligence_item")', start);
   assert.ok(start >= 0 && end > start, "report approval action boundaries must exist");
   const approval = api.slice(start, end);
-  assert.ok(approval.includes('project_id,work_location'), "approval must load the assigned project and plain-text work location");
-  assert.ok(approval.includes('report.work_location==="[Lokacion për plotësim]"'), "approval must block placeholder locations");
-  assert.ok(approval.includes('from("work_report_items").select("id,position_id,quantity,unit")'));
-  assert.ok(approval.includes('from("evo_work_report_intelligence_items").select("id,item_type,match_status")'));
-  assert.ok(approval.includes('from("evo_work_report_intelligence_items").select("id,match_status,matched_position_id,quantity,unit")'));
-  assert.ok(approval.includes('unresolved.length') && approval.includes('hasClassifiedMaterial'));
-  assert.ok(approval.includes('invalidWorkItems.length') && approval.includes('invalidIntelligenceWork.length'));
-  assert.ok(approval.includes("workByPosition") && approval.includes("intelligenceByPosition"), "reconciliation must compare work position, quantity and unit");
-  assert.ok(approval.includes("Math.abs(stored.quantity-line.quantity)>0.0001"), "stored work quantities must reconcile with parsed quantities");
-  assert.ok(!/contract_item_id|unit_price|calculated_total|evo_contract_items/.test(approval), "approval must not depend on contracts, prices or finance totals");
+  assert.ok(approval.includes('status==="pending"'), "only reports awaiting review may be approved or rejected");
+  assert.ok(approval.includes('update({status,review_note:note,reviewed_by:userData.user.id,reviewed_at:new Date().toISOString()})'));
+  assert.ok(!/project_id|work_location|aggregateByPosition|matched_position_id|work_report_items/.test(approval),
+    "plain-text report approval must not require project, location, or catalogue positions");
+  assert.ok(!/contract_item_id|unit_price|calculated_total|evo_contract_items/.test(approval),
+    "approval must remain independent of contracts, prices and finance totals");
 });
 
 test("pending report reclassification syncs operational work lines without contract prices", () => {
@@ -496,6 +492,6 @@ test("administrator navigation keeps expenses visible and folds secondary admini
   assert.ok(app.includes('["materials","positions","priorities"].includes(String(p||""))') && app.includes('p="dashboard";'), "legacy links to retired modules must redirect to the dashboard");
   assert.ok(!app.includes('materials:"Materialet / Depoja"'), "materials must not remain a named application page");
   assert.ok(!app.includes("renderMaterialManagement"), "materials and depot renderer must be retired, not merely hidden");
-  assert.ok(html.includes('/assets/app.js?v=147'), "menu change must load a fresh application bundle");
-  assert.ok(sw.includes('evo-shell-v75'), "service worker must replace the stale shell cache");
+  assert.ok(html.includes('/assets/app.js?v=148'), "menu change must load a fresh application bundle");
+  assert.ok(sw.includes('evo-shell-v76'), "service worker must replace the stale shell cache");
 });
