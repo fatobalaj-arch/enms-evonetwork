@@ -74,22 +74,17 @@ async function optionsHandler(req, res) {
     if (profile.role !== "admin") return res.status(403).json({ error: "Kjo listë është vetëm për administratorin." });
     if (profile.role === "admin" && !requireEvoOwner(authData.user.id, res)) return;
 
-    const [projectsResult, positionsResult] = await Promise.all([
-      admin.from("projects").select("id,name,location,status").eq("status", "active").order("name", { ascending: true }),
-      admin.from("work_positions").select("id,name,code,unit,is_active,source_catalog_id").eq("is_active", true).order("name", { ascending: true })
-    ]);
+    const projectsResult = await admin.from("projects")
+      .select("id,name,location,status")
+      .eq("status", "active")
+      .order("name", { ascending: true });
     if (projectsResult.error) {
       console.error("[ENMS report options projects]", { code: projectsResult.error.code, message: projectsResult.error.message });
       return res.status(500).json({ error: "Projektet nuk mund të lexohen nga databaza.", diagnostic_code: projectsResult.error.code || "PROJECTS_READ_FAILED" });
     }
-    if (positionsResult.error) {
-      console.error("[ENMS report options positions]", { code: positionsResult.error.code, message: positionsResult.error.message });
-      return res.status(500).json({ error: "Pozicionet nuk mund të lexohen nga databaza.", diagnostic_code: positionsResult.error.code || "POSITIONS_READ_FAILED" });
-    }
     return res.status(200).json({
       ok: true,
-      projects: projectsResult.data || [],
-      positions: positionsResult.data || []
+      projects: projectsResult.data || []
     });
   } catch (error) {
     console.error("[ENMS report options unexpected]", { message: error?.message, stack: error?.stack });
@@ -143,7 +138,10 @@ async function submitHandler(req, res) {
     const workLocationNeedsReview = false;
     const workLocation = suppliedWorkLocation.slice(0, 300);
     const clientSubmissionId = String(body.client_submission_id || "");
-    const items = isWorker ? [] : body.items;
+    if (!isWorker && Array.isArray(body.items) && body.items.length) {
+      return res.status(400).json({ error: "Raportet ditore ruhen si tekst i lirë; pozicionet e katalogut nuk përdoren më." });
+    }
+    const items = [];
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientSubmissionId)) {
       return res.status(400).json({ error: "Identifikuesi i raportit nuk është i vlefshëm." });
     }
@@ -225,49 +223,7 @@ async function submitHandler(req, res) {
       "86363289-888e-4ed0-8ce5-9e10839cb3cd"
     ]);
     let parsedIntelligenceLines = [];
-    const freeTextIntelligence = false; // EVO stores worker reports as plain text; no catalogue parsing or position matching.
-    if (freeTextIntelligence) {
-      const { data: catalogPositions, error: catalogPositionsError } = await admin
-        .from("work_positions")
-        .select("id,name,category,unit,is_active,source_catalog_id,code");
-      if (catalogPositionsError) {
-        console.error("[EVO free-text catalog]", { code: catalogPositionsError.code, message: catalogPositionsError.message });
-        return res.status(500).json({ error: "Katalogu i punëve nuk mund të lexohet për analizën automatike.", diagnostic_code: catalogPositionsError.code || "REPORT_INTELLIGENCE_CATALOG_FAILED" });
-      }
-
-      const mappedPositions = (catalogPositions || []).filter(position => position.is_active !== false);
-      parsedIntelligenceLines = reportIntelligence.parse(description, mappedPositions);
-      const mappedPositionById = new Map(mappedPositions.map(position => [position.id, position]));
-      for (const line of parsedIntelligenceLines) {
-        const matchedPosition = line.matched_position_id ? mappedPositionById.get(line.matched_position_id) : null;
-        const isIndoorCableLine = /\bindoor\b/i.test(String(line.item_name || "") + " " + String(line.source_text || ""));
-        if (matchedPosition && projectId !== residentialProjectId && (residentialIndoorCatalogIds.has(String(matchedPosition.source_catalog_id || "")) || isIndoorCableLine)) {
-          line.item_type = "unknown";
-          line.match_status = "needs_review";
-          line.match_reason = "indoor_only_residential_buildings";
-          line.matched_position_id = null;
-        }
-      }
-
-      const groupedWork = new Map();
-      for (const line of parsedIntelligenceLines) {
-        if (line.item_type !== "work" || line.match_status !== "matched" || !line.matched_position_id) continue;
-        const existing = groupedWork.get(line.matched_position_id);
-        if (existing) {
-          existing.quantity += Number(line.quantity);
-          existing.description = [existing.description, line.source_text].filter(Boolean).join("; ").slice(0, 1000);
-        } else {
-          groupedWork.set(line.matched_position_id, {
-            position_id: line.matched_position_id,
-            quantity: Number(line.quantity),
-            unit: line.unit,
-            description: String(line.source_text || line.item_name || "").slice(0, 1000)
-          });
-        }
-      }
-      cleanItems.push(...groupedWork.values());
-    }
-
+    const parsedIntelligenceLines = [];
     if (project && isInterventionDescription(description) && isGenericInterventionProject(project)) {
       return res.status(400).json({
         error: "Intervenimi duhet të lidhet me projektin ose nënprojektin ku është kryer puna. Zgjidhe projektin përkatës; mos e regjistro te kategoria e përgjithshme Intervenimet.",
