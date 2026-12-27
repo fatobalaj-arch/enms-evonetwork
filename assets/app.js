@@ -335,16 +335,14 @@ async function refresh(){
   // Ngarko të dhënat bazë të panelit veçmas nga katalogu opsional.
   // Një problem te katalogu nuk duhet t'i kthejë projektet/raportet në zero.
   const baseResults=await Promise.allSettled([
-   rows("projects"),Promise.resolve([]),rows("work_reports","created_at"),rows("work_report_items"),admin()?rows("evo_work_report_intelligence_items"):Promise.resolve([]),
+   rows("projects"),rows("work_reports","created_at"),rows("work_report_items"),admin()?rows("evo_work_report_intelligence_items"):Promise.resolve([]),
    admin()?rows("evo_project_subprojects","name"):Promise.resolve([])
   ]);
-  const [projectsResult,positionsResult,reportsResult,itemsResult,intelligenceResult,subprojectsResult]=baseResults;
-  // Project records remain historical backend data; they are no longer required for daily operations.
+  const [projectsResult,reportsResult,itemsResult,intelligenceResult,subprojectsResult]=baseResults;
   const projects=projectsResult.status==="fulfilled"?(projectsResult.value||[]):[];
-  const allPositions=positionsResult.status==="fulfilled"?(positionsResult.value||[]):[];
   cache.projects=projects;
-  if(positionsResult.status==="fulfilled")cache.historyPositions=allPositions;
-  else console.error("[EVO positions read]",positionsResult.reason);
+  cache.positions=[];
+  cache.historyPositions=[];
   if(reportsResult.status==="fulfilled")cache.reports=reportsResult.value||[];
   else console.error("[EVO reports read]",reportsResult.reason);
   if(itemsResult.status==="fulfilled")cache.items=itemsResult.value||[];
@@ -354,30 +352,6 @@ async function refresh(){
   cache.subprojects=subprojectsResult.status==="fulfilled"?(subprojectsResult.value||[]):[];
   if(admin()&&subprojectsResult.status!=="fulfilled")console.error("[EVO report subprojects read]",subprojectsResult.reason);
   cache.catalogDiagnostic=null;
-  cache.positions=[];
-  if(admin()){
-   // Lexo katalogun dhe sesionin paralelisht; asnjëri nuk varet nga tjetri.
-   const [officialCatalogResult,authSessionResult]=await Promise.allSettled([
-    db.from("lot4_ferizaj_catalog").select("id").eq("category","Punët ndërtimore dhe profesionale"),
-    db.auth.getSession()
-   ]);
-   if(authSessionResult.status!=="fulfilled"||authSessionResult.value?.error||!authSessionResult.value?.data?.session?.access_token)throw new Error("Sesioni i administratorit skadoi. Hyr përsëri.");
-   if(officialCatalogResult.status==="fulfilled"&&!officialCatalogResult.value.error){
-    const officialCatalogIds=new Set((officialCatalogResult.value.data||[]).map(x=>x.id));
-    positions=allPositions.filter(p=>p.is_active!==false&&p.source_catalog_id&&officialCatalogIds.has(p.source_catalog_id));
-   }else{
-    const catalogError=officialCatalogResult.status==="rejected"?officialCatalogResult.reason:officialCatalogResult.value.error;
-    cache.catalogDiagnostic=String(catalogError?.message||catalogError||"Katalogu nuk u lexua.");
-    console.error("[EVO catalog read]",catalogError);
-   }
-  }else{
-   // Workers cannot read the priced official catalog (RLS is admin-only).
-   // Their safe work-position list is already protected by work_positions RLS.
-   positions=allPositions.filter(p=>p.is_active!==false&&p.source_catalog_id);
-  }
-  // Keep legacy position labels for historical reports only; they remain inactive and are not offered for new work.
-  cache.positions=positions;
-  if(profile?.role==="worker"){try{localStorage.setItem("evo_report_options_v1:"+session.user.id,JSON.stringify({projects:projects.filter(p=>p.status==="active"),positions,saved_at:new Date().toISOString()}))}catch(_){} }
   if(admin()){
    const {data:authSession}=await db.auth.getSession();
    if(!authSession?.session?.access_token)throw new Error("Sesioni i administratorit skadoi. Hyr përsëri.");
