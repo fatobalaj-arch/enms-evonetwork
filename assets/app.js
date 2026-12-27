@@ -1330,6 +1330,21 @@ async function renderFinanceManagement(){
   const salarySettingsResult=await db.from("evo_worker_salary_settings").select("*").order("effective_from",{ascending:true});
   if(salarySettingsResult.error){root.innerHTML=financeWarning+msg("Pagat fikse nuk u lexuan: "+esc(salarySettingsResult.error.message),"error");return;}
   const salarySettings=salarySettingsResult.data||[];
+  const nextAbsenceMonth=new Date(selectedPayrollMonth+"-01T00:00:00Z");
+  nextAbsenceMonth.setUTCMonth(nextAbsenceMonth.getUTCMonth()+1);
+  const nextAbsenceMonthStart=nextAbsenceMonth.toISOString().slice(0,10);
+  const absenceReads=await Promise.allSettled([
+   db.from("evo_worker_absences").select("*").gte("absence_date",payrollMonth).lt("absence_date",nextAbsenceMonthStart).order("absence_date",{ascending:false}),
+   db.from("evo_worker_absence_monthly_closeouts").select("*").order("absence_month",{ascending:false})
+  ]);
+  const absenceRowsRead=absenceReads[0].status==="fulfilled"?absenceReads[0].value:{data:[],error:absenceReads[0].reason};
+  const absenceArchivesRead=absenceReads[1].status==="fulfilled"?absenceReads[1].value:{data:[],error:absenceReads[1].reason};
+  const workerAbsences=absenceRowsRead.data||[];
+  const workerAbsenceArchives=absenceArchivesRead.data||[];
+  const workerAbsenceLoadError=[
+   absenceRowsRead.error?"Mungesat: "+absenceRowsRead.error.message:"",
+   absenceArchivesRead.error?"Arkiva e mungesave: "+absenceArchivesRead.error.message:""
+  ].filter(Boolean).join(" · ");
   const settingFor=(workerId,monthStart)=>salarySettings.filter(x=>x.worker_id===workerId&&x.effective_from<=monthStart).sort((a,b)=>String(a.effective_from).localeCompare(String(b.effective_from))).pop()||null;
   root.innerHTML=financeWarning+'<div class="grid">'+stat("Paga për muajin",eur(owed),"Bazë fikse + shtesa − zbritje")+stat("Të paguara",eur(paid),"Pagesat e regjistruara")+stat("Mbetur pa paguar",eur(owed-paid),"Për muajin e zgjedhur")+stat("Zbritje mungesash",eur(monthRows.reduce((s,x)=>s+Number(x.absence_deduction||0),0)),"50 € për ditë mungese")+'</div><section class="card"><h3>Paga fikse mujore</h3><p class="small muted">Paga bazë ruhet si pagë fikse dhe bartet automatikisht në çdo muaj. Ndryshimi vlen nga muaji i zgjedhur e tutje; pagat e muajve të kaluar ruhen të pandryshuara. Shtesat, zbritjet dhe pagesat regjistrohen veçmas për secilin muaj.</p><form id="fw" class="formgrid"><div class="field"><label>Punëtori</label><select name="worker_id" required>'+workers+'</select></div><div class="field"><label>Muaji</label><input name="payroll_month" type="month" value="'+selectedPayrollMonth+'" required></div><div class="field"><label>Paga bazë fikse (€)</label><input name="base_amount" type="number" min="0" step=".01" placeholder="Pa pagë të caktuar" required></div><div class="field"><label>Shtesa (€)</label><input name="additions" type="number" min="0" step=".01" value="0" required></div><div class="field"><label>Zbritje tjera (€)</label><input name="deductions" type="number" min="0" step=".01" value="0" required></div><div class="field"><label>Paguar (€)</label><input name="paid_amount" type="number" min="0" step=".01" value="0" required></div><div class="field"><label>Data e pagesës</label><input name="paid_on" type="date"></div><div class="field full"><label>Shënime</label><input name="notes" maxlength="1000"></div><button class="primary">Ruaj pagën / ndryshimin</button></form></section><section class="card"><h3>Pagat e muajit '+esc(selectedPayrollMonth)+'</h3><div class="tablewrap"><table><thead><tr><th>Punëtori</th><th>Bazë fikse</th><th>Shtesa</th><th>Zbritje tjera</th><th>Mungesa</th><th>Gjithsej</th><th>Paguar</th><th>Mbetur</th></tr></thead><tbody>'+monthRows.map(x=>'<tr><td>'+esc(workerName(x.worker_id))+'</td><td>'+eur(x.base_amount)+'</td><td>'+eur(x.additions)+'</td><td>'+eur(x.deductions)+'</td><td>'+eur(x.absence_deduction||0)+'</td><td>'+eur(x.total_amount)+'</td><td>'+eur(x.paid_amount)+'</td><td>'+eur(Number(x.total_amount)-Number(x.paid_amount))+'</td></tr>').join("")+'</tbody></table></div>'+(monthRows.length?"":'<p class="muted">Nuk ka paga të caktuara për këtë muaj. Punëtorët pa pagë fikse nuk gjenerohen automatikisht.</p>')+'</section>';
   const absenceMonthIsArchived=!!payrollCloseout||workerAbsenceArchives.some(x=>String(x.absence_month).slice(0,7)===selectedPayrollMonth);

@@ -492,6 +492,6 @@ test("administrator navigation keeps expenses visible and folds secondary admini
   assert.ok(nav.includes('data-page="workers"') && nav.includes('data-page="positions"'));
   assert.ok(nav.includes('data-page="terms"') && nav.includes('data-page="guidelines"'));
   assert.ok(nav.includes('data-page="buildingbook"') && nav.includes('data-page="materials"'));
-  assert.ok(html.includes('/assets/app.js?v=144'), "menu change must load a fresh application bundle");
-  assert.ok(sw.includes('evo-shell-v72'), "service worker must replace the stale shell cache");
+  assert.ok(html.includes('/assets/app.js?v=145'), "menu change must load a fresh application bundle");
+  assert.ok(sw.includes('evo-shell-v73'), "service worker must replace the stale shell cache");
 });
