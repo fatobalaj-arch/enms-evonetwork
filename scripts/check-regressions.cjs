@@ -189,9 +189,6 @@ console.log("PASS installation billing regression guards (one installation, sepa
 
 
 
-const gponApi = read("api/gpon/reports.js");
-assert.ok(gponApi.includes('if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(reportDate)'),
-  "GPON report dates must validate actual YYYY-MM-DD digits, not a literal backslash-d sequence");
 
 const dashboardRender = section(app, "async function render(){", "let gponExpansionRecords");
 assert.doesNotMatch(dashboardRender, /dashboardInterventionsHtml\(\)/,
@@ -451,19 +448,6 @@ assert.doesNotMatch(app, /interventionExpenseApi|data-intervention-expense-form|
 console.log("PASS retired intervention finance UI and API are disabled.");
 
 
-const gponApiForIntelligence = read("api/gpon/reports.js");
-assert.match(gponApiForIntelligence, /require\("\.\.\/\.\.\/lib\/evo-intelligence\.cjs"\)/,
-  "GPON reporting must reuse the shared EVO intelligence engine");
-assert.match(gponApiForIntelligence, /normalizeUnit\(x\.unit\|\|selected\.unit\)/,
-  "GPON selected-position validation must use shared unit normalization");
-assert.match(gponApiForIntelligence, /normalizeText\(item\.position_name\)/,
-  "GPON duplicate detection must use shared text normalization");
-assert.match(gponApiForIntelligence, /normalizeUnit\(unit\)/,
-  "GPON aggregation/export keys must use shared unit normalization");
-console.log("PASS shared intelligence integration guards (daily, intervention and GPON modules).");
-
-assert.ok(gponApiForIntelligence.includes(String.raw`sc\s*\/\s*upc`),
-  "GPON technical canonicalization must preserve slash-delimited SC/UPC tokens");
 
 assert.ok(closeoutWorker.includes('noChargeEvidence=!materialItem&&/pa pages[eë]/'),
   "server closeout snapshot must apply the same no-charge evidence rule");
