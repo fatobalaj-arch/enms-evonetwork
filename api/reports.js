@@ -223,7 +223,6 @@ async function submitHandler(req, res) {
       "86363289-888e-4ed0-8ce5-9e10839cb3cd"
     ]);
     let parsedIntelligenceLines = [];
-    const parsedIntelligenceLines = [];
     if (project && isInterventionDescription(description) && isGenericInterventionProject(project)) {
       return res.status(400).json({
         error: "Intervenimi duhet të lidhet me projektin ose nënprojektin ku është kryer puna. Zgjidhe projektin përkatës; mos e regjistro te kategoria e përgjithshme Intervenimet.",
