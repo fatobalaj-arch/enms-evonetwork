@@ -96,57 +96,9 @@ module.exports=async function handler(req,res){
     if(targetSubprojectError)throw targetSubprojectError;
     if(!targetSubproject)return send(res,409,{error:"Lokacioni i caktuar nuk është i vlefshëm. Kontakto drejtorin."});
    }
-   let cleanItems=[];
-   let intelligenceRows=[];
-   if(items.length){
-    for(const item of items){
-     const position_id=String(item?.position_id||""),quantity=Number(item?.quantity),unit=String(item?.unit||"").trim(),description=String(item?.description||"").trim();
-     if(!uuid.test(position_id)||!Number.isFinite(quantity)||quantity<=0||quantity>100000000||unit.length>40||description.length>1000)return send(res,400,{error:"Kontrollo pozicionet dhe sasitë."});
-     cleanItems.push({position_id,quantity,unit:unit||null,description});
-    }
-   }else{
-    const {data:catalogPositions,error:catalogError}=await db.from("work_positions")
-     .select("id,name,category,unit,is_active,source_catalog_id,code");
-    if(catalogError)throw catalogError;
-    const activePositions=(catalogPositions||[]).filter(position=>position.is_active!==false);
-    const mappedPositions=activePositions;
-    const parsedLines=reportIntel.parse(comment,mappedPositions);
-    cleanItems=parsedLines.filter(line=>line.item_type==="work"&&line.match_status==="matched"&&line.matched_position_id)
-     .map(line=>({position_id:line.matched_position_id,quantity:line.quantity,unit:line.unit,description:line.item_name||line.source_text}));
-    intelligenceRows=parsedLines.map(line=>{
-     const quantity=Number(line.quantity);
-     return {
-      source_text:String(line.source_text||comment).slice(0,1000),
-      item_name:line.item_name||null,
-      quantity:Number.isFinite(quantity)&&quantity>0?quantity:null,
-      unit:line.unit||null,
-      dimensions:line.dimensions||null,
-      item_type:line.item_type,
-      matched_position_id:line.item_type==="material"?null:line.matched_position_id||null,
-      contract_item_id:null,
-      contract_item_code:null,
-      match_status:line.match_status,
-      match_reason:line.match_reason||null,
-      unit_price_snapshot:null,
-      line_total:null
-     };
-    });
-    if(!parsedLines.length){
-     intelligenceRows=[{
-      source_text:comment,
-      item_name:"Raporti kërkon klasifikim manual",
-      quantity:null,unit:null,dimensions:null,item_type:"unknown",
-      matched_position_id:null,contract_item_id:null,contract_item_code:null,
-      match_status:"needs_review",match_reason:"no_quantified_work_lines_detected",
-      unit_price_snapshot:null,line_total:null
-     }];
-    }
-    const parsedMaterialKeys=new Set(intelligenceRows.filter(row=>row.item_type==="material").map(row=>String(row.item_name||"").toLocaleLowerCase("sq")+"|"+String(row.quantity||"")));
-    for(const material of extractImplementedMaterials(comment)){
-     const key=String(material.item_name||"").toLocaleLowerCase("sq")+"|"+String(material.quantity||"");
-     if(!parsedMaterialKeys.has(key)){intelligenceRows.push(material);parsedMaterialKeys.add(key);}
-    }
-   }
+   // Intervention closeout is a free-text operational record; no work-position IDs.
+   const cleanItems=[];
+   const intelligenceRows=[];
    const {data:completion,error:completionError}=await db.rpc("evo_complete_intervention_report",{
     p_task_id:id,p_worker_id:auth.user.id,p_project_id:targetProject.id,p_comment:comment,
     p_items:cleanItems,p_intelligence_items:intelligenceRows
