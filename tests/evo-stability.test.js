@@ -486,6 +486,6 @@ test("administrator navigation keeps expenses visible and folds secondary admini
   assert.ok(app.includes('["materials","positions","priorities"].includes(String(p||""))') && app.includes('p="dashboard";'), "legacy links to retired modules must redirect to the dashboard");
   assert.ok(!app.includes('materials:"Materialet / Depoja"'), "materials must not remain a named application page");
   assert.ok(!app.includes("renderMaterialManagement"), "materials and depot renderer must be retired, not merely hidden");
-  assert.ok(html.includes('/assets/app.js?v=148'), "menu change must load a fresh application bundle");
+  assert.ok(Number(appAssetVersion)>=151, "menu change must load a fresh application bundle");
   assert.ok(sw.includes('evo-shell-v76'), "service worker must replace the stale shell cache");
 });
