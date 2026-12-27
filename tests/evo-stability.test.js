@@ -297,15 +297,15 @@ test("EVO hides retired project, catalog and priority pages while preserving not
 
 test("project detail exposes operational work only and keeps administrative registers restricted", () => {
   const start = app.indexOf("async function openProjectWork(projectId){");
-  const end = app.indexOf("async function editProjectPosition", start);
+  const end = app.indexOf("function workerTable(){", start);
   assert.ok(start >= 0 && end > start, "project detail loader boundaries must exist");
   const project = app.slice(start, end);
-  assert.ok(project.includes('db.from("project_positions").select("id,project_id,code,name,category,unit,planned_quantity,is_active,sort_order")'));
-  assert.ok(project.includes('Historiku i realizimeve të mëparshme'));
-  assert.ok(!project.includes("projectEntryForm"), "new project work must be recorded through the unified daily report workflow");
-  assert.ok(project.includes("if(admin()){\n   await renderProjectDailyReports(projectId,root);"),
+  assert.ok(project.includes('db.from("evo_installation_batches")'));
+  assert.ok(project.includes('db.from("evo_installations")'), "project detail must preserve installation history and status");
+  assert.ok(project.includes("if(admin()){\n   await renderProjectDailyReports(projectId,root);\n   await renderProjectInterventions(projectId,root);"),
     "daily reports and intervention archive must remain administrator-only");
-  assert.ok(project.includes('admin()?db.from("evo_installation_batches")'));
+  assert.ok(!/work_positions|project_positions|evo_material_movements|evo_materials|project_work_entries/.test(project),
+    "project detail must not depend on retired catalogue, depot, or old work-entry tables");
   assert.ok(!/evo_billing_entries|evo_contract_items|unit_price|total_amount|calculated_total/.test(project),
     "project detail must not load contract prices or project-finance totals");
   assert.ok(!project.includes("renderProjectTextReports"), "the duplicate legacy project text-report module must stay removed");
