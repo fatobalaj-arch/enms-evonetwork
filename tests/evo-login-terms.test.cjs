@@ -88,6 +88,19 @@ test("mobile report archive cards fit the viewport and keep all report fields re
 });
 
 
+test("worker account controls use delegated click handling rather than inline globals", () => {
+  const app = fs.readFileSync("assets/app.js", "utf8");
+  const table = app.slice(app.indexOf("function workerTable()"), app.indexOf("function openWorkerAbsences("));
+  const page = app.slice(app.indexOf('}else if(page==="workers"){'), app.indexOf('}else if(page==="terms"){'));
+  for (const action of ["edit", "absences", "password", "toggle"]) {
+    assert.ok(table.includes('data-worker-action="'+action+'"'), "missing worker action: "+action);
+  }
+  assert.ok(page.includes('v.querySelector(".worker-table")'));
+  assert.ok(page.includes('workerActionRoot.addEventListener("click"'));
+  assert.ok(page.includes('button.dataset.active==="true"'));
+  assert.doesNotMatch(table, /onclick="(?:editWorker|openWorkerAbsences|resetWorkerPassword|toggleWorker)/);
+});
+
 test("worker list actions preserve boolean state and can reactivate inactive accounts", () => {
   const app = fs.readFileSync("assets/app.js", "utf8");
   const api = fs.readFileSync("api/workers/manage.js", "utf8");

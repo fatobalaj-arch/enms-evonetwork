@@ -2114,6 +2114,21 @@ async function render(){
   if(!admin()){v.innerHTML=msg("Nuk keni leje për këtë faqe.","error");return}
   v.innerHTML=shell("Punëtorët","Menaxhimi administrativ i llogarive të punëtorëve.",'<div class="row"><button type="button" id="workerRefreshBtn">↻ Rifresko listën</button><button type="button" class="primary" id="workerRegisterBtn">+ Regjistro punëtor</button></div>')+
    '<div id="workerform"></div><div class="card worker-card">'+workerTable()+'</div>';
+  const workerActionRoot=v.querySelector(".worker-table");
+  if(workerActionRoot)workerActionRoot.addEventListener("click",async event=>{
+   const button=event.target.closest("button[data-worker-action]");
+   if(!button||!workerActionRoot.contains(button))return;
+   const id=button.dataset.workerId,action=button.dataset.workerAction;
+   if(!id)return;
+   button.disabled=true;
+   try{
+    if(action==="edit")await editWorker(id);
+    else if(action==="absences")openWorkerAbsences(id);
+    else if(action==="password")await resetWorkerPassword(id);
+    else if(action==="toggle")await toggleWorker(id,button.dataset.active==="true");
+   }catch(error){alert("Veprimi nuk u krye: "+(error?.message||"Gabim i panjohur."));}
+   finally{if(button.isConnected)button.disabled=false;}
+  });
   $("workerRegisterBtn").addEventListener("click",()=>formWorker());
   $("workerRefreshBtn").addEventListener("click",async()=>{await refresh();go("workers")});
  }else if(page==="terms"){
@@ -2384,7 +2399,7 @@ function workerTable(){
  const inactive=workers.length-active;
  if(!workers.length){const d=cache.workerDiagnostic||{};if(d.error)return empty("Gabim gjatë leximit të listës së punëtorëve: "+esc(d.error)+". Asnjë llogari nuk është fshirë. Ky është mesazhi real i serverit.");const detail=d.profile_count!==null&&d.profile_count!==undefined?" API lexoi "+d.profile_count+" profile dhe "+(d.worker_count??0)+" punëtorë. Rolet: "+JSON.stringify(d.role_counts||{}):" API nuk dha numër diagnostik.";return empty("Nuk ka punëtorë në listën e marrë nga API."+detail+" Kjo na tregon nëse problemi është te leximi nga databaza apo te shfaqja.");}
  return '<div class="row worker-summary" style="justify-content:space-between;margin:4px 0 14px"><span class="muted">Gjithsej: <b>'+workers.length+'</b> · Aktivë: <b>'+active+'</b> · Joaktivë: <b>'+inactive+'</b></span><span class="small muted">Llogaritë ruhen edhe kur çaktivizohen.</span></div><div class="worker-table"><table><thead><tr><th>Emri dhe mbiemri</th><th>Statusi</th><th>Veprime</th></tr></thead><tbody>'+
- workers.map(x=>'<tr><td><b>'+esc(x.full_name||"—")+'</b></td><td>'+pill(x.is_active!==false)+'</td><td><div class="actions"><button onclick="editWorker(\''+x.id+'\')">Ndrysho emrin</button>'+'<button onclick="openWorkerAbsences(\''+x.id+'\')">Mungesat</button>'+'<button onclick="resetWorkerPassword(\''+x.id+'\')">Ndrysho fjalëkalimin</button><button onclick="toggleWorker(\''+x.id+'\','+(x.is_active===false?'true':'false')+')">'+(x.is_active===false?"Rikthe në listë":"Çaktivizo llogarinë")+'</button></div></td></tr>').join("")+'</tbody></table></div>';
+ workers.map(x=>'<tr><td><b>'+esc(x.full_name||"—")+'</b></td><td>'+pill(x.is_active!==false)+'</td><td><div class="actions"><button type="button" data-worker-action="edit" data-worker-id="'+esc(x.id)+'">Ndrysho emrin</button>'+'<button type="button" data-worker-action="absences" data-worker-id="'+esc(x.id)+'">Mungesat</button>'+'<button type="button" data-worker-action="password" data-worker-id="'+esc(x.id)+'">Ndrysho fjalëkalimin</button><button type="button" data-worker-action="toggle" data-worker-id="'+esc(x.id)+'" data-active="'+(x.is_active===false?'true':'false')+'">'+(x.is_active===false?"Rikthe në listë":"Çaktivizo llogarinë")+'</button></div></td></tr>').join("")+'</tbody></table></div>';
 }
 function openWorkerAbsences(workerId){
  if(!admin())return;
