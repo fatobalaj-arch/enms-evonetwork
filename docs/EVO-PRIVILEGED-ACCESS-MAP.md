@@ -27,6 +27,8 @@ Production inventory found 67 SECURITY DEFINER functions across `public` and `pr
 
 ## Service-role server entry points
 
+Legacy GPON report submissions are not an active API route in the simplified EVO workflow. Existing GPON quantities remain historical project evidence for read-only project views and closeout reconciliation; do not recreate the retired report-submission endpoint as part of this access map.
+
 | Entry point | Caller authentication / scope | Branch decision |
 |---|---|---|
 | `api/reports.js` | Validates bearer token/profile; worker reports use verified caller identity; admin operations are owner-gated on branch. | Keep worker report paths; owner-gate admin paths. |
@@ -35,7 +37,6 @@ Production inventory found 67 SECURITY DEFINER functions across `public` and `pr
 | `api/installations.js` | Worker writes are constrained to the claimed installation; admin reads/mutations are owner-gated on branch. | Keep worker ownership checks and admin-only event projection. |
 | `api/priority-tasks.js` | Validates user/profile and applies worker claim/completion rules; admin actions are owner-gated on branch. | Preserve atomic claim and worker identity checks. |
 | `api/intervention-expenses.js` | Admin financial reads/reviews are owner-gated on branch. | Preserve financial role separation. |
-| `api/gpon/reports.js` | Validates user/profile; admin review paths are owner-gated on branch; worker report paths remain scoped. | Preserve report ownership, approval, and contract-price guards. |
 | `api/push/subscribe.js` | Validates bearer token and active profile; derives `user_id` from the verified Auth user, not request body. | Worker/admin subscription endpoint; no owner requirement. |
 | `api/push/send-reminders.js` | Requires exact `Authorization: Bearer <CRON_SECRET>`; uses service role for scheduled 18:00/19:00 local delivery and idempotency records. | Cron-only; keep secret and retry/idempotency behavior. |
 | `supabase/functions/evo-project-closeout-worker` | Production version 20 has `verify_jwt=false`; handler manually validates bearer tokens for the interactive admin path and uses a Vault-backed cron token for scheduled refresh. | Security branch now adds a caller-scoped `public.is_admin()` check to the interactive path. This Edge Function patch is not deployed to Production. |

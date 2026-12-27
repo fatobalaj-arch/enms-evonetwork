@@ -189,18 +189,15 @@ console.log("PASS installation billing regression guards (one installation, sepa
 
 
 
-const gponApi = read("api/gpon/reports.js");
-assert.ok(gponApi.includes('if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(reportDate)'),
-  "GPON report dates must validate actual YYYY-MM-DD digits, not a literal backslash-d sequence");
 
-const dashboardRender = section(app, "async function render(){", "let gponExpansionRecords");
+const dashboardRender = section(app, "async function render(){", "async function renderProjectDailyReports");
 assert.doesNotMatch(dashboardRender, /dashboardInterventionsHtml\(\)/,
   "the active dashboard must not render interventions or priority tasks");
 const directorDashboard = section(app, "function directorPremiumSummaryHtml(){", "function workerWelcomeHtml(){");
 assert.doesNotMatch(directorDashboard, /Intervenime të hapura|Intervenime të mbyllura|evo-intervention-row|priorityTasks/,
   "the active director dashboard must not contain legacy intervention counters, rows, or task data");
-assert.match(app, /if\(\["projects","gpon"\]\.includes\(String\(page\|\|""\)\)\)\{await go\("dashboard"\);return;\}/,
-  "direct render attempts must redirect the retired project shortcut while keeping the dedicated priority-task page");
+assert.match(app, /if\(String\(p\|\|""\)===\"gpon\"\)p=\"dashboard\";/,
+  "direct navigation to the retired GPON shortcut must redirect to the dashboard");
 assert.match(dashboardRender, /if\(page==="dashboard"\)\{[\s\S]*?directorPremiumSummaryHtml\(\)/,
   "the dashboard route must retain the director dashboard");
 
@@ -451,19 +448,6 @@ assert.doesNotMatch(app, /interventionExpenseApi|data-intervention-expense-form|
 console.log("PASS retired intervention finance UI and API are disabled.");
 
 
-const gponApiForIntelligence = read("api/gpon/reports.js");
-assert.match(gponApiForIntelligence, /require\("\.\.\/\.\.\/lib\/evo-intelligence\.cjs"\)/,
-  "GPON reporting must reuse the shared EVO intelligence engine");
-assert.match(gponApiForIntelligence, /normalizeUnit\(x\.unit\|\|selected\.unit\)/,
-  "GPON selected-position validation must use shared unit normalization");
-assert.match(gponApiForIntelligence, /normalizeText\(item\.position_name\)/,
-  "GPON duplicate detection must use shared text normalization");
-assert.match(gponApiForIntelligence, /normalizeUnit\(unit\)/,
-  "GPON aggregation/export keys must use shared unit normalization");
-console.log("PASS shared intelligence integration guards (daily, intervention and GPON modules).");
-
-assert.ok(gponApiForIntelligence.includes(String.raw`sc\s*\/\s*upc`),
-  "GPON technical canonicalization must preserve slash-delimited SC/UPC tokens");
 
 assert.ok(closeoutWorker.includes('noChargeEvidence=!materialItem&&/pa pages[eë]/'),
   "server closeout snapshot must apply the same no-charge evidence rule");
@@ -471,7 +455,7 @@ console.log("PASS no-charge historical material classification guard (server clo
 
 
 
-const projectInterventionView = section(app, 'async function renderProjectInterventions(projectId,root){', 'async function openGponExpansion(projectId){');
+const projectInterventionView = section(app, 'async function renderProjectInterventions(projectId,root){', 'async function openProjectWork(projectId){');
 assert.ok(projectInterventionView.includes('const linkedReportTaskIds=new Set(reportByTaskId.keys())'),
   "a project's completed intervention reports must bring their source task into that project's intervention register");
 assert.ok(projectInterventionView.includes('return linkedReportTaskIds.has(task.id)'),
@@ -660,12 +644,12 @@ assert.match(dailyReportManagementApi, /work_location:workLocation/,
   "the report assignment API must persist the director-entered work location");
 assert.match(reportApi, /line\.item_type === "material" \? null/,
   "recognised material lines must not retain contract price mappings");
-assert.ok(app.includes('$("topTitle").textContent="Projektet";'),
-  "GPON shortcut must synchronize the header title with the canonical Projects route");
-assert.ok(app.includes('$("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page==="projects"));'),
-  "GPON shortcut must synchronize desktop navigation active state");
-assert.ok(app.includes('$("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page==="projects"));'),
-  "GPON shortcut must synchronize mobile navigation active state");
+assert.match(app, /\$\("topTitle"\)\.textContent=admin\(\)\?/,
+  "the canonical page navigation must synchronize the header title");
+assert.match(app, /\$\("nav"\)\.querySelectorAll\("button\[data-page\]"\)\.forEach\(b=>b\.classList\.toggle\("active",b\.dataset\.page===p\)\)/,
+  "desktop navigation active state must follow the canonical page");
+assert.match(app, /\$\("evoMobileNav"\)\?\.querySelectorAll\("button\[data-page\]"\)\.forEach\(b=>b\.classList\.toggle\("active",b\.dataset\.page===p\)\)/,
+  "mobile navigation active state must follow the canonical page");
 
 const evoCss = read("assets/evo-one.css");
 const evoHtml = read("index.html"); // Keep the guard aligned with the active v24 stylesheet link.
@@ -762,13 +746,12 @@ assert.match(projectWorkspace, /evo_historical_work_import_lines/,
   "project workspace must preserve imported position and quantity history");
 assert.doesNotMatch(projectWorkspace, /renderProjectTextReports/,
   "project workspace must not expose the duplicate legacy text-report module");
-assert.match(projectWorkspace, /approved_quantity/,
-  "GPON report views must preserve approved quantities without approved prices");
-const gponExpansionPage = section(app, "async function openGponExpansion(projectId){", "function kolaudNormalize");
-assert.match(gponExpansionPage, /evo_gpon_expansion_records/,
-  "GPON expansion evidence must remain available");
-assert.doesNotMatch(gponExpansionPage, /evo_project_text_reports|reviewProjectTextReport/,
-  "GPON expansion must not expose the duplicate legacy project text-report module");
+assert.ok(closeoutWorker.includes('rows("evo_gpon_reports","*",q=>q.eq("project_id",pid).eq("status","approved"))'),
+  "approved historical GPON reports must remain included in project closeout reconciliation");
+assert.match(closeoutWorker, /rows\("evo_gpon_report_items"\)/,
+  "historical GPON quantity lines must remain available to the closeout worker");
+assert.match(closeoutWorker, /gItems/,
+  "the closeout snapshot must continue aggregating approved GPON quantity evidence");
 assert.doesNotMatch(app, /async function reviewProjectTextReport|async function renderProjectTextReports/,
   "the duplicate project text-report review module must be removed from the application");
 console.log("PASS dashboard project-open recovery regression guards.\n");

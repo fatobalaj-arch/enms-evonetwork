@@ -279,7 +279,7 @@ test("login uses the shared auth route with a client deadline longer than bounde
 
 
 test("EVO hides retired project pages while preserving the restored priority workflow, notices and themes", () => {
-  assert.match(app, /if\(\["projects","gpon"\]/, "retired project pages must be blocked at render entry");
+  assert.match(app, /if\(String\(p\|\|""\)==="gpon"\)p="dashboard";/, "the retired GPON shortcut must redirect to the dashboard while the active project workspace remains available");
   assert.doesNotMatch(html, /<button[^>]*data-page="projects"/);
   const adminNavStart = html.indexOf('id="adminnav"');
   assert.ok(adminNavStart >= 0 && html.indexOf('data-page="priorities"', adminNavStart) > adminNavStart, "priority tasks remain available in administrator navigation");
@@ -302,9 +302,7 @@ test("project detail exposes operational work only and keeps administrative regi
   assert.ok(!project.includes("projectEntryForm"), "new project work must be recorded through the unified daily report workflow");
   assert.ok(project.includes("if(admin()){\n   await renderProjectDailyReports(projectId,root);"),
     "daily reports and intervention archive must remain administrator-only");
-  assert.ok(project.includes('admin()?db.from("evo_gpon_reports")'));
   assert.ok(project.includes('admin()?db.from("evo_installation_batches")'));
-  assert.ok(project.includes('admin()?db.from("evo_gpon_expansion_records")'));
   assert.ok(!/evo_billing_entries|evo_contract_items|unit_price|total_amount|calculated_total/.test(project),
     "project detail must not load contract prices or project-finance totals");
   assert.ok(!project.includes("renderProjectTextReports"), "the duplicate legacy project text-report module must stay removed");
@@ -404,7 +402,7 @@ test("login uses the shared auth route with a client deadline longer than bounde
 
 
 test("EVO hides retired project pages while preserving the restored priority workflow, notices and themes", () => {
-  assert.match(app, /if\(\["projects","gpon"\]/, "retired project pages must be blocked at render entry");
+  assert.match(app, /if\(String\(p\|\|""\)==="gpon"\)p="dashboard";/, "the retired GPON shortcut must redirect to the dashboard while the active project workspace remains available");
   assert.doesNotMatch(html, /<button[^>]*data-page="projects"/);
   const adminNavStart = html.indexOf('id="adminnav"');
   assert.ok(adminNavStart >= 0 && html.indexOf('data-page="priorities"', adminNavStart) > adminNavStart, "priority tasks remain available in administrator navigation");
@@ -427,9 +425,7 @@ test("project detail exposes operational work only and keeps administrative regi
   assert.ok(!project.includes("projectEntryForm"), "new project work must be recorded through the unified daily report workflow");
   assert.ok(project.includes("if(admin()){\n   await renderProjectDailyReports(projectId,root);"),
     "daily reports and intervention archive must remain administrator-only");
-  assert.ok(project.includes('admin()?db.from("evo_gpon_reports")'));
   assert.ok(project.includes('admin()?db.from("evo_installation_batches")'));
-  assert.ok(project.includes('admin()?db.from("evo_gpon_expansion_records")'));
   assert.ok(!/evo_billing_entries|evo_contract_items|unit_price|total_amount|calculated_total/.test(project),
     "project detail must not load contract prices or project-finance totals");
   assert.ok(!project.includes("renderProjectTextReports"), "the duplicate legacy project text-report module must stay removed");
@@ -462,7 +458,7 @@ test("desktop sidebar navigation stays within its width and scrolls vertically",
 
 test("every visible navigation destination has a page renderer", () => {
   const renderStart = app.indexOf("async function render(){");
-  const renderEnd = app.indexOf("\n}\n\n\nlet gponExpansionRecords", renderStart);
+  const renderEnd = app.indexOf("async function renderProjectDailyReports", renderStart);
   assert.ok(renderStart >= 0 && renderEnd > renderStart, "main page renderer must be identifiable");
   const renderer = app.slice(renderStart, renderEnd);
   const destinations = new Set([...html.matchAll(/data-page="([^"]+)"/g)].map(match => match[1]));
