@@ -613,10 +613,10 @@ assert.match(app, /\$\("evoMobileNav"\)\?\.querySelectorAll\("button\[data-page\
   "mobile navigation active state must follow the canonical page");
 
 const evoCss = read("assets/evo-one.css");
-const evoHtml = read("index.html"); // Keep the guard aligned with the active v24 stylesheet link.
-assert.ok(evoHtml.includes("/assets/evo-one.css?v=24"),
+const evoHtml = read("index.html"); // Keep the guard aligned with the active v25 stylesheet link.
+assert.ok(evoHtml.includes("/assets/evo-one.css?v=25"),
   "EVO ONE stylesheet cache version must match the current visual layer");
-assert.match(evoCss, /@media\s*\(max-width:1000px\)/,
+assert.match(evoCss, /installationStatusFilter[\s\S]*min-height:47px/,\n  "mobile installation search and status filters must remain full-width and touch-friendly");\nassert.match(evoCss, /padding-bottom:calc\(158px \+ env\\(safe-area-inset-bottom\\)\)/,\n  "mobile installations must reserve scroll space above the fixed navigation dock");\nassert.match(evoCss, /@media\s*\(max-width:1000px\)/,
   "EVO ONE must retain the responsive mobile layout breakpoint");
 assert.match(evoCss, /prefers-reduced-motion:reduce/,
   "EVO ONE must respect reduced-motion accessibility settings");
