@@ -8,6 +8,11 @@ const html = fs.readFileSync("index.html", "utf8");
 const sw = fs.readFileSync("public-sw.js", "utf8");
 const appAssetVersion = html.split("/assets/app.js?v=")[1]?.split('"')[0];
 
+test("startup bridge does not export retired report handlers", () => {
+  assert.doesNotMatch(app, /\\b(?:showRecentReport|reviewRecentReport)\\b/, "removed legacy report handlers must not abort application initialization");
+});
+
+
 function getTodaySummarySource() {
   const start = app.indexOf("function directorTodayWorkSummaryHtml(){");
   const end = app.indexOf("function directorTodayInstallationActivityHtml(){", start);
@@ -487,6 +492,6 @@ test("administrator navigation keeps expenses visible and folds secondary admini
   assert.ok(nav.includes('data-page="workers"') && nav.includes('data-page="positions"'));
   assert.ok(nav.includes('data-page="terms"') && nav.includes('data-page="guidelines"'));
   assert.ok(nav.includes('data-page="buildingbook"') && nav.includes('data-page="materials"'));
-  assert.ok(html.includes('/assets/app.js?v=142'), "menu change must load a fresh application bundle");
-  assert.ok(sw.includes('evo-shell-v70'), "service worker must replace the stale shell cache");
+  assert.ok(html.includes('/assets/app.js?v=143'), "menu change must load a fresh application bundle");
+  assert.ok(sw.includes('evo-shell-v71'), "service worker must replace the stale shell cache");
 });
