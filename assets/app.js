@@ -1420,7 +1420,7 @@ function toggleDashboardDetail(key){dashboardOpenDetail=dashboardOpenDetail===ke
 function dashboardDetailHtml(){
  if(!admin()||!dashboardOpenDetail)return "";
  const key=dashboardOpenDetail;
- const headings={projects:"Projektet aktive",positions:"Pozicionet në katalog",reports:"Raportet në pritje"};
+ const headings={projects:"Projektet aktive",reports:"Raportet në pritje"};
  let body="";
  if(key==="projects"){
   const active=cache.projects.filter(p=>p.status==="active").sort((x,y)=>String(x.name||"").localeCompare(String(y.name||""),"sq"));
@@ -1514,65 +1514,31 @@ window.deleteProjectFromAdmin=async function(projectId){
 function directorTodayWorkSummaryHtml(){
  const today=reportArchiveToday();
  const reports=(Array.isArray(cache.reports)?cache.reports:[]).filter(r=>String(r.report_date||"").slice(0,10)===today&&!r.source_intervention_task_id);
- const reportIds=new Set(reports.map(r=>r.id));
- const items=(Array.isArray(cache.items)?cache.items:[]).filter(x=>reportIds.has(x.report_id));
- const positionMap=new Map([...(cache.historyPositions||[]),...(cache.positions||[])].map(p=>[p.id,p]));
  const workerMap=new Map((cache.profiles||[]).map(p=>[p.id,p]));
- const positionTotals=new Map();
- const reportGroups=new Map();
- let validQuantityLines=0;
- for(const item of items){
-  const position=positionMap.get(item.position_id);
-  const baseName=String(position?.name||item.description||"Pozicion pa emër");
-  const name=(position?.code?String(position.code)+" · ":"")+baseName;
-  const unit=String(item.unit||position?.unit||"");
-  const positionIdentity=String(item.position_id||position?.id||name);
-  const key=positionIdentity+"::"+unit;
-  const rawQuantity=item.quantity;
-  const quantity=Number(rawQuantity);
-  const valid=rawQuantity!==null&&rawQuantity!==undefined&&String(rawQuantity).trim()!==""&&Number.isFinite(quantity);
-  if(valid)validQuantityLines++;
-  const current=positionTotals.get(key)||{name,unit,quantity:0,lines:0,validLines:0};
-  if(valid){current.quantity+=quantity;current.validLines++;}
-  current.lines++;
-  positionTotals.set(key,current);
- }
+ const groups=new Map();
  for(const report of reports){
   const workerId=report.worker_id||report.user_id||report.created_by||"unknown";
   const project=(cache.projects||[]).find(p=>p.id===report.project_id);
   const worker=workerMap.get(workerId);
   const key=workerId+"::"+(report.project_id||"");
-  const group=reportGroups.get(key)||{worker:worker?.full_name||worker?.email||"Punëtor pa emër",project:project?.name||"Pa projekt",reports:[]};
-  group.reports.push(report);
-  reportGroups.set(key,group);
+  const group=groups.get(key)||{worker:worker?.full_name||worker?.email||"Punëtor pa emër",project:project?.name||"Pa projekt",reports:[]};
+  group.reports.push(report);groups.set(key,group);
  }
  const approved=reports.filter(r=>r.status==="approved").length;
  const pending=reports.filter(r=>r.status==="pending").length;
  const rejected=reports.filter(r=>r.status==="rejected").length;
- const number=n=>Number(n||0).toLocaleString("sq-AL",{maximumFractionDigits:2});
- const positionRows=[...positionTotals.values()].sort((a,b)=>a.name.localeCompare(b.name,"sq")).map(x=>
-  '<div class="evo-today-position-row"><span><b>'+esc(x.name)+'</b><small>'+esc(x.lines+' rreshta'+(x.unit?' · '+x.unit:""))+'</small></span><strong>'+(x.validLines?number(x.quantity)+(x.unit?' '+esc(x.unit):"")+(x.lines>x.validLines?' · '+(x.lines-x.validLines)+' sasi mungon':""):'Sasia mungon')+'</strong></div>'
- ).join("");
- const reportCards=[...reportGroups.values()].sort((a,b)=>a.worker.localeCompare(b.worker,"sq")||a.project.localeCompare(b.project,"sq")).map(group=>{
-  const reportDetails=group.reports.sort((a,b)=>String(a.created_at||"").localeCompare(String(b.created_at||""))).map(report=>{
-   const details=items.filter(x=>x.report_id===report.id).map(item=>{
-    const p=positionMap.get(item.position_id),baseName=p?.name||item.description||"Pozicion";
-    const name=(p?.code?String(p.code)+" · ":"")+baseName;
-    const rawQuantity=item.quantity,quantity=Number(rawQuantity);
-    const validQuantity=rawQuantity!==null&&rawQuantity!==undefined&&String(rawQuantity).trim()!==""&&Number.isFinite(quantity);
-    return esc(name)+": "+(validQuantity?"<b>"+number(quantity)+" "+esc(item.unit||p?.unit||"")+"</b>":"<i>Sasia mungon</i>");
-   }).join(" · ");
+ const reportCards=[...groups.values()].sort((a,b)=>a.worker.localeCompare(b.worker,"sq")||a.project.localeCompare(b.project,"sq")).map(group=>{
+  const details=group.reports.sort((a,b)=>String(a.created_at||"").localeCompare(String(b.created_at||""))).map(report=>{
    const status=report.status==="approved"?"Aprovuar":report.status==="rejected"?"Refuzuar":"Në pritje";
-   return '<div class="evo-today-report-detail"><span>'+esc(status)+'</span><p>'+(details||esc(report.description||"Pa pozicione të regjistruara"))+'</p></div>';
+   return '<div class="evo-today-report-detail"><span>'+esc(status)+'</span><p>'+esc(report.description||"Pa përshkrim")+'</p></div>';
   }).join("");
-  return '<article class="evo-today-worker-card"><header><b>'+esc(group.worker)+'</b><span>'+group.reports.length+' raport(e)</span></header><div class="evo-today-project">'+esc(group.project)+'</div>'+reportDetails+'</article>';
+  return '<article class="evo-today-worker-card"><header><b>'+esc(group.worker)+'</b><span>'+group.reports.length+' raport(e)</span></header><div class="evo-today-project">'+esc(group.project)+'</div>'+details+'</article>';
  }).join("");
  return '<section class="card evo-today-work-summary" aria-labelledby="evoTodayWorkTitle"><div class="evo-today-work-head"><div><h2 id="evoTodayWorkTitle">Përmbledhja e punëve të sotme</h2><p class="muted small">Raportet ditore të punëtorëve · '+esc(today)+'</p></div><button type="button" onclick="refresh()" aria-label="Rifresko përmbledhjen e punëve të sotme">↻ Rifresko</button></div>'+
- '<div class="evo-today-work-stats"><div><small>Raporte</small><b>'+reports.length+'</b></div><div><small>Punëtorë</small><b>'+new Set(reports.map(r=>r.worker_id||r.user_id||r.created_by).filter(Boolean)).size+'</b></div><div><small>Të aprovuara</small><b>'+approved+'</b></div><div><small>Në pritje</small><b>'+pending+'</b></div><div><small>Pozicione</small><b>'+positionTotals.size+'</b></div></div>'+
- (reports.length?'<div class="evo-today-work-columns"><section><h3>Sasitë e realizuara sipas pozicionit</h3>'+(positionRows||'<p class="muted">Nuk ka pozicione në raportet e sotme.</p>')+'<p class="evo-today-work-total">Rreshta me sasi të lexueshme: <b>'+validQuantityLines+'</b><span class="muted small"> · Totali i sasive paraqitet veçmas sipas pozicionit dhe njësisë.</span></p></section><section><h3>Raportet sipas punëtorit dhe projektit</h3>'+(reportCards||'<p class="muted">Nuk ka raporte për sot.</p>')+'</section></div>':'<div class="evo-today-work-empty">Nuk ka raporte ditore të dërguara për sot ('+esc(today)+'). Raportet e intervenimeve nuk përfshihen këtu.</div>')+
+ '<div class="evo-today-work-stats"><div><small>Raporte</small><b>'+reports.length+'</b></div><div><small>Punëtorë</small><b>'+new Set(reports.map(r=>r.worker_id||r.user_id||r.created_by).filter(Boolean)).size+'</b></div><div><small>Të aprovuara</small><b>'+approved+'</b></div><div><small>Në pritje</small><b>'+pending+'</b></div></div>'+
+ (reports.length?'<section><h3>Raportet sipas punëtorit dhe projektit</h3>'+(reportCards||'<p class="muted">Nuk ka raporte për sot.</p>')+'</section>':'<div class="evo-today-work-empty">Nuk ka raporte ditore të dërguara për sot ('+esc(today)+'). Raportet e intervenimeve nuk përfshihen këtu.</div>')+
  (rejected?'<p class="small muted">Raporte të refuzuara: '+rejected+'</p>':"")+'</section>';
 }
-
 function directorTodayInstallationActivityHtml(){
  const today=reportArchiveToday();
  const events=(Array.isArray(cache.installationEvents)?cache.installationEvents:[]).filter(event=>{
@@ -2530,26 +2496,6 @@ async function deleteProject(id){
   alert("Projekti nuk u fshi. Asnjë ndryshim nuk u ruajt. Arsyeja: "+(error?.message||String(error)));
  }
 }
-function formPosition(){
- $("positionform").innerHTML='<div class="card"><h3>Pozicion i ri në katalog</h3><form id="fpos" class="formgrid"><div class="field"><label>Kodi</label><input name="code" placeholder="p.sh. GPON-001"></div><div class="field"><label>Emri i pozicionit *</label><input name="name" required maxlength="160"></div><div class="field"><label>Kategoria</label><input name="category" maxlength="80"></div><div class="field"><label>Njësia</label><input name="unit" maxlength="40" placeholder="m, copë, fibër, instalim"></div><div class="field full"><label>Përshkrimi</label><textarea name="description" maxlength="1000"></textarea></div><div class="field"><button class="primary" type="submit">Ruaj pozicionin</button></div></form></div>';
- const form=$("fpos");
- form.onsubmit=async e=>{
-  e.preventDefault();
-  const button=form.querySelector('button[type="submit"]');
-  if(button.disabled)return;
-  const f=new FormData(form),name=String(f.get("name")||"").trim();
-  if(!name){alert("Shkruaj emrin e pozicionit.");return}
-  const payload={name,code:String(f.get("code")||"").trim()||null,category:String(f.get("category")||"").trim()||null,unit:String(f.get("unit")||"").trim()||null,description:String(f.get("description")||"").trim()||null,is_active:true};
-  button.disabled=true;button.textContent="Duke ruajtur…";
-  try{
-   const {error}=await db.from("work_positions").insert(payload);
-   if(error){alert(error.code==="23505"?"Ky pozicion ose kod ekziston në katalog.":error.message);return}
-   await refresh();go("positions");
-  }catch(err){alert("Gabim gjatë ruajtjes së pozicionit: "+(err?.message||String(err)))}
-  finally{button.disabled=false;button.textContent="Ruaj pozicionin"}
- };
-}
-
 function openEvoQueueDb(){
  return new Promise((resolve,reject)=>{
   if(!("indexedDB" in window)){reject(new Error("IndexedDB nuk mbështetet"));return}
