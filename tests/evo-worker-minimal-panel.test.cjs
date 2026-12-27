@@ -141,7 +141,8 @@ assert.match(reportsRoute, /formReport\(\)/,
   "workers must retain the daily report submission form");
 assert.match(app, /if\(admin\(\)&&String\(p\|\|""\)==="reports"\)p="dashboard"/,
   "direct administrator links to the retired report archive must redirect safely");
-assert.match(html, /#app\[data-role="admin"\].*data-page="reports".*display:none/,
+const shellCss = fs.readFileSync(path.join(root, "assets/evo-shell.css"), "utf8");
+assert.match(shellCss, /#app\[data-role="admin"\].*data-page="reports".*display:none/,
   "the retired report archive must be hidden from administrator navigation");
 assert.doesNotMatch(html, /data-page="positions"|Katalogu i pozicioneve/,
   "the retired position catalogue must remain absent from visible navigation");
