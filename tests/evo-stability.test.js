@@ -338,7 +338,7 @@ test("plain-text report approval does not require project, location, or catalogu
   const end = api.indexOf('if(body.action==="resolve_work_report_intelligence_item")', start);
   assert.ok(start >= 0 && end > start, "report approval action boundaries must exist");
   const approval = api.slice(start, end);
-  assert.ok(approval.includes('status==="pending"'), "only reports awaiting review may be approved or rejected");
+  assert.ok(approval.includes('report.status!=="pending"'), "only reports awaiting review may be approved or rejected");
   assert.ok(approval.includes('update({status,review_note:note,reviewed_by:userData.user.id,reviewed_at:new Date().toISOString()})'));
   assert.ok(!/project_id|work_location|aggregateByPosition|matched_position_id|work_report_items/.test(approval),
     "plain-text report approval must not require project, location, or catalogue positions");
