@@ -5,6 +5,7 @@ const app=fs.readFileSync("assets/app.js","utf8");
 const api=fs.readFileSync("api/reports.js","utf8");
 const manage=fs.readFileSync("api/workers/manage.js","utf8");
 const migration=fs.readFileSync("supabase/migrations/20261227134612_admin_only_plain_text_report_archive.sql","utf8");
+const approvalMigration=fs.readFileSync("supabase/migrations/20261227135408_remove_catalogue_approval_gate_from_plain_text_reports.sql","utf8");
 assert.match(api,/const freeTextIntelligence = false/,"worker report text must not be parsed into catalogue positions");
 assert.match(api,/const workLocationNeedsReview = false/,"location must not block saving a free-text report");
 assert.match(manage,/action==="edit_work_report"/,"administrator must be able to edit report text");
