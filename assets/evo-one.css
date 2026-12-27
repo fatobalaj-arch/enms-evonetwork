@@ -1438,3 +1438,53 @@ body:has(#auth.evo-auth-shell:not(.hidden)) #evo-flag-watermark{display:none!imp
   #evoMobileNav{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important}
   #evoMobileNav>button{font-size:9px!important;min-height:58px!important}
 }
+
+
+/* Final cascade override: the legacy inline shell declares six columns with !important.
+   Higher specificity ensures the four real mobile actions occupy the full dock width. */
+@media(max-width:850px){
+  html body #app #evoMobileNav{
+    display:grid!important;
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+    grid-auto-flow:row!important;
+    width:auto!important;
+    left:8px!important;
+    right:8px!important;
+    justify-content:stretch!important;
+    align-items:stretch!important;
+    gap:5px!important;
+    box-sizing:border-box!important;
+  }
+  html body #app #evoMobileNav>button{
+    display:flex!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+    height:58px!important;
+    min-height:58px!important;
+    flex:initial!important;
+    align-items:center!important;
+    justify-content:center!important;
+    flex-direction:column!important;
+    padding:4px 2px!important;
+    gap:3px!important;
+    white-space:normal!important;
+    text-align:center!important;
+    box-sizing:border-box!important;
+  }
+  html body #app #evoMobileNav>button>span:first-child{
+    display:block!important;
+    font-size:20px!important;
+    line-height:1!important;
+  }
+  html body #app #evoMobileNav>button>span:last-child{
+    display:block!important;
+    max-width:100%!important;
+    font-size:clamp(8px,2.4vw,10px)!important;
+    line-height:1.15!important;
+    overflow-wrap:anywhere!important;
+  }
+}
+@media(max-width:420px){
+  html body #app #evoMobileNav{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important}
+}
