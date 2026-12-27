@@ -746,7 +746,7 @@ assert.match(projectWorkspace, /evo_historical_work_import_lines/,
   "project workspace must preserve imported position and quantity history");
 assert.doesNotMatch(projectWorkspace, /renderProjectTextReports/,
   "project workspace must not expose the duplicate legacy text-report module");
-assert.match(closeoutWorker, /rows\("evo_gpon_reports","\\*",q=>q\.eq\("project_id",pid\)\.eq\("status","approved"\)\)/,
+assert.ok(closeoutWorker.includes('rows("evo_gpon_reports","*",q=>q.eq("project_id",pid).eq("status","approved"))'),
   "approved historical GPON reports must remain included in project closeout reconciliation");
 assert.match(closeoutWorker, /rows\("evo_gpon_report_items"\)/,
   "historical GPON quantity lines must remain available to the closeout worker");
