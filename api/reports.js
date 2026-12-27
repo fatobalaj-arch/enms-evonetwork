@@ -1,7 +1,6 @@
 const { createClient } = require("@supabase/supabase-js");
 const webpush = require("web-push");
-const { normalizeUnit, isInterventionDescription, isGenericInterventionProject, matchProjectsFromReport } = require("../lib/evo-intelligence.cjs");
-const reportIntelligence = require("../assets/evo-report-intelligence.js");
+const { isInterventionDescription, isGenericInterventionProject, matchProjectsFromReport } = require("../lib/evo-intelligence.cjs");
 const { requireEvoOwner } = require("../lib/evo-owner-auth.cjs");
 
 function buildReportIntelligenceRows(reportId, lines, workerId) {
@@ -74,22 +73,17 @@ async function optionsHandler(req, res) {
     if (profile.role !== "admin") return res.status(403).json({ error: "Kjo listë është vetëm për administratorin." });
     if (profile.role === "admin" && !requireEvoOwner(authData.user.id, res)) return;
 
-    const [projectsResult, positionsResult] = await Promise.all([
-      admin.from("projects").select("id,name,location,status").eq("status", "active").order("name", { ascending: true }),
-      admin.from("work_positions").select("id,name,code,unit,is_active,source_catalog_id").eq("is_active", true).order("name", { ascending: true })
-    ]);
+    const projectsResult = await admin.from("projects")
+      .select("id,name,location,status")
+      .eq("status", "active")
+      .order("name", { ascending: true });
     if (projectsResult.error) {
       console.error("[ENMS report options projects]", { code: projectsResult.error.code, message: projectsResult.error.message });
       return res.status(500).json({ error: "Projektet nuk mund të lexohen nga databaza.", diagnostic_code: projectsResult.error.code || "PROJECTS_READ_FAILED" });
     }
-    if (positionsResult.error) {
-      console.error("[ENMS report options positions]", { code: positionsResult.error.code, message: positionsResult.error.message });
-      return res.status(500).json({ error: "Pozicionet nuk mund të lexohen nga databaza.", diagnostic_code: positionsResult.error.code || "POSITIONS_READ_FAILED" });
-    }
     return res.status(200).json({
       ok: true,
-      projects: projectsResult.data || [],
-      positions: positionsResult.data || []
+      projects: projectsResult.data || []
     });
   } catch (error) {
     console.error("[ENMS report options unexpected]", { message: error?.message, stack: error?.stack });
@@ -143,7 +137,10 @@ async function submitHandler(req, res) {
     const workLocationNeedsReview = false;
     const workLocation = suppliedWorkLocation.slice(0, 300);
     const clientSubmissionId = String(body.client_submission_id || "");
-    const items = isWorker ? [] : body.items;
+    if (!isWorker && Array.isArray(body.items) && body.items.length) {
+      return res.status(400).json({ error: "Raportet ditore ruhen si tekst i lirë; pozicionet e katalogut nuk përdoren më." });
+    }
+    const items = [];
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientSubmissionId)) {
       return res.status(400).json({ error: "Identifikuesi i raportit nuk është i vlefshëm." });
     }
@@ -219,55 +216,7 @@ async function submitHandler(req, res) {
     }
 
 
-    const residentialProjectId = "e380332b-917e-4ceb-8391-b05b2b582f69";
-    const residentialIndoorCatalogIds = new Set([
-      "7ef00f5d-9da8-42ad-8e83-c9dc59b0a86d",
-      "86363289-888e-4ed0-8ce5-9e10839cb3cd"
-    ]);
-    let parsedIntelligenceLines = [];
-    const freeTextIntelligence = false; // EVO stores worker reports as plain text; no catalogue parsing or position matching.
-    if (freeTextIntelligence) {
-      const { data: catalogPositions, error: catalogPositionsError } = await admin
-        .from("work_positions")
-        .select("id,name,category,unit,is_active,source_catalog_id,code");
-      if (catalogPositionsError) {
-        console.error("[EVO free-text catalog]", { code: catalogPositionsError.code, message: catalogPositionsError.message });
-        return res.status(500).json({ error: "Katalogu i punëve nuk mund të lexohet për analizën automatike.", diagnostic_code: catalogPositionsError.code || "REPORT_INTELLIGENCE_CATALOG_FAILED" });
-      }
-
-      const mappedPositions = (catalogPositions || []).filter(position => position.is_active !== false);
-      parsedIntelligenceLines = reportIntelligence.parse(description, mappedPositions);
-      const mappedPositionById = new Map(mappedPositions.map(position => [position.id, position]));
-      for (const line of parsedIntelligenceLines) {
-        const matchedPosition = line.matched_position_id ? mappedPositionById.get(line.matched_position_id) : null;
-        const isIndoorCableLine = /\bindoor\b/i.test(String(line.item_name || "") + " " + String(line.source_text || ""));
-        if (matchedPosition && projectId !== residentialProjectId && (residentialIndoorCatalogIds.has(String(matchedPosition.source_catalog_id || "")) || isIndoorCableLine)) {
-          line.item_type = "unknown";
-          line.match_status = "needs_review";
-          line.match_reason = "indoor_only_residential_buildings";
-          line.matched_position_id = null;
-        }
-      }
-
-      const groupedWork = new Map();
-      for (const line of parsedIntelligenceLines) {
-        if (line.item_type !== "work" || line.match_status !== "matched" || !line.matched_position_id) continue;
-        const existing = groupedWork.get(line.matched_position_id);
-        if (existing) {
-          existing.quantity += Number(line.quantity);
-          existing.description = [existing.description, line.source_text].filter(Boolean).join("; ").slice(0, 1000);
-        } else {
-          groupedWork.set(line.matched_position_id, {
-            position_id: line.matched_position_id,
-            quantity: Number(line.quantity),
-            unit: line.unit,
-            description: String(line.source_text || line.item_name || "").slice(0, 1000)
-          });
-        }
-      }
-      cleanItems.push(...groupedWork.values());
-    }
-
+    const parsedIntelligenceLines = [];
     if (project && isInterventionDescription(description) && isGenericInterventionProject(project)) {
       return res.status(400).json({
         error: "Intervenimi duhet të lidhet me projektin ose nënprojektin ku është kryer puna. Zgjidhe projektin përkatës; mos e regjistro te kategoria e përgjithshme Intervenimet.",
@@ -316,13 +265,22 @@ async function submitHandler(req, res) {
           ]);
           const ids = (directors || []).map(d => d.id);
           if (ids.length) {
-            const { data: subscriptions } = await admin.from("push_subscriptions").select("subscription").in("user_id", ids);
+            const { data: subscriptions, error: subscriptionsError } = await admin.from("push_subscriptions")
+              .select("id,subscription").in("user_id", ids);
+            if (subscriptionsError) throw subscriptionsError;
             const payload = JSON.stringify({ title: "EVO – Raport i ri i punës",
               body: (workerProfile?.full_name || authData.user.email || "Punëtori") + " dërgoi raport të lirë për " + reportDate + (project?.name ? " · " + project.name : ""),
               url: "/?page=reports", tag: "evo-report-" + freeReport.id });
             for (const target of subscriptions || []) {
               try { await webpush.sendNotification(target.subscription, payload); notificationsSent++; }
-              catch (pushError) { if (pushError.statusCode !== 404 && pushError.statusCode !== 410) console.error("[ENMS free report push]", { message: pushError.message }); }
+              catch (pushError) {
+                if (pushError.statusCode === 404 || pushError.statusCode === 410) {
+                  const { error: cleanupError } = await admin.from("push_subscriptions").delete().eq("id", target.id);
+                  if (cleanupError) console.warn("[ENMS stale push subscription cleanup]", { message: cleanupError.message });
+                  continue; // Expired endpoints are expected and should not flood runtime error logs.
+                }
+                console.error("[ENMS free report push]", { message: pushError.message });
+              }
             }
           }
         } catch (pushError) { console.error("[ENMS free report notification]", { message: pushError?.message }); }
@@ -333,148 +291,6 @@ async function submitHandler(req, res) {
       });
     }
 
-    // This building-only catalog item must never be accepted on unrelated projects.
-    const residentialCassettePositionId = "52be6fb6-f7ac-410e-8312-59f9e463719f";
-    if (projectId !== residentialProjectId && cleanItems.some(item => item.position_id === residentialCassettePositionId)) {
-      return res.status(400).json({ error: "Pozicioni KASETAT SPAJUSE NË KATE lejohet vetëm në projektin Objektet banesore – Faza 3." });
-    }
-
-    const positionIds = [...new Set(cleanItems.map(item => item.position_id))];
-    const { data: positions, error: positionsError } = await admin
-      .from("work_positions").select("id,name,is_active,unit,source_catalog_id").in("id", positionIds);
-    if (positionsError || !positions || positions.length !== positionIds.length ||
-        positions.some(position => position.is_active === false || !String(position.unit || "").trim())) {
-      return res.status(400).json({ error: "Një ose më shumë pozicione nuk ekzistojnë, janë joaktive ose nuk kanë njësi të përcaktuar në katalog." });
-    }
-    // Indoor 24F/72F cable is exclusive to residential buildings. Enforce this
-    // on the server as well as in the form so queued/forged submissions cannot bypass it.
-    if (projectId !== residentialProjectId && (
-      positions.some(position => residentialIndoorCatalogIds.has(String(position.source_catalog_id || ""))) ||
-      cleanItems.some(item => /\bindoor\b/i.test(String(item.description || "")))
-    )) {
-      return res.status(400).json({
-        error: "Kabllot Indoor 24F/72F lejohen vetëm në projektin e objekteve banesore."
-      });
-    }
-
-    const unitByPosition = new Map(positions.map(position => [position.id, String(position.unit || "").trim()]));
-    for (const item of cleanItems) {
-      const catalogueUnit = unitByPosition.get(item.position_id);
-      if (!item.unit) item.unit = catalogueUnit;
-      if (normalizeUnit(item.unit) !== normalizeUnit(catalogueUnit)) {
-        return res.status(400).json({ error: "Njësia e raportuar nuk përputhet me njësinë e pozicionit në katalog. Kontrollo të dhënat para dërgimit." });
-      }
-      item.unit = catalogueUnit;
-    }
-
-    const { data: report, error: reportError } = await admin
-      .from("work_reports")
-      .insert({
-        worker_id: authData.user.id,
-        project_id: projectId,
-        project_subproject_id: null,
-        work_location: workLocation,
-        report_date: reportDate,
-        description,
-        status: "pending",
-        review_note: workLocationNeedsReview
-          ? "Lokacioni i punës duhet plotësuar nga administratori. " + reportIntelligenceNote(parsedIntelligenceLines)
-          : parsedIntelligenceLines.length ? reportIntelligenceNote(parsedIntelligenceLines) : null,
-        client_submission_id: clientSubmissionId,
-        calculated_total: null
-      })
-      .select("id").single();
-    if (reportError && reportError.code === "23505") {
-      const { data: duplicateReport } = await admin.from("work_reports").select("id")
-        .eq("client_submission_id", clientSubmissionId).eq("worker_id", authData.user.id).maybeSingle();
-      if (duplicateReport) return res.status(200).json({ ok: true, report_id: duplicateReport.id, duplicate_prevented: true });
-    }
-    if (reportError || !report) {
-      console.error("[ENMS report insert]", { code: reportError?.code, message: reportError?.message, details: reportError?.details, hint: reportError?.hint, user_id: authData.user.id, project_id: projectId, report_date: reportDate });
-      return res.status(400).json({ error: "Raporti nuk u ruajt. Kontrollo projektin dhe të dhënat.", diagnostic_code: reportError?.code || "REPORT_INSERT_FAILED" });
-    }
-
-    const rows = cleanItems.map(item => ({
-      ...item,
-      report_id: report.id,
-      contract_item_id: null,
-      unit_price: null
-    }));
-    const { error: itemsError } = await admin.from("work_report_items").insert(rows);
-    if (itemsError) {
-      const { error: rollbackError } = await admin.from("work_reports").delete().eq("id", report.id);
-      console.error("[ENMS report items insert]", { code: itemsError.code, message: itemsError.message, details: itemsError.details, hint: itemsError.hint, report_id: report.id, item_count: rows.length, rollback_error: rollbackError ? { code: rollbackError.code, message: rollbackError.message } : null });
-      if (rollbackError) {
-        return res.status(500).json({ error: "Pozicionet nuk u ruajtën dhe raporti nuk u anulua automatikisht. Kontakto administratorin me ID: " + report.id, diagnostic_code: rollbackError.code || itemsError.code || "REPORT_ROLLBACK_FAILED" });
-      }
-      return res.status(400).json({ error: "Pozicionet nuk u ruajtën; raporti u anulua pa lënë raport bosh.", diagnostic_code: itemsError.code || "REPORT_ITEMS_INSERT_FAILED" });
-    }
-
-    if (parsedIntelligenceLines.length) {
-      const intelligenceRows = buildReportIntelligenceRows(report.id, parsedIntelligenceLines, authData.user.id);
-      const { error: intelligenceError } = await admin.from("evo_work_report_intelligence_items").insert(intelligenceRows);
-      if (intelligenceError) {
-        const { error: rollbackError } = await admin.from("work_reports").delete().eq("id", report.id);
-        console.error("[EVO daily report intelligence save]", { code: intelligenceError.code, message: intelligenceError.message, rollback: rollbackError?.message || null });
-        return res.status(500).json({ error: "Raporti nuk u ruajt plotësisht; EVO e anuloi regjistrimin për të shmangur raport të paplotë.", diagnostic_code: intelligenceError.code || "REPORT_INTELLIGENCE_SAVE_FAILED" });
-      }
-    }
-
-    // Notify every active director immediately after the complete report is saved.
-    // Push delivery is best-effort: a notification failure must never undo a valid report.
-    let pushSent = 0, pushFailed = 0, directorsWithoutSubscription = 0;
-    if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT) {
-      try {
-        webpush.setVapidDetails(process.env.VAPID_SUBJECT, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
-        const [{ data: workerProfile }, { data: directors, error: directorsError }] = await Promise.all([
-          admin.from("profiles").select("full_name").eq("id", authData.user.id).maybeSingle(),
-          admin.from("profiles").select("id").eq("role", "admin").eq("is_active", true)
-        ]);
-        if (directorsError) throw directorsError;
-        const directorIds = (directors || []).map(d => d.id);
-        if (directorIds.length) {
-          const { data: subscriptions, error: subscriptionsError } = await admin
-            .from("push_subscriptions").select("id,user_id,subscription").in("user_id", directorIds);
-          if (subscriptionsError) throw subscriptionsError;
-          const targets = subscriptions || [];
-          const subscribed = new Set(targets.map(s => s.user_id));
-          directorsWithoutSubscription = directorIds.filter(id => !subscribed.has(id)).length;
-          const workerName = workerProfile?.full_name || authData.user.email || "Punëtori";
-          const payload = JSON.stringify({
-            title: "EVO – Raport i ri i punës",
-            body: workerName + " dërgoi raportin për " + reportDate + (project?.name ? " · " + project.name : ""),
-            url: "/?page=reports",
-            tag: "evo-report-" + report.id
-          });
-          for (const target of targets) {
-            try {
-              await webpush.sendNotification(target.subscription, payload);
-              pushSent++;
-            } catch (pushError) {
-              pushFailed++;
-              if (pushError.statusCode === 404 || pushError.statusCode === 410) {
-                const { error: cleanupError } = await admin.from("push_subscriptions").delete().eq("id", target.id);
-                if (cleanupError) {
-                  console.warn("[ENMS stale push subscription cleanup]", { message: cleanupError.message });
-                }
-                continue; // Expired endpoints are expected and should not flood runtime error logs.
-              }
-              console.error("[ENMS report push delivery]", { statusCode: pushError.statusCode, message: pushError.message });
-            }
-          }
-        }
-      } catch (pushError) {
-        pushFailed++;
-        console.error("[ENMS report push]", { message: pushError?.message, code: pushError?.code });
-      }
-    } else {
-      console.error("[ENMS report push] VAPID environment variables are missing.");
-    }
-
-    return res.status(201).json({
-      ok: true,
-      report_id: report.id
-    });
   } catch (error) {
     console.error("[ENMS report submit unexpected]", { message: error?.message, stack: error?.stack });
     return res.status(500).json({ error: "Gabim i brendshëm gjatë ruajtjes së raportit. Provo përsëri; nëse përsëritet, njofto administratorin.", diagnostic_code: "REPORT_SUBMIT_UNEXPECTED" });
