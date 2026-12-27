@@ -232,13 +232,13 @@ if(evoGlobalSearchInput){
 function evoWorkerCanOpenPage(target){
  return ["dashboard","installations","reports","annualleave"].includes(String(target||""));
 }
-const evoAdminOnlyPages=new Set(["workers","terms","finances","buildingbook","guidelines"]);
+const evoAdminOnlyPages=new Set(["workers","positions","terms","finances","buildingbook","guidelines"]);
 async function go(p,fromPop=false){
  // Resolve and persist the destination before rendering.
  // Enforce role-based navigation centrally, including deep links and browser history.
  if(String(p||"")==="diary")p="dashboard";
  if(String(p||"")==="gpon")p="dashboard";
-  if(["materials","positions","priorities"].includes(String(p||"")))p="dashboard";
+  if(["materials","priorities"].includes(String(p||"")))p="dashboard";
  if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";
  page=p;
  try{localStorage.setItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""),p)}catch(_){}
@@ -246,7 +246,7 @@ async function go(p,fromPop=false){
 $("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  $("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",installations:"Instalimet",projects:"Projektet",workers:"Punëtorët",terms:"Pranimi i kushteve",finances:"Shpenzimet",buildingbook:"Kolaudimi dhe Libri Ndërtimor",guidelines:"Kushtet e punës",annualleave:admin()?"Pushimet vjetore":"Pushimet e mia"};
+ const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",installations:"Instalimet",projects:"Projektet",positions:"Katalogu i pozicioneve",workers:"Punëtorët",terms:"Pranimi i kushteve",finances:"Shpenzimet",buildingbook:"Kolaudimi dhe Libri Ndërtimor",guidelines:"Kushtet e punës",annualleave:admin()?"Pushimet vjetore":"Pushimet e mia"};
  $("topTitle").textContent=admin()?(window.evoAdminPageLabels?.[p]||names[p]||p):(names[p]||p);
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -2074,6 +2074,9 @@ async function render(){
   if(dashboardRefreshTimer){clearInterval(dashboardRefreshTimer);dashboardRefreshTimer=null;}
  }else if(page==="installations"){
   renderInstallations();
+ }else if(page==="positions"){
+  v.innerHTML=shell("Katalogu i pozicioneve","Katalog qendror i punimeve me kode, kategori dhe njësi matëse",'<button class="primary" onclick="formPosition()">+ Shto pozicion</button>')+
+   '<div id="positionform"></div><div class="card"><div class="field" style="max-width:480px;margin-bottom:14px"><label for="positionSearch">Kërko pozicionin</label><input id="positionSearch" type="search" placeholder="Shkruaj shkronjën e parë ose emrin..." oninput="filterPositions(this.value)" autocomplete="off"></div><div class="tablewrap position-catalog-wrap">'+positionTable()+'</div></div>';
  }else if(page==="materials"){
   await go("dashboard");return;
  }else if(page==="guidelines"){
@@ -3033,7 +3036,7 @@ async function startSession(s){
   $("rolepill").dataset.role=data.role;
   $("rolepill").textContent=data.role==="worker"?(headerFirstName+" ⌄"):(headerFirstName?"Mirë se erdhe, "+headerFirstName+"!":"Mirë se erdhe!");
   $("enablePushBtn").classList.remove("hidden");
-    $("adminnav").classList.toggle("hidden",!admin());
+    $("adminnav").classList.toggle("hidden",!admin());$("positionsNav").classList.toggle("hidden",!admin());
   go(evoLandingPage());
   refresh().catch(error=>console.error("[EVO session refresh]",error));
   syncWorkerPush().catch(error=>console.error("[EVO push]",error));
