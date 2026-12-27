@@ -491,5 +491,5 @@ test("administrator navigation keeps expenses visible and folds secondary admini
   assert.ok(Number(appAssetVersion)>=152, "installation handler fix must load a fresh application bundle");
   assert.ok(app.startsWith("// Keep the installation-entry handler resolvable"), "installation entry handler must exist before startup");
   assert.ok(app.includes("window.__evoAddInstallEntry=addInstallEntry"), "private installation handler must be bridged explicitly");
-  assert.ok(sw.includes('evo-shell-v76'), "service worker must replace the stale shell cache");
+  assert.ok(sw.includes('evo-shell-v77'), "service worker must replace the stale shell cache");
 });
