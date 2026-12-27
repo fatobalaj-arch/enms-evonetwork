@@ -1,7 +1,7 @@
 {
   "source": "Supabase production supabase_migrations.schema_migrations, read-only export",
   "captured_on": "2026-12-27",
-  "live_migration_count": 280,
+  "live_migration_count": 281,
   "pending_migrations": [],
   "migrations": [
     {
@@ -1682,6 +1682,12 @@
       "version": "20261227134612",
       "name": "admin_only_plain_text_report_archive",
       "checksum": "a3d52160c75a84c977b213eef778dc61",
+      "statement_count": 1
+    },
+    {
+      "version": "20261227135118",
+      "name": "admin_only_report_status_feed",
+      "checksum": "0e786d3062d7784d068a1a665ea9aec6",
       "statement_count": 1
     }
   ],
