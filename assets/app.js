@@ -2081,8 +2081,8 @@ async function render(){
 async function renderProjectDailyReports(projectId,root){
  const reportSource=admin()?"evo_admin_work_reports":"evo_worker_work_reports";
  const reportFields=admin()
-  ?"id,worker_id,project_id,report_date,work_location,description,status,review_note,created_at"
-  :"id,worker_id,project_id,report_date,work_location,description,status,created_at";
+  ?"id,worker_id,project_id,report_date,description,status,review_note,created_at"
+  :"id,worker_id,project_id,report_date,description,status,created_at";
  const {data:reports,error}=await db.from(reportSource).select(reportFields)
   .eq("project_id",projectId).is("source_intervention_task_id",null)
   .order("report_date",{ascending:false}).order("created_at",{ascending:false});
@@ -2091,7 +2091,7 @@ async function renderProjectDailyReports(projectId,root){
  const statusLabel={pending:"Në pritje",submitted:"Në pritje",approved:"Aprovuar",rejected:"Refuzuar",returned:"Kthyer për korrigjim"};
  const cards=list.map(report=>{
   const worker=cache.profiles.find(profile=>profile.id===report.worker_id);
-  return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(report.report_date)+'</b><span class="pill">'+esc(statusLabel[report.status]||report.status||"Pa status")+'</span></div><div class="small muted">'+esc(worker?.full_name||worker?.email||"Punëtor")+(report.work_location?' · Lokacioni: '+esc(report.work_location):"")+'</div>'+(report.description?'<p>'+esc(report.description)+'</p>':"")+(admin()&&report.review_note?'<p class="small muted">Shënim i administratorit: '+esc(report.review_note)+'</p>':"")+'</article>';
+  return '<article class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between"><b>'+esc(report.report_date)+'</b><span class="pill">'+esc(statusLabel[report.status]||report.status||"Pa status")+'</span></div><div class="small muted">'+esc(worker?.full_name||worker?.email||"Punëtor")+'</div>'+(report.description?'<p>'+esc(report.description)+'</p>':"")+(admin()&&report.review_note?'<p class="small muted">Shënim i administratorit: '+esc(report.review_note)+'</p>':"")+'</article>';
  }).join("");
  root.insertAdjacentHTML("beforeend",'<section class="card"><details class="evo-compact-section"><summary><b>Raportet ditore nga terreni</b><span class="small muted"> · '+list.length+'</span></summary><div class="evo-compact-content">'+(cards||'<p class="muted">Nuk ka ende raporte ditore për këtë projekt.</p>')+'</div></details></section>');
 }
