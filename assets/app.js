@@ -295,7 +295,7 @@ function setupEvoRealtime(){
  if(!owner||!profile||!navigator.onLine)return;
  if(window.__evoRealtimeUser===owner&&window.__evoRealtimeChannel)return;
  clearEvoRealtime();
- const workerRealtimeTables=["projects","work_positions","evo_worker_guidelines","profiles","evo_worker_report_status_feed","evo_installations","evo_installation_events","evo_installation_batches",];
+ const workerRealtimeTables=["projects","work_positions","evo_worker_guidelines","profiles","evo_priority_task_updates","evo_worker_report_status_feed","evo_worker_priority_task_feed","evo_installations","evo_installation_events","evo_installation_batches",];
  const adminRealtimeTables=["evo_work_report_intelligence_items",];
  const tables=admin()?[...workerRealtimeTables,...adminRealtimeTables]:workerRealtimeTables;
  const scheduleRefresh=()=>{
