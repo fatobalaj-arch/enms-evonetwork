@@ -290,6 +290,7 @@ test("EVO hides retired project, catalog and priority pages while preserving not
   assert.ok(adminNavStart >= 0 && !html.slice(adminNavStart).includes('data-page="priorities"') && !html.slice(adminNavStart).includes('data-page="positions"'), "catalog and priority task entries must be absent from administrator navigation");
   assert.ok(app.includes("showDirectorNoticeForm") && app.includes("Njoftimet nuk u ngarkuan"), "director notices remain a separate announcement flow");
   assert.ok(html.includes('id="evo-glass-modern"'), "Glass Modern must be the single active visual system");
+  assert.ok(!html.includes('html[data-evo-theme='), "legacy theme CSS selectors must be removed");
   assert.ok(!html.includes('id="evoThemeSelect"') && !app.includes("applyEvoTheme"), "legacy theme switching must be removed");
 });
 
@@ -405,6 +406,7 @@ test("EVO hides retired project pages while preserving the restored priority wor
   assert.ok(adminNavStart >= 0 && !html.slice(adminNavStart).includes('data-page="priorities"') && !html.slice(adminNavStart).includes('data-page="positions"'), "catalog and priority task entries must be absent from administrator navigation");
   assert.ok(app.includes("showDirectorNoticeForm") && app.includes("Njoftimet nuk u ngarkuan"), "director notices remain a separate announcement flow");
   assert.ok(html.includes('id="evo-glass-modern"'), "Glass Modern must be the single active visual system");
+  assert.ok(!html.includes('html[data-evo-theme='), "legacy theme CSS selectors must be removed");
   assert.ok(!html.includes('id="evoThemeSelect"') && !app.includes("applyEvoTheme"), "legacy theme switching must be removed");
 });
 
