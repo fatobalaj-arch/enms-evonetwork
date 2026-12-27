@@ -32,8 +32,8 @@ assert.doesNotMatch(projectReportReaders, /db\.from\("work_reports"\)|db\.from\(
   "project report detail must never query raw report tables");
 assert.match(projectReportReaders, /admin\(\)\?"evo_admin_work_reports":"evo_worker_work_reports"/,
   "project report detail must use the worker-safe report view outside administrator sessions");
-assert.match(projectReportReaders, /db\.from\("evo_worker_work_report_items"\)/,
-  "project report detail must use the worker-safe report-item view outside administrator sessions");
+assert.doesNotMatch(projectReportReaders, /work_report_items|work_positions/,
+  "plain-text project report detail must not query catalogue positions or structured report items");
 assert.doesNotMatch(projectReportReaders, /evo_billing_entries|approvedBillingRows|total_amount|unit_price|calculated_total|contract_item_id/,
   "project daily report details must show operational work records without financial totals or contract pricing");
 assert.doesNotMatch(projectReportReaders, /Vlera e projektit|Vlera e aprovuar|Faturimi i kontratës/,
@@ -407,13 +407,13 @@ console.log("PASS closeout material catalog regression guards (official material
 assert.match(closeoutWorker, /db\.auth\.getUser\(bearer\)[\s\S]*?profile\?\.role==="admin"/,
   "on-demand closeout refresh must require an authenticated active administrator");
 console.log("PASS project closure worker authorization guard (admin-only on-demand refresh).");
-const projectWorkspaceOps = section(app, "async function openProjectWork(projectId){", "async function editProjectPosition");
-assert.match(projectWorkspaceOps, /db\.from\("work_positions"\)\.select\("id,code,name,category,unit,is_active"\)/,
-  "project positions must be added from the operational work catalogue, without contract prices");
-assert.match(projectWorkspaceOps, /project_positions"\)\.insert\(\{project_id:projectId,contract_item_id:null,source_catalog_id:null,code:catalogPosition\.code/,
-  "new project positions must preserve catalogue identity and planned quantity without a contract link");
-assert.doesNotMatch(projectWorkspaceOps, /projectMaterialForm|data-project-position-link-save/,
-  "project workspace must not expose duplicate contract/material linking forms");
+const projectWorkspaceOps = section(app, "async function openProjectWork(projectId){", "function workerTable(){");
+assert.doesNotMatch(projectWorkspaceOps, /work_positions|project_positions|evo_material_movements|evo_materials/,
+  "project workspace must not depend on retired position or material-depot tables");
+assert.match(projectWorkspaceOps, /evo_installation_batches[\s\S]*?evo_installations/,
+  "project workspace must preserve access to published installations");
+assert.match(projectWorkspaceOps, /renderProjectDailyReports[\s\S]*?renderProjectInterventions/,
+  "project workspace must preserve plain-text reports and intervention history");
 assert.match(closeoutWorker, /rows\("project_positions"[\s\S]*?Number\(last\?\.source_revision\|\|0\)!==rev/,
   "final project closure must recheck unresolved positions from the database");
 console.log("PASS project-position linking and unresolved closeout blocker regression guards.");
@@ -487,8 +487,10 @@ const dailyReportAssignmentMigration = read("supabase/migrations/20261220193000_
 const dailyReportManagementApi = read("api/workers/manage.js");
 const operationalReportMigration = read("supabase/release_candidates/2026-12-26/20261226223000_evo_work_report_operational_approval.sql");
 const priorityTasksApi = read("api/priority-tasks.js");
-assert.match(reportApi, /const freeTextIntelligence = false/,
+assert.match(reportApi, /const parsedIntelligenceLines = \[\]/,
   "worker reports must be stored as plain text without automatic catalogue parsing");
+assert.doesNotMatch(reportApi, /work_positions|project_positions/,
+  "daily report API must not query the retired position catalogue");
 assert.match(reportApi, /workLocationNeedsReview = false/,
   "a missing optional location must not block saving a worker report");
 assert.match(reportApi, /calculated_total: null/,
@@ -694,7 +696,7 @@ assert.match(projectOpen, /if\(!root\)\{[\s\S]*?id="projectWorkPanel"/,
   "dashboard project open must recover a missing project workspace mount");
 assert.match(projectOpen, /await openProjectWork\(id\)/,
   "dashboard project open must pass the preserved project ID into the workspace renderer");
-const projectWorkspace = section(app, "async function openProjectWork(projectId){", "async function editProjectPosition");
+const projectWorkspace = section(app, "async function openProjectWork(projectId){", "function workerTable(){");
 assert.match(projectWorkspace, /if\(!root\)/,
   "project workspace renderer must report a missing mount instead of failing silently");
 assert.match(projectWorkspace, /if\(!project\)/,
@@ -703,18 +705,12 @@ assert.doesNotMatch(projectWorkspace, /evo_project_subprojects|projectSubproject
   "project workspace must load the project and its work entries without a separate subproject lookup");
 assert.doesNotMatch(projectWorkspace, /evo_contract_items|evo_billing_entries|unit_price|total_amount|Faturimi i kontratës|Çmimi/,
   "project workspace must remain operational-only with no contract prices or finance panels");
-assert.match(projectWorkspace, /project_work_entries/,
-  "project workspace must preserve operational work-entry history");
-assert.match(projectWorkspace, /Historiku i realizimeve të mëparshme/,
-  "legacy project entries must remain available as read-only history");
-assert.doesNotMatch(projectWorkspace, /projectEntryForm|project_work_entries"\)\.insert/,
-  "new project work must be recorded through the unified daily report workflow, not a duplicate entry form");
-assert.match(projectWorkspace, /project_positions"\)\.select\("id,project_id,code,name,category,unit,planned_quantity,is_active,sort_order"\)/,
-  "project position queries must load operational fields only, not contract metadata");
-assert.match(projectWorkspace, /db\.from\(entriesTable\)\.select\("id,project_id,project_position_id,quantity,location,note,work_date,worker_id"\)/,
-  "project realization queries must load work quantities and ownership only");
-assert.match(projectWorkspace, /evo_historical_work_import_lines/,
-  "project workspace must preserve imported position and quantity history");
+assert.match(projectWorkspace, /evo_installation_batches/,
+  "project workspace must load installation batches for the selected project");
+assert.match(projectWorkspace, /evo_installations/,
+  "project workspace must preserve installation records and their statuses");
+assert.doesNotMatch(projectWorkspace, /work_positions|project_positions|evo_material_movements|evo_materials|project_work_entries/,
+  "project workspace must not depend on retired catalogues, depot tables, or old work-entry modules");
 assert.doesNotMatch(projectWorkspace, /renderProjectTextReports/,
   "project workspace must not expose the duplicate legacy text-report module");
 assert.ok(closeoutWorker.includes('rows("evo_gpon_reports","*",q=>q.eq("project_id",pid).eq("status","approved"))'),
@@ -730,18 +726,16 @@ console.log("PASS dashboard project-open recovery regression guards.\n");
 
 
 // Worker financial privacy regression guards.
-assert.match(projectWorkspace, /admin\(\)\?db\.from\("evo_material_movements"\)[\s\S]*?Promise\.resolve\(\{data:\[\],error:null\}\)/,
-  "project material movements must remain admin-only");
-assert.doesNotMatch(projectWorkspace, /evo_material_movements[\s\S]*?unit_price/,
-  "project material movements must expose quantities only, not unit prices");
+assert.doesNotMatch(projectWorkspace, /evo_material_movements|evo_materials/,
+  "removed material-depot tables must not be queried by project workspace");
 assert.match(interventionCompletion, /alert\("Raporti u ruajt dhe intervenimi u mbyll me sukses\."\)/,
   "worker completion confirmation must remain a plain success message without financial totals");
 assert.doesNotMatch(interventionCompletion, /calculated_total|eur\(/i,
   "worker completion UI must not display contract totals");
 assert.doesNotMatch(priorityApi, /closeResponse\.calculated_total|closeResponse\.finance_report_created/,
   "the intervention close API must not return internal financial totals or analysis metadata");
-assert.match(dailyReports, /db\.from\("evo_worker_work_report_items"\)\.select\("report_id,position_id,quantity,unit,description"\)/,
-  "worker project reports must use a price-free projection");
+assert.doesNotMatch(dailyReports, /work_report_items|work_positions/,
+  "daily project reports must use plain text and not depend on catalogue or structured report-item views");
 assert.doesNotMatch(dailyReports, /evo_billing_entries|unit_price|calculated_total|Vlera e projektit/,
   "project daily report panel must not calculate or display project-finance totals");
 
