@@ -1214,7 +1214,7 @@ async function showPriorityCompletionForm(taskId){
 }
 
 function shell(title,desc,action=""){
- const icons={"Paneli kryesor":"⌂","Instalimet":"⌁","Intervenimet":"⚒","Projektet":"▣","Katalogu i pozicioneve":"▦","Punëtorët":"♙","Raportet e punës":"▤","Raporti ditor":"▤","Financat":"€","Materialet / Depoja":"▤","GPON":"⌁"};
+ const icons={"Paneli kryesor":"⌂","Instalimet":"⌁","Intervenimet":"⚒","Projektet":"▣","Katalogu i pozicioneve":"▦","Punëtorët":"♙","Raportet e punës":"▤","Raporti ditor":"▤","Financat":"€","Materialet / Depoja":"▤"};
  const icon=icons[title]||"▧";
  return '<div class="pagehead"><div class="pagehead-main"><span class="evo-page-icon" aria-hidden="true">'+icon+'</span><div class="pagehead-copy"><h1>'+title+'</h1><div class="muted">'+desc+'</div></div></div>'+(action?'<div class="pagehead-action">'+action+'</div>':"")+'</div>';
 }
@@ -1447,7 +1447,7 @@ async function openProjectFromDashboard(projectId){
   if(!root){
    const view=$("view");
    if(!view)throw new Error("Pamja e projekteve nuk është inicializuar.");
-   view.innerHTML=shell("Projektet",admin()?"Të gjitha projektet menaxhohen në të njëjtën listë. GPON, instalimet dhe intervenimet janë kategori pune brenda projektit.":"",'<button class="primary" onclick="formProject()">+ Projekt i ri</button>')+
+   view.innerHTML=shell("Projektet",admin()?"Të gjitha projektet menaxhohen në të njëjtën listë. Instalimet dhe intervenimet janë kategori pune brenda projektit.":"",'<button class="primary" onclick="formProject()">+ Projekt i ri</button>')+
     '<div id="defaultContractSettings"></div><div id="projectform"></div><div class="evo-project-list">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
    root=$("projectWorkPanel");
    
@@ -2076,16 +2076,7 @@ async function render(){
  }else if(page==="annualleave"){
   await renderAnnualLeave();
  }else if(page==="gpon"){
-  const rahovica=(cache.projects||[]).find(p=>p.id==="e047440d-f683-40c8-9922-662f6a185c93"||/^rahovica$/i.test(p.name||""));
-  page="projects";
-  // Keep URL, desktop navigation, mobile dock and header title in sync when
-  // the legacy GPON shortcut resolves into the standard Projects workspace.
-  try{const url=new URL(window.location.href);url.searchParams.set("page","projects");history.replaceState({evoPage:"projects"},"",url.pathname+url.search+url.hash)}catch(_){}
-  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page==="projects"));
-  $("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page==="projects"));
-  $("topTitle").textContent="Projektet";
-  v.innerHTML=shell("Projektet",admin()?"Rahovica është projekt i zakonshëm; evidenca GPON hapet brenda projektit.":"")+(admin()?'<div id="projectform"></div>':"")+'<div class="evo-project-list">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
-  if(rahovica)await openProjectWork(rahovica.id);
+  go("dashboard");return;
  }else if(page==="projects"){
   v.innerHTML=shell("Projektet",admin()?"Të gjitha projektet menaxhohen në të njëjtën listë. GPON, instalimet dhe intervenimet janë kategori pune brenda projektit.":"",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
    (admin()?'<div id="projectform"></div>':"")+'<div id="archivedProjectsCleanup">'+archivedProjectsCleanupHtml()+'</div><div class="evo-project-list">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
@@ -2220,7 +2211,7 @@ async function renderProjectInterventions(projectId,root){
     return '<tr><td>'+esc(report.report_date||task.due_date||"—")+'</td><td>'+esc(task.title)+'</td><td>'+esc(worker?.full_name||"—")+'</td><td>'+esc(name)+'</td><td>'+quantity.toLocaleString("sq-AL",{maximumFractionDigits:3})+' '+esc(item.unit||position?.unit||"")+'</td></tr>';
    });
   });
-  const archiveHead='<div class="card"><h3>Arkivi i intervenimeve të përfunduara</h3><p class="small muted">Ruhet historiku i punëve, pozicioneve dhe sasive. Raportet ditore, GPON dhe instalimet nuk përfshihen.</p></div>';
+  const archiveHead='<div class="card"><h3>Arkivi i intervenimeve të përfunduara</h3><p class="small muted">Ruhet historiku i punëve, pozicioneve dhe sasive. Raportet ditore dhe instalimet nuk përfshihen.</p></div>';
   const archiveTable='<div class="tablewrap"><table><thead><tr><th>Data</th><th>Intervenimi</th><th>Punëtori</th><th>Pozicioni</th><th>Sasia</th></tr></thead><tbody>'+(archiveRows.join("")||'<tr><td colspan="5" class="muted">Nuk ka ende intervenime të përfunduara të arkivuara.</td></tr>')+'</tbody></table></div>';
   const missingArchive=closedTasks.filter(task=>!reports.has(task.id));
   root.insertAdjacentHTML("beforeend",'<section class="card"><details class="evo-compact-section"><summary><b>Intervenimet</b><span class="small muted"> · Në pritje: '+pendingTasks.length+' · Në proces: '+inProgressTasks.length+' · Përfunduara: '+closedTasks.length+'</span></summary><div class="evo-compact-content">'+(tasks.length?cards:'<p class="muted">Nuk ka intervenime të regjistruara për këtë projekt.</p>')+(missingArchive.length?'<p class="small muted">'+missingArchive.length+' intervenim(e) të mbyllura presin raportin e arkivit.</p>':"")+'</div></details></section><section class="card"><details class="evo-compact-section"><summary><b>Arkivi i intervenimeve të përfunduara</b><span class="small muted"> · '+archivedTasks.length+'</span></summary><div class="evo-compact-content">'+archiveHead+archiveTable+'</div></details></section>');
