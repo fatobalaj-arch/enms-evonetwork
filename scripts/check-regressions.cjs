@@ -894,8 +894,10 @@ console.log("PASS worker free-text-only report API and admin-only project select
 
 assert.doesNotMatch(app, /const workerRealtimeTables=\[[^\]]*evo_priority_tasks/,
   "worker realtime must not expose intervention target-project identifiers");
-assert.match(app, /const workerRealtimeTables=\[[^\]]*evo_worker_report_status_feed[^\]]*evo_worker_priority_task_feed/,
-  "workers must refresh through price-free report and intervention status feeds");
+assert.doesNotMatch(app, /const workerRealtimeTables=\[[^\]]*evo_worker_report_status_feed/,
+  "workers must not receive report-status realtime events");
+assert.match(app, /const adminRealtimeTables=\[[^\]]*work_reports[^\]]*evo_worker_report_status_feed/,
+  "only the administrator realtime channel receives new report and status-feed events");
 assert.doesNotMatch(app, /const adminRealtimeTables=\[[^\]]*evo_priority_tasks/,
   "direct task rows must not be used as a realtime payload for target-project identifiers");
 assert.doesNotMatch(app, /const workerRealtimeTables=\[[^\]]*(work_reports|work_report_items|evo_priority_tasks)/,
