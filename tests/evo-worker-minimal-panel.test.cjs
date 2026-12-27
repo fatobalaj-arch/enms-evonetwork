@@ -131,11 +131,21 @@ assert.match(dailyReportForm, /project_id:null,project_subproject_id:null,report
 assert.doesNotMatch(dailyReportForm, /EVO i analizon raportin|Nuk ke nevojë të zgjedhësh pozicione|Raportet e dërguara/,
   "internal processing explanations and report archive copy must not appear in the worker form");
 const reportsRouteStart = app.indexOf('else if(page==="reports"){');
-const reportsRouteEnd = app.indexOf("if(admin()){renderReportArchive();", reportsRouteStart);
+const reportsRouteEnd = app.indexOf('else if(page==="buildingbook"){', reportsRouteStart);
 assert.ok(reportsRouteStart >= 0 && reportsRouteEnd > reportsRouteStart, "daily reports route must remain available");
 const reportsRoute = app.slice(reportsRouteStart, reportsRouteEnd);
-assert.match(reportsRoute, /admin\(\)\?reportArchiveHtml\(\):""/,
-  "only administrators may see the report archive on the daily reports page");
+assert.match(reportsRoute, /if\(admin\(\)\)\{go\("dashboard"\);return\}/,
+  "administrator report archive route must redirect to the dashboard");
+assert.doesNotMatch(reportsRoute, /reportArchiveHtml|renderReportArchive|loadMonthlyReportArchives/,
+  "the retired administrator report archive must not be rendered");
+assert.match(reportsRoute, /formReport\(\)/,
+  "workers must retain the daily report submission form");
+assert.match(app, /if\(admin\(\)&&String\(p\|\|""\)==="reports"\)p="dashboard"/,
+  "direct administrator links to the retired report archive must redirect safely");
+assert.match(html, /#app\[data-role="admin"\].*data-page="reports".*display:none/,
+  "the retired report archive must be hidden from administrator navigation");
+assert.doesNotMatch(html, /data-page="positions"|Katalogu i pozicioneve/,
+  "the retired position catalogue must remain absent from visible navigation");
 
 console.log("PASS EVO worker minimal panel access and navigation guard");
 
