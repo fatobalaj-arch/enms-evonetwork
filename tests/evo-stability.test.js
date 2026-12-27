@@ -458,7 +458,7 @@ test("desktop sidebar navigation stays within its width and scrolls vertically",
 
 test("every visible navigation destination has a page renderer", () => {
   const renderStart = app.indexOf("async function render(){");
-  const renderEnd = app.indexOf("\n}\n\n\nasync function renderProjectDailyReports", renderStart);
+  const renderEnd = app.indexOf("async function renderProjectDailyReports", renderStart);
   assert.ok(renderStart >= 0 && renderEnd > renderStart, "main page renderer must be identifiable");
   const renderer = app.slice(renderStart, renderEnd);
   const destinations = new Set([...html.matchAll(/data-page="([^"]+)"/g)].map(match => match[1]));
