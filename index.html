@@ -2602,6 +2602,23 @@ html,body,#app{color:var(--evo-glass-text)!important;background:radial-gradient(
 @media(max-width:850px){#app #view .evo-today-work-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}#app #view .evo-today-work-stats>div{min-height:68px!important;padding:11px!important}#app #view .evo-today-work-stats>div small{font-size:11px!important}#app #view .evo-today-work-stats>div b{font-size:22px!important}}
 </style>
 
+<style id="evo-glass-mobile-layout-fix">
+/* Mobile-only layout correction: keep the header and application logic unchanged. */
+@media(max-width:850px){
+  #app .content{padding-bottom:calc(156px + env(safe-area-inset-bottom))!important}
+  #app .evo-director-dashboard .evo-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  #app .evo-dashboard-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  #app .evo-dashboard-actions>button{width:100%!important;min-width:0!important;min-height:68px!important;height:auto!important;max-height:none!important;white-space:normal!important;overflow-wrap:anywhere!important}
+  #app .evo-today-work-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #app .evo-status-card{min-width:0!important}
+  #evoMobileNav{grid-template-columns:repeat(4,minmax(0,1fr))!important;padding-bottom:calc(7px + env(safe-area-inset-bottom))!important}
+}
+@media(max-width:390px){
+  #app .content{padding-left:12px!important;padding-right:12px!important}
+  #app .evo-director-dashboard .evo-status-grid,#app .evo-dashboard-actions{gap:8px!important}
+  #app .evo-dashboard-actions>button{padding:9px 6px!important;font-size:11px!important}
+}
+</style>
 </head><body>
 <div id="auth" class="auth evo-auth-shell">
  <main class="authbox evo-auth-card">
