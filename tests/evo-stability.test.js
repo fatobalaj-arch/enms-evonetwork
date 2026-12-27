@@ -283,11 +283,12 @@ test("login uses the shared auth route with a client deadline longer than bounde
 });
 
 
-test("EVO hides retired project, catalog and priority pages while preserving notices and themes", () => {
+test("EVO hides retired project and priority pages while preserving the active catalog, notices and themes", () => {
   assert.match(app, /if\(String\(p\|\|""\)==="gpon"\)p="dashboard";/, "the retired GPON shortcut must redirect to the dashboard while the active project workspace remains available");
   assert.doesNotMatch(html, /<button[^>]*data-page="projects"/);
   const adminNavStart = html.indexOf('id="adminnav"');
-  assert.ok(adminNavStart >= 0 && !html.slice(adminNavStart).includes('data-page="priorities"') && !html.slice(adminNavStart).includes('data-page="positions"'), "catalog and priority task entries must be absent from administrator navigation");
+  assert.ok(adminNavStart >= 0 && html.slice(adminNavStart).includes('data-page="positions"') && !html.slice(adminNavStart).includes('data-page="priorities"'), "the administrator catalog must remain available while priority tasks stay retired");
+  assert.ok(app.includes('else if(page==="positions")') && app.includes('positionTable()'), "the active position catalog must have a renderer");
   assert.ok(app.includes("showDirectorNoticeForm") && app.includes("Njoftimet nuk u ngarkuan"), "director notices remain a separate announcement flow");
   assert.ok(html.includes('id="evo-glass-modern"'), "Glass Modern must be the single active visual system");
   assert.ok(!html.includes('html[data-evo-theme='), "legacy theme CSS selectors must be removed");
@@ -403,7 +404,8 @@ test("EVO hides retired project pages while preserving the restored priority wor
   assert.match(app, /if\(String\(p\|\|""\)==="gpon"\)p="dashboard";/, "the retired GPON shortcut must redirect to the dashboard while the active project workspace remains available");
   assert.doesNotMatch(html, /<button[^>]*data-page="projects"/);
   const adminNavStart = html.indexOf('id="adminnav"');
-  assert.ok(adminNavStart >= 0 && !html.slice(adminNavStart).includes('data-page="priorities"') && !html.slice(adminNavStart).includes('data-page="positions"'), "catalog and priority task entries must be absent from administrator navigation");
+  assert.ok(adminNavStart >= 0 && html.slice(adminNavStart).includes('data-page="positions"') && !html.slice(adminNavStart).includes('data-page="priorities"'), "the administrator catalog must remain available while priority tasks stay retired");
+  assert.ok(app.includes('else if(page==="positions")') && app.includes('positionTable()'), "the active position catalog must have a renderer");
   assert.ok(app.includes("showDirectorNoticeForm") && app.includes("Njoftimet nuk u ngarkuan"), "director notices remain a separate announcement flow");
   assert.ok(html.includes('id="evo-glass-modern"'), "Glass Modern must be the single active visual system");
   assert.ok(!html.includes('html[data-evo-theme='), "legacy theme CSS selectors must be removed");
@@ -479,11 +481,11 @@ test("administrator navigation keeps expenses visible and folds secondary admini
   const nav = html.slice(navStart, html.indexOf('</details>', navStart) + '</details>'.length);
   assert.ok(nav.includes('data-page="finances"'), "operating expenses must be directly visible in management");
   assert.ok(nav.indexOf('data-page="finances"') < nav.indexOf('<details class="evo-nav-more">'), "expenses must not be hidden in More");
-  assert.ok(nav.includes('data-page="workers"') && !nav.includes('data-page="positions"') && !nav.includes('data-page="priorities"'));
+  assert.ok(nav.includes('data-page="workers"') && nav.includes('data-page="positions"') && !nav.includes('data-page="priorities"'));
   assert.ok(nav.includes('data-page="terms"') && nav.includes('data-page="guidelines"'));
   assert.ok(nav.includes('data-page="buildingbook"'));
   assert.ok(!nav.includes('data-page="materials"') && !html.includes("Materialet / Depoja"), "materials and depot must be removed from EVO navigation");
-  assert.ok(app.includes('["materials","positions","priorities"].includes(String(p||""))') && app.includes('p="dashboard";'), "legacy links to retired modules must redirect to the dashboard");
+  assert.ok(app.includes('["materials","priorities"].includes(String(p||""))') && app.includes('p="dashboard";'), "materials and priority links must redirect while the catalog remains an active page");
   assert.ok(!app.includes('materials:"Materialet / Depoja"'), "materials must not remain a named application page");
   assert.ok(!app.includes("renderMaterialManagement"), "materials and depot renderer must be retired, not merely hidden");
   assert.ok(html.includes('/assets/app.js?v=148'), "menu change must load a fresh application bundle");
