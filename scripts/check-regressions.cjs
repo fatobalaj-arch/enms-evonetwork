@@ -464,9 +464,9 @@ console.log("PASS no-charge historical material classification guard (server clo
 
 
 const projectInterventionView = section(app, 'async function renderProjectInterventions(projectId,root){', 'async function openProjectWork(projectId){');
-assert.ok(projectInterventionView.includes('const linkedReportTaskIds=new Set(reportByTaskId.keys())'),
-  "a project's completed intervention reports must bring their source task into that project's intervention register");
-assert.ok(projectInterventionView.includes('return linkedReportTaskIds.has(task.id)'),
+assert.ok(projectInterventionView.includes('const reports=new Map((reportRows||[]).map(report=>[report.source_intervention_task_id,report]))'),
+  "a project's plain-text intervention reports must map back to their source task");
+assert.ok(projectInterventionView.includes('return reports.has(task.id)'),
   "completed intervention tasks must appear under the project selected by the worker");
 assert.ok(projectInterventionView.includes('isInterventionInbox&&report&&report.project_id!==projectId'),
   "completed interventions routed to a real project must not remain duplicated in the generic intervention inbox");
