@@ -52,7 +52,6 @@ const ownerProtectedRoutes = [
   "api/workers/manage.js",
   "api/installations.js",
   "api/priority-tasks.js",
-  "api/intervention-expenses.js",
   "api/gpon/reports.js",
   "api/director-notices.js",
   "api/report-archives.js"
