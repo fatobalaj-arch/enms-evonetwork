@@ -101,6 +101,20 @@ test("worker account controls use delegated click handling rather than inline gl
   assert.doesNotMatch(table, /onclick="(?:editWorker|openWorkerAbsences|resetWorkerPassword|toggleWorker)/);
 });
 
+test("payroll loads worker absences and monthly absence archives before rendering", () => {
+  const app = fs.readFileSync("assets/app.js", "utf8");
+  const start = app.indexOf('}else if(financeSection==="payroll"){');
+  const end = app.indexOf('let dashboardOpenDetail=', start);
+  const payroll = app.slice(start, end);
+  assert.ok(payroll.includes('db.from("evo_worker_absences").select("*")'));
+  assert.ok(payroll.includes('db.from("evo_worker_absence_monthly_closeouts").select("*")'));
+  assert.ok(payroll.includes("const workerAbsences=absenceRowsRead.data||[]"));
+  assert.ok(payroll.includes("const workerAbsenceArchives=absenceArchivesRead.data||[]"));
+  assert.ok(payroll.includes("const workerAbsenceLoadError="));
+  assert.ok(payroll.indexOf("const workerAbsences=") < payroll.indexOf("const activeMonthAbsences="));
+  assert.ok(payroll.indexOf("const workerAbsenceArchives=") < payroll.indexOf("const absenceMonthIsArchived="));
+});
+
 test("worker list actions preserve boolean state and can reactivate inactive accounts", () => {
   const app = fs.readFileSync("assets/app.js", "utf8");
   const api = fs.readFileSync("api/workers/manage.js", "utf8");
