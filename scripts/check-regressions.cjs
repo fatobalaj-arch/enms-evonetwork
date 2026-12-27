@@ -53,8 +53,8 @@ assert.match(workerProjects, /p\.status!==\"archived\"/,
   "workers may see only non-archived projects supplied by the active-project RLS policy");
 assert.doesNotMatch(workerProjects, /unit_price|contract_item_id|Çmimi|€/,
   "the worker project list must not display contract prices or financial fields");
-assert.match(app, /const entriesTable=admin\(\)\?\"project_work_entries\":\"evo_worker_project_work_entries\"/,
-  "workers must read only their own project work-entry view, not the administrator work-entry table");
+assert.doesNotMatch(app, /const entriesTable=admin\(\)\?"project_work_entries":"evo_worker_project_work_entries"/,
+  "the retired project work-entry module must not be loaded by the active application");
 
 assert.match(app, /const evoAdminOnlyPages=new Set\(\["workers","terms","finances","buildingbook","guidelines"\]\)/,
   "active administrative pages must be centrally classified as admin-only");
