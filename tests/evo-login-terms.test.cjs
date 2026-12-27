@@ -45,6 +45,20 @@ test("work terms acceptance is stored once per version and verified server-side"
 });
 
 
+test("login performs work-terms verification only once in the shared session startup", () => {
+  const app = fs.readFileSync("assets/app.js", "utf8");
+  const loginStart = app.indexOf('$("loginform").onsubmit=');
+  const loginEnd = app.indexOf("// Submit once if the worker tapped login", loginStart);
+  const loginHandler = app.slice(loginStart, loginEnd);
+  const sessionStart = app.indexOf("async function startSession(s)");
+  const sessionEnd = app.indexOf("async function start(s)", sessionStart);
+  const sessionStartup = app.slice(sessionStart, sessionEnd);
+  assert.ok(loginStart >= 0 && loginEnd > loginStart);
+  assert.doesNotMatch(loginHandler, /work_terms_status|accept_work_terms/);
+  assert.equal((sessionStartup.match(/action:"work_terms_status"/g) || []).length, 1);
+  assert.equal((sessionStartup.match(/action:"accept_work_terms"/g) || []).length, 1);
+});
+
 test("printable acceptance evidence includes the exact accepted terms content", () => {
   const app = fs.readFileSync("assets/app.js", "utf8");
   const print = app.slice(app.indexOf("function printWorkTermsEvidence()"), app.indexOf("async function renderWorkerGuidelinesAdmin()"));

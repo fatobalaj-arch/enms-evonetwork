@@ -440,7 +440,7 @@ assert.match(reportsRoute, /formReport\(\)/,
   "workers must retain the daily report submission form");
 assert.match(app, /if\(admin\(\)&&String\(p\|\|""\)==="reports"\)p="dashboard"/,
   "stale administrator report archive links must redirect safely");
-assert.match(read("index.html"), /#app\[data-role="admin"\].*data-page="reports".*display:none/,
+assert.match(read("assets/evo-shell.css"), /#app\[data-role="admin"\].*data-page="reports".*display:none/,
   "the administrator report archive must be hidden from navigation");
 console.log("PASS reports archive retirement; worker daily report submission remains available.");
 // EVO operational report approval: contracts and prices remain historical-only.
