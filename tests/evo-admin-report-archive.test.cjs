@@ -19,4 +19,5 @@ assert.match(app,/Arkivi dhe historiku menaxhohen vetëm nga administratori/,"wo
 assert.match(migration,/create policy reports_read[\s\S]*?private\.is_admin\(\)/,"only administrators may read work reports");
 assert.match(migration,/create policy evo_work_report_edit_history_admin_read[\s\S]*?private\.is_admin\(\)/,"edit/delete audit history must be admin-only");
 assert.match(migration,/where false/,"legacy worker report views must return no report records");
+assert.match(approvalMigration,/drop trigger if exists evo_block_unresolved_intelligence_before_approval/,"catalogue matching must not block approval of plain-text reports");
 console.log("PASS admin-only plain-text report archive");
