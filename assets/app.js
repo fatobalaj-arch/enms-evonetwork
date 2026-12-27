@@ -662,10 +662,10 @@ function renderInstallations(){
  '<section class="card evo-installation-panel"><div class="evo-section-heading"><div><h3>Gjendja e instalimeve</h3><p class="small muted">Të gjitha instalimet ndahen sipas statusit. Të lirat shfaqen të parat, të kryerat në fund.</p></div></div><div id="installationSummary" class="evo-install-summary-grid"></div><div class="evo-install-filters"><div class="field"><label for="installationSearch">Kërko klientin</label><input id="installationSearch" type="search" placeholder="Emri, telefoni, modemi, username, OTT ose adresa…" autocomplete="off"></div><div class="field"><label for="installationStatusFilter">Statusi</label><select id="installationStatusFilter"><option value="all">Të gjitha statuset</option><option value="available">Të lira</option><option value="taken_progress">Të marra / Në proces</option><option value="completed">Të kryera</option><option value="not_possible">S’bëhet instalimi</option></select></div></div><div id="installationCounters" class="evo-install-counters" aria-live="polite"></div><div id="installationCards"></div></section>';
  const refreshButton=$("refreshInstallationsBtn");
  if(refreshButton)refreshButton.addEventListener("click",async()=>{
-  refreshButton.disabled=true;refreshButton.textContent="Duke rifreskuar…";
+  refreshButton.disabled=true;refreshButton.textContent="…";
   try{const x=await installationApi({action:"list"});cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationEvents=x.events||[];cache.installationError=null;renderInstallations()}
   catch(error){cache.installationError=error.message||"Nuk u rifreskuan instalimet.";renderInstallations()}
-  finally{const button=$("refreshInstallationsBtn");if(button){button.disabled=false;button.textContent="↻ Rifresko instalimet"}}
+  finally{const button=$("refreshInstallationsBtn");if(button){button.disabled=false;button.textContent="↻"}}
  });
  const countsByBatch={};(cache.installations||[]).forEach(order=>{countsByBatch[order.batch_id]=(countsByBatch[order.batch_id]||0)+1});
  const batches=[...(cache.installationBatches||[])].sort((a,b)=>(countsByBatch[b.id]||0)-(countsByBatch[a.id]||0));
