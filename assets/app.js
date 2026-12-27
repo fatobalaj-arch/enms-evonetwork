@@ -1,4 +1,14 @@
-// Global startup recovery: surface uncaught boot errors instead of leaving a black screen.
+// Keep the installation-entry handler resolvable from inline/global UI handlers
+// even before the private application startup scope has finished initializing.
+window.addInstallEntry=(...args)=>{
+ const handler=window.__evoAddInstallEntry;
+ if(typeof handler!=="function"){
+  console.warn("[EVO] addInstallEntry u thirr para inicializimit të instalimeve.");
+  alert("Funksioni i instalimeve ende nuk është gati. Rifresko panelin dhe provo përsëri.");
+  return;
+ }
+ return handler(...args);
+};
 (()=>{
  const showStartupFailure=(error,code)=>{
   const auth=document.getElementById("auth"),app=document.getElementById("app"),box=document.getElementById("authmsg");
@@ -1087,7 +1097,7 @@ function openInstallUpdate(id){
  statusField.focus();
 }
 async function addInstallEntry(id){const description=prompt("Materiali / puna / shpenzimi (p.sh. Drop 150m, pigtail, splicing):");if(description===null)return;const quantity=prompt("Sasia:","1");if(quantity===null)return;const unit=prompt("Njësia:","m");if(unit===null)return;const type=prompt("Lloji: material, work ose expense","material");if(type===null)return;const amount=type==="expense"?prompt("Shuma në euro:","0"):null;try{await installationApi({action:"add_entry",installation_id:id,description,quantity,unit,entry_type:type,amount});await refresh();go("installations")}catch(e){alert(e.message)}}
- window.addInstallEntry=addInstallEntry;
+ window.__evoAddInstallEntry=addInstallEntry;
 async function reopenInstall(id){if(!confirm("Riktheje instalimin në listën e lirë?"))return;try{await installationApi({action:"reopen",installation_id:id});await refresh();go("installations")}catch(e){alert(e.message)}}
 async function releaseInstall(id){if(!admin())return;if(!confirm("Liroje këtë instalim dhe ktheje te lista e lirë për të gjithë punëtorët? Punëtori aktual hiqet nga caktimi, ndërsa historiku ruhet."))return;try{await installationApi({action:"release",installation_id:id,note:"Drejtori e liroi instalimin nga paneli i instalimeve."});await refresh();go("installations");alert("Instalimi u lirua dhe është përsëri i disponueshëm.")}catch(e){alert(e.message||"Instalimi nuk u lirua.")}}
 
