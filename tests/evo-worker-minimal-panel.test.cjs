@@ -124,8 +124,8 @@ assert.match(dailyReportForm, /<textarea[^>]+name="description"/,
   "worker daily report must expose one free-text description field");
 assert.doesNotMatch(dailyReportForm, /<select|type="date"|name="project_id"|name="project_subproject_id"/,
   "worker daily report must not expose project, subproject, or date controls");
-assert.match(dailyReportForm, /workLocation\.length<2/,
-  "daily report form must validate the location before submission");
+assert.doesNotMatch(dailyReportForm, /workLocation\.length<2|name="work_location"[^>]*required/,
+  "location is optional and must not block a worker from sending a report");
 assert.match(dailyReportForm, /project_id:null,project_subproject_id:null,report_date:today,work_location:workLocation/,
   "daily report must submit the required plain-text location without requiring a subproject");
 assert.doesNotMatch(dailyReportForm, /EVO i analizon raportin|Nuk ke nevojë të zgjedhësh pozicione|Raportet e dërguara/,
