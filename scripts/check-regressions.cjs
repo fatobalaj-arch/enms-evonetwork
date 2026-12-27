@@ -753,8 +753,8 @@ assert.deepEqual(vercelCron.crons.filter(x => x.path === "/api/push/send-reminde
 console.log("PASS push reminder schedule and delivery guards (local-time window, cron secret, daily and per-device idempotency).");
 
 const authApi = read("api/workers/manage.js");
-assert.match(authApi, /body\.action==="login"[\s\S]*?signInWithPassword/,
-  "the canonical login action must authenticate through Supabase password auth");
+assert.match(authApi, /body\.action==="login"[\s\S]*?\/auth\/v1\/token\?grant_type=password[\s\S]*?AbortController/,
+  "the canonical login action must use bounded Supabase password-grant authentication");
 assert.match(authApi, /auth\.getUser\(token\)/,
   "authenticated API actions must validate the supplied bearer token server-side");
 assert.match(authApi, /body\.action==="get_my_profile"[\s\S]*?profile\.is_active===false[\s\S]*?!\["admin","worker"\]\.includes\(profile\.role\)/,
