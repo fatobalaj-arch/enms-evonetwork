@@ -200,12 +200,6 @@ function renderEvoGlobalSearch(rawQuery){
  if(admin())(cache.profiles||[]).filter(worker=>worker.role==="worker").forEach(worker=>{
   add("Punëtor",worker.full_name||worker.email||"Punëtor",worker.email||"Llogaria e punëtorit","workers",worker.id,[worker.full_name,worker.email,worker.phone].join(" "));
  });
- (cache.positions||[]).forEach(position=>{
-  add("Pozicion",position.name||"Pozicion",position.code||position.unit||"Katalogu i pozicioneve","positions",position.id,[position.name,position.code,position.unit].join(" "));
- });
- (cache.priorityTasks||[]).forEach(task=>{
-  add("Intervenim",task.title||"Intervenim",task.location||"Intervenimet","priorities",task.id,[task.title,task.location,task.description].join(" "));
- });
  const visible=results.slice(0,8);
  if(!visible.length){root.innerHTML='<div class="evo-search-empty">Nuk u gjet asnjë rezultat për “'+esc(rawQuery)+'”.</div>';root.classList.remove("hidden");return;}
  root.innerHTML=visible.map((item,index)=>'<button type="button" class="evo-global-search-result" role="option" aria-selected="false" data-evo-search-index="'+index+'" data-evo-search-type="'+item.type+'" data-evo-search-page="'+item.page+'" data-evo-search-id="'+esc(item.id||"")+'"><span class="evo-global-search-kind">'+esc(item.type)+'</span><span class="evo-global-search-copy"><b>'+esc(item.title)+'</b><small>'+esc(item.detail)+'</small></span><span class="evo-global-search-arrow">↗</span></button>').join("");
@@ -247,7 +241,7 @@ async function go(p,fromPop=false){
  // Enforce role-based navigation centrally, including deep links and browser history.
  if(String(p||"")==="diary")p="dashboard";
  if(String(p||"")==="gpon")p="dashboard";
-  if(String(p||"")==="materials")p="dashboard";
+  if(["materials","positions","priorities"].includes(String(p||"")))p="dashboard";
  if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";
  page=p;
  try{localStorage.setItem("evo_last_page_v1:"+String(profile?.id||session?.user?.id||""),p)}catch(_){}
@@ -255,7 +249,7 @@ async function go(p,fromPop=false){
 $("sidebar").classList.remove("open");$("app").classList.remove("menu-open");document.body.style.overflow="";
  $("nav").querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
  $("evoMobileNav")?.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
- const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",priorities:"Intervenimet",installations:"Instalimet",projects:"Projektet",positions:"Katalogu i pozicioneve",workers:"Punëtorët",terms:"Pranimi i kushteve",finances:"Shpenzimet",buildingbook:"Kolaudimi dhe Libri Ndërtimor",guidelines:"Kushtet e punës",annualleave:admin()?"Pushimet vjetore":"Pushimet e mia"};
+ const names={dashboard:"Paneli kryesor",reports:"Raportet e punës",installations:"Instalimet",projects:"Projektet",workers:"Punëtorët",terms:"Pranimi i kushteve",finances:"Shpenzimet",buildingbook:"Kolaudimi dhe Libri Ndërtimor",guidelines:"Kushtet e punës",annualleave:admin()?"Pushimet vjetore":"Pushimet e mia"};
  $("topTitle").textContent=admin()?(window.evoAdminPageLabels?.[p]||names[p]||p):(names[p]||p);
  try{await render()}catch(error){
   console.error("[EVO render]",error);
@@ -301,7 +295,7 @@ function setupEvoRealtime(){
  if(!owner||!profile||!navigator.onLine)return;
  if(window.__evoRealtimeUser===owner&&window.__evoRealtimeChannel)return;
  clearEvoRealtime();
- const workerRealtimeTables=["projects","work_positions","evo_worker_guidelines","profiles","evo_priority_task_updates","evo_worker_report_status_feed","evo_worker_priority_task_feed","evo_installations","evo_installation_events","evo_installation_batches",];
+ const workerRealtimeTables=["projects","work_positions","evo_worker_guidelines","profiles","evo_worker_report_status_feed","evo_installations","evo_installation_events","evo_installation_batches",];
  const adminRealtimeTables=["evo_work_report_intelligence_items",];
  const tables=admin()?[...workerRealtimeTables,...adminRealtimeTables]:workerRealtimeTables;
  const scheduleRefresh=()=>{
@@ -330,8 +324,7 @@ async function refresh(){
   // Nise API-të e pavarura menjëherë, paralelisht me leximet bazë.
   // Kjo heq pritjen e panevojshme në fund të rifreskimit të panelit.
   const operationalResultsPromise=Promise.allSettled([
-   installationApi({action:"list"}),
-   priorityApi({action:"list"})
+   installationApi({action:"list"})
   ]);
   // Ngarko të dhënat bazë të panelit veçmas nga katalogu opsional.
   // Një problem te katalogu nuk duhet t'i kthejë projektet/raportet në zero.
@@ -394,16 +387,10 @@ async function refresh(){
    cache.profiles=profile?[profile]:[];cache.prices=[];
   }
   // Përdor rezultatet e API-ve që nisën paralelisht me ngarkimin bazë.
-  const [installationResult,priorityResult]=await operationalResultsPromise;
-  cache.priorityError=null;
+  const [installationResult]=await operationalResultsPromise;
   if(installationResult.status==="fulfilled"){
    const x=installationResult.value;cache.installations=x.orders||[];cache.installationBatches=x.batches||[];cache.installationEntries=x.entries||[];cache.installationWorkers=x.workers||[];cache.installationEvents=x.events||[];cache.installationError=null;
   }else{const error=installationResult.reason;cache.installationError=error?.message||"Gabim";console.error("[EVO installations]",error)}
-  if(priorityResult.status==="fulfilled"){
-   const x=priorityResult.value;cache.priorityTasks=x.tasks||[];cache.priorityUpdates=x.updates||[];cache.priorityWorkers=x.workers||[];
-  }else{
-   cache.priorityTasks=[];cache.priorityUpdates=[];cache.priorityWorkers=[];cache.priorityError=priorityResult.reason?.message||"Gabim";console.error("[EVO priority tasks]",priorityResult.reason);
-  }
   if(!(page==="dashboard"&&$("directorNoticeCreate")))render();
  }catch(e){
   // Keep the application usable, but never hide a failed workers API request.
@@ -1935,7 +1922,7 @@ function workerPremiumDashboardHtml(){
  const reportSection='<section class="card evo-worker-report-summary" aria-labelledby="evo-worker-report-title"><div><span class="evo-worker-report-eyebrow">RAPORTIMI I SOTËM</span><h2 id="evo-worker-report-title">Raporti ditor</h2><p>'+todayReports.length+' '+(todayReports.length===1?"raport i dërguar":"raporte të dërguara")+' sot. Mund të dërgosh raporte të ndara për punët e kryera.</p></div><div class="evo-worker-report-actions"><button type="button" class="evo-worker-report-cta" onclick="go(\'reports\')"><span class="evo-worker-report-icon" aria-hidden="true">➤</span><span>DËRGO RAPORTIN</span></button><button type="button" class="evo-worker-secondary-action" onclick="go(\'reports\')">Shiko raportet e mia</button></div></section>';
  return '<div class="evo-approved-dashboard">'+
   '<div class="evo-approved-heading"><div><h1>Mirë se erdhe, '+esc(String(profile?.full_name||"Punëtor").trim().split(/\s+/)[0]||"Punëtor")+'!</h1><p>Paneli yt i punës në EvoNetwork 05.</p><section class="evo-worker-guidelines" aria-labelledby="evo-worker-guidelines-title"><h2 id="evo-worker-guidelines-title">PËRGJEGJËSITË DHE KUSHTET NË PUNË</h2><div class="evo-worker-guidelines-window" role="region" aria-label="Aktivitetet dhe kushtet e punës në EVO"><div class="evo-worker-guidelines-track" id="evoWorkerGuidelinesTrack"><div class="evo-credits-roll"><span><b>AKTIVITETI I EVO</b></span><span>Ndërtim dhe mirëmbajtje e rrjeteve telekomunikuese dhe fibrës optike</span><span>Hapje dhe mbulim kanalesh</span><span>Vendosje gypash dhe shtrirje kabllosh</span><span>Punime në puseta</span><span>Spaisim dhe lidhje të fibrave</span><span>Montim FDB/FT</span><span>Instalime te klientët dhe intervenime në terren</span><span><b>KUSHTET NË PUNË</b></span><span>Respekt ndaj klientëve dhe kolegëve</span><span>Punë e pastër dhe cilësore</span><span>Kujdes gjatë punimeve dhe ruajtje e ambientit</span><span>Pa zhurma dhe sjellje të pahijshme</span></div><div class="evo-credits-roll" aria-hidden="true"><span><b>AKTIVITETI I EVO</b></span><span>Ndërtim dhe mirëmbajtje e rrjeteve telekomunikuese dhe fibrës optike</span><span>Hapje dhe mbulim kanalesh</span><span>Vendosje gypash dhe shtrirje kabllosh</span><span>Punime në puseta</span><span>Spaisim dhe lidhje të fibrave</span><span>Montim FDB/FT</span><span>Instalime te klientët dhe intervenime në terren</span><span><b>KUSHTET NË PUNË</b></span><span>Respekt ndaj klientëve dhe kolegëve</span><span>Punë e pastër dhe cilësore</span><span>Kujdes gjatë punimeve dhe ruajtje e ambientit</span><span>Pa zhurma dhe sjellje të pahijshme</span></div></div></div></section></div></div>'+
-  tasksSection+installationsSection+reportSection+activeProjectsHtml+
+  installationsSection+reportSection+activeProjectsHtml+
  '</div>';
 }
 async function ensureEvoJsZip(){
@@ -2107,8 +2094,6 @@ async function render(){
   // No background dashboard refresh: data changes only when the user requests a refresh
   // or performs an action that explicitly reloads the relevant section.
   if(dashboardRefreshTimer){clearInterval(dashboardRefreshTimer);dashboardRefreshTimer=null;}
- }else if(page==="priorities"){
-  renderPriorityTasks();
  }else if(page==="installations"){
   renderInstallations();
  }else if(page==="materials"){
@@ -2122,11 +2107,7 @@ async function render(){
  }else if(page==="projects"){
   v.innerHTML=shell("Projektet",admin()?"Të gjitha projektet menaxhohen në të njëjtën listë. Instalimet dhe intervenimet janë kategori pune brenda projektit.":"",admin()?'<button class="primary" onclick="formProject()">+ Projekt i ri</button>':"")+
    (admin()?'<div id="projectform"></div>':"")+'<div id="archivedProjectsCleanup">'+archivedProjectsCleanupHtml()+'</div><div class="evo-project-list">'+projectTable()+'</div><div id="projectWorkPanel"></div>';
- }else if(page==="positions"){
-  v.innerHTML=shell("Katalogu i pozicioneve","Katalog qendror i punimeve me kode, kategori dhe njësi matëse.",admin()?'<button class="primary" onclick="formPosition()">+ Shto pozicion</button>':"")+
-   (admin()?'<div id="positionform"></div>':"")+'<div class="card"><div class="field" style="max-width:480px;margin-bottom:14px"><label for="positionSearch">Kërko pozicionin</label><input id="positionSearch" type="search" placeholder="Shkruaj shkronjën e parë ose emrin..." oninput="filterPositions(this.value)" autocomplete="off"></div><div class="tablewrap position-catalog-wrap">'+positionTable()+'</div></div>';
-  // Historical LOT 4 price catalog is no longer shown here; the active contract is the sole price source.
- }else if(page==="workers"){
+  }else if(page==="workers"){
   if(!admin()){v.innerHTML=msg("Nuk keni leje për këtë faqe.","error");return}
   v.innerHTML=shell("Punëtorët","Menaxhimi administrativ i llogarive të punëtorëve.",'<div class="row"><button type="button" id="workerRefreshBtn">↻ Rifresko listën</button><button type="button" class="primary" id="workerRegisterBtn">+ Regjistro punëtor</button></div>')+
    '<div id="workerform"></div><div class="card worker-card">'+workerTable()+'</div>';
@@ -3075,7 +3056,7 @@ async function startSession(s){
   $("rolepill").dataset.role=data.role;
   $("rolepill").textContent=data.role==="worker"?(headerFirstName+" ⌄"):(headerFirstName?"Mirë se erdhe, "+headerFirstName+"!":"Mirë se erdhe!");
   $("enablePushBtn").classList.remove("hidden");
-    $("adminnav").classList.toggle("hidden",!admin());$("positionsNav").classList.toggle("hidden",!admin());
+    $("adminnav").classList.toggle("hidden",!admin());
   go(evoLandingPage());
   refresh().catch(error=>console.error("[EVO session refresh]",error));
   syncWorkerPush().catch(error=>console.error("[EVO push]",error));
@@ -3088,7 +3069,7 @@ async function startSession(s){
     $("auth").classList.add("hidden");$("app").classList.remove("hidden");
     const offlineFirstName=String(profile.full_name||"").trim().split(/\s+/)[0]||"";
     $("topUser").textContent="";$("rolepill").className="evo-header-greeting";$("rolepill").dataset.role="worker";$("rolepill").textContent=offlineFirstName?"Mirë se erdhe, "+offlineFirstName+"!":"Mirë se erdhe!";
-    $("adminnav").classList.add("hidden");$("positionsNav").classList.add("hidden");
+    $("adminnav").classList.add("hidden");
     go("reports");const view=$("view");if(view)view.insertAdjacentHTML("afterbegin",'<div class="notice" role="status">Je jashtë linje. EVO po përdor të dhënat e ruajtura në këtë telefon. Raportet do të sinkronizohen kur të rikthehet interneti.</div>');
     flushEvoReportQueue().catch(()=>{});return;
    }
