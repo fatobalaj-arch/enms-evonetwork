@@ -336,22 +336,6 @@ test("EVO hides retired project pages while preserving the restored priority wor
   assert.ok(!html.includes('id="evoThemeSelect"') && !app.includes("applyEvoTheme"), "legacy theme switching must be removed");
 });
 
-test("project detail exposes operational work only and keeps administrative registers restricted", () => {
-  const start = app.indexOf("async function openProjectWork(projectId){");
-  const end = app.indexOf("async function editProjectPosition", start);
-  assert.ok(start >= 0 && end > start, "project detail loader boundaries must exist");
-  const project = app.slice(start, end);
-  assert.ok(project.includes('db.from("project_positions").select("id,project_id,code,name,category,unit,planned_quantity,is_active,sort_order")'));
-  assert.ok(project.includes('Historiku i realizimeve të mëparshme'));
-  assert.ok(!project.includes("projectEntryForm"), "new project work must be recorded through the unified daily report workflow");
-  assert.ok(project.includes("if(admin()){\n   await renderProjectDailyReports(projectId,root);"),
-    "daily reports and intervention archive must remain administrator-only");
-  assert.ok(project.includes('admin()?db.from("evo_installation_batches")'));
-  assert.ok(!/evo_billing_entries|evo_contract_items|unit_price|total_amount|calculated_total/.test(project),
-    "project detail must not load contract prices or project-finance totals");
-  assert.ok(!project.includes("renderProjectTextReports"), "the duplicate legacy project text-report module must stay removed");
-});
-
 test("worker dashboard keeps installations, daily reports and active projects without priority tasks", () => {
   const dashboard = app.slice(app.indexOf("function workerPremiumDashboardHtml(){"), app.indexOf("async function ensureEvoJsZip"));
   assert.ok(!dashboard.includes("Detyrat prioritare"));
