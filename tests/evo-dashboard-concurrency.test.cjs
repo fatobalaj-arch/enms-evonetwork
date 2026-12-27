@@ -8,8 +8,8 @@ const refresh = source.slice(start, end);
 assert.ok(refresh.includes("const operationalResultsPromise=Promise.allSettled(["), "operational APIs must start in a concurrent batch");
 assert.ok(refresh.includes('installationApi({action:"list"})'),
   "installation orders must continue loading concurrently with dashboard data");
-assert.ok(refresh.includes('priorityApi({action:"list"})'),
-  "priority tasks must load concurrently with installation orders during dashboard refresh");
+assert.ok(!refresh.includes('priorityApi({action:"list"})'),
+  "priority tasks must not load into the main dashboard after the module is retired");
 console.log("EVO dashboard concurrency regression checks passed.");
 
 const financeStart = source.indexOf("async function renderFinanceManagement(){");
