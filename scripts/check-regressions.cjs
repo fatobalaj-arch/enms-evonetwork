@@ -79,8 +79,12 @@ assert.match(app, /përsëritet në projekt[\s\S]*?kontrollo nëse është pozic
 const index = read("index.html");
 assert.doesNotMatch(index, /<button[^>]*data-page="projects"/,
   "the retired project shortcut must remain absent from desktop and mobile navigation");
-assert.doesNotMatch(index, /data-page="positions"|data-page="priorities"|Detyrat prioritare|Katalogu i pozicioneve/,
-  "catalog and priority task modules must not appear in administrator or worker navigation");
+assert.match(index, /id="adminnav"[\s\S]*?data-page="positions"/,
+  "the administrator position catalog must remain available");
+assert.doesNotMatch(index, /data-page="priorities"|Detyrat prioritare/,
+  "the separate priority task module must remain retired");
+assert.match(app, /else if\(page==="positions"\)/,
+  "the active position catalog must retain its page renderer");
 
 const closeoutWorker = read("supabase/functions/evo-project-closeout-worker/index.ts");
 const interventionSection = app.slice(app.indexOf("async function renderProjectInterventions("));
@@ -204,8 +208,8 @@ assert.match(dashboardRender, /if\(page==="dashboard"\)\{[\s\S]*?directorPremium
 const refresh = section(app, "async function refresh(){", "async function priorityApi");
 assert.doesNotMatch(refresh, /priorityApi\(\{action:"list"\}\)|cache\.priorityTasks=x\.tasks/,
   "priority tasks must no longer be loaded into the main administrator/worker dashboard");
-assert.match(app, /\["materials","positions","priorities"\]\.includes\(String\(p\|\|""\)\)\)p="dashboard";/,
-  "direct links to retired catalog and priority pages must redirect to the dashboard");
+assert.match(app, /\["materials","priorities"\]\.includes\(String\(p\|\|""\)\)\)p="dashboard";/,
+  "direct links to retired materials and priority pages must redirect to the dashboard");
 assert.doesNotMatch(app, /else if\(page==="priorities"\)\{\s*renderPriorityTasks\(\);/,
   "priority task page must no longer be rendered as a direct panel route");
 assert.doesNotMatch(app, /<button[^>]*data-page="projects"/,
