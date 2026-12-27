@@ -5,6 +5,7 @@ const vm = require("node:vm");
 
 const app = fs.readFileSync("assets/app.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
+const shellCss = fs.readFileSync("assets/evo-shell.css", "utf8");
 const sw = fs.readFileSync("public-sw.js", "utf8");
 const appAssetVersion = html.split("/assets/app.js?v=")[1]?.split('"')[0];
 
@@ -23,8 +24,8 @@ function getTodaySummarySource() {
 test("director dashboard includes today's daily work summary and its responsive styles", () => {
   assert.equal((app.match(/function directorTodayWorkSummaryHtml\(\)\{/g) || []).length, 1);
   assert.ok(app.includes("directorTodayWorkSummaryHtml()+"), "summary must render on the director dashboard");
-  assert.ok(html.includes(".evo-today-work-summary{"), "daily summary component styles must be present");
-  assert.ok(html.includes("@media(max-width:600px)"), "summary must adapt to mobile");
+  assert.ok(shellCss.includes(".evo-today-work-summary{"), "daily summary component styles must be present");
+  assert.ok(shellCss.includes("@media(max-width:600px)"), "summary must adapt to mobile");
 });
 
 test("daily summary displays plain-text reports and excludes intervention reports", () => {
@@ -120,18 +121,18 @@ test("EVO application has no browser geolocation collection and loads the local 
 });
 
 test("login and application shell cannot be visible together and startup errors include safe diagnostics", () => {
-  assert.ok(html.includes("#auth.hidden{display:none!important") && html.includes("#auth:not(.hidden)~#app{display:none!important"));
-  assert.ok(html.includes("#auth:not(.hidden)~#app{display:none!important"));
-  assert.ok(html.includes("#app.app.hidden{display:none!important"));
+  assert.ok(shellCss.includes("#auth.hidden{display:none!important") && shellCss.includes("#auth:not(.hidden)~#app{display:none!important"));
+  assert.ok(shellCss.includes("#auth:not(.hidden)~#app{display:none!important"));
+  assert.ok(shellCss.includes("#app.app.hidden{display:none!important"));
   assert.ok(app.includes('Detaje teknike: \"+safeDetail+\"</div>'));
   assert.ok(app.includes("const safeDetail=String(detail).replace"));
 });
 
 test("mobile navigation labels are compact and installation cards wrap long text", () => {
   for (const label of ["Paneli", "Instalimet", "Raporti im", "Llogaria"]) assert.ok(html.includes("<span>" + label + "</span>"));
-  assert.ok(html.includes("#app .evo-install-list-row{") && html.includes("#evoMobileNav button span:last-child{"));
-  assert.ok(html.includes(".evo-install-data-cell>b{display:block!important"));
-  assert.ok(html.includes("calc(78px + env(safe-area-inset-bottom))"));
+  assert.ok(shellCss.includes("#app .evo-install-list-row{") && shellCss.includes("#evoMobileNav button span:last-child{"));
+  assert.ok(shellCss.includes(".evo-install-data-cell>b{display:block!important"));
+  assert.ok(shellCss.includes("calc(78px + env(safe-area-inset-bottom))"));
 });
 
 test("expired push endpoints are cleaned quietly and cleanup errors remain observable", () => {
@@ -170,9 +171,9 @@ test("project close action requires database confirmation and preserves project 
 
 test("worker dashboard layout has explicit final styles and fresh shell assets", () => {
   const serviceWorker = fs.readFileSync("public-sw.js", "utf8");
-  assert.ok(html.includes(".evo-approved-dashboard .evo-approved-stats{") && html.includes(".evo-approved-dashboard .evo-approved-stat{"));
-  assert.ok(html.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
-  assert.ok(html.includes("grid-template-columns:repeat(2,minmax(0,1fr))!important"));
+  assert.ok(shellCss.includes(".evo-approved-dashboard .evo-approved-stats{") && shellCss.includes(".evo-approved-dashboard .evo-approved-stat{"));
+  assert.ok(shellCss.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"));
+  assert.ok(shellCss.includes("grid-template-columns:repeat(2,minmax(0,1fr))!important"));
   assert.ok(appAssetVersion && html.includes('app.js?v='+appAssetVersion));
   assert.match(serviceWorker,/const CACHE_NAME="evo-shell-v[0-9]+";/);
 });
@@ -356,9 +357,9 @@ test("worker dashboard keeps installations, daily reports and active projects wi
 
 
 test("desktop sidebar navigation stays within its width and scrolls vertically", () => {
-  assert.ok(html.includes("#app>.side>.nav{width:100%!important;min-width:0!important;max-width:100%!important;overflow-x:hidden!important;overflow-y:auto!important;box-sizing:border-box!important}"));
-  assert.ok(html.includes("#app>.side>.nav button{width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}"));
-  assert.ok(html.includes("overflow-wrap:anywhere!important"));
+  assert.ok(shellCss.includes("#app>.side>.nav{width:100%!important;min-width:0!important;max-width:100%!important;overflow-x:hidden!important;overflow-y:auto!important;box-sizing:border-box!important}"));
+  assert.ok(shellCss.includes("#app>.side>.nav button{width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}"));
+  assert.ok(shellCss.includes("overflow-wrap:anywhere!important"));
 });
 
 test("every visible navigation destination has a page renderer", () => {
