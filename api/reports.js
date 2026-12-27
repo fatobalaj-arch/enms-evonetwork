@@ -1,7 +1,6 @@
 const { createClient } = require("@supabase/supabase-js");
 const webpush = require("web-push");
-const { normalizeUnit, isInterventionDescription, isGenericInterventionProject, matchProjectsFromReport } = require("../lib/evo-intelligence.cjs");
-const reportIntelligence = require("../assets/evo-report-intelligence.js");
+const { isInterventionDescription, isGenericInterventionProject, matchProjectsFromReport } = require("../lib/evo-intelligence.cjs");
 const { requireEvoOwner } = require("../lib/evo-owner-auth.cjs");
 
 function buildReportIntelligenceRows(reportId, lines, workerId) {
@@ -217,11 +216,6 @@ async function submitHandler(req, res) {
     }
 
 
-    const residentialProjectId = "e380332b-917e-4ceb-8391-b05b2b582f69";
-    const residentialIndoorCatalogIds = new Set([
-      "7ef00f5d-9da8-42ad-8e83-c9dc59b0a86d",
-      "86363289-888e-4ed0-8ce5-9e10839cb3cd"
-    ]);
     const parsedIntelligenceLines = [];
     if (project && isInterventionDescription(description) && isGenericInterventionProject(project)) {
       return res.status(400).json({
