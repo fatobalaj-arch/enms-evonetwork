@@ -220,10 +220,7 @@ function renderEvoGlobalSearch(rawQuery){
   if(type==="Instalim"){
    const field=$("installationSearch");
    if(field){field.value=term;field.dispatchEvent(new Event("input",{bubbles:true}));}
-  }else if(type==="Pozicion"){
-   const field=$("positionSearch");
-   if(field){field.value=term;filterPositions(term);}
-  }else if(type==="Projekt"&&id&&admin()){
+   }else if(type==="Projekt"&&id&&admin()){
    try{await openProjectWork(id)}catch(error){console.error("[EVO global search project]",error)}
   }
  }));
@@ -2716,9 +2713,9 @@ async function reviewReport(id,statusValue){
 }
 // Inline HTML handlers must resolve in the global scope; the application runs inside startEnms().
 Object.assign(window,{
- assignWorkReportProject, openProjectWork,editProjectPosition,deactivateProjectPosition,importLot4ToProject,deleteInstall,openInstallUpdate,
- syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,editInstall,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,reopenInstall,releaseInstall,formPosition,formReport,filterPositions,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,togglePriorityTaskDetails,handlePriorityTaskAction,
-togglePositionActive,editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resolveWorkReportIntelligenceItem,assignWorkReportProject,resetWorkReports,loadMonthlyReportArchives,setFinanceMonth
+ assignWorkReportProject, openProjectWork,deleteInstall,openInstallUpdate,
+ syncWorkerPush,enablePushNotifications,importInstallationFile,go,changeMyPassword,editInstall,formProject,renderInstallations,showInstallationForm,addInstallRow,publishInstallations,claimInstall,reopenInstall,releaseInstall,formReport,showPriorityTaskForm,updatePriorityStatus,showDirectorNoticeForm,completeDirectorNotice,toggleDashboardDetail,togglePriorityTaskDetails,handlePriorityTaskAction,
+editWorker,resetWorkerPassword,toggleWorker,deleteWorker,toggleProject,deleteProject,reviewReport,resolveWorkReportIntelligenceItem,assignWorkReportProject,resetWorkReports,loadMonthlyReportArchives,setFinanceMonth
 });
 async function syncWorkerPush(){
  if(!profile||!["worker","admin"].includes(profile.role))return;
@@ -2881,7 +2878,7 @@ async function start(s){
  });
  // Expose handlers and state owned by this private startup scope.
  // Referencing these names after this closure throws ReferenceError and aborts the script.
- Object.assign(window,{clearReportArchiveFilters,renderReportArchive,setReportArchiveRange,closeProject,deactivateProjectPosition,deleteProject,deleteWorker,editProjectPosition,editWorker,importLot4ToProject,openProjectFromDashboard,openProjectWork,openWorkerAbsences,reopenProject,resetWorkReports,resetWorkerPassword,reviewReport,setFinanceMonth});
+ Object.assign(window,{clearReportArchiveFilters,renderReportArchive,setReportArchiveRange,closeProject,deleteProject,deleteWorker,editWorker,openProjectFromDashboard,openProjectWork,openWorkerAbsences,reopenProject,resetWorkReports,resetWorkerPassword,reviewReport,setFinanceMonth});
  Object.defineProperties(window,{
   reportArchiveFrom:{configurable:true,get:()=>reportArchiveFrom,set:value=>{reportArchiveFrom=value}},
   reportArchiveTo:{configurable:true,get:()=>reportArchiveTo,set:value=>{reportArchiveTo=value}},
