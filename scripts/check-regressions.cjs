@@ -882,8 +882,8 @@ console.log("PASS director-owned intervention project assignment and one-field w
 
 
 // Worker daily reports are server-side free text only; project selection stays administrative.
-assert.match(reportsApi, /const isWorker = profile\.role === "worker"[\s\S]*?let projectId = isWorker \? "" : String\(body\.project_id \|\| ""\)[\s\S]*?const suppliedWorkLocation = String\(body\.work_location \|\| ""\)\.trim\(\)[\s\S]*?const workLocation = workLocationNeedsReview \?/,
-  "worker report API must infer the project and preserve missing-location reports for administrator completion");
+assert.match(reportsApi, /const isWorker = profile\.role === "worker"[\s\S]*?let projectId = isWorker \? "" : String\(body\.project_id \|\| ""\)[\s\S]*?const suppliedWorkLocation = String\(body\.work_location \|\| ""\)\.trim\(\)[\s\S]*?const workLocationNeedsReview = false[\s\S]*?const workLocation = suppliedWorkLocation\.slice/,
+  "worker report API must preserve plain text without requiring project, catalogue position, or location");
 assert.doesNotMatch(reportsApi, /projectSubprojectId|evo_project_subprojects/,
   "daily report API must not load or require legacy subprojects");
 assert.match(reportsApi, /if \(profile\.role !== "admin"\) return res\.status\(403\)\.json\(\{ error: "Kjo listë është vetëm për administratorin\." \}\)/,
