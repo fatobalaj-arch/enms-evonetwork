@@ -423,7 +423,7 @@ test("critical shell remains safe when stylesheets or the application bundle fai
   assert.ok(html.includes("window.__evoAssetFailure"), "asset failures must produce a visible diagnostic");
   assert.ok(html.includes('onerror="window.__evoAssetFailure'), "critical asset tags must report load failures");
   assert.ok(html.includes("/assets/app.js?v=160"), "application bundle must be versioned for the release");
-  assert.ok(html.includes("/assets/evo-one.css?v=38"), "primary stylesheet must be versioned for the release");
+  assert.ok(html.includes("/assets/evo-one.css?v=39"), "primary stylesheet must be versioned for the release");
   assert.match(html, /html,body\{min-height:100%;margin:0;background:#05080e!important;color:#f4f7fb\}/, "critical shell must retain a dark background even if the visual stylesheet is stale");
 });
 test("service worker uses a new shell cache and rejects non-HTML navigation responses", () => {
@@ -436,7 +436,7 @@ test("service worker activates only after every critical EVO shell asset is cach
   const serviceWorker = fs.readFileSync("public-sw.js", "utf8");
   for (const asset of [
     "/assets/evo-shell.css?v=4",
-    "/assets/evo-one.css?v=38",
+    "/assets/evo-one.css?v=39",
     "/assets/evo-report-intelligence.js?v=5",
     "/vendor/supabase.js?v=2",
     "/assets/app.js?v=160"
