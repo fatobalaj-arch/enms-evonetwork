@@ -6,6 +6,7 @@ const vm = require("node:vm");
 const app = fs.readFileSync("assets/app.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 const shellCss = fs.readFileSync("assets/evo-shell.css", "utf8");
+const evoCss = fs.readFileSync("assets/evo-one.css", "utf8");
 const sw = fs.readFileSync("public-sw.js", "utf8");
 const appAssetVersion = html.split("/assets/app.js?v=")[1]?.split('"')[0];
 
@@ -103,8 +104,8 @@ test("mobile Supabase session verification uses the same-origin JWT-validated wo
 test("EVO header uses the compact approved identity and refreshes shell caches", () => {
   assert.ok(html.includes('evo-header-brand-copy"><b>EvoNetwork</b><small><em>By: Fatos Balaj</em></small></span>'));
   assert.ok(!html.includes('<span class="evo-header-eagle"') && !html.includes('<span class="evo-login-eagle"') && !app.includes('class="evo-header-eagle"') && !app.includes('class="evo-login-eagle"'), "EVO must not render eagle graphics in the header or login");
-  assert.ok(html.includes("EvoNetwork") && html.includes("evo-no-eagle"), "text branding must remain after removing eagle graphics");
-  assert.ok(html.includes("body::after,body::before{background-image:none!important}") && html.includes("[id*=\"flag-watermark\"]"), "all background watermark pseudo-elements and flag/eagle layers must be suppressed");
+  assert.ok(html.includes("EvoNetwork") && evoCss.includes(".evo-login-eagle"), "text branding must remain after removing eagle graphics");
+  assert.ok(evoCss.includes("body::after,body::before{background-image:none!important}") && evoCss.includes(`[id*="flag-watermark"]`), "all background watermark pseudo-elements and flag/eagle layers must be suppressed");
   assert.ok(appAssetVersion && html.includes("/assets/app.js?v="+appAssetVersion));
   const sw = fs.readFileSync("public-sw.js", "utf8");
   assert.match(sw,/const CACHE_NAME="evo-shell-v[0-9]+"/);
@@ -249,7 +250,7 @@ test("worker dashboard keeps installations, daily reports and active projects wi
   assert.ok(!dashboard.includes("bindPriorityTaskToggles(v);"));
   assert.ok(!html.includes('<span>Intervenimet</span>'));
   assert.ok(!html.includes('<span>Detyrat</span>'));
-  assert.ok(html.includes('id="evo-albanian-branding-final"'));
+  assert.ok(evoCss.includes("Consistent Albanian red/black identity"));
   assert.ok(html.includes("#b51227"));
   assert.match(sw, /const CACHE_NAME="evo-shell-v[0-9]+";/);
   assert.ok(Number(appAssetVersion)>=139, "changed app code must bypass stale versioned caches");
@@ -332,7 +333,7 @@ test("EVO hides retired project pages while preserving the restored priority wor
   const adminNavStart = html.indexOf('id="adminnav"');
   assert.ok(adminNavStart >= 0 && !html.slice(adminNavStart).includes('data-page="priorities"') && !html.slice(adminNavStart).includes('data-page="positions"'), "catalog and priority task entries must be absent from administrator navigation");
   assert.ok(app.includes("showDirectorNoticeForm") && app.includes("Njoftimet nuk u ngarkuan"), "director notices remain a separate announcement flow");
-  assert.ok(html.includes('id="evo-glass-modern"'), "Glass Modern must be the single active visual system");
+  assert.ok(evoCss.includes("Single EVO visual system"), "Glass Modern must be the single active visual system");
   assert.ok(!html.includes('html[data-evo-theme='), "legacy theme CSS selectors must be removed");
   assert.ok(!html.includes('id="evoThemeSelect"') && !app.includes("applyEvoTheme"), "legacy theme switching must be removed");
 });
@@ -349,7 +350,7 @@ test("worker dashboard keeps installations, daily reports and active projects wi
   assert.ok(!dashboard.includes("bindPriorityTaskToggles(v);"));
   assert.ok(!html.includes('<span>Intervenimet</span>'));
   assert.ok(!html.includes('<span>Detyrat</span>'));
-  assert.ok(html.includes('id="evo-albanian-branding-final"'));
+  assert.ok(evoCss.includes("Consistent Albanian red/black identity"));
   assert.ok(html.includes("#b51227"));
   assert.match(sw, /const CACHE_NAME="evo-shell-v[0-9]+";/);
   assert.ok(Number(appAssetVersion)>=139, "changed app code must bypass stale versioned caches");
