@@ -1,7 +1,8 @@
-const CACHE_NAME="evo-shell-v82";
-const APP_SHELL=["/"];
+const CACHE_NAME="evo-shell-v85";
+const APP_SHELL=["/","/assets/evo-shell.css?v=3","/assets/evo-one.css?v=31","/assets/evo-report-intelligence.js?v=5","/vendor/supabase.js?v=2","/assets/app.js?v=160"];
 const SUPABASE_SDK_URL="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.js";
-const NAVIGATION_TIMEOUT_MS=8000;
+const NAVIGATION_TIMEOUT_MS=10000;
+const ASSET_TIMEOUT_MS=12000;
 async function cacheFreshAsset(cache,request,response){
  await cache.put(request,response.clone());
  const currentUrl=new URL(request.url);
@@ -16,13 +17,21 @@ async function cacheFreshAsset(cache,request,response){
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE_NAME);
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),5000);
-  try{
-   const response=await fetch("/",{cache:"no-store",signal:controller.signal});
-   if(response&&response.ok)await cache.put("/",response);
-  }catch(error){console.warn("[EVO SW] Shell pre-cache skipped; install continues.",error)}
-  finally{clearTimeout(timeout)}
+  // Install atomically: do not activate a new worker until every critical shell asset is available.
+  for(const asset of APP_SHELL){
+   const controller=new AbortController();
+   const timeout=setTimeout(()=>controller.abort(),ASSET_TIMEOUT_MS);
+   try{
+    const response=await fetch(asset,{cache:"reload",signal:controller.signal});
+    if(!response||!response.ok)throw new Error("Critical shell asset unavailable: "+asset);
+    const contentType=response.headers.get("content-type")||"";
+    const assetPath=new URL(asset,self.location.origin).pathname;
+    if(assetPath.endsWith(".css")&&!contentType.includes("text/css"))throw new Error("Invalid stylesheet response: "+asset);
+    if(assetPath.endsWith(".js")&&!contentType.includes("javascript"))throw new Error("Invalid script response: "+asset);
+    if(assetPath==="/"&&!contentType.includes("text/html"))throw new Error("Invalid HTML shell response");
+    await cache.put(asset,response);
+   }finally{clearTimeout(timeout)}
+  }
   await self.skipWaiting();
  })());
 });
@@ -44,7 +53,7 @@ self.addEventListener("fetch",event=>{
    if(cached)return cached;
    try{
     const response=await fetch(request,{signal:AbortSignal.timeout(NAVIGATION_TIMEOUT_MS)});
-    if(response&&(response.ok||response.type==="opaque"))await cacheFreshAsset(cache,request,response);
+    if(response&&response.ok&&response.type!=="opaque")await cacheFreshAsset(cache,request,response);
     return response;
    }catch(error){return Response.error()}
   })());
@@ -61,8 +70,8 @@ self.addEventListener("fetch",event=>{
     const cached=await cache.match(request);
     if(cached)return cached;
     try{
-     const response=await fetch(request,{cache:"no-store"});
-     if(response&&response.ok)await cacheFreshAsset(cache,request,response);
+     const response=await fetch(request,{cache:"reload",signal:AbortSignal.timeout(ASSET_TIMEOUT_MS)});
+     if(response&&response.ok&&response.type!=="opaque")await cacheFreshAsset(cache,request,response);
      return response;
     }catch(error){return Response.error()}
    }
@@ -85,8 +94,8 @@ self.addEventListener("fetch",event=>{
    const refresh=async()=>{
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),NAVIGATION_TIMEOUT_MS);
     try{
-     const response=await fetch(request,{cache:"no-store",signal:controller.signal});
-     if(response&&response.ok)await cache.put("/",response.clone());
+     const response=await fetch(request,{cache:"reload",signal:controller.signal});
+     if(response&&response.ok&&response.headers.get("content-type")?.includes("text/html"))await cache.put("/",response.clone());
      return response;
     }finally{clearTimeout(timeout)}
    };

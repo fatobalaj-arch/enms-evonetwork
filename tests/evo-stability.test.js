@@ -308,7 +308,7 @@ test("versioned static assets use cache-first and unversioned assets keep networ
   const unversionedStart = assetHandler.indexOf('// Unversioned assets remain network-first');
   const versionedHandler = assetHandler.slice(versionedStart, unversionedStart);
   const unversionedHandler = assetHandler.slice(unversionedStart);
-  assert.ok(versionedHandler.indexOf('if(cached)return cached;') < versionedHandler.indexOf('const response=await fetch(request,{cache:"no-store"});'));
+  assert.ok(versionedHandler.indexOf('if(cached)return cached;') < versionedHandler.indexOf('const response=await fetch(request,{cache:"reload",signal:AbortSignal.timeout(ASSET_TIMEOUT_MS)});'));
   assert.ok(versionedHandler.includes('return Response.error()'));
   assert.ok(unversionedHandler.indexOf('const response=await fetch(request,{cache:"no-store"});') < unversionedHandler.indexOf('const cached=await cache.match(request);'));
   assert.ok(unversionedHandler.includes('return cached||Response.error();'));
@@ -402,7 +402,7 @@ test("administrator navigation keeps expenses visible and folds secondary admini
   assert.ok(Number(appAssetVersion)>=152, "installation handler fix must load a fresh application bundle");
   assert.ok(app.startsWith("// Keep the installation-entry handler resolvable"), "installation entry handler must exist before startup");
   assert.ok(app.includes("window.__evoAddInstallEntry=addInstallEntry"), "private installation handler must be bridged explicitly");
-  assert.ok(sw.includes('evo-shell-v82'), "service worker must replace the stale shell cache");
+  assert.ok(sw.includes('evo-shell-v85'), "service worker must replace the stale shell cache");
 });
 
 test("mobile navigation uses four columns across both active stylesheets", () => {
@@ -413,4 +413,83 @@ test("mobile navigation uses four columns across both active stylesheets", () =>
     "legacy six-column mobile navigation rules must not remain");
   assert.ok(evoCss.includes('#app[data-role="worker"] #evoMobileNav{grid-template-columns:repeat(4,minmax(0,1fr))!important}'),
     "worker mobile navigation must retain its four-action layout");
+});
+
+test("critical shell remains safe when stylesheets or the application bundle fail", () => {
+  const critical = html.slice(html.indexOf('<style id="evo-critical-shell">'), html.indexOf("</style>"));
+  assert.ok(critical.includes(".hidden{display:none!important}"), "hidden panels must stay hidden without external CSS");
+  assert.ok(critical.includes("#auth.hidden") && critical.includes("#app.hidden"), "login and app visibility must be protected by critical CSS");
+  assert.ok(html.includes("window.__evoAssetFailure"), "asset failures must produce a visible diagnostic");
+  assert.ok(html.includes('onerror="window.__evoAssetFailure'), "critical asset tags must report load failures");
+  assert.ok(html.includes("/assets/app.js?v=160"), "application bundle must be versioned for the release");
+  assert.ok(html.includes("/assets/evo-one.css?v=31"), "primary stylesheet must be versioned for the release");
+});
+test("service worker uses a new shell cache and rejects non-HTML navigation responses", () => {
+  assert.match(sw, /const CACHE_NAME="evo-shell-v85"/);
+  assert.ok(sw.includes('response.headers.get("content-type")?.includes("text/html")'), "only valid HTML may replace the offline shell");
+  assert.ok(sw.includes('cache:"reload"'), "fresh release assets must bypass the browser HTTP cache");
+});
+
+test("service worker activates only after every critical EVO shell asset is cached", () => {
+  const serviceWorker = fs.readFileSync("public-sw.js", "utf8");
+  for (const asset of [
+    "/assets/evo-shell.css?v=3",
+    "/assets/evo-one.css?v=31",
+    "/assets/evo-report-intelligence.js?v=5",
+    "/vendor/supabase.js?v=2",
+    "/assets/app.js?v=160"
+  ]) assert.ok(serviceWorker.includes(asset), "critical shell precache missing " + asset);
+  const installStart = serviceWorker.indexOf('self.addEventListener("install"');
+  const activateStart = serviceWorker.indexOf('self.addEventListener("activate"');
+  const install = serviceWorker.slice(installStart, activateStart);
+  assert.ok(install.indexOf("await cache.put(asset,response)") < install.indexOf("await self.skipWaiting()"), "new worker must cache all critical files before activation");
+  assert.ok(install.includes("throw new Error("), "a missing critical asset must abort installation and preserve the previous worker");
+  assert.ok(install.includes("new URL(asset,self.location.origin).pathname"), "MIME checks must ignore version query strings when identifying asset types");
+});
+
+test("service worker installation caches the full shell before skipWaiting", async () => {
+  const handlers = {};
+  const cached = [];
+  let skipped = false;
+  const cache = { async put(key) { cached.push(String(key)); } };
+  const context = {
+    self: { location: { origin: "https://evo.test" }, addEventListener(name, fn) { handlers[name] = fn; }, async skipWaiting() { skipped = true; } },
+    caches: { async open() { return cache; } },
+    fetch: async (asset) => {
+      const path = new URL(asset, "https://evo.test").pathname;
+      const type = path.endsWith(".css") ? "text/css" : path.endsWith(".js") ? "application/javascript" : "text/html";
+      return new Response("ok", { status: 200, headers: { "content-type": type } });
+    },
+    URL, AbortController, AbortSignal, Response, setTimeout, clearTimeout, console
+  };
+  vm.runInNewContext(fs.readFileSync("public-sw.js", "utf8"), context);
+  let pending;
+  handlers.install({ waitUntil(promise) { pending = promise; } });
+  await pending;
+  assert.equal(cached.length, 6, "all six required shell assets must be cached");
+  assert.equal(skipped, true, "new worker activates only after the full cache is ready");
+});
+
+test("service worker keeps the previous worker active when a critical asset is unavailable", async () => {
+  const handlers = {};
+  const cached = [];
+  let skipped = false;
+  const cache = { async put(key) { cached.push(String(key)); } };
+  const context = {
+    self: { location: { origin: "https://evo.test" }, addEventListener(name, fn) { handlers[name] = fn; }, async skipWaiting() { skipped = true; } },
+    caches: { async open() { return cache; } },
+    fetch: async (asset) => {
+      if (String(asset).includes("/assets/app.js")) return new Response("missing", { status: 404, headers: { "content-type": "text/plain" } });
+      const path = new URL(asset, "https://evo.test").pathname;
+      const type = path.endsWith(".css") ? "text/css" : path.endsWith(".js") ? "application/javascript" : "text/html";
+      return new Response("ok", { status: 200, headers: { "content-type": type } });
+    },
+    URL, AbortController, AbortSignal, Response, setTimeout, clearTimeout, console
+  };
+  vm.runInNewContext(fs.readFileSync("public-sw.js", "utf8"), context);
+  let pending;
+  handlers.install({ waitUntil(promise) { pending = promise; } });
+  await assert.rejects(pending, /Critical shell asset unavailable/);
+  assert.equal(skipped, false, "failed update must not replace the previous active worker");
+  assert.equal(cached.length, 5, "only files fetched before the failure may enter the unactivated cache");
 });
