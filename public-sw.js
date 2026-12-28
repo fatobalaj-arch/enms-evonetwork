@@ -25,9 +25,10 @@ self.addEventListener("install",event=>{
     const response=await fetch(asset,{cache:"reload",signal:controller.signal});
     if(!response||!response.ok)throw new Error("Critical shell asset unavailable: "+asset);
     const contentType=response.headers.get("content-type")||"";
-    if(asset.endsWith(".css")&&!contentType.includes("text/css"))throw new Error("Invalid stylesheet response: "+asset);
-    if(asset.endsWith(".js")&&!contentType.includes("javascript"))throw new Error("Invalid script response: "+asset);
-    if(asset==="/"&&!contentType.includes("text/html"))throw new Error("Invalid HTML shell response");
+    const assetPath=new URL(asset,self.location.origin).pathname;
+    if(assetPath.endsWith(".css")&&!contentType.includes("text/css"))throw new Error("Invalid stylesheet response: "+asset);
+    if(assetPath.endsWith(".js")&&!contentType.includes("javascript"))throw new Error("Invalid script response: "+asset);
+    if(assetPath==="/"&&!contentType.includes("text/html"))throw new Error("Invalid HTML shell response");
     await cache.put(asset,response);
    }finally{clearTimeout(timeout)}
   }
