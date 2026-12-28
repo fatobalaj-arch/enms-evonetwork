@@ -25,7 +25,7 @@ test("login requires explicit acceptance before submitting username and password
 
 test("login uses a dark red-and-black responsive style without the flag watermark", () => {
   assert.ok(css.includes("#auth.evo-auth-shell"));
-  assert.ok(css.includes("body:has(#auth.evo-auth-shell:not(.hidden)) #evo-flag-watermark{display:none!important}"));
+  assert.doesNotMatch(css, /evo-flag-watermark|evo-eagle-watermark|evo-header-eagle|evo-login-eagle|body::after/, "login stylesheet must not contain decorative watermark definitions or hide-only overrides");
   assert.ok(css.includes("@media(max-width:700px)"));
   assert.ok(css.includes(".evo-terms-viewport"));
 });
