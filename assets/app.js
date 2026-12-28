@@ -246,7 +246,7 @@ async function go(p,fromPop=false){
  // Enforce role-based navigation centrally, including deep links and browser history.
  if(String(p||"")==="diary")p="dashboard";
  if(String(p||"")==="gpon")p="dashboard";
- if(admin()&&String(p||"")==="reports")p="dashboard";
+ // Administrators open the read-only-by-default report archive; workers open the submission form.
   if(["materials","positions","priorities"].includes(String(p||"")))p="dashboard";
  if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";
  page=p;
@@ -2061,10 +2061,14 @@ async function render(){
   $("workTermsEvidencePrint").addEventListener("click",printWorkTermsEvidence);
   await renderWorkTermsEvidence();
  }else if(page==="reports"){
-  if(admin()){go("dashboard");return}
-  v.innerHTML=shell("Raporti ditor","","")+
-   '<div id="reportform"></div>';
-  formReport();
+  if(admin()){
+   v.innerHTML=shell("Raportet ditore","Arkivi i raporteve të punëtorëve dhe menaxhimi i tyre.","")+reportArchiveHtml();
+   renderReportArchive();
+  }else{
+   v.innerHTML=shell("Raporti ditor","","")+
+    '<div id="reportform"></div>';
+   formReport();
+  }
  }else if(page==="buildingbook"){
   if(!admin()){go("dashboard");return}
   await renderBuildingBook();

@@ -12,6 +12,8 @@ assert.match(api,/const workLocationNeedsReview = false/,"location must not bloc
 assert.match(manage,/action==="edit_work_report"/,"administrator must be able to edit report text");
 assert.match(manage,/action==="delete_work_reports"/,"administrator must be able to delete one or multiple reports");
 assert.match(manage,/evo_work_report_edit_history/,"edits and deletions must preserve an audit snapshot");
+assert.doesNotMatch(app,/if\(admin\(\)&&String\(p\|\|""\)==="reports"\)p="dashboard"/,"directors must not be redirected away from daily reports");
+assert.match(app,/if\(admin\(\)\)\{\s*v\.innerHTML=shell\("Raportet ditore"[\s\S]*?reportArchiveHtml\(\);\s*renderReportArchive\(\);/,"directors must open the report archive, while workers retain the submission form");
 assert.match(app,/function reportSentDateLabel\(report\)/,"archive must format the actual send timestamp");
 assert.match(app,/weekday:"long"/,"archive must display the calendar weekday");
 assert.match(app,/timeZone:"Europe\/Belgrade"/,"archive timestamps must use Kosovo local time");
