@@ -1,5 +1,5 @@
 const CACHE_NAME="evo-shell-v84";
-const APP_SHELL=["/"];
+const APP_SHELL=["/","/assets/evo-shell.css?v=3","/assets/evo-one.css?v=31","/assets/evo-report-intelligence.js?v=5","/vendor/supabase.js?v=2","/assets/app.js?v=160"];
 const SUPABASE_SDK_URL="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.js";
 const NAVIGATION_TIMEOUT_MS=10000;
 const ASSET_TIMEOUT_MS=12000;
@@ -17,13 +17,20 @@ async function cacheFreshAsset(cache,request,response){
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(CACHE_NAME);
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),5000);
-  try{
-   const response=await fetch("/",{cache:"no-store",signal:controller.signal});
-   if(response&&response.ok&&response.headers.get("content-type")?.includes("text/html"))await cache.put("/",response);
-  }catch(error){console.warn("[EVO SW] Shell pre-cache skipped; install continues.",error)}
-  finally{clearTimeout(timeout)}
+  // Install atomically: do not activate a new worker until every critical shell asset is available.
+  for(const asset of APP_SHELL){
+   const controller=new AbortController();
+   const timeout=setTimeout(()=>controller.abort(),ASSET_TIMEOUT_MS);
+   try{
+    const response=await fetch(asset,{cache:"reload",signal:controller.signal});
+    if(!response||!response.ok)throw new Error("Critical shell asset unavailable: "+asset);
+    const contentType=response.headers.get("content-type")||"";
+    if(asset.endsWith(".css")&&!contentType.includes("text/css"))throw new Error("Invalid stylesheet response: "+asset);
+    if(asset.endsWith(".js")&&!contentType.includes("javascript"))throw new Error("Invalid script response: "+asset);
+    if(asset==="/"&&!contentType.includes("text/html"))throw new Error("Invalid HTML shell response");
+    await cache.put(asset,response);
+   }finally{clearTimeout(timeout)}
+  }
   await self.skipWaiting();
  })());
 });
