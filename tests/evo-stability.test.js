@@ -404,3 +404,13 @@ test("administrator navigation keeps expenses visible and folds secondary admini
   assert.ok(app.includes("window.__evoAddInstallEntry=addInstallEntry"), "private installation handler must be bridged explicitly");
   assert.ok(sw.includes('evo-shell-v78'), "service worker must replace the stale shell cache");
 });
+
+test("mobile navigation uses four columns across both active stylesheets", () => {
+  const navRules = [...(shellCss + "\\n" + evoCss).matchAll(/([^{}]*#evoMobileNav[^{}]*)\\{([^{}]*)\\}/g)];
+  assert.ok(navRules.length > 0, "mobile navigation CSS rules must exist");
+  assert.ok(navRules.every(([, selector, body]) =>
+    !body.includes("grid-template-columns:repeat(6,minmax(0,1fr))")),
+    "legacy six-column mobile navigation rules must not remain");
+  assert.ok(evoCss.includes('#app[data-role="worker"] #evoMobileNav{grid-template-columns:repeat(4,minmax(0,1fr))!important}'),
+    "worker mobile navigation must retain its four-action layout");
+});
