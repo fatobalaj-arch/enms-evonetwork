@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="sq"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#050608"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="EVO"><link rel="manifest" href="/manifest.json?v=3"><link rel="icon" href="/evo-icon-v2.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/evo-icon-v2.svg"><title>EVO | EvoNetwork</title>
 <style id="evo-critical-shell">
-html,body{min-height:100%;margin:0}
+html,body{min-height:100%;margin:0;background:#05080e!important;color:#f4f7fb}#app,#app>.main,#app .content{background:transparent!important}
 .hidden{display:none!important}
 #auth.hidden,#app.hidden,#signupform.hidden,#showSignup.hidden,#adminnav.hidden{display:none!important}
 #app:not(.hidden){min-height:100vh}
@@ -48,7 +48,7 @@ html,body{min-height:100%;margin:0}
 
 
 
-<link rel="stylesheet" href="/assets/evo-one.css?v=33" onerror="window.__evoAssetFailure&&window.__evoAssetFailure(&quot;evo-one.css&quot;)">
+<link rel="stylesheet" href="/assets/evo-one.css?v=40" onerror="window.__evoAssetFailure&&window.__evoAssetFailure(&quot;evo-one.css&quot;)">
 
 
 
@@ -58,6 +58,30 @@ html,body{min-height:100%;margin:0}
 
 
 
+<style id="evo-boot-recovery-style">
+#auth.evo-boot-recovery{display:block!important;visibility:visible!important;opacity:1!important;background:linear-gradient(145deg,#0a1221,#17213a)!important;color:#f4f7ff!important}
+#auth.evo-boot-recovery .evo-auth-card{display:block!important;visibility:visible!important;opacity:1!important}
+#auth.evo-boot-recovery .evo-login-section{display:block!important;visibility:visible!important;opacity:1!important}
+#auth.evo-boot-recovery #authmsg{display:block!important;color:#f4f7ff!important}
+</style>
+<script>
+(function(){
+ function recover(){
+  var auth=document.getElementById("auth"),app=document.getElementById("app"),view=document.getElementById("view");
+  if(!auth||!app)return;
+  var appHidden=app.classList.contains("hidden"),authHidden=auth.classList.contains("hidden");
+  if(appHidden&&authHidden){
+   app.classList.add("hidden");auth.classList.remove("hidden");auth.classList.add("evo-boot-recovery");
+   var box=document.getElementById("authmsg");
+   if(box&&!box.textContent.trim())box.textContent="EVO nuk arriti të hapë panelin. Hyrja është rikthyer; rifresko faqen dhe provo përsëri. Kodi: EVO-BOOT-RECOVERY";
+  }else if(!appHidden&&authHidden&&view&&!view.textContent.trim()){
+   view.innerHTML='<section role="alert" style="margin:18px;padding:22px;border:1px solid rgba(190,210,255,.3);border-radius:18px;background:rgba(20,32,54,.94);color:#f4f7ff"><h2>EVO po ngarkohet me vështirësi</h2><p>Paneli nuk u shfaq. Sesioni dhe të dhënat nuk janë fshirë.</p><button type="button" onclick="location.reload()" style="padding:12px 18px;border-radius:10px">Rifresko EVO</button></section>';
+  }
+ }
+ window.setTimeout(recover,12000);
+ window.addEventListener("pageshow",function(){window.setTimeout(recover,15000)});
+})();
+</script>
 </head><body>
 <div id="auth" class="auth evo-auth-shell">
  <main class="authbox evo-auth-card">

@@ -403,7 +403,7 @@ test("administrator navigation keeps expenses visible and folds secondary admini
   assert.ok(Number(appAssetVersion)>=152, "installation handler fix must load a fresh application bundle");
   assert.ok(app.startsWith("// Keep the installation-entry handler resolvable"), "installation entry handler must exist before startup");
   assert.ok(app.includes("window.__evoAddInstallEntry=addInstallEntry"), "private installation handler must be bridged explicitly");
-  assert.ok(sw.includes('evo-shell-v87'), "service worker must replace the stale shell cache");
+  assert.ok(sw.includes('evo-shell-v92'), "service worker must replace the stale shell cache");
 });
 
 test("mobile navigation uses four columns across both active stylesheets", () => {
@@ -423,10 +423,16 @@ test("critical shell remains safe when stylesheets or the application bundle fai
   assert.ok(html.includes("window.__evoAssetFailure"), "asset failures must produce a visible diagnostic");
   assert.ok(html.includes('onerror="window.__evoAssetFailure'), "critical asset tags must report load failures");
   assert.ok(html.includes("/assets/app.js?v=160"), "application bundle must be versioned for the release");
-  assert.ok(html.includes("/assets/evo-one.css?v=33"), "primary stylesheet must be versioned for the release");
+  assert.ok(html.includes("/assets/evo-one.css?v=40"), "primary stylesheet must be versioned for the release");
+  assert.match(html, /html,body\{min-height:100%;margin:0;background:#05080e!important;color:#f4f7fb\}/, "critical shell must retain a dark background even if the visual stylesheet is stale");
+});
+test("Glass Modern layout never overrides the hidden application state", () => {
+  const css = fs.readFileSync("assets/evo-one.css", "utf8");
+  assert.ok(css.includes("html body #app:not(.hidden){\n display:grid!important;"), "layout grid applies only after the app is visible");
+  assert.ok(!css.includes("html body #app{\n display:grid!important;"), "hidden app must remain display:none");
 });
 test("service worker uses a new shell cache and rejects non-HTML navigation responses", () => {
-  assert.match(sw, /const CACHE_NAME="evo-shell-v87"/);
+  assert.match(sw, /const CACHE_NAME="evo-shell-v92"/);
   assert.ok(sw.includes('response.headers.get("content-type")?.includes("text/html")'), "only valid HTML may replace the offline shell");
   assert.ok(sw.includes('cache:"reload"'), "fresh release assets must bypass the browser HTTP cache");
 });
@@ -435,7 +441,7 @@ test("service worker activates only after every critical EVO shell asset is cach
   const serviceWorker = fs.readFileSync("public-sw.js", "utf8");
   for (const asset of [
     "/assets/evo-shell.css?v=4",
-    "/assets/evo-one.css?v=33",
+    "/assets/evo-one.css?v=40",
     "/assets/evo-report-intelligence.js?v=5",
     "/vendor/supabase.js?v=2",
     "/assets/app.js?v=160"

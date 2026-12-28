@@ -1637,3 +1637,339 @@ html,body,#app{
  #app .evo-dashboard-actions>button{width:100%!important;min-width:0!important;min-height:64px!important}
  #app #evoMobileNav{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 }
+
+
+/* EVO GLASS MODERN — single final visual system for every app panel.
+   Header intentionally excluded. Functional layout and data remain untouched. */
+:root{
+ --evo-glass-bg:#101a2b;
+ --evo-glass-surface:rgba(25,39,62,.46);
+ --evo-glass-surface-strong:rgba(31,48,76,.62);
+ --evo-glass-border:rgba(180,204,255,.20);
+ --evo-glass-text:#f3f6ff;
+ --evo-glass-muted:#b4c1d8;
+ --evo-glass-blue:#8eb8ff;
+ --evo-glass-violet:#b6a0ff;
+}
+html body #app{
+ background:
+  radial-gradient(ellipse at 12% 18%,rgba(83,111,190,.30),transparent 42%),
+  radial-gradient(ellipse at 88% 24%,rgba(128,91,190,.25),transparent 40%),
+  radial-gradient(ellipse at 55% 100%,rgba(45,91,150,.25),transparent 48%),
+  linear-gradient(145deg,#0a1221 0%,#111b30 48%,#17172d 100%)!important;
+ color:var(--evo-glass-text)!important;
+}
+html body #app>.main,
+html body #app>.main>.content,
+html body #app .content,
+html body #app #view{
+ background:transparent!important;
+ color:var(--evo-glass-text)!important;
+}
+html body #app>.side,
+html body #app .side{
+ background:rgba(12,20,36,.62)!important;
+ border-right:1px solid var(--evo-glass-border)!important;
+ box-shadow:12px 0 36px rgba(0,0,0,.18)!important;
+ backdrop-filter:blur(22px) saturate(145%)!important;
+ -webkit-backdrop-filter:blur(22px) saturate(145%)!important;
+}
+html body #app #view .card,
+html body #app #view .panel,
+html body #app #view .tablewrap,
+html body #app #view .notice,
+html body #app .evo-dashboard-greeting,
+html body #app .evo-status-card,
+html body #app .evo-dashboard-actions button,
+html body #app .evo-today-work-summary,
+html body #app .evo-interventions-section,
+html body #app .evo-intervention-row,
+html body #app .evo-approved-heading,
+html body #app .evo-approved-stat,
+html body #app .evo-approved-task-section,
+html body #app .evo-approved-task,
+html body #app .evo-install-data-cell,
+html body #app .evo-today-worker-card{
+ background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.035))!important;
+ border:1px solid var(--evo-glass-border)!important;
+ color:var(--evo-glass-text)!important;
+ box-shadow:0 12px 34px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.10)!important;
+ backdrop-filter:blur(18px) saturate(145%)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(145%)!important;
+}
+html body #app #view h1,
+html body #app #view h2,
+html body #app #view h3,
+html body #app #view b,
+html body #app .evo-dashboard-greeting h1,
+html body #app .evo-status-card b,
+html body #app .evo-interventions-heading h2{
+ color:var(--evo-glass-text)!important;
+}
+html body #app #view p,
+html body #app #view label,
+html body #app #view .muted,
+html body #app .evo-status-card small,
+html body #app .evo-intervention-meta,
+html body #app .evo-dashboard-greeting p{
+ color:var(--evo-glass-muted)!important;
+}
+html body #app #view button:not(.nav button),
+html body #app .evo-dashboard-actions button,
+html body #app #evoMobileNav button{
+ background:rgba(255,255,255,.075)!important;
+ color:var(--evo-glass-text)!important;
+ border:1px solid var(--evo-glass-border)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important;
+ backdrop-filter:blur(12px)!important;
+ -webkit-backdrop-filter:blur(12px)!important;
+}
+html body #app #view button.primary,
+html body #app button.primary,
+html body #app .evo-action-primary{
+ background:linear-gradient(120deg,rgba(112,145,230,.88),rgba(139,105,210,.88))!important;
+ color:#fff!important;border:1px solid rgba(210,220,255,.38)!important;
+ box-shadow:0 8px 22px rgba(83,104,190,.22)!important;
+}
+html body #app #view input:not([type=checkbox]):not([type=radio]),
+html body #app #view select,
+html body #app #view textarea{
+ background:rgba(7,14,27,.48)!important;
+ color:var(--evo-glass-text)!important;
+ border:1px solid var(--evo-glass-border)!important;
+ border-radius:11px!important;
+ box-shadow:inset 0 1px 3px rgba(0,0,0,.18)!important;
+}
+html body #app #view input::placeholder,
+html body #app #view textarea::placeholder{color:rgba(205,216,237,.55)!important}
+html body #app #view input:focus,
+html body #app #view select:focus,
+html body #app #view textarea:focus{
+ border-color:rgba(157,178,255,.72)!important;
+ box-shadow:0 0 0 3px rgba(129,151,236,.15)!important;
+}
+html body #app .nav button{
+ background:transparent!important;color:var(--evo-glass-muted)!important;
+ border:1px solid transparent!important;
+}
+html body #app .nav button.active{
+ background:linear-gradient(110deg,rgba(127,153,230,.22),rgba(166,133,226,.12))!important;
+ border:1px solid rgba(173,190,255,.24)!important;color:#fff!important;
+}
+html body #app .nav button.active .navicon{
+ background:rgba(147,164,244,.24)!important;color:#d9ddff!important;
+}
+html body #app #evoMobileNav{
+ background:rgba(12,20,36,.78)!important;
+ border:1px solid var(--evo-glass-border)!important;
+ box-shadow:0 -8px 28px rgba(0,0,0,.22)!important;
+ backdrop-filter:blur(24px) saturate(155%)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(155%)!important;
+}
+html body #app #evoMobileNav button.active{
+ background:linear-gradient(120deg,rgba(112,145,230,.32),rgba(139,105,210,.25))!important;
+ color:#fff!important;border-color:rgba(185,197,255,.30)!important;
+}
+html body #app #view th{
+ background:rgba(255,255,255,.09)!important;color:#dfe7fa!important;
+ border-color:var(--evo-glass-border)!important;
+}
+html body #app #view td{
+ border-color:rgba(180,204,255,.12)!important;color:#e9effb!important;
+}
+html body #app #view .pill,
+html body #app .evo-intervention-status{
+ background:rgba(255,255,255,.09)!important;
+ color:#eaf0ff!important;border:1px solid var(--evo-glass-border)!important;
+}
+@media(max-width:850px){
+ html body #app{background-attachment:fixed!important}
+ html body #app .content{background:transparent!important}
+ html body #app #evoMobileNav{border-radius:18px 18px 0 0!important}
+}
+@media(prefers-reduced-transparency:reduce){
+ html body #app #view .card,html body #app #view .panel,
+ html body #app .evo-status-card,html body #app .evo-today-work-summary{
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  background:rgba(24,37,60,.94)!important;
+ }
+}
+
+
+/* EVO GLASS MODERN — mobile viewport and director dashboard surface correction.
+   One final cascade in the existing stylesheet; no markup, behavior, or data changes. */
+html,body{
+ min-height:100%!important;
+ background:#0a1221!important;
+ color:#f3f6ff!important;
+}
+body{
+ background:
+  radial-gradient(ellipse at 12% 10%,rgba(83,111,190,.30),transparent 43%),
+  radial-gradient(ellipse at 88% 28%,rgba(128,91,190,.24),transparent 42%),
+  linear-gradient(145deg,#0a1221 0%,#111b30 52%,#17172d 100%) fixed!important;
+}
+html body #app:not(.hidden){
+ display:grid!important;
+ min-height:100vh!important;
+ background:
+  radial-gradient(ellipse at 12% 10%,rgba(83,111,190,.26),transparent 43%),
+  radial-gradient(ellipse at 88% 28%,rgba(128,91,190,.20),transparent 42%),
+  linear-gradient(145deg,#0a1221 0%,#111b30 52%,#17172d 100%)!important;
+}
+html body #app>.main,
+html body #app>.main>.content,
+html body #app .content,
+html body #app #view,
+html body #app .evo-director-dashboard,
+html body #app .evo-dashboard-middle{
+ background:transparent!important;
+ color:#f3f6ff!important;
+}
+html body #app .evo-dashboard-greeting,
+html body #app .evo-status-grid>.evo-status-card,
+html body #app .evo-dashboard-actions>button,
+html body #app .evo-dashboard-panel,
+html body #app .evo-today-work-summary,
+html body #app .evo-weekly-activity{
+ background:linear-gradient(145deg,rgba(37,55,87,.72),rgba(20,31,52,.58))!important;
+ color:#f3f6ff!important;
+ border:1px solid rgba(180,204,255,.22)!important;
+ box-shadow:0 12px 30px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.10)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(145%)!important;
+ backdrop-filter:blur(18px) saturate(145%)!important;
+}
+html body #app .evo-dashboard-greeting h1,
+html body #app .evo-dashboard-greeting p,
+html body #app .evo-status-card small,
+html body #app .evo-status-card b,
+html body #app .evo-dashboard-actions>button,
+html body #app .evo-dashboard-panel h2,
+html body #app .evo-dashboard-panel p{
+ color:#f3f6ff!important;
+}
+html body #app .evo-status-card .evo-status-icon{
+ background:rgba(142,184,255,.16)!important;
+ color:#c4d6ff!important;
+ border:1px solid rgba(180,204,255,.22)!important;
+}
+html body #app .evo-date-chip{
+ background:rgba(8,15,28,.58)!important;
+ color:#e7edff!important;
+ border:1px solid rgba(180,204,255,.20)!important;
+}
+@media(max-width:850px){
+ html,body{background:#0a1221!important}
+ html body #app{min-height:100dvh!important}
+ html body #app>.main,
+ html body #app .content,
+ html body #app #view{background:transparent!important}
+ html body #app .evo-status-grid>.evo-status-card,
+ html body #app .evo-dashboard-greeting,
+ html body #app .evo-dashboard-actions>button{
+  background:linear-gradient(145deg,rgba(37,55,87,.78),rgba(20,31,52,.66))!important;
+ }
+}
+
+
+/* Glass Modern: installation page surfaces were outside the dashboard surface set. */
+html,body,body #app,body #app>.main,body #app>.main>.content,
+body #app .main,body #app .content,body #app #view{
+ background-color:#0b1424!important;
+ color:#f3f6ff!important;
+}
+html body #app .main,
+html body #app .main .content,
+html body #app .main #view,
+html body #app #view{
+ background:transparent!important;
+}
+html body #app #view section.card.evo-installation-panel,
+html body #app #view .evo-installation-panel,
+html body #app #view .evo-install-group,
+html body #app #view .evo-install-group-body,
+html body #app #view .evo-install-filters,
+html body #app #view .evo-section-heading,
+html body #app #view .evo-install-counters,
+html body #app #view .evo-install-toolbar{
+ background:linear-gradient(145deg,rgba(31,47,73,.78),rgba(15,26,44,.76))!important;
+ color:#f3f6ff!important;
+ border-color:rgba(180,204,255,.20)!important;
+ box-shadow:0 12px 32px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.08)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(145%)!important;
+ backdrop-filter:blur(18px) saturate(145%)!important;
+}
+html body #app #view .evo-installation-panel p,
+html body #app #view .evo-installation-panel h3,
+html body #app #view .evo-installation-panel label,
+html body #app #view .evo-installation-panel .muted,
+html body #app #view .evo-installation-panel small{
+ color:#c2cde1!important;
+}
+html body #app #view .evo-installation-panel input,
+html body #app #view .evo-installation-panel select{
+ background:rgba(7,14,27,.72)!important;
+ color:#f3f6ff!important;
+ border:1px solid rgba(180,204,255,.24)!important;
+}
+html body #app #view .evo-install-group>summary{
+ color:#f3f6ff!important;
+}
+html body #app #view .evo-install-list-row{
+ background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025))!important;
+ border-color:rgba(180,204,255,.18)!important;
+ color:#f3f6ff!important;
+}
+
+
+/* EVO Glass Modern — worker daily report form and all inner page shells. */
+html,body{background:#0a1221!important;color:#f2f6ff!important}
+body #app,body #app>.main,body #app>.main>.content,body #app .main,
+body #app .content,body #app #view,body #app #reportform{
+ background:transparent!important;color:#f2f6ff!important;
+}
+html body #app #view>.card,
+html body #app #reportform>.card,
+html body #app #reportform .card,
+html body #app #view .card:not(.evo-install-kpi):not(.evo-status-card){
+ background:linear-gradient(145deg,rgba(35,52,80,.78),rgba(17,29,49,.78))!important;
+ color:#f2f6ff!important;
+ border:1px solid rgba(184,207,255,.22)!important;
+ box-shadow:0 16px 36px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.10)!important;
+ -webkit-backdrop-filter:blur(20px) saturate(150%)!important;
+ backdrop-filter:blur(20px) saturate(150%)!important;
+}
+html body #app #reportform .field,
+html body #app #reportform label,
+html body #app #view .field label,
+html body #app #view .small,
+html body #app #view .muted{
+ color:#d4def1!important;
+}
+html body #app #reportform input,
+html body #app #reportform textarea,
+html body #app #reportform select,
+html body #app #view input,
+html body #app #view textarea,
+html body #app #view select{
+ background:rgba(5,13,27,.72)!important;
+ color:#f5f7ff!important;
+ border:1px solid rgba(177,202,255,.28)!important;
+ box-shadow:inset 0 1px 4px rgba(0,0,0,.18)!important;
+}
+html body #app #reportform input::placeholder,
+html body #app #reportform textarea::placeholder,
+html body #app #view input::placeholder,
+html body #app #view textarea::placeholder{
+ color:#9eacc5!important;opacity:1!important;
+}
+html body #app #reportform button[type="submit"]{
+ background:linear-gradient(135deg,#293e68,#202b4c)!important;
+ color:#fff!important;border:1px solid rgba(186,205,255,.30)!important;
+ box-shadow:0 8px 22px rgba(0,0,0,.22)!important;
+}
+html body #app #view .evo-section-heading,
+html body #app #view .evo-dashboard-panel,
+html body #app #view .notice{
+ color:#f2f6ff!important;
+}
