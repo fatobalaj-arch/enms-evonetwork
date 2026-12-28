@@ -406,7 +406,7 @@ test("administrator navigation keeps expenses visible and folds secondary admini
 });
 
 test("mobile navigation uses four columns across both active stylesheets", () => {
-  const navRules = [...(shellCss + "\\n" + evoCss).matchAll(/([^{}]*#evoMobileNav[^{}]*)\\{([^{}]*)\\}/g)];
+  const navRules = [...(shellCss + "\n" + evoCss).matchAll(/([^{}]*#evoMobileNav[^{}]*)\{([^{}]*)\}/g)];
   assert.ok(navRules.length > 0, "mobile navigation CSS rules must exist");
   assert.ok(navRules.every(([, selector, body]) =>
     !body.includes("grid-template-columns:repeat(6,minmax(0,1fr))")),
