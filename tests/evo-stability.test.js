@@ -434,7 +434,7 @@ test("service worker uses a new shell cache and rejects non-HTML navigation resp
 test("service worker activates only after every critical EVO shell asset is cached", () => {
   const serviceWorker = fs.readFileSync("public-sw.js", "utf8");
   for (const asset of [
-    "/assets/evo-shell.css?v=3",
+    "/assets/evo-shell.css?v=4",
     "/assets/evo-one.css?v=33",
     "/assets/evo-report-intelligence.js?v=5",
     "/vendor/supabase.js?v=2",
