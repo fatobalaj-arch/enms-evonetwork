@@ -4,7 +4,6 @@
 html,body{min-height:100%;margin:0}
 .hidden{display:none!important}
 #auth.hidden,#app.hidden,#signupform.hidden,#showSignup.hidden,#adminnav.hidden{display:none!important}
-#auth:not(.hidden){display:block}
 #app:not(.hidden){min-height:100vh}
 #authmsg:empty{display:none}
 #authmsg:not(:empty){display:block;margin:12px;padding:10px;border-radius:8px;background:#fff3cd;color:#493800;font:14px/1.45 system-ui,sans-serif}
@@ -20,7 +19,7 @@ html,body{min-height:100%;margin:0}
   if(!box)return;
   if(name==="app.js"){
    box.textContent="EVO nuk arriti të ngarkojë modulin kryesor. Provo përsëri; të dhënat nuk janë prekur. Kodi: EVO-ASSET-APP";
-  }else if(failures.indexOf("evo-shell.css")>=0&&failures.indexOf("evo-one.css")>=0){
+  }else if(name==="evo-shell.css"||name==="evo-one.css"){
    box.textContent="Pamja e EVO-s nuk u ngarkua plotësisht. Hyrja mbetet e disponueshme; njofto administratorin. Kodi: EVO-ASSET-CSS";
   }
  };
