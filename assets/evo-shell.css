@@ -622,7 +622,7 @@ html, body{min-width:320px;width:100%;max-width:100%;scroll-padding-top:calc(76p
 .evo-intervention-meta{font-size:10px;gap:5px 10px}
 .evo-intervention-status{font-size:10px;padding:6px 8px}
 .evo-intervention-arrow{font-size:22px}
-#evoMobileNav{position:fixed;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;left:0;right:0;bottom:0;z-index:18;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:rgba(3,7,12,.97);border-top:1px solid #31536a;backdrop-filter:blur(12px)}
+#evoMobileNav{position:fixed;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;left:0;right:0;bottom:0;z-index:18;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:rgba(3,7,12,.97);border-top:1px solid #31536a;backdrop-filter:blur(12px)}
 #evoMobileNav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:56px;padding:4px 2px;border:1px solid transparent;background:transparent;border-radius:12px;color:#e8edf2;font-size:10px;font-weight:650;white-space:nowrap}
 #evoMobileNav button span:first-child{font-size:20px;line-height:1.2}
 #evoMobileNav button.active{background:linear-gradient(135deg,#a80c20,#4b0711);border-color:#e21d32;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
@@ -696,7 +696,7 @@ html, body{min-width:320px;width:100%;max-width:100%;scroll-padding-top:calc(76p
 .evo-intervention-meta>*{flex:0 0 auto!important}
 .evo-intervention-status{display:inline-block!important;font-size:9px!important;padding:5px 7px!important}
 .evo-intervention-arrow{font-size:20px!important}
-#evoMobileNav{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:2px!important;
+#evoMobileNav{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:2px!important;
   padding:5px 6px calc(5px + env(safe-area-inset-bottom))!important;
   background:rgba(3,12,22,.98)!important;border-top:1px solid #31536a!important}
 #evoMobileNav button{min-height:54px!important;height:54px!important;padding:3px 1px!important;
@@ -740,7 +740,7 @@ html, body, #app{max-width:100%;overflow-x:hidden!important}
 #app .content pre, #app .content code{max-width:100%!important;overflow-x:auto!important}
 #app .content img, #app .content svg{max-width:100%!important}
 #evoMobileNav{box-sizing:border-box!important;position:fixed!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;z-index:1200!important;
-  grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:3px!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:3px!important;
   padding:6px 7px calc(6px + env(safe-area-inset-bottom))!important;
   background:rgba(3,12,22,.98)!important;border-top:1px solid #31536a!important}
 #evoMobileNav button{box-sizing:border-box!important;min-width:0!important;width:100%!important;height:56px!important;min-height:56px!important;
@@ -951,7 +951,7 @@ body::after{opacity:.09!important;background-position:center 48%!important;backg
  #app{display:block!important;min-height:100dvh}#app>.side{display:none!important;position:fixed!important;inset:0 auto 0 0!important;width:min(290px,86vw)!important;height:100dvh!important;min-height:100dvh!important;z-index:100!important;overflow-y:auto!important;box-shadow:0 0 0 9999px rgba(0,0,0,.5)!important}#app>.side.open{display:flex!important}#app>.main{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
  
  
- #app .content{padding:17px 13px 32px!important}#evoMobileNav{position:fixed;z-index:80;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:6px max(6px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));background:rgba(4,9,16,.97);border:1px solid rgba(87,133,165,.27);border-radius:15px 15px 0 0;box-shadow:0 -5px 22px rgba(0,0,0,.3);backdrop-filter:blur(14px)}
+ #app .content{padding:17px 13px 32px!important}#evoMobileNav{position:fixed;z-index:80;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:6px max(6px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));background:rgba(4,9,16,.97);border:1px solid rgba(87,133,165,.27);border-radius:15px 15px 0 0;box-shadow:0 -5px 22px rgba(0,0,0,.3);backdrop-filter:blur(14px)}
  #evoMobileNav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;padding:6px 2px 5px;border:1px solid transparent;border-radius:10px;background:transparent;color:#afbfce;font-size:9px;font-weight:750;line-height:1.15;white-space:nowrap}#evoMobileNav button>span:first-child{font-size:20px;color:#f23b53}#evoMobileNav button.active{background:rgba(220,20,48,.2);border-color:rgba(240,36,62,.42);color:#fff}
  #app .pagehead{align-items:flex-start;padding-bottom:13px;margin-bottom:15px!important}#app .pagehead-main{gap:10px}#app .evo-page-icon{width:43px;height:43px;flex-basis:43px;border-radius:12px;font-size:22px}#app .pagehead h1{font-size:24px!important}#app .pagehead-action{justify-content:flex-start;width:100%}#app .pagehead-action>.row{justify-content:flex-start;width:100%}#app .pagehead-action button{flex:1 1 auto}
  #app .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))}#app .formgrid{grid-template-columns:minmax(0,1fr)}#app .formgrid .field.full{grid-column:auto}#app .premium-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1269,7 +1269,7 @@ body,#app{background:#050608!important;color:#f6f2f3!important}
  #app .formgrid{grid-template-columns:minmax(0,1fr)!important;gap:11px!important}
  #app .formgrid .field.full{grid-column:1!important}
  #app .tablewrap{overflow-x:auto!important}
- #evoMobileNav{position:fixed!important;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:3px!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;z-index:1200!important;padding:6px 7px calc(6px + env(safe-area-inset-bottom))!important;background:rgba(8,6,8,.98)!important;border-top:1px solid rgba(229,29,57,.34)!important;backdrop-filter:blur(14px)!important}
+ #evoMobileNav{position:fixed!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:3px!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;z-index:1200!important;padding:6px 7px calc(6px + env(safe-area-inset-bottom))!important;background:rgba(8,6,8,.98)!important;border-top:1px solid rgba(229,29,57,.34)!important;backdrop-filter:blur(14px)!important}
  #evoMobileNav button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;min-width:0!important;width:100%!important;height:54px!important;min-height:54px!important;padding:3px 1px!important;border:1px solid transparent!important;border-radius:10px!important;background:transparent!important;color:#d7cbd0!important;font-size:10px!important;font-weight:700!important;white-space:nowrap!important}
  #evoMobileNav button span:first-child{font-size:19px!important;line-height:1.1!important}
  #evoMobileNav button.active{background:linear-gradient(135deg,#a80c20,#4b0711)!important;border-color:#e21d32!important;color:#fff!important}
@@ -2125,7 +2125,7 @@ body{background-image:none!important}
     left:0!important;right:0!important;bottom:0!important;
     z-index:1000!important;
     width:100%!important;
-    grid-template-columns:repeat(6,minmax(0,1fr))!important;
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
     gap:2px!important;
     padding:6px max(5px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left))!important;
     background:rgba(5,6,8,.98)!important;
