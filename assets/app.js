@@ -2061,10 +2061,14 @@ async function render(){
   $("workTermsEvidencePrint").addEventListener("click",printWorkTermsEvidence);
   await renderWorkTermsEvidence();
  }else if(page==="reports"){
-  if(admin()){go("dashboard");return}
-  v.innerHTML=shell("Raporti ditor","","")+
-   '<div id="reportform"></div>';
-  formReport();
+  if(admin()){
+   v.innerHTML=shell("Raportet ditore","Arkivi i raporteve të punëtorëve dhe menaxhimi i tyre.","")+reportArchiveHtml();
+   renderReportArchive();
+  }else{
+   v.innerHTML=shell("Raporti ditor","","")+
+    '<div id="reportform"></div>';
+   formReport();
+  }
  }else if(page==="buildingbook"){
   if(!admin()){go("dashboard");return}
   await renderBuildingBook();
