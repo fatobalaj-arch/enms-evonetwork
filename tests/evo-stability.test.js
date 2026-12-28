@@ -444,4 +444,5 @@ test("service worker activates only after every critical EVO shell asset is cach
   const install = serviceWorker.slice(installStart, activateStart);
   assert.ok(install.indexOf("await cache.put(asset,response)") < install.indexOf("await self.skipWaiting()"), "new worker must cache all critical files before activation");
   assert.ok(install.includes("throw new Error("), "a missing critical asset must abort installation and preserve the previous worker");
+  assert.ok(install.includes("new URL(asset,self.location.origin).pathname"), "MIME checks must ignore version query strings when identifying asset types");
 });
