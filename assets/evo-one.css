@@ -1637,3 +1637,52 @@ html,body,#app{
  #app .evo-dashboard-actions>button{width:100%!important;min-width:0!important;min-height:64px!important}
  #app #evoMobileNav{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 }
+
+/* Final mobile shell cascade: defeat legacy light-theme rules from evo-shell.css. */
+html body,
+html body #app,
+html body #app>.main,
+html body #app>.main>.content,
+html body #app .content,
+html body #app #view {
+  background-color:#080b11!important;
+  background-image:none!important;
+  color:#f2f5fa!important;
+}
+html body #app>.main,
+html body #app>.main>.content,
+html body #app .content,
+html body #app #view {
+  background:transparent!important;
+}
+html body #app .evo-dashboard-greeting,
+html body #app .evo-status-card,
+html body #app .evo-dashboard-actions button,
+html body #app .evo-today-work-summary,
+html body #app .evo-interventions-section,
+html body #app .evo-intervention-row,
+html body #app .card,
+html body #app #view .card {
+  background:#111925!important;
+  color:#f2f5fa!important;
+  border-color:rgba(145,163,184,.20)!important;
+  box-shadow:none!important;
+}
+html body #app .evo-dashboard-greeting h1,
+html body #app .evo-status-card b,
+html body #app .evo-interventions-heading h2,
+html body #app #view h1,
+html body #app #view h2,
+html body #app #view h3 {
+  color:#f5f7fb!important;
+}
+html body #app .evo-dashboard-greeting p,
+html body #app .evo-status-card small,
+html body #app .evo-today-work-summary,
+html body #app .evo-intervention-row {
+  color:#aeb9c8!important;
+}
+html body #app #evoMobileNav {
+  background:#0b1018!important;
+  border-color:rgba(145,163,184,.20)!important;
+}
