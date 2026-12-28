@@ -2415,3 +2415,23 @@ body{background-image:none!important}
 
 /* The administrator report archive and position catalogue are retired; workers keep the daily submission form. */
 #app[data-role="admin"] #nav button[data-page="reports"],#app[data-role="admin"] #evoMobileNav button[data-page="reports"]{display:none!important}
+
+
+/* 2026-12-28 mobile dashboard activity readability and bottom navigation clearance. */
+#app #view .evo-today-work-summary{min-width:0!important;overflow:visible!important}
+#app #view .evo-today-work-columns{display:block!important;min-width:0!important}
+#app #view .evo-today-worker-card{display:block!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;margin:0 0 12px!important;padding:13px!important;border-radius:15px!important}
+#app #view .evo-today-worker-card>header{display:flex!important;flex-direction:row!important;align-items:flex-start!important;justify-content:space-between!important;flex-wrap:wrap!important;column-gap:12px!important;row-gap:5px!important;width:100%!important;line-height:1.45!important}
+#app #view .evo-today-worker-card>header>b{display:block!important;flex:1 1 150px!important;min-width:0!important;overflow-wrap:anywhere!important;word-break:normal!important}
+#app #view .evo-today-worker-card>header>span{display:block!important;flex:0 1 auto!important;margin-left:auto!important;white-space:normal!important;text-align:right!important;line-height:1.4!important}
+#app #view .evo-today-worker-card .evo-today-project{display:block!important;margin:8px 0 10px!important;line-height:1.65!important;overflow-wrap:anywhere!important}
+#app #view .evo-today-install-list{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;margin:0!important;padding:0 0 0 20px!important}
+#app #view .evo-today-install-list>li{min-width:0!important;padding:2px 0!important;line-height:1.6!important;overflow-wrap:anywhere!important;word-break:normal!important}
+#app #view .evo-today-install-list>li>b{overflow-wrap:anywhere!important}
+#app #view .evo-today-install-list .muted{white-space:normal!important}
+@media(max-width:850px){
+ #app .evo-director-dashboard{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))!important}
+ #app #view .evo-today-work-summary{margin-bottom:18px!important}
+ #app #view .evo-today-work-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #app #view .evo-today-worker-card>header>span{text-align:left!important;margin-left:0!important;flex-basis:100%!important}
+}
