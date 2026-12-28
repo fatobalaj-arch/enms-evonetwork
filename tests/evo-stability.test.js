@@ -426,6 +426,11 @@ test("critical shell remains safe when stylesheets or the application bundle fai
   assert.ok(html.includes("/assets/evo-one.css?v=40"), "primary stylesheet must be versioned for the release");
   assert.match(html, /html,body\{min-height:100%;margin:0;background:#05080e!important;color:#f4f7fb\}/, "critical shell must retain a dark background even if the visual stylesheet is stale");
 });
+test("Glass Modern layout never overrides the hidden application state", () => {
+  const css = fs.readFileSync("assets/evo-one.css", "utf8");
+  assert.ok(css.includes("html body #app:not(.hidden){\\n display:grid!important;"), "layout grid applies only after the app is visible");
+  assert.ok(!css.includes("html body #app{\\n display:grid!important;"), "hidden app must remain display:none");
+});
 test("service worker uses a new shell cache and rejects non-HTML navigation responses", () => {
   assert.match(sw, /const CACHE_NAME="evo-shell-v92"/);
   assert.ok(sw.includes('response.headers.get("content-type")?.includes("text/html")'), "only valid HTML may replace the offline shell");
