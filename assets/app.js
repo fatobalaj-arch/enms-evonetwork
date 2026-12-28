@@ -2767,12 +2767,18 @@ async function startSession(s){
  if(!s){clearEvoRealtime();profile=null;$("app").classList.add("hidden");$("auth").classList.remove("hidden");return}
  try{
   const termsHeaders={"Content-Type":"application/json","Cache-Control":"no-cache","Authorization":"Bearer "+s.access_token};
-  const termsStatusResponse=await fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers:termsHeaders,body:JSON.stringify({action:"work_terms_status"})});
+  const fetchSessionStep=async(action,timeoutMs=15000)=>{
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),timeoutMs);
+   try{return await fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers:termsHeaders,signal:controller.signal,body:JSON.stringify({action})})}
+   catch(error){if(error?.name==="AbortError")throw new Error("Verifikimi i sesionit ("+action+") nuk u përgjigj brenda 15 sekondave. Provo përsëri; të dhënat nuk janë prekur.");throw new Error("Nuk u lidhëm me shërbimin e sesionit ("+action+"). Kontrollo internetin dhe provo përsëri.")}
+   finally{clearTimeout(timeout)}
+  };
+  const termsStatusResponse=await fetchSessionStep("work_terms_status");
   const termsStatus=await termsStatusResponse.json().catch(()=>({}));
   if(!termsStatusResponse.ok)throw new Error(termsStatus.error||"Nuk u verifikua pranimi i kushteve.");
   if(!termsStatus.accepted){
    if(!$("acceptWorkTerms").checked){await db.auth.signOut();authMessage("Duhet t’i lexosh dhe pranosh kushtet e punës përpara hyrjes.",true);return;}
-   const termsAcceptResponse=await fetch("/api/workers/manage",{method:"POST",cache:"no-store",headers:termsHeaders,body:JSON.stringify({action:"accept_work_terms"})});
+   const termsAcceptResponse=await fetchSessionStep("accept_work_terms");
    const termsAccept=await termsAcceptResponse.json().catch(()=>({}));
    if(!termsAcceptResponse.ok||!termsAccept.accepted){await db.auth.signOut();throw new Error(termsAccept.error||"Pranimi i kushteve nuk u ruajt.");}
   }
@@ -2781,7 +2787,11 @@ async function startSession(s){
   // This avoids making every login depend on a second Vercel serverless request.
   let result={profile:null},profileReadError=null;
   try{
-   const direct=await db.from("profiles").select("*").eq("id",s.user.id).maybeSingle();
+   let profileTimer;
+   const direct=await Promise.race([
+    db.from("profiles").select("*").eq("id",s.user.id).maybeSingle(),
+    new Promise((_,reject)=>{profileTimer=setTimeout(()=>reject(new Error("Leximi fillestar i profilit kaloi afatin prej 12 sekondash.")),12000)})
+   ]).finally(()=>clearTimeout(profileTimer));
    if(!direct.error&&direct.data)result.profile=direct.data;
    else profileReadError=direct.error||new Error("Profili nuk u gjet në databazë.");
   }catch(error){profileReadError=error}
