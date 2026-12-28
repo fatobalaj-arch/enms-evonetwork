@@ -1809,7 +1809,7 @@ body{
   radial-gradient(ellipse at 88% 28%,rgba(128,91,190,.24),transparent 42%),
   linear-gradient(145deg,#0a1221 0%,#111b30 52%,#17172d 100%) fixed!important;
 }
-html body #app{
+html body #app:not(.hidden){
  display:grid!important;
  min-height:100vh!important;
  background:
