@@ -1,6 +1,38 @@
 <!doctype html>
 <html lang="sq"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#050608"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="EVO"><link rel="manifest" href="/manifest.json?v=3"><link rel="icon" href="/evo-icon-v2.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/evo-icon-v2.svg"><title>EVO | EvoNetwork</title>
-<link rel="stylesheet" href="/assets/evo-shell.css?v=3">
+<style id="evo-critical-shell">
+html,body{min-height:100%;margin:0}
+.hidden{display:none!important}
+#auth.hidden,#app.hidden,#signupform.hidden,#showSignup.hidden,#adminnav.hidden{display:none!important}
+#auth:not(.hidden){display:block}
+#app:not(.hidden){display:block;min-height:100vh}
+#authmsg:empty{display:none}
+#authmsg:not(:empty){display:block;margin:12px;padding:10px;border-radius:8px;background:#fff3cd;color:#493800;font:14px/1.45 system-ui,sans-serif}
+#loginform input,#signupform input{max-width:100%;box-sizing:border-box}
+#loginform button,#signupform button{min-height:42px}
+</style>
+<script>
+(function(){
+ var failures=[];
+ window.__evoAssetFailure=function(name){
+  failures.push(name);
+  var box=document.getElementById("authmsg");
+  if(!box)return;
+  if(name==="app.js"){
+   box.textContent="EVO nuk arriti të ngarkojë modulin kryesor. Provo përsëri; të dhënat nuk janë prekur. Kodi: EVO-ASSET-APP";
+  }else if(failures.indexOf("evo-shell.css")>=0&&failures.indexOf("evo-one.css")>=0){
+   box.textContent="Pamja e EVO-s nuk u ngarkua plotësisht. Hyrja mbetet e disponueshme; njofto administratorin. Kodi: EVO-ASSET-CSS";
+  }
+ };
+ window.setTimeout(function(){
+  if(!window.__evoAppInitStarted){
+   var box=document.getElementById("authmsg");
+   if(box&&!box.textContent)box.textContent="EVO nuk e përfundoi nisjen. Rifresko faqen dhe provo përsëri. Kodi: EVO-BOOT-GUARD";
+  }
+ },30000);
+})();
+</script>
+<link rel="stylesheet" href="/assets/evo-shell.css?v=3" onerror="window.__evoAssetFailure&&window.__evoAssetFailure(&quot;evo-shell.css&quot;)">
 
 
 
@@ -17,7 +49,7 @@
 
 
 
-<link rel="stylesheet" href="/assets/evo-one.css?v=29">
+<link rel="stylesheet" href="/assets/evo-one.css?v=31" onerror="window.__evoAssetFailure&&window.__evoAssetFailure(&quot;evo-one.css&quot;)">
 
 
 
@@ -185,7 +217,7 @@
 </div>
 <script src="/assets/evo-report-intelligence.js?v=5"></script>
 <script src="/vendor/supabase.js?v=2"></script>
-<script src="/assets/app.js?v=158"></script>
+<script src="/assets/app.js?v=160" onerror="window.__evoAssetFailure&&window.__evoAssetFailure(&quot;app.js&quot;)"></script>
 
 
 
