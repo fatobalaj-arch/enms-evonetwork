@@ -429,3 +429,19 @@ test("service worker uses a new shell cache and rejects non-HTML navigation resp
   assert.ok(sw.includes('response.headers.get("content-type")?.includes("text/html")'), "only valid HTML may replace the offline shell");
   assert.ok(sw.includes('cache:"reload"'), "fresh release assets must bypass the browser HTTP cache");
 });
+
+test("service worker activates only after every critical EVO shell asset is cached", () => {
+  const serviceWorker = fs.readFileSync("public-sw.js", "utf8");
+  for (const asset of [
+    "/assets/evo-shell.css?v=3",
+    "/assets/evo-one.css?v=31",
+    "/assets/evo-report-intelligence.js?v=5",
+    "/vendor/supabase.js?v=2",
+    "/assets/app.js?v=160"
+  ]) assert.ok(serviceWorker.includes(asset), "critical shell precache missing " + asset);
+  const installStart = serviceWorker.indexOf('self.addEventListener("install"');
+  const activateStart = serviceWorker.indexOf('self.addEventListener("activate"');
+  const install = serviceWorker.slice(installStart, activateStart);
+  assert.ok(install.indexOf("await cache.put(asset,response)") < install.indexOf("await self.skipWaiting()"), "new worker must cache all critical files before activation");
+  assert.ok(install.includes("throw new Error("), "a missing critical asset must abort installation and preserve the previous worker");
+});
