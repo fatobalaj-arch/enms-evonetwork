@@ -616,7 +616,7 @@ assert.match(app, /\$\("evoMobileNav"\)\?\.querySelectorAll\("button\[data-page\
 
 const evoCss = read("assets/evo-one.css");
 const evoHtml = read("index.html"); // Keep the guard aligned with the active EVO ONE stylesheet cache version.
-assert.ok(evoHtml.includes("/assets/evo-one.css?v=32"),
+assert.ok(evoHtml.includes("/assets/evo-one.css?v=33"),
   "EVO ONE stylesheet cache version must match the current visual layer");
 assert.ok(evoCss.includes("grid-template-columns:repeat(4,minmax(0,1fr))!important"),
   "mobile bottom navigation must use four equal columns for its four actions");
