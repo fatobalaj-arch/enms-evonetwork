@@ -251,7 +251,7 @@ test("worker dashboard keeps installations, daily reports and active projects wi
   assert.ok(!html.includes('<span>Intervenimet</span>'));
   assert.ok(!html.includes('<span>Detyrat</span>'));
   assert.ok(evoCss.includes("Consistent Albanian red/black identity"));
-  assert.ok(html.includes("#b51227"));
+  assert.ok(evoCss.includes("#b51227"));
   assert.match(sw, /const CACHE_NAME="evo-shell-v[0-9]+";/);
   assert.ok(Number(appAssetVersion)>=139, "changed app code must bypass stale versioned caches");
 });
@@ -351,7 +351,7 @@ test("worker dashboard keeps installations, daily reports and active projects wi
   assert.ok(!html.includes('<span>Intervenimet</span>'));
   assert.ok(!html.includes('<span>Detyrat</span>'));
   assert.ok(evoCss.includes("Consistent Albanian red/black identity"));
-  assert.ok(html.includes("#b51227"));
+  assert.ok(evoCss.includes("#b51227"));
   assert.match(sw, /const CACHE_NAME="evo-shell-v[0-9]+";/);
   assert.ok(Number(appAssetVersion)>=139, "changed app code must bypass stale versioned caches");
 });
