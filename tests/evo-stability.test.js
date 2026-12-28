@@ -428,8 +428,8 @@ test("critical shell remains safe when stylesheets or the application bundle fai
 });
 test("Glass Modern layout never overrides the hidden application state", () => {
   const css = fs.readFileSync("assets/evo-one.css", "utf8");
-  assert.ok(css.includes("html body #app:not(.hidden){\\n display:grid!important;"), "layout grid applies only after the app is visible");
-  assert.ok(!css.includes("html body #app{\\n display:grid!important;"), "hidden app must remain display:none");
+  assert.ok(css.includes("html body #app:not(.hidden){\n display:grid!important;"), "layout grid applies only after the app is visible");
+  assert.ok(!css.includes("html body #app{\n display:grid!important;"), "hidden app must remain display:none");
 });
 test("service worker uses a new shell cache and rejects non-HTML navigation responses", () => {
   assert.match(sw, /const CACHE_NAME="evo-shell-v92"/);
