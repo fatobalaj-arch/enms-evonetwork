@@ -333,7 +333,7 @@ test("EVO hides retired project pages while preserving the restored priority wor
   const adminNavStart = html.indexOf('id="adminnav"');
   assert.ok(adminNavStart >= 0 && !html.slice(adminNavStart).includes('data-page="priorities"') && !html.slice(adminNavStart).includes('data-page="positions"'), "catalog and priority task entries must be absent from administrator navigation");
   assert.ok(app.includes("showDirectorNoticeForm") && app.includes("Njoftimet nuk u ngarkuan"), "director notices remain a separate announcement flow");
-  assert.ok(evoCss.includes("Single EVO visual system"), "Glass Modern must be the single active visual system");
+  assert.ok(evoCss.includes("EVO unified visual finish"), "the unified charcoal/red visual system must be the single active visual system");
   assert.ok(!html.includes('html[data-evo-theme='), "legacy theme CSS selectors must be removed");
   assert.ok(!html.includes('id="evoThemeSelect"') && !app.includes("applyEvoTheme"), "legacy theme switching must be removed");
 });
