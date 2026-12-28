@@ -1870,3 +1870,53 @@ html body #app .evo-date-chip{
   background:linear-gradient(145deg,rgba(37,55,87,.78),rgba(20,31,52,.66))!important;
  }
 }
+
+
+/* Glass Modern: installation page surfaces were outside the dashboard surface set. */
+html,body,body #app,body #app>.main,body #app>.main>.content,
+body #app .main,body #app .content,body #app #view{
+ background-color:#0b1424!important;
+ color:#f3f6ff!important;
+}
+html body #app .main,
+html body #app .main .content,
+html body #app .main #view,
+html body #app #view{
+ background:transparent!important;
+}
+html body #app #view section.card.evo-installation-panel,
+html body #app #view .evo-installation-panel,
+html body #app #view .evo-install-group,
+html body #app #view .evo-install-group-body,
+html body #app #view .evo-install-filters,
+html body #app #view .evo-section-heading,
+html body #app #view .evo-install-counters,
+html body #app #view .evo-install-toolbar{
+ background:linear-gradient(145deg,rgba(31,47,73,.78),rgba(15,26,44,.76))!important;
+ color:#f3f6ff!important;
+ border-color:rgba(180,204,255,.20)!important;
+ box-shadow:0 12px 32px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.08)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(145%)!important;
+ backdrop-filter:blur(18px) saturate(145%)!important;
+}
+html body #app #view .evo-installation-panel p,
+html body #app #view .evo-installation-panel h3,
+html body #app #view .evo-installation-panel label,
+html body #app #view .evo-installation-panel .muted,
+html body #app #view .evo-installation-panel small{
+ color:#c2cde1!important;
+}
+html body #app #view .evo-installation-panel input,
+html body #app #view .evo-installation-panel select{
+ background:rgba(7,14,27,.72)!important;
+ color:#f3f6ff!important;
+ border:1px solid rgba(180,204,255,.24)!important;
+}
+html body #app #view .evo-install-group>summary{
+ color:#f3f6ff!important;
+}
+html body #app #view .evo-install-list-row{
+ background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025))!important;
+ border-color:rgba(180,204,255,.18)!important;
+ color:#f3f6ff!important;
+}
