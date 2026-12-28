@@ -1794,3 +1794,79 @@ html body #app .evo-intervention-status{
   background:rgba(24,37,60,.94)!important;
  }
 }
+
+
+/* EVO GLASS MODERN — mobile viewport and director dashboard surface correction.
+   One final cascade in the existing stylesheet; no markup, behavior, or data changes. */
+html,body{
+ min-height:100%!important;
+ background:#0a1221!important;
+ color:#f3f6ff!important;
+}
+body{
+ background:
+  radial-gradient(ellipse at 12% 10%,rgba(83,111,190,.30),transparent 43%),
+  radial-gradient(ellipse at 88% 28%,rgba(128,91,190,.24),transparent 42%),
+  linear-gradient(145deg,#0a1221 0%,#111b30 52%,#17172d 100%) fixed!important;
+}
+html body #app{
+ display:grid!important;
+ min-height:100vh!important;
+ background:
+  radial-gradient(ellipse at 12% 10%,rgba(83,111,190,.26),transparent 43%),
+  radial-gradient(ellipse at 88% 28%,rgba(128,91,190,.20),transparent 42%),
+  linear-gradient(145deg,#0a1221 0%,#111b30 52%,#17172d 100%)!important;
+}
+html body #app>.main,
+html body #app>.main>.content,
+html body #app .content,
+html body #app #view,
+html body #app .evo-director-dashboard,
+html body #app .evo-dashboard-middle{
+ background:transparent!important;
+ color:#f3f6ff!important;
+}
+html body #app .evo-dashboard-greeting,
+html body #app .evo-status-grid>.evo-status-card,
+html body #app .evo-dashboard-actions>button,
+html body #app .evo-dashboard-panel,
+html body #app .evo-today-work-summary,
+html body #app .evo-weekly-activity{
+ background:linear-gradient(145deg,rgba(37,55,87,.72),rgba(20,31,52,.58))!important;
+ color:#f3f6ff!important;
+ border:1px solid rgba(180,204,255,.22)!important;
+ box-shadow:0 12px 30px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.10)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(145%)!important;
+ backdrop-filter:blur(18px) saturate(145%)!important;
+}
+html body #app .evo-dashboard-greeting h1,
+html body #app .evo-dashboard-greeting p,
+html body #app .evo-status-card small,
+html body #app .evo-status-card b,
+html body #app .evo-dashboard-actions>button,
+html body #app .evo-dashboard-panel h2,
+html body #app .evo-dashboard-panel p{
+ color:#f3f6ff!important;
+}
+html body #app .evo-status-card .evo-status-icon{
+ background:rgba(142,184,255,.16)!important;
+ color:#c4d6ff!important;
+ border:1px solid rgba(180,204,255,.22)!important;
+}
+html body #app .evo-date-chip{
+ background:rgba(8,15,28,.58)!important;
+ color:#e7edff!important;
+ border:1px solid rgba(180,204,255,.20)!important;
+}
+@media(max-width:850px){
+ html,body{background:#0a1221!important}
+ html body #app{min-height:100dvh!important}
+ html body #app>.main,
+ html body #app .content,
+ html body #app #view{background:transparent!important}
+ html body #app .evo-status-grid>.evo-status-card,
+ html body #app .evo-dashboard-greeting,
+ html body #app .evo-dashboard-actions>button{
+  background:linear-gradient(145deg,rgba(37,55,87,.78),rgba(20,31,52,.66))!important;
+ }
+}
