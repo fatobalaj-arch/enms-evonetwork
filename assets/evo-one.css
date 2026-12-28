@@ -1572,7 +1572,7 @@ body:has(#app:not(.hidden)) #auth{display:none!important;visibility:hidden!impor
 body::after,body::before{background-image:none!important}
 #app,.app,#auth,.auth{background-image:none!important}
 
-/* Worker mobile: reserve space for the fixed six-item navigation and simplify installation cards. */
+/* Worker mobile: reserve space for the fixed four-action navigation and simplify installation cards. */
 @media(max-width:850px){
  #app .content{padding-bottom:calc(124px + env(safe-area-inset-bottom))!important}
  #app .evo-installation-panel{margin-bottom:18px!important}
