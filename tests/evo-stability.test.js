@@ -402,7 +402,7 @@ test("administrator navigation keeps expenses visible and folds secondary admini
   assert.ok(Number(appAssetVersion)>=152, "installation handler fix must load a fresh application bundle");
   assert.ok(app.startsWith("// Keep the installation-entry handler resolvable"), "installation entry handler must exist before startup");
   assert.ok(app.includes("window.__evoAddInstallEntry=addInstallEntry"), "private installation handler must be bridged explicitly");
-  assert.ok(sw.includes('evo-shell-v84'), "service worker must replace the stale shell cache");
+  assert.ok(sw.includes('evo-shell-v85'), "service worker must replace the stale shell cache");
 });
 
 test("mobile navigation uses four columns across both active stylesheets", () => {
@@ -425,7 +425,7 @@ test("critical shell remains safe when stylesheets or the application bundle fai
   assert.ok(html.includes("/assets/evo-one.css?v=31"), "primary stylesheet must be versioned for the release");
 });
 test("service worker uses a new shell cache and rejects non-HTML navigation responses", () => {
-  assert.match(sw, /const CACHE_NAME="evo-shell-v84"/);
+  assert.match(sw, /const CACHE_NAME="evo-shell-v85"/);
   assert.ok(sw.includes('response.headers.get("content-type")?.includes("text/html")'), "only valid HTML may replace the offline shell");
   assert.ok(sw.includes('cache:"reload"'), "fresh release assets must bypass the browser HTTP cache");
 });
