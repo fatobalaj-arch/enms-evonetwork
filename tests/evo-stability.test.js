@@ -416,11 +416,11 @@ test("mobile navigation uses four columns across both active stylesheets", () =>
 });
 
 test("critical shell remains safe when stylesheets or the application bundle fail", () => {
-  const critical = html.match(/<style id="evo-critical-shell">([\\s\\S]*?)<\\/style>/)?.[1] || "";
+  const critical = html.slice(html.indexOf('<style id="evo-critical-shell">'), html.indexOf("</style>"));
   assert.ok(critical.includes(".hidden{display:none!important}"), "hidden panels must stay hidden without external CSS");
   assert.ok(critical.includes("#auth.hidden") && critical.includes("#app.hidden"), "login and app visibility must be protected by critical CSS");
   assert.ok(html.includes("window.__evoAssetFailure"), "asset failures must produce a visible diagnostic");
-  assert.ok(html.includes("onerror=\\"window.__evoAssetFailure"), "critical asset tags must report load failures");
+  assert.ok(html.includes('onerror="window.__evoAssetFailure'), "critical asset tags must report load failures");
   assert.ok(html.includes("/assets/app.js?v=160"), "application bundle must be versioned for the release");
   assert.ok(html.includes("/assets/evo-one.css?v=31"), "primary stylesheet must be versioned for the release");
 });
