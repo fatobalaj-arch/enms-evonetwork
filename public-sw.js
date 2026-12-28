@@ -1,7 +1,8 @@
-const CACHE_NAME="evo-shell-v82";
+const CACHE_NAME="evo-shell-v84";
 const APP_SHELL=["/"];
 const SUPABASE_SDK_URL="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.js";
-const NAVIGATION_TIMEOUT_MS=8000;
+const NAVIGATION_TIMEOUT_MS=10000;
+const ASSET_TIMEOUT_MS=12000;
 async function cacheFreshAsset(cache,request,response){
  await cache.put(request,response.clone());
  const currentUrl=new URL(request.url);
@@ -20,7 +21,7 @@ self.addEventListener("install",event=>{
   const timeout=setTimeout(()=>controller.abort(),5000);
   try{
    const response=await fetch("/",{cache:"no-store",signal:controller.signal});
-   if(response&&response.ok)await cache.put("/",response);
+   if(response&&response.ok&&response.headers.get("content-type")?.includes("text/html"))await cache.put("/",response);
   }catch(error){console.warn("[EVO SW] Shell pre-cache skipped; install continues.",error)}
   finally{clearTimeout(timeout)}
   await self.skipWaiting();
@@ -44,7 +45,7 @@ self.addEventListener("fetch",event=>{
    if(cached)return cached;
    try{
     const response=await fetch(request,{signal:AbortSignal.timeout(NAVIGATION_TIMEOUT_MS)});
-    if(response&&(response.ok||response.type==="opaque"))await cacheFreshAsset(cache,request,response);
+    if(response&&response.ok&&response.type!=="opaque")await cacheFreshAsset(cache,request,response);
     return response;
    }catch(error){return Response.error()}
   })());
@@ -61,8 +62,8 @@ self.addEventListener("fetch",event=>{
     const cached=await cache.match(request);
     if(cached)return cached;
     try{
-     const response=await fetch(request,{cache:"no-store"});
-     if(response&&response.ok)await cacheFreshAsset(cache,request,response);
+     const response=await fetch(request,{cache:"reload",signal:AbortSignal.timeout(ASSET_TIMEOUT_MS)});
+     if(response&&response.ok&&response.type!=="opaque")await cacheFreshAsset(cache,request,response);
      return response;
     }catch(error){return Response.error()}
    }
@@ -85,8 +86,8 @@ self.addEventListener("fetch",event=>{
    const refresh=async()=>{
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),NAVIGATION_TIMEOUT_MS);
     try{
-     const response=await fetch(request,{cache:"no-store",signal:controller.signal});
-     if(response&&response.ok)await cache.put("/",response.clone());
+     const response=await fetch(request,{cache:"reload",signal:controller.signal});
+     if(response&&response.ok&&response.headers.get("content-type")?.includes("text/html"))await cache.put("/",response.clone());
      return response;
     }finally{clearTimeout(timeout)}
    };
