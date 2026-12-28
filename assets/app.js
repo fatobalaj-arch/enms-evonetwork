@@ -101,6 +101,13 @@ const bootEvoApp=()=>{
   console.error("[ENMS startup failure]",error||"Supabase library unavailable");
  };
  const loadSupabaseLibrary=()=>{
+  // The bundled SDK is loaded synchronously by index.html before app.js.
+  // Prefer it immediately so startup does not depend on a dynamic script race or external CDN.
+  if(window.supabase&&typeof window.supabase.createClient==="function"){
+   appStarted=true;
+   try{startEnms();}catch(error){showLibraryError(error);}
+   return;
+  }
   if(supabaseSource>=supabaseSources.length){showLibraryError();return;}
   clearLibraryTimer();
   const attempt=++libraryAttempt;
