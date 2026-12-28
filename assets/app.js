@@ -757,13 +757,38 @@ function renderInstallationCards(){
    :empty("Nuk u gjet klient me këtë kërkim.");
   return;
  }
- const importHelpPresent=allOrders.some(order=>/^Importuar nga lista Telekom\s*[–-]\s*Hani i Elezit\./i.test(String(order.comment||"").trim()));
+ const importHelpPresent=allOrders.some(order=>/^Importuar nga lista Telekom\\s*[–-]\\s*Hani i Elezit\\./i.test(String(order.comment||"").trim()));
  const importHelp=importHelpPresent?'<div class="notice evo-install-import-help"><b>Shënim për listën Telekom:</b> @ptk nuk ruhet; INT është kodi i pajisjes së modemit; OTT është kodi i resiverit.</div>':"";
- const html=group("progress","Të marra / në proces","▶","is-progress",inProgress)
-  +group("available","Të lira për marrje","◉","is-available",available)
-  +group("completed","Të kryera","✓","is-completed",completed)
-  +group("notpossible","S’bëhet instalimi","×","is-notpossible",notPossible);
- root.innerHTML=importHelp+(html||empty("Nuk ka instalime që përputhen me filtrat."));
+ const batchById=new Map((cache.installationBatches||[]).map(batch=>[batch.id,batch]));
+ const installationDate=order=>{
+  const batch=batchById.get(order.batch_id);
+  const raw=batch?.received_on||batch?.published_at||order.published_at||batch?.created_at||order.created_at;
+  if(!raw)return "Pa datë";
+  const date=new Date(raw);
+  if(!Number.isFinite(date.getTime()))return String(raw).slice(0,10)||"Pa datë";
+  return date.toLocaleDateString("en-CA",{timeZone:"Europe/Belgrade"});
+ };
+ const dateGroups=new Map();
+ allOrders.forEach(order=>{
+  const key=installationDate(order);
+  if(!dateGroups.has(key))dateGroups.set(key,[]);
+  dateGroups.get(key).push(order);
+ });
+ const orderedDates=[...dateGroups.keys()].sort((a,b)=>b.localeCompare(a));
+ const dateHtml=orderedDates.map((date,index)=>{
+  const items=dateGroups.get(date);
+  const dateAvailable=items.filter(x=>x.status==="available").length;
+  const dateProgress=items.filter(x=>x.status==="claimed"||x.status==="in_progress").length;
+  const dateCompleted=items.filter(x=>x.status==="completed").length;
+  const dateNotPossible=items.filter(x=>x.status==="not_possible").length;
+  const heading=date==="Pa datë"?"Pa datë":new Date(date+"T12:00:00").toLocaleDateString("sq-AL",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});
+  const groups=group("progress","Në proces","▶","is-progress",items.filter(x=>x.status==="claimed"||x.status==="in_progress"))
+   +group("available","Të lira","◉","is-available",items.filter(x=>x.status==="available"))
+   +group("completed","Të kryera","✓","is-completed",items.filter(x=>x.status==="completed"))
+   +group("notpossible","S’bëhet instalimi","×","is-notpossible",items.filter(x=>x.status==="not_possible"));
+  return '<details class="evo-install-date-group" '+(index===0?'open':'')+'><summary><span class="evo-install-date-title">'+esc(heading)+'</span><span class="evo-install-date-total">'+items.length+' instalime</span><span class="evo-install-date-breakdown"><span class="done">'+dateCompleted+' kryera</span><span class="progress">'+dateProgress+' në proces</span><span class="available">'+dateAvailable+' të lira</span><span class="notpossible">'+dateNotPossible+' s’bëhen</span></span></summary><div class="evo-install-date-body">'+(groups||empty("Nuk ka instalime që përputhen me filtrat."))+'</div></details>';
+ }).join("");
+ root.innerHTML=importHelp+(dateHtml||empty("Nuk ka instalime që përputhen me filtrat."));
 }
 
 function installImportScript(url,globalName){

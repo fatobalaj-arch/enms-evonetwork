@@ -1678,3 +1678,24 @@ html,body,#app{color:var(--evo-glass-text)!important;background:radial-gradient(
   #app .evo-dashboard-actions>button{padding:9px 6px!important;font-size:11px!important}
 }
 
+
+
+/* Date-first installation archive: compact, readable groups without changing installation data or actions. */
+#app #view .evo-install-date-group{margin:10px 0!important;border:1px solid var(--evo-line)!important;border-radius:14px!important;background:rgba(7,13,21,.55)!important;overflow:hidden!important}
+#app #view .evo-install-date-group>summary{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:7px 12px!important;align-items:center!important;padding:13px 15px!important;cursor:pointer!important;list-style:none!important;background:rgba(255,255,255,.025)!important}
+#app #view .evo-install-date-group>summary::-webkit-details-marker{display:none!important}
+#app #view .evo-install-date-title{font-size:13px!important;font-weight:850!important;color:#f1f5f9!important;text-transform:capitalize!important}
+#app #view .evo-install-date-total{font-size:11px!important;font-weight:800!important;color:#f4f7fb!important;background:rgba(255,255,255,.08)!important;border-radius:999px!important;padding:5px 9px!important;white-space:nowrap!important}
+#app #view .evo-install-date-breakdown{grid-column:1/-1!important;display:flex!important;flex-wrap:wrap!important;gap:6px 12px!important;color:#91a2b6!important;font-size:10px!important}
+#app #view .evo-install-date-breakdown .done{color:#8cf0b8!important}
+#app #view .evo-install-date-breakdown .progress{color:#9bd9ff!important}
+#app #view .evo-install-date-breakdown .available{color:#8cf0b8!important}
+#app #view .evo-install-date-breakdown .notpossible{color:#ff9eaa!important}
+#app #view .evo-install-date-body{padding:5px 10px 10px!important}
+#app #view .evo-install-date-body>.evo-install-group{margin:7px 0!important}
+@media(max-width:640px){
+ #app #view .evo-install-date-group>summary{padding:12px!important;gap:7px 8px!important}
+ #app #view .evo-install-date-title{font-size:12px!important}
+ #app #view .evo-install-date-breakdown{gap:6px 10px!important;font-size:9px!important}
+ #app #view .evo-install-date-body{padding:4px 7px 8px!important}
+}
