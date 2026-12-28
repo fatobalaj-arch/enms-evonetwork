@@ -1,4 +1,4 @@
-const CACHE_NAME="evo-shell-v84";
+const CACHE_NAME="evo-shell-v85";
 const APP_SHELL=["/","/assets/evo-shell.css?v=3","/assets/evo-one.css?v=31","/assets/evo-report-intelligence.js?v=5","/vendor/supabase.js?v=2","/assets/app.js?v=160"];
 const SUPABASE_SDK_URL="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.js";
 const NAVIGATION_TIMEOUT_MS=10000;
