@@ -246,7 +246,7 @@ async function go(p,fromPop=false){
  // Enforce role-based navigation centrally, including deep links and browser history.
  if(String(p||"")==="diary")p="dashboard";
  if(String(p||"")==="gpon")p="dashboard";
- if(admin()&&String(p||"")==="reports")p="dashboard";
+ // Administrators open the read-only-by-default report archive; workers open the submission form.
   if(["materials","positions","priorities"].includes(String(p||"")))p="dashboard";
  if(!admin()&&(!evoWorkerCanOpenPage(p)||evoAdminOnlyPages.has(p)))p="dashboard";
  page=p;
