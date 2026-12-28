@@ -148,3 +148,18 @@ test("worker list actions preserve boolean state and can reactivate inactive acc
   assert.ok(api.includes('.update({is_active}).eq("id",id)'));
   assert.ok(api.includes("history_preserved:true"));
 });
+
+
+test("session startup bounds work-terms requests and the initial profile read", () => {
+  const app = fs.readFileSync("assets/app.js", "utf8");
+  const start = app.indexOf("async function startSession(s)");
+  const end = app.indexOf("async function start(s)", start);
+  const sessionStartup = app.slice(start, end);
+  assert.ok(sessionStartup.includes("const fetchSessionStep=async(action,timeoutMs=15000)=>"));
+  assert.ok(sessionStartup.includes("signal:controller.signal"));
+  assert.ok(sessionStartup.includes('fetchSessionStep("work_terms_status")'));
+  assert.ok(sessionStartup.includes('fetchSessionStep("accept_work_terms")'));
+  assert.ok(sessionStartup.includes("Promise.race(["));
+  assert.ok(sessionStartup.includes("12000"));
+  assert.ok(sessionStartup.includes("finally{clearTimeout(profileTimer)}"));
+});
