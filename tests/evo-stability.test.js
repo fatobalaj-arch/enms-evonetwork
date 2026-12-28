@@ -308,7 +308,7 @@ test("versioned static assets use cache-first and unversioned assets keep networ
   const unversionedStart = assetHandler.indexOf('// Unversioned assets remain network-first');
   const versionedHandler = assetHandler.slice(versionedStart, unversionedStart);
   const unversionedHandler = assetHandler.slice(unversionedStart);
-  assert.ok(versionedHandler.indexOf('if(cached)return cached;') < versionedHandler.indexOf('const response=await fetch(request,{cache:"no-store"});'));
+  assert.ok(versionedHandler.indexOf('if(cached)return cached;') < versionedHandler.indexOf('const response=await fetch(request,{cache:"reload",signal:AbortSignal.timeout(ASSET_TIMEOUT_MS)});'));
   assert.ok(versionedHandler.includes('return Response.error()'));
   assert.ok(unversionedHandler.indexOf('const response=await fetch(request,{cache:"no-store"});') < unversionedHandler.indexOf('const cached=await cache.match(request);'));
   assert.ok(unversionedHandler.includes('return cached||Response.error();'));
