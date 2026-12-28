@@ -2435,3 +2435,14 @@ body{background-image:none!important}
  #app #view .evo-today-work-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  #app #view .evo-today-worker-card>header>span{text-align:left!important;margin-left:0!important;flex-basis:100%!important}
 }
+
+/* Final single-source background: no repeated flag/eagle or brand-text wallpapers. */
+html body #evo-flag-watermark,html body #evo-eagle-watermark,
+html body [id*="flag-watermark"],html body [id*="eagle-watermark"]{
+ display:none!important;visibility:hidden!important;opacity:0!important;
+ background:none!important;background-image:none!important;content:none!important;
+}
+html body::before,html body::after{display:none!important;content:none!important;background:none!important;background-image:none!important}
+html body #app,html body #auth,html body .app,html body .auth{
+ background-image:none!important;
+}

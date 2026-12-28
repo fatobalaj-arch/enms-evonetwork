@@ -333,7 +333,7 @@ test("EVO hides retired project pages while preserving the restored priority wor
   const adminNavStart = html.indexOf('id="adminnav"');
   assert.ok(adminNavStart >= 0 && !html.slice(adminNavStart).includes('data-page="priorities"') && !html.slice(adminNavStart).includes('data-page="positions"'), "catalog and priority task entries must be absent from administrator navigation");
   assert.ok(app.includes("showDirectorNoticeForm") && app.includes("Njoftimet nuk u ngarkuan"), "director notices remain a separate announcement flow");
-  assert.ok(evoCss.includes("Single EVO visual system"), "Glass Modern must be the single active visual system");
+  assert.ok(evoCss.includes("EVO unified visual finish"), "the unified charcoal/red visual system must be the single active visual system");
   assert.ok(!html.includes('html[data-evo-theme='), "legacy theme CSS selectors must be removed");
   assert.ok(!html.includes('id="evoThemeSelect"') && !app.includes("applyEvoTheme"), "legacy theme switching must be removed");
 });
@@ -402,7 +402,7 @@ test("administrator navigation keeps expenses visible and folds secondary admini
   assert.ok(Number(appAssetVersion)>=152, "installation handler fix must load a fresh application bundle");
   assert.ok(app.startsWith("// Keep the installation-entry handler resolvable"), "installation entry handler must exist before startup");
   assert.ok(app.includes("window.__evoAddInstallEntry=addInstallEntry"), "private installation handler must be bridged explicitly");
-  assert.ok(sw.includes('evo-shell-v85'), "service worker must replace the stale shell cache");
+  assert.ok(sw.includes('evo-shell-v86'), "service worker must replace the stale shell cache");
 });
 
 test("mobile navigation uses four columns across both active stylesheets", () => {
@@ -422,10 +422,10 @@ test("critical shell remains safe when stylesheets or the application bundle fai
   assert.ok(html.includes("window.__evoAssetFailure"), "asset failures must produce a visible diagnostic");
   assert.ok(html.includes('onerror="window.__evoAssetFailure'), "critical asset tags must report load failures");
   assert.ok(html.includes("/assets/app.js?v=160"), "application bundle must be versioned for the release");
-  assert.ok(html.includes("/assets/evo-one.css?v=31"), "primary stylesheet must be versioned for the release");
+  assert.ok(html.includes("/assets/evo-one.css?v=32"), "primary stylesheet must be versioned for the release");
 });
 test("service worker uses a new shell cache and rejects non-HTML navigation responses", () => {
-  assert.match(sw, /const CACHE_NAME="evo-shell-v85"/);
+  assert.match(sw, /const CACHE_NAME="evo-shell-v86"/);
   assert.ok(sw.includes('response.headers.get("content-type")?.includes("text/html")'), "only valid HTML may replace the offline shell");
   assert.ok(sw.includes('cache:"reload"'), "fresh release assets must bypass the browser HTTP cache");
 });
@@ -434,7 +434,7 @@ test("service worker activates only after every critical EVO shell asset is cach
   const serviceWorker = fs.readFileSync("public-sw.js", "utf8");
   for (const asset of [
     "/assets/evo-shell.css?v=3",
-    "/assets/evo-one.css?v=31",
+    "/assets/evo-one.css?v=32",
     "/assets/evo-report-intelligence.js?v=5",
     "/vendor/supabase.js?v=2",
     "/assets/app.js?v=160"
