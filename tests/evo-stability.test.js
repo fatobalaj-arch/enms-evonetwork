@@ -402,7 +402,7 @@ test("administrator navigation keeps expenses visible and folds secondary admini
   assert.ok(Number(appAssetVersion)>=152, "installation handler fix must load a fresh application bundle");
   assert.ok(app.startsWith("// Keep the installation-entry handler resolvable"), "installation entry handler must exist before startup");
   assert.ok(app.includes("window.__evoAddInstallEntry=addInstallEntry"), "private installation handler must be bridged explicitly");
-  assert.ok(sw.includes('evo-shell-v82'), "service worker must replace the stale shell cache");
+  assert.ok(sw.includes('evo-shell-v84'), "service worker must replace the stale shell cache");
 });
 
 test("mobile navigation uses four columns across both active stylesheets", () => {
@@ -413,4 +413,19 @@ test("mobile navigation uses four columns across both active stylesheets", () =>
     "legacy six-column mobile navigation rules must not remain");
   assert.ok(evoCss.includes('#app[data-role="worker"] #evoMobileNav{grid-template-columns:repeat(4,minmax(0,1fr))!important}'),
     "worker mobile navigation must retain its four-action layout");
+});
+
+test("critical shell remains safe when stylesheets or the application bundle fail", () => {
+  const critical = html.match(/<style id="evo-critical-shell">([\\s\\S]*?)<\\/style>/)?.[1] || "";
+  assert.ok(critical.includes(".hidden{display:none!important}"), "hidden panels must stay hidden without external CSS");
+  assert.ok(critical.includes("#auth.hidden") && critical.includes("#app.hidden"), "login and app visibility must be protected by critical CSS");
+  assert.ok(html.includes("window.__evoAssetFailure"), "asset failures must produce a visible diagnostic");
+  assert.ok(html.includes("onerror=\\"window.__evoAssetFailure"), "critical asset tags must report load failures");
+  assert.ok(html.includes("/assets/app.js?v=160"), "application bundle must be versioned for the release");
+  assert.ok(html.includes("/assets/evo-one.css?v=31"), "primary stylesheet must be versioned for the release");
+});
+test("service worker uses a new shell cache and rejects non-HTML navigation responses", () => {
+  assert.match(sw, /const CACHE_NAME="evo-shell-v84"/);
+  assert.ok(sw.includes('response.headers.get("content-type")?.includes("text/html")'), "only valid HTML may replace the offline shell");
+  assert.ok(sw.includes('cache:"reload"'), "fresh release assets must bypass the browser HTTP cache");
 });
