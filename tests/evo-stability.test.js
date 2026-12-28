@@ -446,3 +446,50 @@ test("service worker activates only after every critical EVO shell asset is cach
   assert.ok(install.includes("throw new Error("), "a missing critical asset must abort installation and preserve the previous worker");
   assert.ok(install.includes("new URL(asset,self.location.origin).pathname"), "MIME checks must ignore version query strings when identifying asset types");
 });
+
+test("service worker installation caches the full shell before skipWaiting", async () => {
+  const handlers = {};
+  const cached = [];
+  let skipped = false;
+  const cache = { async put(key) { cached.push(String(key)); } };
+  const context = {
+    self: { location: { origin: "https://evo.test" }, addEventListener(name, fn) { handlers[name] = fn; }, async skipWaiting() { skipped = true; } },
+    caches: { async open() { return cache; } },
+    fetch: async (asset) => {
+      const path = new URL(asset, "https://evo.test").pathname;
+      const type = path.endsWith(".css") ? "text/css" : path.endsWith(".js") ? "application/javascript" : "text/html";
+      return new Response("ok", { status: 200, headers: { "content-type": type } });
+    },
+    URL, AbortController, AbortSignal, Response, setTimeout, clearTimeout, console
+  };
+  vm.runInNewContext(fs.readFileSync("public-sw.js", "utf8"), context);
+  let pending;
+  handlers.install({ waitUntil(promise) { pending = promise; } });
+  await pending;
+  assert.equal(cached.length, 6, "all six required shell assets must be cached");
+  assert.equal(skipped, true, "new worker activates only after the full cache is ready");
+});
+
+test("service worker keeps the previous worker active when a critical asset is unavailable", async () => {
+  const handlers = {};
+  const cached = [];
+  let skipped = false;
+  const cache = { async put(key) { cached.push(String(key)); } };
+  const context = {
+    self: { location: { origin: "https://evo.test" }, addEventListener(name, fn) { handlers[name] = fn; }, async skipWaiting() { skipped = true; } },
+    caches: { async open() { return cache; } },
+    fetch: async (asset) => {
+      if (String(asset).includes("/assets/app.js")) return new Response("missing", { status: 404, headers: { "content-type": "text/plain" } });
+      const path = new URL(asset, "https://evo.test").pathname;
+      const type = path.endsWith(".css") ? "text/css" : path.endsWith(".js") ? "application/javascript" : "text/html";
+      return new Response("ok", { status: 200, headers: { "content-type": type } });
+    },
+    URL, AbortController, AbortSignal, Response, setTimeout, clearTimeout, console
+  };
+  vm.runInNewContext(fs.readFileSync("public-sw.js", "utf8"), context);
+  let pending;
+  handlers.install({ waitUntil(promise) { pending = promise; } });
+  await assert.rejects(pending, /Critical shell asset unavailable/);
+  assert.equal(skipped, false, "failed update must not replace the previous active worker");
+  assert.equal(cached.length, 5, "only files fetched before the failure may enter the unactivated cache");
+});
