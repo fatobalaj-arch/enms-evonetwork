@@ -27,7 +27,9 @@ assert.doesNotMatch(html, /data-page="positions"|data-page="priorities"|Detyrat 
   "the retired catalog and priority task modules must be absent from navigation");
 
 assert.match(html, /id="evoMobileNav"[^>]*>[\s\S]*?data-page="dashboard"[\s\S]*?data-page="installations"[\s\S]*?data-page="reports"[\s\S]*?id="evoMoreNav"/);
-assert.match(html, /id="evo-worker-minimal-panel"/);
+const workerPanelCss = fs.readFileSync(path.join(root, "assets/evo-one.css"), "utf8");
+assert.match(workerPanelCss, /#app\[data-role="worker"\] #evoMobileNav\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)!important\}/,
+  "worker-only minimal panel styles must remain in the consolidated EVO ONE stylesheet");
 
 const workerGuidelinesStart = app.indexOf("async function loadWorkerGuidelines(){");
 const workerGuidelinesEnd = app.indexOf("function workerPremiumDashboardHtml(){", workerGuidelinesStart);
