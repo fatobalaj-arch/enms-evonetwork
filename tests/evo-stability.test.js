@@ -104,8 +104,9 @@ test("mobile Supabase session verification uses the same-origin JWT-validated wo
 test("EVO header uses the compact approved identity and refreshes shell caches", () => {
   assert.ok(html.includes('evo-header-brand-copy"><b>EvoNetwork</b><small><em>By: Fatos Balaj</em></small></span>'));
   assert.ok(!html.includes('<span class="evo-header-eagle"') && !html.includes('<span class="evo-login-eagle"') && !app.includes('class="evo-header-eagle"') && !app.includes('class="evo-login-eagle"'), "EVO must not render eagle graphics in the header or login");
-  assert.ok(html.includes("EvoNetwork") && evoCss.includes(".evo-login-eagle"), "text branding must remain after removing eagle graphics");
-  assert.ok(evoCss.includes("body::after,body::before{background-image:none!important}") && evoCss.includes(`[id*="flag-watermark"]`), "all background watermark pseudo-elements and flag/eagle layers must be suppressed");
+  assert.ok(html.includes("EvoNetwork"), "text branding must remain after removing eagle graphics");
+  assert.doesNotMatch(evoCss, /evo-(?:eagle|flag)-watermark|evo-(?:header|login)-eagle|body\s*::\s*after/i, "obsolete watermark and eagle CSS must be deleted, not hidden");
+  assert.doesNotMatch(shellCss, /evo-(?:eagle|flag)-watermark|evo-(?:header|login)-eagle|body\s*::\s*after/i, "obsolete shell watermark CSS must be deleted, not hidden");
   assert.ok(appAssetVersion && html.includes("/assets/app.js?v="+appAssetVersion));
   const sw = fs.readFileSync("public-sw.js", "utf8");
   assert.match(sw,/const CACHE_NAME="evo-shell-v[0-9]+"/);
@@ -402,7 +403,7 @@ test("administrator navigation keeps expenses visible and folds secondary admini
   assert.ok(Number(appAssetVersion)>=152, "installation handler fix must load a fresh application bundle");
   assert.ok(app.startsWith("// Keep the installation-entry handler resolvable"), "installation entry handler must exist before startup");
   assert.ok(app.includes("window.__evoAddInstallEntry=addInstallEntry"), "private installation handler must be bridged explicitly");
-  assert.ok(sw.includes('evo-shell-v86'), "service worker must replace the stale shell cache");
+  assert.ok(sw.includes('evo-shell-v87'), "service worker must replace the stale shell cache");
 });
 
 test("mobile navigation uses four columns across both active stylesheets", () => {
@@ -422,10 +423,10 @@ test("critical shell remains safe when stylesheets or the application bundle fai
   assert.ok(html.includes("window.__evoAssetFailure"), "asset failures must produce a visible diagnostic");
   assert.ok(html.includes('onerror="window.__evoAssetFailure'), "critical asset tags must report load failures");
   assert.ok(html.includes("/assets/app.js?v=160"), "application bundle must be versioned for the release");
-  assert.ok(html.includes("/assets/evo-one.css?v=32"), "primary stylesheet must be versioned for the release");
+  assert.ok(html.includes("/assets/evo-one.css?v=33"), "primary stylesheet must be versioned for the release");
 });
 test("service worker uses a new shell cache and rejects non-HTML navigation responses", () => {
-  assert.match(sw, /const CACHE_NAME="evo-shell-v86"/);
+  assert.match(sw, /const CACHE_NAME="evo-shell-v87"/);
   assert.ok(sw.includes('response.headers.get("content-type")?.includes("text/html")'), "only valid HTML may replace the offline shell");
   assert.ok(sw.includes('cache:"reload"'), "fresh release assets must bypass the browser HTTP cache");
 });
@@ -433,8 +434,8 @@ test("service worker uses a new shell cache and rejects non-HTML navigation resp
 test("service worker activates only after every critical EVO shell asset is cached", () => {
   const serviceWorker = fs.readFileSync("public-sw.js", "utf8");
   for (const asset of [
-    "/assets/evo-shell.css?v=3",
-    "/assets/evo-one.css?v=32",
+    "/assets/evo-shell.css?v=4",
+    "/assets/evo-one.css?v=33",
     "/assets/evo-report-intelligence.js?v=5",
     "/vendor/supabase.js?v=2",
     "/assets/app.js?v=160"

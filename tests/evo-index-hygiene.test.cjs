@@ -16,7 +16,7 @@ console.log("PASS EVO exact duplicate index cleanup migration guard");
 test("consolidated EVO shell styles are external and versioned for browser caching", () => {
   const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
   const css = fs.readFileSync(path.join(__dirname, "../assets/evo-shell.css"), "utf8");
-  assert.ok(html.includes('/assets/evo-shell.css?v=3'));
+  assert.ok(html.includes('/assets/evo-shell.css?v=4'));
   assert.doesNotMatch(html, /<style id="evo-single-styles">/);
   assert.ok(css.includes(":root"));
   assert.ok(css.includes("@media"));
