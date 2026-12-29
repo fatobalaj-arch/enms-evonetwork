@@ -137,5 +137,18 @@
       "source": "/api/workers/invite",
       "destination": "/api/workers/manage?legacy=invite"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "enms-evonetwork.vercel.app"
+        }
+      ],
+      "destination": "https://evonetwork.vercel.app/:path*",
+      "permanent": true
+    }
   ]
 }
